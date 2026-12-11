@@ -52,7 +52,7 @@ test('entrada de kcal con separadores', () => {
 });
 
 test('semana: ids desconocidos, pines, descartadas, compras y cambiados inválidos', () => {
-  const s = semanaNueva(W);
+  const s = semanaNueva(W, 'original');
   s.dias.lun.desayuno.fruta = 'durian';
   s.dias.mar.almuerzo = { plato: 'no_existe', ranuras: {} };
   s.dias.mie.almuerzo.ranuras.proteina = 'res';
@@ -62,7 +62,7 @@ test('semana: ids desconocidos, pines, descartadas, compras y cambiados inválid
   s.descartadas = ['lun|cena.fruta|fresa', 'mal', 'lun|almuerzo.pdf_lun.proteina|res', 'mar|almuerzo.plato|papa_res', 'lun|cena.fruta|durian'];
   s.compras = { huevos: 70, banano: { mediano: 3 }, espinaca: -1, nada: 2, tomate: 'x' };
   s.cambiados = ['calabacin', 'huevos', 'nada'];
-  const v = validarSemana(JSON.parse(JSON.stringify(s)), W);
+  const v = validarSemana(JSON.parse(JSON.stringify(s)), W, 'original');
   assert.equal(v.dias.lun.desayuno.fruta, 'guayaba');
   assert.equal(v.dias.mar.almuerzo.plato, 'pdf_mar');
   assert.equal(v.dias.mie.almuerzo.ranuras.proteina, 'res');

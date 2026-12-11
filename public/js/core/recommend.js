@@ -1,9 +1,12 @@
-// Recomendaciones (§7B): «Sugerido», panel «Mejora tu semana» y «Optimizar día».
-// Todas comparan notas sin redondear y solo proponen días válidos.
+// Recomendaciones (§7B, §14.4): «Sugerido», panel «Mejora tu semana» y «Optimizar día».
+// Todas comparan notas sin redondear, solo proponen días válidos y respetan los límites
+// de variedad de la semana (cambios repetitivos).
 
 import { DIAS, aplicarCambio, ranurasDe, seleccionDe, PLATOS } from './menu.js';
 import { diaValido, cambiosDe, compararCatalogo, toca, OK } from './compat.js';
 import { valorNotaDia } from './score.js';
+import { DESAYUNO } from '../data/breakfast.js';
+import { CENA } from '../data/dinner.js';
 
 export function claveCambio(dia, day, c) {
   if (c.comida === 'almuerzo') {
@@ -11,6 +14,47 @@ export function claveCambio(dia, day, c) {
     return `${dia}|almuerzo.${day.almuerzo.plato}.${c.ranura}|${c.opcion}`;
   }
   return `${dia}|${c.comida}.${c.ranura}|${c.opcion}`;
+}
+
+// ── Variedad (§14.4) ────────────────────────────────────────────────────
+export const LIMITES = { A: 1, P: 2, O: 3 };
+const RANURAS_COMPOSICION = ['carbohidrato', 'proteina', 'legumbre', 'verdura', 'acompanamiento'];
+const EDITABLES = {
+  desayuno: DESAYUNO.ranuras.filter((r) => r.editable !== false).map((r) => r.id),
+  cena: CENA.ranuras.filter((r) => r.editable !== false).map((r) => r.id),
+};
+
+// Composición del almuerzo: la tupla de opciones elegidas, sea cual sea el id del plato.
+export function composicion(day) {
+  return RANURAS_COMPOSICION.map((k) => day.almuerzo.ranuras[k]).join('|');
+}
+
+// Claves que un día aporta a los recuentos semanales.
+export function clavesDia(day) {
+  const k = [`A:${composicion(day)}`, `P:${day.almuerzo.ranuras.proteina}`];
+  for (const c of ['desayuno', 'cena']) for (const r of EDITABLES[c]) k.push(`O:${c}.${r}=${day[c][r]}`);
+  return k;
+}
+
+const limiteDe = (clave) => LIMITES[clave[0]];
+
+export function recuentos(dias) {
+  const m = new Map();
+  for (const d of DIAS) for (const k of clavesDia(dias[d])) m.set(k, (m.get(k) || 0) + 1);
+  return m;
+}
+
+// ¿Cambiar el día `dia` de la semana `dias` a `nuevo` es repetitivo? (recuento neto)
+export function esRepetitivo(dias, dia, nuevo) {
+  const antes = new Set(clavesDia(dias[dia]));
+  const otros = new Map();
+  for (const d of DIAS) if (d !== dia) for (const k of clavesDia(dias[d])) otros.set(k, (otros.get(k) || 0) + 1);
+  for (const k of new Set(clavesDia(nuevo))) {
+    const despues = (otros.get(k) || 0) + 1;
+    const previo = (otros.get(k) || 0) + (antes.has(k) ? 1 : 0);
+    if (despues > previo && despues > limiteDe(k)) return true;
+  }
+  return false;
 }
 
 const lunchPinned = (pines) => pines.some((k) => k.startsWith('almuerzo.'));
@@ -25,26 +69,32 @@ function ordenar(day, lista) {
 }
 
 // «Sugerido» en una ranura (o en el selector de plato con ranura 'plato'). Ignora los pines.
-// estados: { opcionId: 'ok' | 'cambio' | 'bloq' | null }
-export function sugeridos(day, dia, hogar, comida, ranura, estados) {
+// estados: { opcionId: 'ok' | 'cambio' | 'bloq' | null }. dias: semana actual (para los límites).
+export function sugeridos(day, dia, hogar, comida, ranura, estados, dias = null) {
   const base = valorNotaDia(day, dia, hogar);
   const pendiente = !diaValido(day, dia, hogar);
   const cands = [];
   for (const [opcion, e] of Object.entries(estados)) {
     if (e !== OK) continue;
     const c = { comida, ranura, opcion };
-    const n = valorNotaDia(aplicarCambio(day, c), dia, hogar);
-    cands.push({ c, ganancia: n - base, nota: n });
+    const d2 = aplicarCambio(day, c);
+    const n = valorNotaDia(d2, dia, hogar);
+    const rep = dias ? esRepetitivo({ ...dias, [dia]: day }, dia, d2) : false;
+    cands.push({ c, ganancia: n - base, nota: n, rep });
   }
   if (pendiente) {
-    if (!cands.length) return [];
-    return [ordenar(day, cands)[0].c.opcion];
+    // Por ranura: la mejor no repetitiva que resuelve; si solo resuelven repetitivas, la mejor de ellas.
+    const noRep = cands.filter((x) => !x.rep);
+    const lista = noRep.length ? noRep : cands;
+    if (!lista.length) return [];
+    return [ordenar(day, lista)[0].c.opcion];
   }
-  return ordenar(day, cands.filter((x) => x.ganancia >= 1)).slice(0, 2).map((x) => x.c.opcion);
+  return ordenar(day, cands.filter((x) => !x.rep && x.ganancia >= 1)).slice(0, 2).map((x) => x.c.opcion);
 }
 
-// Mejor cambio automático de un día para el panel semanal (≥ 2 puntos, válido, no descartado).
-export function mejorCambioDia(day, dia, hogar, pines = [], descartadas = []) {
+// Candidatos del panel para un día: válidos, ≥ 2 puntos, no descartados, respetando pines.
+// Ordenados por ganancia (desempate: catálogo). No aplica límites (los aplica la selección).
+export function candidatosDia(day, dia, hogar, pines = [], descartadas = []) {
   const base = valorNotaDia(day, dia, hogar);
   const cands = [];
   for (const c of cambiosAutomaticos(day, pines)) {
@@ -52,37 +102,69 @@ export function mejorCambioDia(day, dia, hogar, pines = [], descartadas = []) {
     const d2 = aplicarCambio(day, c);
     if (!diaValido(d2, dia, hogar)) continue;
     const n = valorNotaDia(d2, dia, hogar);
-    if (n - base >= 2) cands.push({ c, ganancia: n - base, antes: base, despues: n });
+    if (n - base >= 2) cands.push({ c, ganancia: n - base, antes: base, despues: n, d2 });
   }
-  if (!cands.length) return null;
-  const best = ordenar(day, cands)[0];
-  return { dia, cambio: best.c, ganancia: best.ganancia, antes: best.antes, despues: best.despues, clave: claveCambio(dia, day, best.c) };
+  return ordenar(day, cands).map((x) => ({
+    dia, cambio: x.c, ganancia: x.ganancia, antes: x.antes, despues: x.despues, dayNuevo: x.d2, clave: claveCambio(dia, day, x.c),
+  }));
 }
 
-export function ordenarPanel(porDia) {
-  return porDia.filter(Boolean)
-    .sort((a, b) => b.ganancia - a.ganancia || DIAS.indexOf(a.dia) - DIAS.indexOf(b.dia))
-    .slice(0, 3);
+// Selección iterativa del panel (§14.4). porDia: { dia: candidatos } calculados sobre `dias`.
+// Devuelve { tarjetas, avisoLimites }.
+export function seleccionarPanel(dias, porDia) {
+  const tarjetas = [];
+  const aplicados = { ...dias };
+  const conTarjeta = new Set();
+  while (tarjetas.length < 3) {
+    let mejor = null;
+    for (const d of DIAS) {
+      if (conTarjeta.has(d)) continue;
+      const x = (porDia[d] || []).find((cand) => !esRepetitivo(dias, d, cand.dayNuevo) && !esRepetitivo(aplicados, d, cand.dayNuevo));
+      if (x && (!mejor || x.ganancia > mejor.ganancia + 1e-12)) mejor = x;
+    }
+    if (!mejor) break;
+    tarjetas.push(mejor);
+    conTarjeta.add(mejor.dia);
+    aplicados[mejor.dia] = mejor.dayNuevo;
+  }
+  // Aviso de límites: en la semana actual, algún día tiene como mejor cambio uno repetitivo.
+  const avisoLimites = DIAS.some((d) => {
+    const top = (porDia[d] || [])[0];
+    return top && esRepetitivo(dias, d, top.dayNuevo);
+  });
+  return { tarjetas, avisoLimites };
 }
 
 // Panel completo de forma síncrona (la interfaz lo hace por días, troceado).
 export function panelSemana(dias, hogar, fijadas = {}, descartadas = []) {
-  return ordenarPanel(DIAS.map((d) => mejorCambioDia(dias[d], d, hogar, fijadas[d] || [], descartadas)));
+  const porDia = Object.fromEntries(DIAS.map((d) => [d, candidatosDia(dias[d], d, hogar, fijadas[d] || [], descartadas)]));
+  return seleccionarPanel(dias, porDia);
 }
 
-// «Optimizar día» (§7B.3). Devuelve { day, cambios, motivo }.
-//   motivo: 'mejorado' | 'sin_mejora' | 'sin_reparacion'
-export function optimizarDia(day, dia, hogar, pines = []) {
+// Mejor cambio no repetitivo de un día (o el mejor sin límites si no se pasa la semana).
+export function mejorCambioDia(day, dia, hogar, pines = [], descartadas = [], dias = null) {
+  const cands = candidatosDia(day, dia, hogar, pines, descartadas);
+  const x = dias ? cands.find((c) => !esRepetitivo({ ...dias, [dia]: day }, dia, c.dayNuevo)) : cands[0];
+  return x || null;
+}
+
+// «Optimizar día» (§7B.3, §14.4). dias: semana actual (para los límites de variedad).
+// Devuelve { day, cambios, motivo } con motivo 'mejorado' | 'sin_mejora' | 'sin_reparacion'.
+export function optimizarDia(day, dia, hogar, pines = [], dias = null) {
   let actual = day;
   const cambios = [];
+  const semana = () => (dias ? { ...dias, [dia]: actual } : null);
+  const repetitivo = (d2) => (dias ? esRepetitivo(semana(), dia, d2) : false);
   if (!diaValido(actual, dia, hogar)) {
     const reps = [];
     for (const c of cambiosAutomaticos(actual, pines)) {
       const d2 = aplicarCambio(actual, c);
-      if (diaValido(d2, dia, hogar)) reps.push({ c, ganancia: valorNotaDia(d2, dia, hogar), d2 });
+      if (diaValido(d2, dia, hogar)) reps.push({ c, ganancia: valorNotaDia(d2, dia, hogar), d2, rep: repetitivo(d2) });
     }
     if (!reps.length) return { day, cambios: [], motivo: 'sin_reparacion' };
-    const r = ordenar(actual, reps)[0];
+    // Para todo el día: se prefieren los no repetitivos; si ninguno repara, se permiten los repetitivos.
+    const noRep = reps.filter((x) => !x.rep);
+    const r = ordenar(actual, noRep.length ? noRep : reps)[0];
     cambios.push({ ...r.c, desde: seleccionActual(actual, r.c) });
     actual = r.d2;
   }
@@ -91,7 +173,7 @@ export function optimizarDia(day, dia, hogar, pines = []) {
     const cands = [];
     for (const c of cambiosAutomaticos(actual, pines)) {
       const d2 = aplicarCambio(actual, c);
-      if (!diaValido(d2, dia, hogar)) continue;
+      if (!diaValido(d2, dia, hogar) || repetitivo(d2)) continue;
       const n = valorNotaDia(d2, dia, hogar);
       if (n - base >= 0.5) cands.push({ c, ganancia: n - base, d2 });
     }

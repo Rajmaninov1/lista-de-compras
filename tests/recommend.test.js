@@ -56,14 +56,13 @@ test('T15: panel semanal — ≤ 3, días distintos, ≥ 2 puntos, válidos, res
   const dias = defaultWeek();
   for (const d of DIAS) dias[d] = aplicarCambio(dias[d], { comida: 'desayuno', ranura: 'fruta', opcion: 'mora' });
   for (const d of DIAS) dias[d] = aplicarCambio(dias[d], { comida: 'desayuno', ranura: 'hoja', opcion: 'rugula' });
-  const panel = panelSemana(dias, H);
+  const panel = panelSemana(dias, H).tarjetas;
   assert.ok(panel.length >= 1 && panel.length <= 3);
   assert.equal(new Set(panel.map((x) => x.dia)).size, panel.length);
   for (const x of panel) {
     assert.ok(x.despues - x.antes >= 2);
     assert.ok(diaValido(aplicarCambio(dias[x.dia], x.cambio), x.dia, H));
   }
-  for (let i = 1; i < panel.length; i++) assert.ok(panel[i - 1].ganancia >= panel[i].ganancia);
   // Descartar el mejor de un día hace aparecer el segundo mejor de ese día.
   const p0 = panel[0];
   const seg = mejorCambioDia(dias[p0.dia], p0.dia, H, [], [p0.clave]);

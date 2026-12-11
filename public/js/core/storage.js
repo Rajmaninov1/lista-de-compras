@@ -1,7 +1,7 @@
 // Persistencia en localStorage con versión, migración y validación campo por campo (§9).
 // `store` se inyecta (window.localStorage en la app; un doble en las pruebas).
 
-import { DIAS, PLATO, defaultDay, ranurasDe, platoDefaults } from './menu.js';
+import { DIAS, PLATO, ranurasDe, platoDefaults, diaInicial, MODOS } from './menu.js';
 import { validarHogar } from './household.js';
 import { ITEM } from '../data/purchase.js';
 import { DESAYUNO } from '../data/breakfast.js';
@@ -52,11 +52,14 @@ export function escribirJSON(store, clave, valor) {
 
 // ── Configuración ───────────────────────────────────────────────────────
 // Devuelve { config, existia } (existia: había un lc:config que se pudo parsear y migrar).
+// «Menú inicial» del hogar (§14.3): ausente o inválido → 'variado'.
+export const validarModo = (m) => (MODOS.includes(m) ? m : 'variado');
+
 export function cargarConfig(store) {
   const { valor } = leerJSON(store, K_CONFIG);
   const m = migrar(valor);
-  if (!m) return { config: { version: VERSION, personas: validarHogar(null) }, existia: false };
-  return { config: { version: VERSION, personas: validarHogar(m.personas) }, existia: true };
+  if (!m) return { config: { version: VERSION, personas: validarHogar(null), menuInicial: 'variado' }, existia: false };
+  return { config: { version: VERSION, personas: validarHogar(m.personas), menuInicial: validarModo(m.menuInicial) }, existia: true };
 }
 
 // ── Preferencias ────────────────────────────────────────────────────────
@@ -70,22 +73,23 @@ export function cargarPrefs(store) {
 }
 
 // ── Semana ──────────────────────────────────────────────────────────────
-function validarComida(ranuras, sel) {
+function validarComida(ranuras, sel, defs) {
   const out = {};
   const desconocidas = [];
   for (const r of ranuras) {
     const v = sel && typeof sel === 'object' ? sel[r.id] : undefined;
     if (r.opciones.some((o) => o.id === v)) out[r.id] = v;
-    else { out[r.id] = r.porDefecto; desconocidas.push(r.id); }
+    else { out[r.id] = defs?.[r.id] ?? r.porDefecto; desconocidas.push(r.id); }
   }
   return { sel: out, desconocidas };
 }
 
-function validarDia(raw, dia) {
-  const def = defaultDay(dia);
+// Las ranuras desconocidas toman el valor del menú inicial del día (§14.5).
+function validarDia(raw, dia, modo) {
+  const def = diaInicial(dia, modo);
   const d = raw && typeof raw === 'object' ? raw : {};
-  const des = validarComida(DESAYUNO.ranuras, d.desayuno);
-  const cen = validarComida(CENA.ranuras, d.cena);
+  const des = validarComida(DESAYUNO.ranuras, d.desayuno, def.desayuno);
+  const cen = validarComida(CENA.ranuras, d.cena, def.cena);
   let plato = d.almuerzo?.plato;
   let alm;
   if (!PLATO[plato]) {
@@ -134,11 +138,12 @@ function compraValida(id, v) {
   return false;
 }
 
-export function semanaNueva(wid) {
+export function semanaNueva(wid, modo = 'variado') {
   return {
     version: VERSION,
     weekId: wid,
-    dias: Object.fromEntries(DIAS.map((d) => [d, defaultDay(d)])),
+    menuInicial: validarModo(modo),
+    dias: Object.fromEntries(DIAS.map((d) => [d, diaInicial(d, validarModo(modo))])),
     fijadas: Object.fromEntries(DIAS.map((d) => [d, []])),
     descartadas: [],
     compras: {},
@@ -146,12 +151,15 @@ export function semanaNueva(wid) {
   };
 }
 
-export function validarSemana(raw, wid) {
+// modo: «Menú inicial» vigente del hogar (para semanas nuevas y valores por defecto).
+export function validarSemana(raw, wid, modo = 'variado') {
   const m = migrar(raw);
-  if (!m || m.weekId !== wid) return semanaNueva(wid);
-  const s = semanaNueva(wid);
+  if (!m || m.weekId !== wid) return semanaNueva(wid, modo);
+  const s = semanaNueva(wid, modo);
+  // Semanas guardadas antes de la v13 no traen el campo: eran del menú del PDF (§14.3).
+  s.menuInicial = m.menuInicial === undefined ? 'original' : validarModo(m.menuInicial);
   for (const d of DIAS) {
-    const { day, desconocidas } = validarDia(m.dias?.[d], d);
+    const { day, desconocidas } = validarDia(m.dias?.[d], d, modo);
     s.dias[d] = day;
     const validas = clavesValidas(day);
     const pines = Array.isArray(m.fijadas?.[d]) ? m.fijadas[d] : [];
@@ -167,6 +175,6 @@ export function validarSemana(raw, wid) {
   return s;
 }
 
-export function cargarSemana(store, wid) {
-  return validarSemana(leerJSON(store, K_SEMANA).valor, wid);
+export function cargarSemana(store, wid, modo = 'variado') {
+  return validarSemana(leerJSON(store, K_SEMANA).valor, wid, modo);
 }

@@ -7,7 +7,7 @@ import {
 } from '../core/menu.js';
 import { diaValido, almuerzosCompatibles, solucionesDia, toca } from '../core/compat.js';
 import { valorNotaDia, notaSemana, mostrar } from '../core/score.js';
-import { mejorCambioDia, ordenarPanel, optimizarDia } from '../core/recommend.js';
+import { candidatosDia, seleccionarPanel, optimizarDia } from '../core/recommend.js';
 import { porcionesComida } from '../core/portions.js';
 import { FOOD } from '../data/foods.js';
 import { etiquetaSemana, diaActual } from '../core/week.js';
@@ -49,7 +49,7 @@ export function avisoNota(app, dia, extra = '') {
 }
 
 // ── Panel «Mejora tu semana» (cálculo diferido y troceado, §7B.4) ───────
-const panel = { gen: 0, resultado: null, calculando: false, timer: null, abierto: false, porDia: [] };
+const panel = { gen: 0, resultado: null, avisoLimites: false, calculando: true, timer: null, abierto: false };
 
 export function invalidarPanel() {
   panel.gen += 1;
@@ -61,20 +61,22 @@ export function invalidarPanel() {
 function calcularPanel(app) {
   if (panel.timer || !panel.calculando) return;
   const gen = panel.gen;
-  const porDia = [];
+  const porDia = {};
   let i = 0;
   const paso = () => {
     if (gen !== panel.gen) return; // cancelado
     const t0 = performance.now();
     while (i < DIAS.length && performance.now() - t0 < 16) {
       const d = DIAS[i];
-      porDia.push(mejorCambioDia(app.dias()[d], d, app.hogar(), app.state.semana.fijadas[d] || [], app.state.semana.descartadas));
+      porDia[d] = candidatosDia(app.dias()[d], d, app.hogar(), app.state.semana.fijadas[d] || [], app.state.semana.descartadas);
       i += 1;
     }
     if (i < DIAS.length) { panel.timer = setTimeout(paso, 0); return; }
     panel.timer = null;
     panel.calculando = false;
-    panel.resultado = ordenarPanel(porDia);
+    const sel = seleccionarPanel(app.dias(), porDia);
+    panel.resultado = sel.tarjetas;
+    panel.avisoLimites = sel.avisoLimites;
     if (app.vista === 'menu' && !hojaAbierta()) app.render();
   };
   panel.timer = setTimeout(paso, 300);
@@ -96,7 +98,9 @@ function renderPanel(app) {
   const cuerpo = h('div', { id: cuerpoId, class: `panel-cuerpo ${panel.calculando ? 'recalculando' : ''}`, hidden: !panel.abierto });
   if (panel.abierto) {
     if (!panel.resultado) cuerpo.append(h('p', { class: 'esqueleto', text: 'Buscando mejoras…' }));
-    else if (!n) cuerpo.append(h('p', { class: 'vacio', text: 'Tu semana ya está muy bien con lo que tienes fijado' }));
+    else if (!n) {
+      cuerpo.append(h('p', { class: 'vacio', text: panel.avisoLimites ? 'Las mejoras posibles repetirían platos de la semana' : 'Tu semana ya está muy bien con lo que tienes fijado' }));
+    }
     tarjetas.forEach((x, i) => {
       const etiqueta = etiquetaCambio(app, x.dia, x.cambio);
       cuerpo.append(h('div', { class: 'mejora', 'data-fk': `mejora-${x.clave}`, tabindex: '-1' },
@@ -110,7 +114,8 @@ function renderPanel(app) {
           h('button', { type: 'button', class: 'btn', 'data-fk': `ahorano-${x.clave}`, onclick: () => descartarMejora(app, x, i) }, 'Ahora no'))));
     });
   }
-  return h('section', { class: 'panel-mejoras', 'aria-labelledby': undefined }, cab, cuerpo);
+  if (panel.abierto && n && panel.avisoLimites) cuerpo.append(h('p', { class: 'aviso-limites', text: 'Algunas mejoras se omiten para no repetir platos en la semana' }));
+  return h('section', { class: 'panel-mejoras' }, cab, cuerpo);
 }
 
 function focoTrasMejora(i) {
@@ -294,7 +299,7 @@ export function abrirSoluciones(app, dia, opener) {
 
 function optimizar(app, dia, opener) {
   const day = app.dias()[dia];
-  const r = optimizarDia(day, dia, app.hogar(), app.state.semana.fijadas[dia] || []);
+  const r = optimizarDia(day, dia, app.hogar(), app.state.semana.fijadas[dia] || [], app.dias());
   if (r.motivo === 'sin_reparacion') {
     abrirHoja((cuerpo) => {
       cuerpo.append(h('p', { text: 'No se pudo ajustar este día sin cambiar lo fijado' }),

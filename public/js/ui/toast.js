@@ -15,13 +15,19 @@ export function retirarAviso() {
   actual = null;
 }
 
-// mostrarAviso(texto, { deshacer: () => void, entryId, esCima: () => bool })
+// mostrarAviso(texto, { deshacer: () => void, entryId, esCima: () => bool, accion: { texto, fn } })
 export function mostrarAviso(texto, opts = {}) {
   retirarAviso();
   const hoja = hojaAbierta();
   const contenedor = hoja ? hoja.pie : region();
   const live = hoja ? hoja.live : document.getElementById('avisos-live');
   const el = h('div', { class: 'aviso' }, h('span', { class: 'aviso-texto', text: texto }));
+  if (opts.accion) {
+    el.append(h('button', {
+      type: 'button', class: 'btn btn-aviso', text: opts.accion.texto,
+      onclick: () => { retirarAviso(); opts.accion.fn(); },
+    }));
+  }
   if (opts.deshacer) {
     el.append(h('button', {
       type: 'button', class: 'btn btn-aviso', text: 'Deshacer',

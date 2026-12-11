@@ -1,6 +1,6 @@
 // Arranque y controlador de la app: estado, persistencia, deshacer, semana y vistas.
 
-import { DIAS } from './core/menu.js';
+import { DIAS, setModoInicial } from './core/menu.js';
 import * as S from './core/state.js';
 import {
   cargarConfig, cargarPrefs, cargarSemana, escribirJSON, semanaNueva, K_CONFIG, K_SEMANA, K_PREFS,
@@ -53,7 +53,8 @@ function cargarTodo() {
   const { config, existia } = cargarConfig(store);
   const prefs = cargarPrefs(store);
   const wid = weekId(app.now());
-  const semana = cargarSemana(store, wid);
+  setModoInicial(config.menuInicial);
+  const semana = cargarSemana(store, wid, config.menuInicial);
   if (existia && !prefs.bienvenidaVista) prefs.bienvenidaVista = true;
   app.state = { config, semana, prefs };
   app.bienvenida = !prefs.bienvenidaVista && !existia;
@@ -99,11 +100,11 @@ app.commit = function commit(fn, etiqueta, opts = {}) {
   render();
   const texto = typeof opts.aviso === 'function' ? opts.aviso(prev, next) : opts.aviso;
   if (texto) {
-    mostrarAviso(texto, entryId ? {
-      entryId,
-      esCima: () => this.historial.cima?.id === entryId,
-      deshacer: () => this.deshacer(),
-    } : {});
+    const accion = typeof opts.accion === 'function' ? opts.accion(prev, next) : opts.accion;
+    mostrarAviso(texto, {
+      ...(entryId ? { entryId, esCima: () => this.historial.cima?.id === entryId, deshacer: () => this.deshacer() } : {}),
+      ...(accion ? { accion } : {}),
+    });
   }
   return entryId;
 };
@@ -160,7 +161,7 @@ function verificarSemana({ silencioso = false } = {}) {
   if (!app.state) return false;
   const wid = weekId(app.now());
   if (app.state.semana.weekId === wid) return false;
-  app.state = { ...app.state, semana: semanaNueva(wid) };
+  app.state = { ...app.state, semana: semanaNueva(wid, app.state.config.menuInicial) };
   app.historial.vaciar();
   recalcularLista();
   escribirJSON(store, K_SEMANA, app.state.semana);
@@ -179,6 +180,7 @@ app.verificarSemana = verificarSemana;
 
 // ── Render ──────────────────────────────────────────────────────────────
 function render() {
+  setModoInicial(app.state.config.menuInicial);
   const fk = claveFoco();
   const root = document.getElementById('app');
   const nav = document.getElementById('nav');

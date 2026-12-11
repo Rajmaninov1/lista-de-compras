@@ -1,7 +1,7 @@
 // Motor de compatibilidad (§7): validez del día, vecinos de 1 paso, estados ✅/🟡/🔒 y soluciones.
 
 import {
-  COMIDAS, PLATOS, ranurasDe, seleccionDe, aplicarCambio, defaultDay, claveComida,
+  COMIDAS, PLATOS, ranurasDe, seleccionDe, aplicarCambio, diaInicial, claveComida,
 } from './menu.js';
 import { nutrientesDia } from './nutrition.js';
 import { cumple } from './thresholds.js';
@@ -41,8 +41,9 @@ function cambiosParaEvaluar(day, s) {
 }
 
 // Distancia al menú por defecto del día (§7, «cercanía»).
+// Se mide contra el menú inicial del día en el modo vigente (§14.1).
 export function distancia(day, dia) {
-  const def = defaultDay(dia);
+  const def = diaInicial(dia);
   let n = 0;
   for (const c of ['desayuno', 'cena']) {
     for (const k of Object.keys(def[c])) if (day[c][k] !== def[c][k]) n++;

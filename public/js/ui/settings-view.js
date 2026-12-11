@@ -121,10 +121,41 @@ export function renderAjustes(app, root) {
       h('span', { text: `${pend.length} ${pend.length === 1 ? 'día' : 'días'} por revisar · ` }),
       h('button', { type: 'button', class: 'btn-enlace', onclick: () => app.irA('menu', { dia: pend[0] }) }, `Ir al ${DIA_NOMBRE[pend[0]].toLowerCase()}`)));
   }
+  root.append(seccionMenuInicial(app));
   root.append(h('p', { class: 'texto-info', text: TEXTO_INFO }));
   root.append(h('div', { class: 'ajustes-restablecer' },
     btn('Restablecer semana', { onClick: () => app.commit((st) => S.restablecerSemana(st), 'Restablecer semana', { aviso: 'Semana restablecida' }), attrs: { 'data-fk': 'rest-semana' } }),
     btn('Restablecer todo', { cls: 'btn-peligro', onClick: (e) => confirmarTodo(app, e.currentTarget), attrs: { 'data-fk': 'rest-todo' } })));
+}
+
+// ── Menú inicial (§14.3) ────────────────────────────────────────────────
+const NOMBRE_MODO = { variado: 'Variado', original: 'Plan original' };
+
+export function aplicarMenuASemana(app) {
+  const { saltados } = S.planMenuInicial(app.state);
+  const extra = saltados ? ` · ${saltados} ${saltados === 1 ? 'día se dejó como estaba' : 'días se dejaron como estaban'} para no descuadrarlos` : '';
+  app.commit((st) => S.aplicarMenuInicial(st), 'Aplicar menú inicial a esta semana', { aviso: `Menú inicial aplicado a esta semana${extra}` });
+}
+
+function seccionMenuInicial(app) {
+  const actual = app.state.config.menuInicial;
+  const opcion = (m) => h('button', {
+    type: 'button', class: 'segmento', 'aria-pressed': String(actual === m), 'data-fk': `modo-${m}`,
+    onclick: () => {
+      if (actual === m) return;
+      app.commit((st) => S.setMenuInicial(st, m), `Menú inicial: ${NOMBRE_MODO[m]}`, {
+        aviso: `Menú inicial: ${NOMBRE_MODO[m]} · Se aplicará en la próxima semana`,
+        accion: (prev, next) => (S.puedeAplicarMenu(next) ? { texto: 'Aplicar a esta semana', fn: () => aplicarMenuASemana(app) } : null),
+      });
+    },
+  }, NOMBRE_MODO[m]);
+  return h('section', { class: 'menu-inicial' },
+    h('h2', { class: 'ajustes-sub', id: 'menu-inicial-titulo', text: 'Menú inicial' }),
+    h('div', { class: 'segmentado', role: 'group', 'aria-labelledby': 'menu-inicial-titulo' }, opcion('variado'), opcion('original')),
+    h('p', { class: 'ayuda', text: 'Se usa en las semanas nuevas, al restaurar un día y al restablecer la semana.' }),
+    S.puedeAplicarMenu(app.state)
+      ? btn('Aplicar a esta semana', { onClick: () => aplicarMenuASemana(app), attrs: { 'data-fk': 'aplicar-menu' } })
+      : null);
 }
 
 function confirmarTodo(app, opener) {

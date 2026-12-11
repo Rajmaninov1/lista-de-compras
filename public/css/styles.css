@@ -50,7 +50,7 @@ body {
   line-height: 1.45;
   background: var(--bg);
   color: var(--text);
-  padding-bottom: calc(var(--nav-h) + var(--safe-b) + 8px);
+  padding-bottom: calc(var(--nav-h) + var(--safe-b) + 88px); /* espacio para el aviso sobre la navegación */
 }
 h1 { font-size: 1.35rem; margin: 0; line-height: 1.25; }
 h2 { font-size: 1.1rem; margin: 0; }
@@ -182,6 +182,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .mejora-nota { color: var(--muted); }
 .mejora-acciones { display: flex; gap: 0.5rem; }
 .esqueleto, .vacio { color: var(--muted); }
+.aviso-limites { color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--border); padding-top: 0.5rem; margin-bottom: 0; }
 
 /* ── Hojas (diálogos) ─────────────────────────────────────────────── */
 .hoja-capa { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
@@ -287,7 +288,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .item-cambio { align-self: flex-start; font-size: 0.78rem; font-weight: 700; background: var(--warn-bg); color: var(--warn-text); border-radius: 6px; padding: 0 0.4rem; margin-top: 2px; }
 .texto-copiar { width: 100%; font-family: ui-monospace, monospace; font-size: 0.85rem; }
 
-body.modo-super { padding-bottom: 1rem; font-size: 1.15rem; }
+body.modo-super { padding-bottom: 88px; font-size: 1.15rem; }
 body.modo-super .item-nombre { font-size: 1.2rem; }
 body.modo-super .item-fila { min-height: 64px; }
 body.modo-super .item-fila input { width: 2rem; height: 2rem; }
@@ -309,6 +310,8 @@ body.modo-super .item-fila input { width: 2rem; height: 2rem; }
 .atajos { display: flex; gap: 0.4rem; flex-wrap: wrap; }
 .mensaje-linea { color: var(--warn-text); font-size: 0.85rem; margin: 0; }
 .revisar { color: var(--warn-text); background: var(--warn-bg); border-radius: 6px; padding: 0.2rem 0.5rem; font-weight: 600; margin: 0; }
+.menu-inicial { display: flex; flex-direction: column; gap: 0.4rem; align-items: flex-start; margin: 1rem 0; }
+.ayuda { color: var(--muted); font-size: 0.85rem; margin: 0; }
 .ajustes-restablecer { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1rem; }
 .vista-bienvenida { max-width: 640px; margin: 0 auto; }
 .bienvenida-intro { color: var(--muted); }

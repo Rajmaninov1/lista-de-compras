@@ -52,7 +52,55 @@ try {
   assert.equal(await page.getByRole('heading', { name: '¿Quiénes comen en casa?' }).count(), 0);
   paso('bienvenida aparece solo la primera vez');
 
-  // Hoy = jueves, seleccionado
+  // ── Menú inicial variado (§14) ──────────────────────────────────────
+  const textoDesayuno = async (corto) => {
+    await page.getByRole('button', { name: new RegExp(`^${corto},`) }).click();
+    return page.locator('.fila-comida', { hasText: 'Desayuno' }).locator('.fila-texto').textContent();
+  };
+  const frutas = new Set();
+  for (const d of ['Lu', 'Ma', 'Mi']) frutas.add((await textoDesayuno(d)).split(' · ').pop());
+  assert.ok(frutas.size >= 2, `frutas: ${[...frutas]}`);
+  paso(`menú inicial variado: frutas distintas en días distintos (${[...frutas].join(', ')})`);
+
+  // Panel: el menú variado de partida da la tarjeta verificada (miércoles, proteína → salmón)
+  await page.locator('[data-fk="panel-toggle"]').click();
+  await page.clock.runFor(1500);
+  await page.locator('.mejora').first().waitFor({ timeout: 10000 });
+  assert.match(await page.locator('.mejora').first().textContent(), /Miércoles.*Proteína.*Salmón/);
+  assert.ok(await page.locator('.aviso-limites').count(), 'aviso de límites');
+  await page.locator('.mejora button', { hasText: 'Aplicar' }).first().click();
+  await page.locator('.aviso', { hasText: 'Nota del día' }).waitFor();
+  paso('panel «Mejora tu semana» aplica la tarjeta verificada y muestra el aviso de límites');
+  await page.locator('[data-fk="panel-toggle"]').click();
+
+  // Optimizar dos días no repite la composición del almuerzo
+  const almuerzoDe = async (corto) => {
+    await page.getByRole('button', { name: new RegExp(`^${corto},`) }).click();
+    return page.locator('.fila-comida', { hasText: 'Almuerzo' }).locator('.fila-texto').textContent();
+  };
+  for (const d of ['Lu', 'Ma']) {
+    await page.getByRole('button', { name: new RegExp(`^${d},`) }).click();
+    await page.locator('[data-fk="optimizar"]').click();
+    await page.waitForTimeout(150);
+    if (await dialogo(page).count()) await page.keyboard.press('Escape');
+  }
+  const almuerzos = [await almuerzoDe('Lu'), await almuerzoDe('Ma'), await almuerzoDe('Mi'), await almuerzoDe('Vi')];
+  assert.equal(new Set(almuerzos).size, 4, `almuerzos repetidos: ${almuerzos.join(' | ')}`);
+  paso('optimizar dos días no repite el almuerzo de otros días');
+
+  // «Plan original» + «Restablecer semana» dejan la guayaba los 7 días
+  await page.locator('[data-fk="nav-ajustes"]').click();
+  await page.locator('[data-fk="modo-original"]').click();
+  await page.locator('.aviso', { hasText: 'Se aplicará en la próxima semana' }).waitFor();
+  assert.ok(await page.locator('.aviso button', { hasText: 'Aplicar a esta semana' }).count());
+  assert.ok(await page.locator('[data-fk="aplicar-menu"]').isVisible(), 'botón permanente');
+  await page.locator('[data-fk="rest-semana"]').click();
+  await page.locator('[data-fk="nav-menu"]').click();
+  for (const d of ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sa', 'Do']) assert.match(await textoDesayuno(d), /Guayaba$/, d);
+  paso('«Plan original» y «Restablecer semana» dejan la guayaba los 7 días');
+
+  // Hoy = jueves (la app abrió en él; se vuelve a él tras recorrer los días)
+  await page.getByRole('button', { name: /^Ju, jueves/ }).click();
   assert.equal(await page.locator('.dia-btn[aria-pressed="true"]').getAttribute('aria-label'), 'Ju, jueves, hoy, nota A');
   await page.screenshot({ path: join(SHOTS, 'menu-390-claro.png') });
 
@@ -130,18 +178,6 @@ try {
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('[data-fk="insignia-dia"]').textContent(), notaAntes);
   paso('«Optimizar día» cambia la nota y «Deshacer» la restaura');
-
-  // Panel «Mejora tu semana»
-  await page.locator('[data-fk="panel-toggle"]').click();
-  await page.waitForFunction(() => !/Buscando/.test(document.querySelector('.panel-rotulo')?.textContent || 'Buscando'), null, { timeout: 10000 }).catch(() => {});
-  await page.clock.runFor(1000);
-  await page.waitForTimeout(200);
-  const aplicar = page.locator('.mejora button', { hasText: 'Aplicar' }).first();
-  if (await aplicar.count()) {
-    await aplicar.click();
-    await page.locator('.aviso', { hasText: 'Nota del día' }).waitFor();
-    paso('panel «Mejora tu semana» aplica una mejora');
-  } else paso('panel «Mejora tu semana»: sin mejoras disponibles en este estado');
 
   // Lista: champiñón presente; marcar el último ítem tras desplazarse; Deshacer visible
   await page.locator('[data-fk="nav-lista"]').click();

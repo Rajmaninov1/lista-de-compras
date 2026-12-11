@@ -9,7 +9,8 @@ import { panelSemana, optimizarDia } from '../public/js/core/recommend.js';
 import { defaultDay, aplicarCambio, DIAS } from '../public/js/core/menu.js';
 
 const W = '2026-12-07';
-const nuevo = () => ({ config: { version: 1, personas: hogarPorDefecto() }, semana: semanaNueva(W), prefs: {} });
+// Estas pruebas parten del menú del PDF («Plan original»); las del menú variado están en variety.test.js.
+const nuevo = () => ({ config: { version: 1, personas: hogarPorDefecto(), menuInicial: 'original' }, semana: semanaNueva(W, 'original'), prefs: {} });
 const H = (st) => st.config.personas;
 
 test('elegir ✅ y 🟡, aplicar una solución, restaurar', () => {
@@ -97,7 +98,7 @@ test('T15: «Aplicar» y «Ahora no» seguidos de deshacer devuelven el estado i
   let st = nuevo();
   for (const d of DIAS) st = S.elegir(st, d, { comida: 'desayuno', ranura: 'fruta', opcion: 'mora' });
   for (const d of DIAS) st = S.alternarPin(st, d, 'desayuno', 'fruta');
-  const panel = panelSemana(st.semana.dias, H(st), st.semana.fijadas, st.semana.descartadas);
+  const panel = panelSemana(st.semana.dias, H(st), st.semana.fijadas, st.semana.descartadas).tarjetas;
   assert.ok(panel.length);
   const x = panel[0];
   const foto = JSON.stringify(st);
@@ -105,11 +106,11 @@ test('T15: «Aplicar» y «Ahora no» seguidos de deshacer devuelven el estado i
   st = h.deshacer(st).state;
   assert.equal(JSON.stringify(st), foto);
   h.push(st, 'Descartar'); st = S.descartar(st, x.clave);
-  const p2 = panelSemana(st.semana.dias, H(st), st.semana.fijadas, st.semana.descartadas);
+  const p2 = panelSemana(st.semana.dias, H(st), st.semana.fijadas, st.semana.descartadas).tarjetas;
   assert.ok(!p2.some((y) => y.clave === x.clave));
   st = h.deshacer(st).state;
   assert.equal(JSON.stringify(st), foto);
-  assert.ok(panelSemana(st.semana.dias, H(st), st.semana.fijadas, st.semana.descartadas).some((y) => y.clave === x.clave));
+  assert.ok(panelSemana(st.semana.dias, H(st), st.semana.fijadas, st.semana.descartadas).tarjetas.some((y) => y.clave === x.clave));
 });
 
 test('T17: fijado', () => {

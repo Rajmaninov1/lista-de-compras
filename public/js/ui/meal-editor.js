@@ -104,7 +104,7 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
           onclick: () => { ed.platoAbierto = !ed.platoAbierto; if (!ed.platoAbierto) ed.platoOrden = null; refrescar(); },
         }, ed.platoAbierto ? 'Cerrar platos' : 'Cambiar plato')));
       if (ed.platoAbierto) {
-        const sugs = sugeridos(day, dia, hogar, 'almuerzo', 'plato', est);
+        const sugs = sugeridos(day, dia, hogar, 'almuerzo', 'plato', est, app.dias());
         if (!ed.platoOrden) ed.platoOrden = ordenarIds(PLATOS, est, sugs);
         const g = h('div', { id: selId, class: 'selector-platos', role: 'group', 'aria-label': 'Platos' });
         for (const id of ed.platoOrden) {
@@ -126,7 +126,7 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
       const k = clave(r.id);
       const est = estados[r.id];
       const sel = seleccionDe(comida, day)[r.id];
-      const sugs = sugeridos(day, dia, hogar, comida, r.id, est);
+      const sugs = sugeridos(day, dia, hogar, comida, r.id, est, app.dias());
       if (!ed.orden[k]) {
         ed.orden[k] = ordenarIds(r.opciones, est, sugs);
         ed.plegadas[k] = new Set(r.opciones.filter((o) => est[o.id] === BLOQ && o.id !== sel).map((o) => o.id));

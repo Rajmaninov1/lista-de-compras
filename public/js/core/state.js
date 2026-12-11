@@ -1,7 +1,8 @@
 // Estado de la app y reductores puros (§7, §9, S9). Cada reductor devuelve un estado nuevo.
 // state = { config: { version, personas }, semana: {...lc:semana}, prefs: {...lc:prefs} }
 
-import { DIAS, aplicarCambio, cloneDay, defaultDay, ranurasDe } from './menu.js';
+import { DIAS, aplicarCambio, cloneDay, ranurasDe, diaInicial } from './menu.js';
+import { diaValido } from './compat.js';
 import { MAX_PERSONAS, nuevoId } from './household.js';
 import { semanaNueva } from './storage.js';
 
@@ -62,7 +63,7 @@ export function alternarPin(state, dia, comida, ranura) {
 }
 
 export function restaurarDia(state, dia) {
-  return conSemana(state, (s) => { s.dias[dia] = defaultDay(dia); s.fijadas[dia] = []; });
+  return conSemana(state, (s) => { s.dias[dia] = diaInicial(dia, state.config.menuInicial); s.fijadas[dia] = []; });
 }
 
 export function copiarA(state, dia, destinos) {
@@ -99,7 +100,7 @@ export function setCompras(state, compras, cambiados) {
 }
 
 export function restablecerSemana(state) {
-  return { ...state, semana: semanaNueva(state.semana.weekId) };
+  return { ...state, semana: semanaNueva(state.semana.weekId, state.config.menuInicial) };
 }
 
 // ── Hogar ───────────────────────────────────────────────────────────────
@@ -119,6 +120,46 @@ export function anadirPersona(state) {
 
 export function quitarPersona(state, id) {
   return conPersonas(state, (ps) => (ps.length <= 1 ? ps : ps.filter((p) => p.id !== id)));
+}
+
+// ── Menú inicial (§14.3) ────────────────────────────────────────────────
+export function setMenuInicial(state, modo) {
+  return { ...state, config: { ...state.config, menuInicial: modo } };
+}
+
+// ¿Hay algo que aplicar a esta semana? (botón permanente y botón del aviso)
+export const puedeAplicarMenu = (state) => state.semana.menuInicial !== state.config.menuInicial;
+
+// Cálculo de «Aplicar a esta semana»: solo desayuno y cena, solo ranuras sin pin que conservan
+// el valor del modo anterior; atómico por día (un día solo cambia si queda válido).
+export function planMenuInicial(state) {
+  const de = state.semana.menuInicial;
+  const a = state.config.menuInicial;
+  const hogar = state.config.personas;
+  const dias = {};
+  let saltados = 0;
+  for (const d of DIAS) {
+    const actual = state.semana.dias[d];
+    const viejo = diaInicial(d, de);
+    const nuevo = diaInicial(d, a);
+    const pines = state.semana.fijadas[d] || [];
+    const cand = cloneDay(actual);
+    let cambia = false;
+    for (const c of ['desayuno', 'cena']) {
+      for (const r of Object.keys(cand[c])) {
+        if (pines.includes(`${c}.${r}`)) continue;
+        if (actual[c][r] === viejo[c][r] && nuevo[c][r] !== actual[c][r]) { cand[c][r] = nuevo[c][r]; cambia = true; }
+      }
+    }
+    if (cambia && diaValido(cand, d, hogar)) dias[d] = cand;
+    else { dias[d] = actual; if (cambia) saltados += 1; }
+  }
+  return { dias, saltados };
+}
+
+export function aplicarMenuInicial(state) {
+  const { dias } = planMenuInicial(state);
+  return conSemana(state, (s) => { s.dias = dias; s.menuInicial = state.config.menuInicial; });
 }
 
 export function setPref(state, k, v) {

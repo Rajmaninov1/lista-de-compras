@@ -3,12 +3,15 @@
   "private": true,
   "type": "module",
   "description": "Generador semanal de menú y lista de compras (sitio estático).",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "test": "node --test tests/*.test.js",
     "serve": "node tests/smoke/serve.mjs",
     "smoke": "node tests/smoke/smoke.mjs",
     "diagnostico": "node tests/diagnostico.mjs",
-    "usda": "node tools/usda-extract.mjs"
+    "usda": "node tools/usda-extract.mjs",
+    "rotacion": "node tools/gen-rotacion.mjs"
   }
 }
