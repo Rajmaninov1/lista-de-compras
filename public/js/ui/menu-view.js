@@ -232,7 +232,9 @@ function tarjetaDia(app, dia) {
 function tiraDias(app) {
   const hoy = diaActual(app.now());
   const hogar = app.hogar();
-  return h('div', { class: 'tira-dias', role: 'group', 'aria-label': 'Días de la semana' }, DIAS.map((d) => {
+  const cabecera = h('div', { class: 'tira-cabecera', 'aria-hidden': 'true' },
+    h('span'), COMIDAS.map((c) => h('span', { text: COMIDA_NOMBRE[c] })));
+  return h('div', { class: 'tira-dias', role: 'group', 'aria-label': 'Días de la semana' }, cabecera, DIAS.map((d) => {
     const day = app.dias()[d];
     const pend = !diaValido(day, d, hogar);
     const m = mostrar(valorNotaDia(day, d, hogar));
@@ -241,8 +243,11 @@ function tiraDias(app) {
       type: 'button', class: `dia-btn ${d === hoy ? 'hoy' : ''} ${pend ? 'pendiente' : ''}`, 'aria-pressed': String(d === app.dia),
       'aria-label': label, 'data-fk': `dia-${d}`, onclick: () => { app.dia = d; app.render(); },
     },
-    h('span', { class: 'dia-corto', text: DIA_CORTO[d] }),
-    h('span', { class: `insignia-mini nota-${m.letra}`, text: m.letra }),
+    h('span', { class: 'dia-cab' },
+      h('span', { class: 'dia-corto', text: DIA_CORTO[d] }),
+      h('span', { class: 'dia-largo', text: DIA_NOMBRE[d] }),
+      d === hoy ? h('span', { class: 'dia-hoy', 'aria-hidden': 'true', text: 'Hoy' }) : null,
+      h('span', { class: `insignia-mini nota-${m.letra}`, text: m.letra })),
     pend ? h('span', { class: 'dia-alerta' }, icon('alert')) : null,
     h('span', { class: 'dia-resumen' }, COMIDAS.map((c) => h('span', { class: 'dia-resumen-linea', text: textoComida(app, d, c) }))));
   }));
