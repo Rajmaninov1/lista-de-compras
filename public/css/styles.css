@@ -361,20 +361,21 @@ body.modo-super .avisos { bottom: calc(var(--safe-b) + 8px); }
   /* Semana en filas: un día por fila, una columna por comida. */
   .tira-dias { --cols: 7.5rem repeat(3, minmax(0, 1fr)); grid-template-columns: 1fr; gap: 6px; margin-bottom: 0; }
   .tira-cabecera {
-    display: grid; grid-template-columns: var(--cols); gap: 0.75rem; padding: 0 0.75rem;
+    display: grid; grid-template-columns: var(--cols); gap: 0.75rem; padding: 0 0.6rem;
     font-size: 0.8rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em;
   }
   .dia-btn {
     display: grid; grid-template-columns: var(--cols); gap: 0.75rem; align-items: start;
-    padding: 0.65rem 0.75rem; min-height: 0; text-align: left;
+    padding: 0.6rem 0.6rem; min-height: 0; text-align: left;
   }
   .dia-btn:hover { background: var(--surface-2); }
   .dia-cab { display: flex; align-items: center; gap: 0.5rem; }
   .dia-corto { display: none; }
   .dia-largo { display: inline; font-weight: 700; font-size: 1rem; }
-  .dia-cab { flex-wrap: wrap; }
+  .dia-cab { flex-wrap: wrap; column-gap: 0.4rem; }
+  .dia-largo { white-space: nowrap; }
   .dia-hoy { display: inline-block; order: 3; flex-basis: 100%; font-size: 0.75rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.04em; }
-  .tira-dias { --cols: 6.5rem repeat(3, minmax(0, 1fr)); }
+  .tira-dias { --cols: 8.25rem repeat(3, minmax(0, 1fr)); }
   @media (max-width: 1199px) { .menu-cuerpo { grid-template-columns: minmax(0, 1fr) 340px; } .dia-resumen-linea { font-size: 0.85rem; } }
   .menu-detalle { position: sticky; top: calc(var(--nav-desk-h, 66px) + 0.75rem); max-height: calc(100vh - var(--nav-desk-h, 66px) - 1.5rem); overflow-y: auto; }
   .dia-alerta { top: 6px; right: 6px; }
