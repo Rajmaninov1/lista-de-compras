@@ -179,6 +179,12 @@ export const FOODS = [
     compra: { item: 'salmon', factor: 1.34 }, fuente: RAW(175168, 'Fish, salmon, Atlantic, farmed, cooked, dry heat') },
   { id: 'tilapia', nombre: 'Tilapia', rol: 'proteico', forma: 'cocido', gran: 5,
     compra: { item: 'tilapia', factor: 1.34 }, fuente: RAW(175177, 'Fish, tilapia, cooked, dry heat') },
+  { id: 'trucha', nombre: 'Trucha arcoíris', rol: 'proteico', forma: 'cocido', gran: 5,
+    compra: { item: 'trucha', factor: 1.34 }, fuente: RAW(173718, 'Fish, trout, rainbow, farmed, cooked, dry heat') },
+  // Hígado: porción fija pequeña (vitamina A preformada ≈ 7.700 µg/100 g; límite superior 3.000 µg/día).
+  { id: 'higado', nombre: 'Hígado de res', rol: 'fijo', forma: 'cocido', gran: 5,
+    compra: { item: 'higado', factor: 1.3 },
+    fuente: RAW(168627, 'Beef, variety meats and by-products, liver, cooked, pan-fried') },
   { id: 'cerdo', nombre: 'Lomo de cerdo', rol: 'proteico', forma: 'cocido', gran: 5,
     compra: { item: 'cerdo', factor: 1.34 },
     fuente: RAW(168250, 'Pork, fresh, loin, tenderloin, separable lean only, cooked, roasted') },

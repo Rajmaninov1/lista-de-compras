@@ -66,7 +66,7 @@ try {
   await page.locator('[data-fk="panel-toggle"]').click();
   await page.clock.runFor(1500);
   await page.locator('.mejora').first().waitFor({ timeout: 10000 });
-  assert.match(await page.locator('.mejora').first().textContent(), /Sábado.*Proteína.*Salmón/);
+  assert.match(await page.locator('.mejora').first().textContent(), /Sábado.*Proteína.*Trucha/);
   assert.ok(await page.locator('.aviso-limites').count(), 'aviso de límites');
   await page.locator('.mejora button', { hasText: 'Aplicar' }).first().click();
   await page.locator('.aviso', { hasText: 'Nota del día' }).waitFor();

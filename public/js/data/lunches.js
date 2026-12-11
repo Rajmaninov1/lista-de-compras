@@ -37,8 +37,11 @@ const CARBOS = [
 const PROTEINAS = [
   ['pechuga', 'Pechuga'], ['pernil', 'Pernil sin piel'], ['sardinas', 'Sardinas en salsa de tomate'],
   ['atun', 'Atún en agua sin sal'], ['salmon', 'Salmón'], ['tilapia', 'Tilapia'],
-  ['cerdo', 'Lomo de cerdo'], ['res', 'Res magra'], ['huevo', 'Huevo'],
+  ['trucha', 'Trucha arcoíris'], ['cerdo', 'Lomo de cerdo'], ['res', 'Res magra'], ['huevo', 'Huevo'],
 ].map(([id, nombre]) => ({ id, nombre, food: id }));
+// Hígado: porción fija pequeña por la vitamina A preformada; el huevo completa la proteína.
+// Se sugiere como máximo una vez por semana (recommend.js).
+PROTEINAS.push({ id: 'higado', nombre: 'Hígado de res con huevo', fijo: [it('higado', g(30, 20))], food: 'huevo' });
 const LEGUMBRES = [
   { id: 'sin_legumbre', nombre: 'Sin legumbre', vacia: true },
   { id: 'lentejas', nombre: 'Lentejas', food: 'lentejas' },
@@ -159,9 +162,13 @@ function construirPlato(p) {
   {
     const [defId, defItems] = d.proteina;
     const prot = Object.fromEntries(sexos.map((s) => [s, sumPor(defItems, s, 'prot')]));
-    const opciones = PROTEINAS.map((o) => (o.id === defId
-      ? { id: o.id, nombre: o.nombre, items: defItems }
-      : { id: o.id, nombre: o.nombre, items: [{ food: o.food, H: cantidadPara(o.food, prot.H, 'prot'), M: cantidadPara(o.food, prot.M, 'prot') }] }));
+    const opciones = PROTEINAS.map((o) => {
+      if (o.id === defId) return { id: o.id, nombre: o.nombre, items: defItems };
+      const fijo = o.fijo || [];
+      const resto = (s) => Math.max(0, prot[s] - sumPor(fijo, s, 'prot'));
+      return { id: o.id, nombre: o.nombre, items: [...fijo,
+        { food: o.food, H: cantidadPara(o.food, resto('H'), 'prot'), M: cantidadPara(o.food, resto('M'), 'prot') }] };
+    });
     ranuras.push({ id: 'proteina', porDefecto: defId, opciones });
   }
   // legumbre

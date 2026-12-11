@@ -128,7 +128,7 @@ test('T19: recuento neto y composición del almuerzo', () => {
 
 test('T19: en «Plan original» el panel no propone el salmón del miércoles y muestra el aviso de límites', () => {
   const p = panelSemana(salmonEnViernes(), H);
-  assert.equal(p.tarjetas.length, 0);
+  assert.ok(!p.tarjetas.some((t) => t.cambio.opcion === 'salmon'), 'el salmón ya está en su límite');
   assert.equal(p.avisoLimites, true);
 });
 
@@ -154,7 +154,7 @@ test('T19: el menú variado de partida da una tarjeta verificada (escenario de l
   const p = panelSemana(semanaInicial('variado'), H);
   assert.ok(p.tarjetas.length >= 1);
   assert.equal(p.tarjetas[0].dia, 'sab');
-  assert.deepEqual(p.tarjetas[0].cambio, { comida: 'almuerzo', ranura: 'proteina', opcion: 'salmon' });
+  assert.deepEqual(p.tarjetas[0].cambio, { comida: 'almuerzo', ranura: 'proteina', opcion: 'trucha' });
   assert.ok(p.tarjetas[0].ganancia >= 2);
 });
 
@@ -295,4 +295,17 @@ test('T20: restaurar, restablecer y semana nueva usan el modo vigente', () => {
   for (const d of DIAS) assert.deepEqual(st.semana.dias[d], defaultDay(d));
   assert.deepEqual(semanaNueva('2026-12-14', 'variado').dias, semanaInicial('variado'));
   setModoInicial('variado');
+});
+
+test('hígado: porción fija (vitamina A) y como mucho una vez por semana en sugerencias', async () => {
+  const { PLATO } = await import('../public/js/data/lunches.js');
+  const { LIMITES_CLAVE } = await import('../public/js/core/recommend.js');
+  for (const pl of Object.values(PLATO)) {
+    const o = pl.ranuras.find((r) => r.id === 'proteina').opciones.find((x) => x.id === 'higado');
+    assert.deepEqual(o.items[0], { food: 'higado', H: { g: 30 }, M: { g: 20 } });
+  }
+  assert.equal(LIMITES_CLAVE['P:higado'], 1);
+  const dias = semanaInicial('original');
+  dias.lun = aplicarCambio(dias.lun, { comida: 'almuerzo', ranura: 'proteina', opcion: 'higado' });
+  assert.ok(esRepetitivo(dias, 'mar', aplicarCambio(dias.mar, { comida: 'almuerzo', ranura: 'proteina', opcion: 'higado' })));
 });

@@ -341,7 +341,9 @@ function abrirPorciones(app, dia) {
     const hogar = app.hogar();
     let hayCocido = false;
     const tabla = h('table', { class: 'tabla-porciones' });
-    tabla.append(h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: 'Alimento' }), hogar.map((p, i) => h('th', { scope: 'col', text: p.nombre || `Persona ${i + 1}` })))));
+    tabla.append(h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: 'Alimento' }), hogar.map((p, i) => h('th', { scope: 'col', class: 'col-persona' },
+      h('span', { class: 'persona-nombre', text: p.nombre || `Persona ${i + 1}` }),
+      h('span', { class: 'persona-meta', text: `${p.genero} · ${p.kcal.toLocaleString('es-CO')}` }))))));
     const tb = h('tbody');
     for (const c of COMIDAS) {
       tb.append(h('tr', { class: 'fila-seccion' }, h('th', { scope: 'rowgroup', colspan: String(hogar.length + 1), text: COMIDA_NOMBRE[c] })));
@@ -350,21 +352,23 @@ function abrirPorciones(app, dia) {
       for (const f of foods) {
         const food = FOOD[f];
         if (food.forma === 'cocido') hayCocido = true;
-        tb.append(h('tr', {}, h('th', { scope: 'row', text: `${food.nombre}${food.forma === 'cocido' ? ' *' : ''}` }),
-          porPersona.map((lst) => { const x = lst.find((y) => y.food === f); return h('td', { text: x ? fmtQ(food, x.q) : '—' }); })));
+        const [, base, detalle] = food.nombre.match(/^(.*?)(?:\s*(\(.*\)))?$/);
+        tb.append(h('tr', {}, h('th', { scope: 'row' }, `${base}${food.forma === 'cocido' ? '\u00a0*' : ''}`,
+          detalle ? h('span', { class: 'alimento-detalle', text: ` ${detalle}` }) : null),
+          porPersona.map((lst) => { const x = lst.find((y) => y.food === f); return h('td', { class: 'cant', text: x ? fmtQ(food, x.q) : '—' }); })));
       }
     }
     tabla.append(tb);
     cuerpo.append(h('div', { class: 'tabla-scroll', tabindex: '0', role: 'region', 'aria-label': 'Porciones por persona', 'data-autofocus': '' }, tabla));
-    if (hayCocido) cuerpo.append(h('p', { class: 'leyenda', text: '* peso listo para servir' }));
+    cuerpo.append(h('p', { class: 'leyenda', text: `${hayCocido ? '* peso listo para servir · ' : ''}ud. = unidad · med. = mediano · peq. = pequeño · kcal por persona` }));
   }, { titulo: `${DIA_NOMBRE[dia]}: porciones`, clase: 'hoja-ancha' });
 }
 
 function fmtQ(food, q) {
   if (q.u !== undefined) {
     const n = String(q.u).replace('.', ',');
-    if (q.tam) return `${n} ${q.tam === 'mediano' ? 'mediano' : 'pequeño'}`;
-    return `${n} ${q.u === 1 ? 'unidad' : 'unidades'}`;
+    if (q.tam) return `${n} ${q.tam === 'mediano' ? 'med.' : 'peq.'}`;
+    return `${n} ${q.u === 1 ? 'ud.' : 'uds.'}`;
   }
   return `${q.g} ${food.forma === 'liquido' && food.id !== 'aceite' ? 'ml' : 'g'}`;
 }

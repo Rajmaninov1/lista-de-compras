@@ -18,6 +18,8 @@ export function claveCambio(dia, day, c) {
 
 // ── Variedad (§14.4) ────────────────────────────────────────────────────
 export const LIMITES = { A: 1, P: 2, O: 3 };
+// Límites por clave concreta: el hígado, como mucho una vez por semana (vitamina A).
+export const LIMITES_CLAVE = { 'P:higado': 1 };
 const RANURAS_COMPOSICION = ['carbohidrato', 'proteina', 'legumbre', 'verdura', 'acompanamiento'];
 const EDITABLES = {
   desayuno: DESAYUNO.ranuras.filter((r) => r.editable !== false).map((r) => r.id),
@@ -36,7 +38,7 @@ export function clavesDia(day) {
   return k;
 }
 
-const limiteDe = (clave) => LIMITES[clave[0]];
+const limiteDe = (clave) => LIMITES_CLAVE[clave] ?? LIMITES[clave[0]];
 
 export function recuentos(dias) {
   const m = new Map();

@@ -57,6 +57,8 @@ export const ITEMS = [
   { id: 'atun', nombre: 'Atún en agua sin sal', cat: 'carnes', modo: 'paquete', pres: P(104, 'paquete de 104 g', 'paquetes de 104 g') },
   { id: 'salmon', nombre: 'Salmón en cubos', cat: 'carnes', modo: 'paquete', pres: P(300, 'bolsa de 300 g', 'bolsas de 300 g') },
   { id: 'tilapia', nombre: 'Tilapia', cat: 'carnes', modo: 'peso' },
+  { id: 'trucha', nombre: 'Trucha arcoíris', cat: 'carnes', modo: 'peso' },
+  { id: 'higado', nombre: 'Hígado de res', cat: 'carnes', modo: 'peso' },
   { id: 'cerdo', nombre: 'Lomo de cerdo', cat: 'carnes', modo: 'peso' },
   { id: 'res', nombre: 'Res magra (posta o bola)', cat: 'carnes', modo: 'peso' },
   // Granos, cereales y panes

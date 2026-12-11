@@ -253,7 +253,25 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .tabla-scroll { overflow-x: auto; max-width: 100%; border: 1px solid var(--border); border-radius: 8px; }
 .tabla-porciones { border-collapse: collapse; min-width: 100%; font-size: 0.9rem; }
 .tabla-porciones th, .tabla-porciones td { padding: 0.35rem 0.6rem; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
-.tabla-porciones tbody th[scope="row"], .tabla-porciones thead th:first-child { position: sticky; left: 0; background: var(--surface); }
+.tabla-porciones tbody th[scope="row"], .tabla-porciones thead th:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); }
+.tabla-porciones tbody th[scope="row"] { font-weight: 500; }
+.tabla-porciones td.cant, .tabla-porciones th.col-persona { text-align: right; font-variant-numeric: tabular-nums; }
+.col-persona { vertical-align: bottom; }
+.persona-nombre { display: block; font-weight: 700; }
+.alimento-detalle { font-size: 0.75rem; font-weight: 400; color: var(--muted); }
+.persona-meta { display: block; font-size: 0.75rem; font-weight: 400; color: var(--muted); }
+/* Móvil: el nombre del alimento se parte en líneas y deja el ancho a las personas. */
+@media (max-width: 699px) {
+  .tabla-porciones { font-size: 0.85rem; }
+  .tabla-porciones th, .tabla-porciones td { padding: 0.3rem 0.35rem; }
+  .tabla-porciones tbody th[scope="row"], .tabla-porciones thead th:first-child {
+    white-space: normal; overflow-wrap: break-word; width: 6.5rem; min-width: 6.5rem; max-width: 6.5rem;
+    box-shadow: 1px 0 0 var(--border);
+  }
+  .persona-nombre { white-space: normal; overflow-wrap: break-word; max-width: 5.5rem; margin-left: auto; }
+  .persona-meta { font-size: 0.7rem; }
+  .tabla-porciones td.cant { font-size: 0.8rem; }
+}
 .fila-seccion th { background: var(--surface-2); font-weight: 700; }
 .leyenda { font-size: 0.85rem; color: var(--muted); }
 .chips-dias { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0 1rem; }
