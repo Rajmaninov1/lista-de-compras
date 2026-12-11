@@ -1,0 +1,207 @@
+// Editor de comida (§10): diálogo modal con ranuras, estados ✅/🟡/🔒, «Sugerido», pines,
+// selector de plato y la zona «Para que funcione».
+
+import { h, icon, sr, rovingGroup, setRovingTabindex, uid } from './dom.js';
+import {
+  DIA_NOMBRE, COMIDA_NOMBRE, ranurasDe, seleccionDe, PLATOS, PLATO,
+} from '../core/menu.js';
+import { estadosComida, estadoOpcion, diaValido, solucionesDia, OK, CAMBIO, BLOQ } from '../core/compat.js';
+import { sugeridos } from '../core/recommend.js';
+import { valorNotaDia } from '../core/score.js';
+import * as S from '../core/state.js';
+import { abrirHoja, hojaAbierta } from './sheet.js';
+import { insignia } from './score-view.js';
+import { etiquetaCambio, avisoNota, listaSoluciones } from './menu-view.js';
+
+const MOTIVO = 'No combina con lo elegido hoy';
+
+function ordenarIds(opciones, estados, sugs) {
+  const grupo = (id) => (sugs.includes(id) ? 0 : estados[id] === OK || estados[id] === null ? 1 : estados[id] === CAMBIO ? 2 : 3);
+  return opciones.map((o, i) => ({ id: o.id, i, g: grupo(o.id) })).sort((a, b) => a.g - b.g || a.i - b.i).map((x) => x.id);
+}
+
+export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } = {}) {
+  // Estado del editor (vive mientras está abierto).
+  const ed = {
+    orden: {}, // clave plato|ranura → [ids] (fijo desde que se calcula)
+    plegadas: {}, // clave → Set(ids) plegadas en «Ver N bloqueadas»
+    verBloq: {}, // clave → bool
+    platoAbierto,
+    platoOrden: null,
+    ambar: null, // { comida, ranura } donde se eligió una 🟡
+    solPlegadas: false,
+  };
+  const clave = (ranura) => (comida === 'almuerzo' ? `${app.dias()[dia].almuerzo.plato}|${ranura}` : ranura);
+
+  const build = (cuerpo, hoja) => {
+    const day = app.dias()[dia];
+    const hogar = app.hogar();
+    const pendiente = !diaValido(day, dia, hogar);
+    const estados = estadosComida(day, dia, hogar, comida);
+    const pines = app.state.semana.fijadas[dia] || [];
+
+    hoja.titulo.textContent = `${DIA_NOMBRE[dia]} · ${COMIDA_NOMBRE[comida]}`;
+    hoja.acciones.append(insignia(valorNotaDia(day, dia, hogar), { label: 'Nota del día' }));
+
+    cuerpo.append(h('p', { class: 'leyenda-estados' },
+      h('span', {}, icon('check'), ' combina'), ' · ', h('span', {}, icon('alert'), ' requiere otro cambio'), ' · ',
+      h('span', {}, icon('lock'), ' no combina'), ' · ', h('span', {}, icon('pin'), ' fijada (las mejoras automáticas no la cambian)')));
+    if (pendiente) cuerpo.append(h('p', { class: 'rotulo-pendiente', role: 'note', text: 'Este día necesita un ajuste. Las opciones marcadas ✓ lo resuelven' }));
+
+    const elegir = (ranura, opcion, est) => {
+      if (est === BLOQ) return;
+      const actualSel = ranura === 'plato' ? day.almuerzo.plato : seleccionDe(comida, day)[ranura];
+      if (actualSel === opcion) return;
+      const cambio = { comida, ranura, opcion };
+      if (est === CAMBIO) ed.ambar = { comida, ranura }; else if (ed.ambar && ed.ambar.ranura === ranura) ed.ambar = null;
+      if (ranura === 'plato') { ed.platoAbierto = false; ed.platoOrden = null; }
+      app.commit((st) => S.elegir(st, dia, cambio), etiquetaCambio(app, dia, cambio), {
+        aviso: avisoNota(app, dia, ' · Soluciones abajo'),
+      });
+    };
+
+    const pinBtn = (ranura, etiqueta) => {
+      const fijada = pines.includes(ranura === 'plato' ? 'almuerzo.plato' : `${comida}.${ranura}`);
+      return h('button', {
+        type: 'button', class: `btn btn-icono btn-pin ${fijada ? 'activo' : ''}`, 'aria-pressed': String(fijada),
+        'aria-label': `Fijar ${etiqueta}`, title: fijada ? `${etiqueta}: fijada` : `Fijar ${etiqueta}`, 'data-fk': `pin-${comida}-${ranura}`,
+        onclick: () => app.commit((st) => S.alternarPin(st, dia, comida, ranura), `${DIA_NOMBRE[dia]} · ${fijada ? 'Quitar pin' : 'Fijar'}: ${etiqueta}`, {}),
+      }, icon('pin'));
+    };
+
+    const chip = (ranura, o, est, sug, seleccionada) => {
+      const motivoId = uid('motivo');
+      const estTexto = seleccionada ? 'elegida' : est === OK ? (pendiente ? 'lo resuelve' : 'permitida') : est === CAMBIO ? 'requiere cambio' : 'bloqueada';
+      const ic = seleccionada ? 'check' : est === OK ? 'check' : est === CAMBIO ? 'alert' : 'lock';
+      const b = h('button', {
+        type: 'button', class: `chip estado-${seleccionada ? 'elegida' : est} ${sug ? 'sugerida' : ''}`,
+        'aria-pressed': String(seleccionada), 'data-roving': '', 'data-fk': `op-${comida}-${ranura}-${o.id}`,
+        'aria-disabled': est === BLOQ && !seleccionada ? 'true' : undefined,
+        'aria-describedby': est === BLOQ && !seleccionada ? motivoId : undefined,
+        onclick: () => elegir(ranura, o.id, seleccionada ? null : est),
+      },
+      icon(ic, 'chip-icono'),
+      h('span', { class: 'chip-nombre', text: o.nombre }),
+      sug ? h('span', { class: 'chip-sugerido' }, icon('star'), 'Sugerido') : null,
+      sr(`, ${estTexto}${sug ? ', sugerida' : ''}`),
+      est === CAMBIO && !seleccionada ? h('span', { class: 'chip-nota', 'aria-hidden': 'true', text: 'Requiere otro cambio' }) : null);
+      const wrap = [b];
+      if (est === BLOQ && !seleccionada) wrap.push(h('span', { id: motivoId, class: 'chip-motivo', text: MOTIVO }));
+      return wrap;
+    };
+
+    // ── Selector de plato (almuerzo) ──────────────────────────────────
+    if (comida === 'almuerzo') {
+      const est = estados.plato;
+      const plato = PLATO[day.almuerzo.plato];
+      const selId = uid('plato-sel');
+      cuerpo.append(h('div', { class: 'plato-actual' },
+        h('div', { class: 'plato-actual-info' }, h('span', { class: 'plato-label', text: 'Plato' }), h('strong', { text: plato.nombre })),
+        pinBtn('plato', 'Plato'),
+        h('button', {
+          type: 'button', class: 'btn', 'aria-expanded': String(ed.platoAbierto), 'aria-controls': selId, 'data-fk': 'cambiar-plato',
+          'data-autofocus': ed.platoAbierto ? undefined : undefined,
+          onclick: () => { ed.platoAbierto = !ed.platoAbierto; if (!ed.platoAbierto) ed.platoOrden = null; refrescar(); },
+        }, ed.platoAbierto ? 'Cerrar platos' : 'Cambiar plato')));
+      if (ed.platoAbierto) {
+        const sugs = sugeridos(day, dia, hogar, 'almuerzo', 'plato', est);
+        if (!ed.platoOrden) ed.platoOrden = ordenarIds(PLATOS, est, sugs);
+        const g = h('div', { id: selId, class: 'selector-platos', role: 'group', 'aria-label': 'Platos' });
+        for (const id of ed.platoOrden) {
+          const sel = id === day.almuerzo.plato;
+          g.append(...chip('plato', PLATO[id], est[id], sugs.includes(id), sel).map((x) => { x.classList?.add('chip-plato'); return x; }));
+        }
+        rovingGroup(g); setRovingTabindex(g);
+        cuerpo.append(g);
+      }
+    }
+
+    // ── Ranuras ───────────────────────────────────────────────────────
+    for (const r of ranurasDe(comida, day)) {
+      if (r.editable === false) {
+        const o = r.opciones[0];
+        cuerpo.append(h('p', { class: 'ranura-fija', text: `${r.etiqueta}: ${o.nombre} (fijo)` }));
+        continue;
+      }
+      const k = clave(r.id);
+      const est = estados[r.id];
+      const sel = seleccionDe(comida, day)[r.id];
+      const sugs = sugeridos(day, dia, hogar, comida, r.id, est);
+      if (!ed.orden[k]) {
+        ed.orden[k] = ordenarIds(r.opciones, est, sugs);
+        ed.plegadas[k] = new Set(r.opciones.filter((o) => est[o.id] === BLOQ && o.id !== sel).map((o) => o.id));
+      }
+      // Excepciones: deja de ser 🔒 o es la seleccionada → sale del pliegue al final de las visibles.
+      for (const id of [...ed.plegadas[k]]) {
+        if (est[id] !== BLOQ || id === sel) {
+          ed.plegadas[k].delete(id);
+          ed.orden[k] = [...ed.orden[k].filter((x) => x !== id), id];
+          const visibles = ed.orden[k].filter((x) => !ed.plegadas[k].has(x) && x !== id);
+          ed.orden[k] = [...visibles, id, ...ed.orden[k].filter((x) => ed.plegadas[k].has(x))];
+        }
+      }
+      const tituloId = uid('ranura');
+      const grupo = h('div', { class: 'chips', role: 'group', 'aria-labelledby': tituloId });
+      for (const id of ed.orden[k]) {
+        if (ed.plegadas[k].has(id)) continue;
+        const o = r.opciones.find((x) => x.id === id);
+        grupo.append(...chip(r.id, o, est[id], sugs.includes(id), id === sel));
+      }
+      const bloq = [...ed.plegadas[k]];
+      const seccion = h('section', { class: 'ranura' },
+        h('div', { class: 'ranura-cab' }, h('h3', { id: tituloId, class: 'ranura-titulo', text: r.etiqueta }), pinBtn(r.id, r.etiqueta)),
+        grupo);
+      if (bloq.length) {
+        const plegId = uid('bloq');
+        seccion.append(h('button', {
+          type: 'button', class: 'btn-enlace', 'aria-expanded': String(!!ed.verBloq[k]), 'aria-controls': plegId, 'data-fk': `verbloq-${k}`,
+          onclick: () => { ed.verBloq[k] = !ed.verBloq[k]; refrescar(); },
+        }, ed.verBloq[k] ? 'Ocultar bloqueadas' : `Ver ${bloq.length} ${bloq.length === 1 ? 'bloqueada' : 'bloqueadas'}`));
+        if (ed.verBloq[k]) {
+          const gb = h('div', { id: plegId, class: 'chips chips-bloqueadas', role: 'group', 'aria-label': `${r.etiqueta}: bloqueadas` });
+          for (const id of bloq) gb.append(...chip(r.id, r.opciones.find((x) => x.id === id), BLOQ, false, false));
+          rovingGroup(gb); setRovingTabindex(gb);
+          seccion.append(gb);
+        }
+      }
+      rovingGroup(grupo); setRovingTabindex(grupo);
+      cuerpo.append(seccion);
+    }
+
+    // ── Zona «Para que funcione» (fija encima del pie) ──────────────────
+    hoja.pie.querySelector('.zona-soluciones')?.remove();
+    if (pendiente) {
+      let sols;
+      if (ed.ambar) {
+        const sel = ed.ambar.ranura === 'plato' ? day.almuerzo.plato : seleccionDe(ed.ambar.comida, day)[ed.ambar.ranura];
+        // Soluciones de esa opción (excluyen su ranura): se evalúan sobre el día actual.
+        const prev = { ...day };
+        sols = estadoOpcion(prev, dia, hogar, ed.ambar.comida, ed.ambar.ranura, sel, { conSoluciones: true }).soluciones;
+      } else sols = solucionesDia(day, dia, hogar);
+      const zona = h('div', { class: 'zona-soluciones' });
+      const zid = uid('zona');
+      zona.append(h('button', {
+        type: 'button', class: 'zona-cab', 'aria-expanded': String(!ed.solPlegadas), 'aria-controls': zid, 'data-fk': 'zona-toggle',
+        onclick: () => { ed.solPlegadas = !ed.solPlegadas; refrescar(); },
+      }, h('strong', { text: 'Para que funcione' }), h('span', { text: ed.solPlegadas ? ` · Ver ${Math.min(3, sols.length)} soluciones` : '' })));
+      const cont = h('div', { id: zid, class: 'zona-lista', hidden: ed.solPlegadas });
+      if (!sols.length) cont.append(h('p', { text: 'No hay un cambio simple que lo resuelva' }));
+      else cont.append(listaSoluciones(app, dia, sols, 3, (c) => {
+        ed.ambar = null;
+        app.commit((st) => S.elegir(st, dia, c), etiquetaCambio(app, dia, c), { aviso: avisoNota(app, dia) });
+      }));
+      zona.append(cont);
+      hoja.pie.prepend(zona);
+    } else ed.ambar = null;
+  };
+
+  const refrescar = () => { app.render(); };
+  abrirHoja(build, { titulo: `${DIA_NOMBRE[dia]} · ${COMIDA_NOMBRE[comida]}`, opener, clase: 'hoja-editor' });
+  if (platoAbierto) {
+    requestAnimationFrame(() => {
+      const h0 = hojaAbierta();
+      const first = h0?.panel.querySelector('.selector-platos [tabindex="0"]');
+      first?.focus();
+    });
+  }
+}

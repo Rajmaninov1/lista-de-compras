@@ -1,0 +1,47 @@
+// Insignia de nota y hoja de detalle (§7A, §10). Única vista que nombra nutrientes; sin cifras salvo la nota.
+
+import { h, sr } from './dom.js';
+import { mostrar, notaDia, notaSemana } from '../core/score.js';
+import { DIA_NOMBRE } from '../core/menu.js';
+import { abrirHoja } from './sheet.js';
+
+export const TEXTO_INFO = 'Las cantidades y la nota se calculan según el número de personas, las calorías diarias y el género de cada una (adultos). No contempla embarazo ni lactancia.';
+
+export function letraDe(nota) { return mostrar(nota); }
+
+// Insignia: círculo con la letra y número al lado. Si onClick, es un botón.
+export function insignia(nota, { onClick, fk, label, pequena = false } = {}) {
+  const { numero, letra } = mostrar(nota);
+  const contenido = [
+    h('span', { class: `insignia-letra nota-${letra}`, 'aria-hidden': 'true', text: letra }),
+    pequena ? null : h('span', { class: 'insignia-num', 'aria-hidden': 'true', text: String(numero) }),
+    sr(`${label ? `${label}: ` : ''}nota ${letra}, ${numero}`),
+  ];
+  if (!onClick) return h('span', { class: `insignia ${pequena ? 'insignia-pequena' : ''}` }, contenido);
+  return h('button', { type: 'button', class: `insignia insignia-boton ${pequena ? 'insignia-pequena' : ''}`, 'data-fk': fk, onclick: onClick }, contenido);
+}
+
+function lineaListas(bajo, alto) {
+  const partes = [];
+  if (bajo.length) partes.push(h('p', { class: 'det-linea' }, h('strong', { text: 'Bajo en: ' }), bajo.join(', ')));
+  if (alto.length) partes.push(h('p', { class: 'det-linea' }, h('strong', { text: 'Alto en: ' }), alto.join(', ')));
+  if (!partes.length) partes.push(h('p', { class: 'det-linea', text: 'Sin nutrientes por mejorar' }));
+  return partes;
+}
+
+// Abre la hoja de detalle de un día (dia) o de la semana (dia = null).
+export function abrirDetalle(app, dia, opener) {
+  const titulo = dia ? `Nota del ${DIA_NOMBRE[dia].toLowerCase()}` : 'Nota de la semana';
+  abrirHoja((cuerpo) => {
+    const r = dia ? notaDia(app.dias()[dia], dia, app.hogar()) : notaSemana(app.dias(), app.hogar());
+    cuerpo.append(
+      h('div', { class: 'det-general' }, insignia(r.nota, { label: dia ? 'Día' : 'Semana' }), h('div', {}, lineaListas(r.bajo, r.alto))),
+      h('h3', { class: 'det-sub', text: 'Por persona' }),
+      h('ul', { class: 'det-personas' }, r.personas.map((p, i) => h('li', { class: 'det-persona' },
+        h('div', { class: 'det-persona-cab' }, insignia(p.nota, { pequena: true, label: p.nombre || `Persona ${i + 1}` }),
+          h('span', { class: 'det-persona-nombre', text: p.nombre || `Persona ${i + 1}` })),
+        lineaListas(p.bajo, p.alto)))),
+      h('p', { class: 'texto-info', text: TEXTO_INFO }),
+    );
+  }, { titulo, opener, clase: 'hoja-detalle' });
+}

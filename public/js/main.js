@@ -1,0 +1,281 @@
+// Arranque y controlador de la app: estado, persistencia, deshacer, semana y vistas.
+
+import { DIAS } from './core/menu.js';
+import * as S from './core/state.js';
+import {
+  cargarConfig, cargarPrefs, cargarSemana, escribirJSON, semanaNueva, K_CONFIG, K_SEMANA, K_PREFS,
+} from './core/storage.js';
+import { weekId, diaActual } from './core/week.js';
+import { generarLista, reconciliar } from './core/shopping.js';
+import { diaValido } from './core/compat.js';
+import { h, clear, icon, claveFoco, restaurarFoco } from './ui/dom.js';
+import { mostrarAviso, retirarAviso } from './ui/toast.js';
+import { cerrarHoja, hojaAbierta, refrescarHoja, configurarHojas } from './ui/sheet.js';
+import { renderMenu, invalidarPanel } from './ui/menu-view.js';
+import { renderLista, salirModoSuper, aplicarWakeLock } from './ui/shopping-view.js';
+import { renderAjustes } from './ui/settings-view.js';
+import { renderBienvenida } from './ui/onboarding.js';
+
+// ── Almacenamiento ──────────────────────────────────────────────────────
+function crearStore() {
+  try {
+    const s = window.localStorage;
+    const k = '__lc_test__';
+    s.setItem(k, '1'); s.removeItem(k);
+    return { store: s, memoria: false };
+  } catch {
+    const m = new Map();
+    return {
+      store: { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) },
+      memoria: true,
+    };
+  }
+}
+
+const { store, memoria } = crearStore();
+let avisoGuardado = false;
+
+const app = {
+  state: null,
+  historial: new S.Historial(20),
+  vista: 'menu',
+  dia: 'lun',
+  bienvenida: false,
+  lista: null,
+  now: () => new Date(),
+  hogar() { return this.state.config.personas; },
+  dias() { return this.state.semana.dias; },
+};
+window.__lcApp = app; // solo para depurar desde la consola
+configurarHojas(app);
+
+function cargarTodo() {
+  const { config, existia } = cargarConfig(store);
+  const prefs = cargarPrefs(store);
+  const wid = weekId(app.now());
+  const semana = cargarSemana(store, wid);
+  if (existia && !prefs.bienvenidaVista) prefs.bienvenidaVista = true;
+  app.state = { config, semana, prefs };
+  app.bienvenida = !prefs.bienvenidaVista && !existia;
+  recalcularLista();
+}
+
+function recalcularLista() {
+  app.lista = generarLista(app.state.semana.dias, app.state.config.personas);
+}
+
+function persistir() {
+  verificarSemana({ silencioso: true });
+  const ok = [
+    escribirJSON(store, K_CONFIG, app.state.config),
+    escribirJSON(store, K_SEMANA, app.state.semana),
+    escribirJSON(store, K_PREFS, app.state.prefs),
+  ].every(Boolean);
+  if ((!ok || memoria) && !avisoGuardado) {
+    avisoGuardado = true;
+    mostrarAviso('No se pudo guardar en este navegador');
+  }
+}
+
+// ── Acciones ────────────────────────────────────────────────────────────
+// fn: (state) => state. opts: { aviso: string | (prev, next) => string, sinPila }
+app.commit = function commit(fn, etiqueta, opts = {}) {
+  const prev = this.state;
+  let next = fn(prev);
+  if (next === prev) return null;
+  // Lista de compras y casillas (§8.5)
+  const lista = generarLista(next.semana.dias, next.config.personas);
+  const r = reconciliar(lista, next.semana.compras, next.semana.cambiados);
+  if (JSON.stringify(r.compras) !== JSON.stringify(next.semana.compras) || r.cambiados.join() !== next.semana.cambiados.join()) {
+    next = S.setCompras(next, r.compras, r.cambiados);
+  }
+  let entryId = null;
+  if (!opts.sinPila) entryId = this.historial.push(opts.prevPila || prev, etiqueta);
+  retirarAviso();
+  this.state = next;
+  this.lista = lista;
+  persistir();
+  if (prev.config !== next.config || prev.semana.dias !== next.semana.dias) invalidarPanel();
+  render();
+  const texto = typeof opts.aviso === 'function' ? opts.aviso(prev, next) : opts.aviso;
+  if (texto) {
+    mostrarAviso(texto, entryId ? {
+      entryId,
+      esCima: () => this.historial.cima?.id === entryId,
+      deshacer: () => this.deshacer(),
+    } : {});
+  }
+  return entryId;
+};
+
+app.commitPrefs = function commitPrefs(k, v) {
+  this.state = S.setPref(this.state, k, v);
+  escribirJSON(store, K_PREFS, this.state.prefs);
+  render();
+};
+
+// desde: marca del alcance (editor). hasta: deshacer todas las entradas con id ≥ hasta.
+app.deshacer = function deshacer({ desde = 0, hasta = null, silencioso = false } = {}) {
+  const r = hasta !== null ? this.historial.deshacerHasta(this.state, hasta) : this.historial.deshacer(this.state, desde);
+  if (!r) return false;
+  retirarAviso();
+  this.state = r.state;
+  recalcularLista();
+  persistir();
+  invalidarPanel();
+  render();
+  if (!silencioso) mostrarAviso(`Deshecho: ${r.etiqueta}`);
+  return true;
+};
+
+app.irA = function irA(vista, { dia } = {}) {
+  if (vista !== 'lista' && this.state.prefs.modoSuper) salirModoSuper(this);
+  if (dia) this.dia = dia;
+  this.vista = vista;
+  window.scrollTo(0, 0);
+  render();
+  const hdr = document.querySelector(`#vista-${vista} h1, #vista-${vista} h2`);
+  restaurarFoco(null, document, hdr);
+};
+
+app.render = () => render();
+
+app.pendientes = function pendientes() {
+  return DIAS.filter((d) => !diaValido(this.state.semana.dias[d], d, this.hogar()));
+};
+
+app.restablecerTodo = function restablecerTodo() {
+  for (const k of [K_CONFIG, K_SEMANA, K_PREFS]) { try { store.removeItem(k); } catch { /* sin almacenamiento */ } }
+  this.historial.vaciar();
+  retirarAviso();
+  cargarTodo();
+  this.dia = diaActual(this.now());
+  this.vista = 'menu';
+  invalidarPanel();
+  render();
+};
+
+// ── Semana (§9) ─────────────────────────────────────────────────────────
+function verificarSemana({ silencioso = false } = {}) {
+  if (!app.state) return false;
+  const wid = weekId(app.now());
+  if (app.state.semana.weekId === wid) return false;
+  app.state = { ...app.state, semana: semanaNueva(wid) };
+  app.historial.vaciar();
+  recalcularLista();
+  escribirJSON(store, K_SEMANA, app.state.semana);
+  app.dia = diaActual(app.now());
+  if (hojaAbierta()) cerrarHoja({ foco: false });
+  retirarAviso();
+  invalidarPanel();
+  if (!silencioso) {
+    render();
+    restaurarFoco(null, document, document.querySelector('main h1'));
+    mostrarAviso('Nueva semana: el menú y la lista se reiniciaron');
+  }
+  return true;
+}
+app.verificarSemana = verificarSemana;
+
+// ── Render ──────────────────────────────────────────────────────────────
+function render() {
+  const fk = claveFoco();
+  const root = document.getElementById('app');
+  const nav = document.getElementById('nav');
+  const barra = document.getElementById('barra');
+  document.body.classList.toggle('modo-super', !!app.state.prefs.modoSuper && app.vista === 'lista');
+  document.body.classList.toggle('en-bienvenida', app.bienvenida);
+  if (app.bienvenida) {
+    clear(root);
+    nav.hidden = true; barra.hidden = true;
+    root.append(renderBienvenida(app, () => {
+      app.bienvenida = false;
+      window.scrollTo(0, 0);
+      app.commitPrefs('bienvenidaVista', true);
+      restaurarFoco(null, document, document.querySelector('main h1'));
+    }));
+    return;
+  }
+  nav.hidden = !!app.state.prefs.modoSuper && app.vista === 'lista';
+  barra.hidden = app.vista === 'lista';
+  renderBarra(barra);
+  renderNav(nav);
+  clear(root);
+  const sec = h('section', { id: `vista-${app.vista}`, class: `vista vista-${app.vista}` });
+  if (app.vista === 'menu') renderMenu(app, sec);
+  else if (app.vista === 'lista') renderLista(app, sec);
+  else renderAjustes(app, sec);
+  root.append(sec);
+  if (hojaAbierta()) refrescarHoja();
+  restaurarFoco(fk, document);
+}
+
+export function botonDeshacerGlobal(extraCls = '') {
+  const c = app.historial.cima;
+  return h('button', {
+    type: 'button', class: `btn btn-icono btn-deshacer ${extraCls}`.trim(), 'data-fk': `deshacer-global${extraCls}`,
+    disabled: !c, 'aria-label': c ? `Deshacer: ${c.etiqueta}` : 'Deshacer', title: c ? `Deshacer: ${c.etiqueta}` : 'Nada que deshacer',
+    onclick: () => app.deshacer(),
+  }, icon('undo'));
+}
+app.botonDeshacerGlobal = botonDeshacerGlobal;
+
+function renderBarra(barra) {
+  clear(barra);
+  barra.append(h('span', { class: 'barra-titulo', text: 'Menú y lista de compras' }), botonDeshacerGlobal());
+}
+
+function renderNav(nav) {
+  clear(nav);
+  const item = (id, label, ic) => h('button', {
+    type: 'button', class: 'nav-item', 'data-fk': `nav-${id}`, 'aria-current': app.vista === id ? 'page' : undefined,
+    onclick: () => app.irA(id),
+  }, icon(ic), h('span', { text: label }));
+  nav.append(item('menu', 'Menú', 'plate'), item('lista', 'Lista', 'list'), item('ajustes', 'Ajustes', 'gear'));
+}
+
+// ── Eventos globales ────────────────────────────────────────────────────
+function onStorage(e) {
+  if (e.key !== K_CONFIG && e.key !== K_SEMANA && e.key !== null) return;
+  app.historial.vaciar();
+  if (hojaAbierta()) cerrarHoja({ foco: false });
+  retirarAviso();
+  cargarTodo();
+  invalidarPanel();
+  render();
+  restaurarFoco(null, document, document.querySelector('main h1'));
+}
+
+function onKeydown(e) {
+  if (!(e.key === 'z' || e.key === 'Z') || !(e.ctrlKey || e.metaKey) || e.shiftKey) return;
+  const t = e.target;
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+  e.preventDefault();
+  const hoja = hojaAbierta();
+  if (hoja) {
+    if (hoja.deshacer) hoja.deshacer();
+  } else app.deshacer();
+}
+
+function iniciar() {
+  cargarTodo();
+  app.dia = diaActual(app.now());
+  if (app.state.prefs.modoSuper) app.vista = 'lista';
+  render();
+  if (app.state.prefs.modoSuper) aplicarWakeLock(app);
+  window.addEventListener('storage', onStorage);
+  document.addEventListener('keydown', onKeydown);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') { verificarSemana(); if (app.state.prefs.modoSuper && app.vista === 'lista') aplicarWakeLock(app); }
+  });
+  window.addEventListener('pageshow', () => verificarSemana());
+  window.addEventListener('focus', () => verificarSemana());
+  setInterval(() => verificarSemana(), 60000);
+  document.addEventListener('lc:foco-perdido', () => {
+    restaurarFoco(null, document, document.querySelector('[data-fk="insignia-dia"]') || document.querySelector('main h1'));
+  });
+}
+
+iniciar();
+
+export { app };
