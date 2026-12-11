@@ -1,0 +1,171 @@
+// Lista de compras semanal (§8).
+
+import { FOOD, SUPLEMENTOS } from '../data/foods.js';
+import { ITEM, ITEMS, CATEGORIAS } from '../data/purchase.js';
+import { DIAS, COMIDAS } from './menu.js';
+import { porcionesComida } from './portions.js';
+
+// ── Formato de números en español ───────────────────────────────────────
+export function num(x, dec = 0) {
+  const s = x.toFixed(dec);
+  const [ent, frac] = s.split('.');
+  const conMiles = ent.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  if (!frac) return conMiles;
+  const f = frac.replace(/0+$/, '');
+  return f ? `${conMiles},${f}` : conMiles;
+}
+
+const FRACCIONES = [[0, ''], [0.25, '¼'], [1 / 3, '⅓'], [0.5, '½'], [2 / 3, '⅔'], [0.75, '¾'], [1, '']];
+export function conFraccion(x) {
+  const ent = Math.floor(x);
+  const resto = x - ent;
+  let best = FRACCIONES[0];
+  for (const f of FRACCIONES) if (Math.abs(f[0] - resto) < Math.abs(best[0] - resto)) best = f;
+  const e = best[0] === 1 ? ent + 1 : ent;
+  if (!best[1]) return String(e);
+  return e ? `${e}${best[1]}` : best[1];
+}
+
+// Redondeo hacia arriba del modo «peso» (§8.3).
+export function redondeoPeso(x) {
+  if (x < 500) return Math.ceil(x / 10 - 1e-9) * 10;
+  return Math.ceil(x / 50 - 1e-9) * 50;
+}
+
+function textoPeso(x, liquido) {
+  const [u, U] = liquido ? ['ml', 'L'] : ['g', 'kg'];
+  if (x >= 1000) return `${num(x / 1000, 2)} ${U}`;
+  return `${num(x)} ${u}`;
+}
+
+// «se usan ~X»: 10 g / ml por debajo de 1 kg, 0,1 kg por encima.
+function textoUso(x, liquido) {
+  if (x >= 1000) return textoPeso(Math.round(x / 100) * 100, liquido);
+  return textoPeso(Math.max(10, Math.round(x / 10) * 10), liquido);
+}
+
+// ── Agregación ──────────────────────────────────────────────────────────
+// Devuelve { [itemId]: { uso, unidades, tamanos } } (uso en g/ml de compra; unidades fraccionarias).
+export function agregar(dias, hogar) {
+  const acc = {};
+  const get = (id) => (acc[id] ||= { uso: 0, unidades: 0, tamanos: {} });
+  for (const d of DIAS) {
+    for (const c of COMIDAS) {
+      for (const p of hogar) {
+        for (const por of porcionesComida(c, dias[d], d, p)) {
+          const food = FOOD[por.food];
+          const item = ITEM[food.compra.item];
+          const a = get(item.id);
+          const factor = food.compra.factor ?? 1;
+          a.uso += por.g * factor;
+          if (item.modo === 'unidad') {
+            if (food.tamanos) {
+              const tam = por.q.tam;
+              a.tamanos[tam] = (a.tamanos[tam] || 0) + por.g / food.tamanos[tam];
+            } else a.unidades += por.g / food.gPorUnidad;
+          }
+        }
+      }
+    }
+  }
+  for (const s of SUPLEMENTOS) {
+    const n = hogar.filter((p) => p.suplementos).length;
+    if (n) get(s.id).uso += n * 7 * s.gramosDia;
+  }
+  return acc;
+}
+
+const TAM_NOMBRE = { mediano: ['mediano', 'medianos'], pequeno: ['pequeño', 'pequeños'] };
+
+// Presentación de un ítem: { texto, mostrada } (mostrada: número o vector por tamaño).
+export function presentar(item, a) {
+  const liq = !!item.liquido;
+  let texto; let mostrada;
+  switch (item.modo) {
+    case 'paquete': {
+      const n = Math.max(1, Math.ceil(a.uso / item.pres.cantidad - 1e-9));
+      texto = `${n} ${n === 1 ? item.pres.nombre : item.pres.plural} (se usan ~${textoUso(a.uso, liq)})`;
+      mostrada = n;
+      break;
+    }
+    case 'largo': {
+      if (a.uso < 0.4 * item.pres.cantidad) {
+        const semanas = Math.floor(item.pres.cantidad / a.uso);
+        texto = `1 ${item.pres.nombre} — alcanza ~${semanas} semanas (compra solo si se acabó)`;
+        mostrada = 1;
+      } else {
+        const n = Math.ceil(a.uso / item.pres.cantidad - 1e-9);
+        texto = `${n} ${n === 1 ? item.pres.nombre : item.pres.plural} (se usan ~${textoUso(a.uso, liq)})`;
+        mostrada = n;
+      }
+      break;
+    }
+    case 'unidad': {
+      if (Object.keys(a.tamanos).length) {
+        const partes = [];
+        mostrada = {};
+        for (const tam of ['mediano', 'pequeno']) {
+          if (!a.tamanos[tam]) continue;
+          const n = Math.ceil(a.tamanos[tam] - 1e-9);
+          mostrada[tam] = n;
+          partes.push(`${n} ${TAM_NOMBRE[tam][n === 1 ? 0 : 1]}`);
+        }
+        texto = partes.join(' + ');
+      } else {
+        const n = Math.max(1, Math.ceil(a.unidades - 1e-9));
+        mostrada = n;
+        texto = `${n} ${n === 1 ? 'unidad' : 'unidades'}`;
+        if (item.equivalencia) {
+          const eq = n / item.equivalencia.cada;
+          texto += ` (~${conFraccion(eq)} ${eq > 1 ? item.equivalencia.plural : item.equivalencia.nombre})`;
+        }
+      }
+      break;
+    }
+    default: { // peso
+      const r = redondeoPeso(a.uso);
+      mostrada = r;
+      texto = `~${textoPeso(r, liq)}`;
+    }
+  }
+  if (item.perecedero) texto += ' (mejor en dos compras)';
+  return { texto, mostrada };
+}
+
+// Lista agrupada por categorías: [{ cat, nombre, items: [{ id, nombre, texto, mostrada, uso }] }]
+export function generarLista(dias, hogar) {
+  const acc = agregar(dias, hogar);
+  const grupos = CATEGORIAS.map((c) => ({ cat: c.id, nombre: c.nombre, items: [] }));
+  const porCat = Object.fromEntries(grupos.map((g) => [g.cat, g]));
+  for (const item of ITEMS) {
+    const a = acc[item.id];
+    if (!a || a.uso <= 1e-9) continue;
+    const { texto, mostrada } = presentar(item, a);
+    porCat[item.cat].items.push({ id: item.id, nombre: item.nombre, texto, mostrada, uso: a.uso });
+  }
+  for (const g of grupos) g.items.sort((x, y) => x.nombre.localeCompare(y.nombre, 'es'));
+  return grupos.filter((g) => g.items.length);
+}
+
+// ¿La cantidad mostrada aumentó respecto de la marcada? (vector: cualquier componente)
+export function aumento(marcada, ahora) {
+  if (typeof marcada === 'number' && typeof ahora === 'number') return ahora > marcada;
+  if (marcada && typeof marcada === 'object' && ahora && typeof ahora === 'object') {
+    return Object.keys(ahora).some((k) => (ahora[k] || 0) > (marcada[k] || 0));
+  }
+  return true;
+}
+
+// Ajusta casillas y «cambiados» a la lista actual (§8.5). Devuelve { compras, cambiados }.
+export function reconciliar(lista, compras, cambiados) {
+  const actual = new Map(lista.flatMap((g) => g.items).map((i) => [i.id, i.mostrada]));
+  const nc = {};
+  const ncam = new Set(cambiados.filter((id) => actual.has(id)));
+  for (const [id, marcada] of Object.entries(compras)) {
+    if (!actual.has(id)) { ncam.delete(id); continue; }
+    if (aumento(marcada, actual.get(id))) ncam.add(id);
+    else nc[id] = marcada;
+  }
+  for (const id of Object.keys(nc)) ncam.delete(id);
+  return { compras: nc, cambiados: [...ncam] };
+}

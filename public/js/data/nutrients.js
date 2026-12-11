@@ -1,0 +1,42 @@
+// Nutrientes de la calificación (§5.5). Metas de adultos de 19 a 50 años (S8).
+// tipo: 'objetivo' (kcal) | 'minimo' | 'rango' (% de kcal reales) | 'maximo' (absoluto o % kcal)
+// meta: número o función (K) => número. UL: límite superior (o null).
+
+export const NUTRIENTS = [
+  { id: 'kcal', clave: 'kcal', nombre: 'energía', tipo: 'objetivo', peso: 3 },
+  { id: 'prot_min', clave: 'prot', nombre: 'proteína', tipo: 'minimo', peso: 3,
+    meta: { H: (K) => Math.max(56, (0.10 * K) / 4), M: (K) => Math.max(46, (0.10 * K) / 4) } },
+  { id: 'prot_rango', clave: 'prot', nombre: 'proteína', tipo: 'rango', factor: 4, rango: [10, 35], peso: 1 },
+  { id: 'carb_rango', clave: 'carb', nombre: 'carbohidratos', tipo: 'rango', factor: 4, rango: [45, 65], peso: 1 },
+  { id: 'grasa_rango', clave: 'grasa', nombre: 'grasa', tipo: 'rango', factor: 9, rango: [20, 35], peso: 1 },
+  { id: 'fibra', clave: 'fibra', nombre: 'fibra', tipo: 'minimo', peso: 2,
+    meta: { H: (K) => (14 * K) / 1000, M: (K) => (14 * K) / 1000 } },
+  { id: 'grasaSat', clave: 'grasaSat', nombre: 'grasa saturada', tipo: 'maximo', factor: 9, maxPct: 10, peso: 1.5 },
+  { id: 'azLibre', clave: 'azLibre', nombre: 'azúcares libres', tipo: 'maximo', factor: 4, maxPct: 10, peso: 1.5 },
+  { id: 'sodio', clave: 'sodio', nombre: 'sodio', tipo: 'maximo', max: 2300, peso: 1.5 },
+  { id: 'vitA', clave: 'vitA', nombre: 'vitamina A', tipo: 'minimo', meta: { H: 900, M: 700 }, ul: null, peso: 1 },
+  { id: 'vitC', clave: 'vitC', nombre: 'vitamina C', tipo: 'minimo', meta: { H: 90, M: 75 }, ul: 2000, peso: 2 },
+  { id: 'vitD', clave: 'vitD', nombre: 'vitamina D', tipo: 'minimo', meta: { H: 15, M: 15 }, ul: 100, peso: 1 },
+  { id: 'vitE', clave: 'vitE', nombre: 'vitamina E', tipo: 'minimo', meta: { H: 15, M: 15 }, ul: null, peso: 1 },
+  { id: 'vitK', clave: 'vitK', nombre: 'vitamina K', tipo: 'minimo', meta: { H: 120, M: 90 }, ul: null, peso: 1 },
+  { id: 'b1', clave: 'b1', nombre: 'vitamina B1', tipo: 'minimo', meta: { H: 1.2, M: 1.1 }, ul: null, peso: 1 },
+  { id: 'b2', clave: 'b2', nombre: 'vitamina B2', tipo: 'minimo', meta: { H: 1.3, M: 1.1 }, ul: null, peso: 1 },
+  { id: 'b3', clave: 'b3', nombre: 'vitamina B3', tipo: 'minimo', meta: { H: 16, M: 14 }, ul: null, peso: 1 },
+  { id: 'b6', clave: 'b6', nombre: 'vitamina B6', tipo: 'minimo', meta: { H: 1.3, M: 1.3 }, ul: 100, peso: 1 },
+  { id: 'folato', clave: 'folato', nombre: 'folato', tipo: 'minimo', meta: { H: 400, M: 400 }, ul: null, peso: 2 },
+  { id: 'b12', clave: 'b12', nombre: 'vitamina B12', tipo: 'minimo', meta: { H: 2.4, M: 2.4 }, ul: null, peso: 1 },
+  { id: 'colina', clave: 'colina', nombre: 'colina', tipo: 'minimo', meta: { H: 550, M: 425 }, ul: 3500, peso: 1 },
+  { id: 'calcio', clave: 'calcio', nombre: 'calcio', tipo: 'minimo', meta: { H: 1000, M: 1000 }, ul: 2500, peso: 2 },
+  { id: 'hierro', clave: 'hierro', nombre: 'hierro', tipo: 'minimo', meta: { H: 8, M: 18 }, ul: 45, peso: 2 },
+  { id: 'magnesio', clave: 'magnesio', nombre: 'magnesio', tipo: 'minimo', meta: { H: 420, M: 320 }, ul: null, peso: 1 },
+  { id: 'fosforo', clave: 'fosforo', nombre: 'fósforo', tipo: 'minimo', meta: { H: 700, M: 700 }, ul: 4000, peso: 1 },
+  { id: 'potasio', clave: 'potasio', nombre: 'potasio', tipo: 'minimo', meta: { H: 3400, M: 2600 }, ul: null, peso: 1 },
+  { id: 'zinc', clave: 'zinc', nombre: 'zinc', tipo: 'minimo', meta: { H: 11, M: 8 }, ul: 40, peso: 1 },
+  { id: 'selenio', clave: 'selenio', nombre: 'selenio', tipo: 'minimo', meta: { H: 55, M: 55 }, ul: 400, peso: 1 },
+  { id: 'cobre', clave: 'cobre', nombre: 'cobre', tipo: 'minimo', meta: { H: 0.9, M: 0.9 }, ul: 10, peso: 1 },
+];
+
+export function metaDe(n, genero, K) {
+  const m = n.meta[genero];
+  return typeof m === 'function' ? m(K) : m;
+}

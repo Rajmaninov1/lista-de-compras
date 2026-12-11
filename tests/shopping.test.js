@@ -1,0 +1,107 @@
+// T4 Lista vs PDF, T9 Lista, T12 Texto para compartir (§8).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { defaultWeek, DIAS, aplicarCambio } from '../public/js/core/menu.js';
+import { HOGAR_POR_DEFECTO } from '../public/js/core/household.js';
+import { agregar, generarLista, presentar, redondeoPeso, reconciliar, aumento, conFraccion } from '../public/js/core/shopping.js';
+import { textoLista } from '../public/js/core/share-text.js';
+import { ITEM } from '../public/js/data/purchase.js';
+
+const H = HOGAR_POR_DEFECTO;
+
+// Uso semanal del PDF (anexo A): g, ml o unidades.
+const PDF = {
+  tomate: 2250, calabacin: 1700, espinaca: 1900, pan_integral: 1456, almendras: 500, leche: 4600,
+  proteina_chocolate: 925, bebida_almendras: 645, granola: 420, avena: 460, chia: 280,
+  pechuga: 470, pernil: 500, sardinas: 280, atun: 490, salmon: 470, cerdo: 350, res: 470,
+  arroz_integral: 240, arroz_blanco: 230, pasta_integral: 280, lentejas: 210, frijoles: 210, papa: 620,
+  verduras_cocinar: 1600, verduras_ensalada: 4600, tomate_salsa: 1000, aceite: 300,
+};
+
+test('T4: uso semanal sin redondear dentro de ±10 % del PDF', () => {
+  const acc = agregar(defaultWeek(), H);
+  for (const [id, ref] of Object.entries(PDF)) {
+    assert.ok(acc[id], `falta ${id}`);
+    assert.ok(Math.abs(acc[id].uso - ref) <= 0.1 * ref, `${id}: ${acc[id].uso.toFixed(0)} vs ${ref}`);
+  }
+  assert.ok(Math.abs(acc.huevos.unidades - 70) < 1e-9);
+  assert.ok(Math.abs(acc.guayaba.unidades - 28) < 1e-9);
+  assert.ok(Math.abs(acc.tortillas.unidades - 6) < 1e-9);
+  assert.ok(Math.abs(acc.aguacate.unidades - 0.8) < 1e-9);
+});
+
+test('T4: presentaciones que el PDF da en presentación', () => {
+  const l = Object.fromEntries(generarLista(defaultWeek(), H).flatMap((g) => g.items).map((i) => [i.id, i]));
+  const esperadas = {
+    huevos: 70, espinaca: 10, pan_integral: 3, proteina_chocolate: 4, bebida_almendras: 4, granola: 1, avena: 1,
+    sardinas: 1, atun: 5, salmon: 2, tortillas: 6, aguacate: 1, arroz_integral: 1, arroz_blanco: 1, guayaba: 28,
+  };
+  for (const [id, n] of Object.entries(esperadas)) assert.equal(l[id].mostrada, n, id);
+  assert.deepEqual(l.banano.mostrada, { mediano: 14, pequeno: 14 });
+  assert.equal(l.banano.texto, '14 medianos + 14 pequeños');
+  assert.equal(l.huevos.texto, '70 unidades (~2⅓ cubetas)');
+  assert.match(l.espinaca.texto, /^10 paquetes de 200 g \(se usan ~1,9 kg\) \(mejor en dos compras\)$/);
+  assert.match(l.arroz_integral.texto, /alcanza ~4 semanas/);
+  assert.equal(l.leche.texto, '~4,65 L');
+  assert.equal(l.calabacin.texto, '~1,7 kg');
+  assert.equal(l.tomate.texto, '~2,25 kg');
+});
+
+test('T9: redondeo hacia arriba y modos', () => {
+  assert.equal(redondeoPeso(212), 220);
+  assert.equal(redondeoPeso(500), 500);
+  assert.equal(redondeoPeso(501), 550);
+  assert.equal(redondeoPeso(1680), 1700);
+  assert.equal(redondeoPeso(4620), 4650);
+  assert.equal(presentar(ITEM.lentejas, { uso: 212 }).texto, '~220 g');
+  assert.equal(presentar(ITEM.aceite, { uso: 289 }).texto, '~290 ml');
+  assert.equal(presentar(ITEM.espinaca, { uso: 199 }).mostrada, 1);
+  assert.equal(presentar(ITEM.espinaca, { uso: 201 }).mostrada, 2);
+  // largo: < 40 % → alcanza N = floor; ≥ 40 % → como paquete
+  assert.match(presentar(ITEM.arroz_integral, { uso: 300 }).texto, /alcanza ~3 semanas/);
+  assert.equal(presentar(ITEM.arroz_integral, { uso: 450 }).mostrada, 1);
+  assert.match(presentar(ITEM.arroz_integral, { uso: 450 }).texto, /^1 paquete de 1 kg \(se usan/);
+  assert.equal(presentar(ITEM.arroz_integral, { uso: 1200 }).mostrada, 2);
+  assert.equal(conFraccion(1.5), '1½');
+});
+
+test('T9: suplementos solo con interruptor; la granola solo suma a los hombres', () => {
+  const sinSup = H.map((p) => ({ ...p, suplementos: false }));
+  assert.ok(!agregar(defaultWeek(), sinSup).creatina);
+  const uno = [{ ...H[0], suplementos: true }];
+  assert.ok(Math.abs(agregar(defaultWeek(), uno).creatina.uso - 35) < 1e-9);
+  const mujeres = H.filter((p) => p.genero === 'M');
+  assert.ok(!agregar(defaultWeek(), mujeres).granola);
+  assert.ok(agregar(defaultWeek(), H.filter((p) => p.genero === 'H')).granola.uso > 0);
+});
+
+test('T9: casillas — se desmarcan solo si la cantidad mostrada aumenta; «cambiados»', () => {
+  const lista = generarLista(defaultWeek(), H);
+  const compras = { huevos: 70, espinaca: 12, banano: { mediano: 14, pequeno: 13 }, inexistente: 1 };
+  const r = reconciliar(lista, compras, ['otro']);
+  assert.equal(r.compras.huevos, 70);
+  assert.equal(r.compras.espinaca, 12, 'si bajó, sigue marcada');
+  assert.equal(r.compras.banano, undefined, 'el vector subió en un componente');
+  assert.ok(r.cambiados.includes('banano'));
+  assert.ok(!('inexistente' in r.compras));
+  assert.ok(!r.cambiados.includes('otro'));
+  assert.ok(aumento(3, 4) && !aumento(4, 4) && aumento({ a: 1 }, { a: 1, b: 1 }));
+});
+
+test('T12: texto para compartir con categorías y ✓', () => {
+  const lista = generarLista(defaultWeek(), H);
+  const t = textoLista(lista, { huevos: 70 }, 'Semana del 7 al 13 de dic.');
+  const lineas = t.split('\n');
+  assert.equal(lineas[0], 'Lista de compras · Semana del 7 al 13 de dic.');
+  assert.ok(lineas.includes('Frutas'));
+  assert.ok(lineas.includes('• Huevos: 70 unidades (~2⅓ cubetas) ✓'));
+  assert.ok(lineas.includes('• Calabacín: ~1,7 kg'));
+  assert.ok(t.indexOf('Frutas') < t.indexOf('Verduras y hojas'));
+});
+
+test('lista con alternativas: champiñón aparece y calabacín baja', () => {
+  const dias = defaultWeek();
+  for (const d of DIAS) dias[d] = aplicarCambio(dias[d], { comida: 'desayuno', ranura: 'verdura', opcion: 'champinon' });
+  const ids = generarLista(dias, H).flatMap((g) => g.items).map((i) => i.id);
+  assert.ok(ids.includes('champinon') && !ids.includes('calabacin'));
+});

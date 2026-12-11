@@ -1,0 +1,91 @@
+// T8 Almacenamiento (§9).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  cargarConfig, cargarPrefs, cargarSemana, validarSemana, escribirJSON, migrar, semanaNueva, K_CONFIG, K_SEMANA, K_PREFS,
+} from '../public/js/core/storage.js';
+import { parsearKcal, validarHogar } from '../public/js/core/household.js';
+
+class Mem {
+  constructor(o = {}) { this.d = { ...o }; }
+  getItem(k) { return k in this.d ? this.d[k] : null; }
+  setItem(k, v) { this.d[k] = String(v); }
+  removeItem(k) { delete this.d[k]; }
+}
+const W = '2026-12-07';
+
+test('JSON corrupto, versión futura y migración de una v0', () => {
+  assert.equal(cargarConfig(new Mem({ [K_CONFIG]: '{malo' })).existia, false);
+  assert.equal(cargarConfig(new Mem({ [K_CONFIG]: JSON.stringify({ version: 99, personas: [] }) })).existia, false);
+  const v0 = cargarConfig(new Mem({ [K_CONFIG]: JSON.stringify({ personas: [{ id: 'a', genero: 'H', kcal: 2000, suplementos: true, nombre: 'Ana' }] }) }));
+  assert.equal(v0.existia, true);
+  assert.equal(v0.config.personas[0].kcal, 2000);
+  assert.equal(migrar({ version: 1 }).version, 1);
+  assert.equal(cargarSemana(new Mem({ [K_SEMANA]: 'x' }), W).weekId, W);
+});
+
+test('validación campo por campo de personas, con «revisar»', () => {
+  const ps = validarHogar([
+    { id: 'a', genero: 'X', kcal: 'mucho', suplementos: 'si', nombre: 5 },
+    { id: 'a', genero: 'H', kcal: 5000, suplementos: true, nombre: 'Luis' },
+    { id: 'c', genero: 'M', kcal: 1300, suplementos: false, nombre: 'Eva' },
+  ]);
+  assert.equal(ps[0].genero, 'M');
+  assert.equal(ps[0].kcal, 1230, 'kcal por defecto según el género corregido');
+  assert.equal(ps[0].suplementos, false);
+  assert.equal(ps[0].nombre, '');
+  assert.equal(ps[0].revisar, true);
+  assert.notEqual(ps[1].id, 'a', 'id duplicado regenerado');
+  assert.equal(ps[1].kcal, 3000);
+  assert.equal(ps[1].revisar, true);
+  assert.equal(ps[2].revisar, false);
+  assert.equal(validarHogar([]).length, 4);
+  assert.equal(validarHogar(Array.from({ length: 20 }, () => ({ genero: 'H', kcal: 1900, suplementos: true }))).length, 12);
+});
+
+test('entrada de kcal con separadores', () => {
+  assert.equal(parsearKcal('1.900'), 1900);
+  assert.equal(parsearKcal('1,900'), 1900);
+  assert.equal(parsearKcal('1 900'), 1900);
+  assert.equal(parsearKcal(''), null);
+  assert.equal(parsearKcal('abc'), null);
+});
+
+test('semana: ids desconocidos, pines, descartadas, compras y cambiados inválidos', () => {
+  const s = semanaNueva(W);
+  s.dias.lun.desayuno.fruta = 'durian';
+  s.dias.mar.almuerzo = { plato: 'no_existe', ranuras: {} };
+  s.dias.mie.almuerzo.ranuras.proteina = 'res';
+  s.fijadas.lun = ['desayuno.fruta', 'desayuno.pan', 'cena.inventada', 5];
+  s.fijadas.mie = ['almuerzo.proteina', 'almuerzo.tortillas'];
+  s.fijadas.mar = ['almuerzo.proteina'];
+  s.descartadas = ['lun|cena.fruta|fresa', 'mal', 'lun|almuerzo.pdf_lun.proteina|res', 'mar|almuerzo.plato|papa_res', 'lun|cena.fruta|durian'];
+  s.compras = { huevos: 70, banano: { mediano: 3 }, espinaca: -1, nada: 2, tomate: 'x' };
+  s.cambiados = ['calabacin', 'huevos', 'nada'];
+  const v = validarSemana(JSON.parse(JSON.stringify(s)), W);
+  assert.equal(v.dias.lun.desayuno.fruta, 'guayaba');
+  assert.equal(v.dias.mar.almuerzo.plato, 'pdf_mar');
+  assert.equal(v.dias.mie.almuerzo.ranuras.proteina, 'res');
+  assert.deepEqual(v.fijadas.lun, ['desayuno.pan'], 'pin de opción desconocida y claves inexistentes fuera');
+  assert.deepEqual(v.fijadas.mie, ['almuerzo.proteina']);
+  assert.deepEqual(v.fijadas.mar, [], 'plato desconocido: sin pines de sus ranuras');
+  assert.deepEqual(v.descartadas, ['lun|cena.fruta|fresa', 'lun|almuerzo.pdf_lun.proteina|res', 'mar|almuerzo.plato|papa_res']);
+  assert.deepEqual(v.compras, { huevos: 70, banano: { mediano: 3 } });
+  assert.deepEqual(v.cambiados, ['calabacin']);
+  // Otra semana: se descarta todo
+  assert.deepEqual(validarSemana(s, '2026-12-14').compras, {});
+});
+
+test('preferencias inválidas pasan a false', () => {
+  const p = cargarPrefs(new Mem({ [K_PREFS]: JSON.stringify({ version: 1, bienvenidaVista: 'si', modoSuper: true }) }));
+  assert.deepEqual([p.bienvenidaVista, p.ocultarComprados, p.modoSuper], [false, false, true]);
+  assert.equal(cargarPrefs(new Mem({ [K_PREFS]: JSON.stringify({ version: 7, modoSuper: true }) })).modoSuper, false);
+  assert.equal(cargarPrefs(new Mem({ [K_PREFS]: '{' })).modoSuper, false);
+});
+
+test('setItem que lanza y getItem que lanza', () => {
+  const malo = { getItem() { throw new Error('x'); }, setItem() { const e = new Error('q'); e.name = 'QuotaExceededError'; throw e; } };
+  assert.equal(escribirJSON(malo, K_CONFIG, {}), false);
+  assert.equal(cargarConfig(malo).existia, false);
+  assert.equal(cargarSemana(malo, W).weekId, W);
+});

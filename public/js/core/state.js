@@ -1,0 +1,182 @@
+// Estado de la app y reductores puros (§7, §9, S9). Cada reductor devuelve un estado nuevo.
+// state = { config: { version, personas }, semana: {...lc:semana}, prefs: {...lc:prefs} }
+
+import { DIAS, aplicarCambio, cloneDay, defaultDay, ranurasDe } from './menu.js';
+import { MAX_PERSONAS, nuevoId } from './household.js';
+import { semanaNueva } from './storage.js';
+
+const cloneSemana = (s) => ({
+  ...s,
+  dias: { ...s.dias },
+  fijadas: Object.fromEntries(DIAS.map((d) => [d, [...(s.fijadas[d] || [])]])),
+  descartadas: [...s.descartadas],
+  compras: { ...s.compras },
+  cambiados: [...s.cambiados],
+});
+
+const conSemana = (state, f) => {
+  const semana = cloneSemana(state.semana);
+  f(semana);
+  return { ...state, semana };
+};
+
+const claveRanura = (comida, ranura) => (ranura === 'plato' ? 'almuerzo.plato' : `${comida}.${ranura}`);
+
+// Aplica un cambio a un día y ajusta los pines (S9).
+function aplicar(semana, dia, cambio, fijar) {
+  const antes = semana.dias[dia];
+  semana.dias[dia] = aplicarCambio(antes, cambio);
+  let pines = semana.fijadas[dia];
+  if (cambio.ranura === 'plato') {
+    // Todo cambio de plato quita los pines de las ranuras del plato anterior.
+    pines = pines.filter((k) => !k.startsWith('almuerzo.') || k === 'almuerzo.plato');
+  }
+  if (fijar) {
+    const k = claveRanura(cambio.comida, cambio.ranura);
+    if (!pines.includes(k)) pines = [...pines, k];
+  }
+  semana.fijadas[dia] = pines;
+}
+
+// Elección manual en el editor o solución de §7: aplica y fija la ranura.
+export function elegir(state, dia, cambio) {
+  return conSemana(state, (s) => aplicar(s, dia, cambio, true));
+}
+
+// Cambio del panel de mejoras: aplica sin fijar.
+export function aplicarAutomatico(state, dia, cambio) {
+  return conSemana(state, (s) => aplicar(s, dia, cambio, false));
+}
+
+// Resultado de «Optimizar día»: aplica la secuencia sin fijar.
+export function aplicarOptimizacion(state, dia, cambios) {
+  return conSemana(state, (s) => { for (const c of cambios) aplicar(s, dia, c, false); });
+}
+
+export function alternarPin(state, dia, comida, ranura) {
+  const k = claveRanura(comida, ranura);
+  return conSemana(state, (s) => {
+    const p = s.fijadas[dia];
+    s.fijadas[dia] = p.includes(k) ? p.filter((x) => x !== k) : [...p, k];
+  });
+}
+
+export function restaurarDia(state, dia) {
+  return conSemana(state, (s) => { s.dias[dia] = defaultDay(dia); s.fijadas[dia] = []; });
+}
+
+export function copiarA(state, dia, destinos) {
+  return conSemana(state, (s) => {
+    for (const d of destinos) {
+      if (d === dia) continue;
+      s.dias[d] = cloneDay(s.dias[dia]);
+      s.fijadas[d] = [...s.fijadas[dia]];
+    }
+  });
+}
+
+export function descartar(state, clave) {
+  return conSemana(state, (s) => { if (!s.descartadas.includes(clave)) s.descartadas.push(clave); });
+}
+
+export function marcar(state, itemId, mostrada) {
+  return conSemana(state, (s) => {
+    s.compras[itemId] = mostrada;
+    s.cambiados = s.cambiados.filter((x) => x !== itemId);
+  });
+}
+
+export function desmarcar(state, itemId) {
+  return conSemana(state, (s) => { delete s.compras[itemId]; });
+}
+
+export function desmarcarTodo(state) {
+  return conSemana(state, (s) => { s.compras = {}; s.cambiados = []; });
+}
+
+export function setCompras(state, compras, cambiados) {
+  return conSemana(state, (s) => { s.compras = compras; s.cambiados = cambiados; });
+}
+
+export function restablecerSemana(state) {
+  return { ...state, semana: semanaNueva(state.semana.weekId) };
+}
+
+// ── Hogar ───────────────────────────────────────────────────────────────
+const conPersonas = (state, f) => ({ ...state, config: { ...state.config, personas: f(state.config.personas.map((p) => ({ ...p }))) } });
+
+export function actualizarPersona(state, id, campos) {
+  return conPersonas(state, (ps) => ps.map((p) => (p.id === id ? { ...p, ...campos, revisar: false } : p)));
+}
+
+export function anadirPersona(state) {
+  return conPersonas(state, (ps) => {
+    if (ps.length >= MAX_PERSONAS) return ps;
+    const u = ps[ps.length - 1];
+    return [...ps, { id: nuevoId(), nombre: '', genero: u.genero, kcal: u.kcal, suplementos: u.suplementos, revisar: false }];
+  });
+}
+
+export function quitarPersona(state, id) {
+  return conPersonas(state, (ps) => (ps.length <= 1 ? ps : ps.filter((p) => p.id !== id)));
+}
+
+export function setPref(state, k, v) {
+  return { ...state, prefs: { ...state.prefs, [k]: v } };
+}
+
+export function pinesDe(state, dia) {
+  return state.semana.fijadas[dia] || [];
+}
+
+export function estaFijada(state, dia, comida, ranura) {
+  return pinesDe(state, dia).includes(claveRanura(comida, ranura));
+}
+
+export { ranurasDe };
+
+// ── Pila de deshacer (§9): instantáneas { config, semana } en memoria ────
+export class Historial {
+  constructor(max = 20) {
+    this.max = max;
+    this.pila = [];
+    this.seq = 0;
+  }
+
+  // Guarda el estado previo a una acción. Devuelve el id de la entrada.
+  push(prev, etiqueta) {
+    this.seq += 1;
+    this.pila.push({ id: this.seq, config: prev.config, semana: prev.semana, etiqueta });
+    if (this.pila.length > this.max) this.pila.shift();
+    return this.seq;
+  }
+
+  get cima() { return this.pila[this.pila.length - 1] || null; }
+
+  // Marca para el alcance del editor: solo se deshacen entradas con id > marca.
+  marca() { return this.seq; }
+
+  puedeDeshacer(desde = 0) {
+    const c = this.cima;
+    return !!c && c.id > desde;
+  }
+
+  deshacer(state, desde = 0) {
+    if (!this.puedeDeshacer(desde)) return null;
+    const e = this.pila.pop();
+    return { state: { ...state, config: e.config, semana: e.semana }, etiqueta: e.etiqueta, id: e.id };
+  }
+
+  // Deshace todas las entradas con id ≥ desdeId (p. ej. toda una optimización).
+  deshacerHasta(state, desdeId) {
+    let s = state; let ultima = null;
+    while (this.cima && this.cima.id >= desdeId) {
+      const e = this.pila.pop();
+      s = { ...s, config: e.config, semana: e.semana };
+      ultima = e;
+    }
+    return ultima ? { state: s, etiqueta: ultima.etiqueta } : null;
+  }
+
+  vaciar() { this.pila = []; }
+}

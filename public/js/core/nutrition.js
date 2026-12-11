@@ -1,0 +1,62 @@
+// Suma de nutrientes por persona y día, con caché (§7 «Rendimiento»).
+
+import { FOOD, NUTRIENT_KEYS, SUPLEMENTOS } from '../data/foods.js';
+import { COMIDAS, claveComida } from './menu.js';
+import { porcionesComida, objetivo, acotarKcal } from './portions.js';
+
+const cache = new Map();
+const MAX_CACHE = 50000;
+
+export function vacio() {
+  const v = {};
+  for (const k of NUTRIENT_KEYS) v[k] = 0;
+  return v;
+}
+
+export function sumar(a, b) {
+  const v = {};
+  for (const k of NUTRIENT_KEYS) v[k] = a[k] + b[k];
+  return v;
+}
+
+export function nutrientesDeItems(porciones) {
+  const v = vacio();
+  for (const p of porciones) {
+    const n = FOOD[p.food].por100;
+    for (const k of NUTRIENT_KEYS) v[k] += (p.g * n[k]) / 100;
+  }
+  return v;
+}
+
+// Nutrientes de una comida para una persona (cacheada por género, K, comida, T y selección).
+export function nutrientesComida(comida, day, dia, persona) {
+  const K = acotarKcal(persona.kcal);
+  const T = objetivo(comida, dia, persona.genero, K);
+  const key = `${comida}|${persona.genero}|${K}|${T.toFixed(6)}|${dia}|${claveComida(comida, day)}`;
+  let v = cache.get(key);
+  if (!v) {
+    v = nutrientesDeItems(porcionesComida(comida, day, dia, persona));
+    if (cache.size > MAX_CACHE) cache.clear();
+    cache.set(key, v);
+  }
+  return v;
+}
+
+export function aporteSuplementos(persona) {
+  const v = vacio();
+  if (persona.suplementos) {
+    for (const s of SUPLEMENTOS) for (const [k, x] of Object.entries(s.aporta)) v[k] += x;
+  }
+  return v;
+}
+
+// Nutrientes del día para una persona (tres comidas + suplementos).
+export function nutrientesDia(day, dia, persona) {
+  let v = aporteSuplementos(persona);
+  for (const c of COMIDAS) v = sumar(v, nutrientesComida(c, day, dia, persona));
+  return v;
+}
+
+export function limpiarCache() {
+  cache.clear();
+}

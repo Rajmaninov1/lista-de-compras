@@ -1,0 +1,95 @@
+// T2 Porciones (§6).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { DIAS, defaultDay, itemsDe, aplicarCambio, PLATOS, COMIDAS } from '../public/js/core/menu.js';
+import { porcionesComida, K0 } from '../public/js/core/portions.js';
+import { nutrientesDia, nutrientesComida, limpiarCache } from '../public/js/core/nutrition.js';
+
+const P = (genero, kcal) => ({ genero, kcal, suplementos: false });
+
+test('con 1.900 H y 1.230 M se obtienen exactamente las cantidades del PDF', () => {
+  for (const d of DIAS) {
+    const day = defaultDay(d);
+    for (const g of ['H', 'M']) {
+      for (const c of COMIDAS) {
+        const items = itemsDe(c, day).filter((it) => (it[g].g ?? it[g].u) > 0);
+        const por = porcionesComida(c, day, d, P(g, K0[g]));
+        assert.equal(por.length, items.length);
+        por.forEach((p, i) => {
+          assert.deepEqual(p.q, items[i][g], `${d} ${c} ${p.food}`);
+          assert.ok(p.exacto);
+        });
+      }
+    }
+  }
+  // Valores concretos del PDF
+  const lun = porcionesComida('almuerzo', defaultDay('lun'), 'lun', P('M', 1230));
+  assert.deepEqual(lun.map((p) => [p.food, p.q.g ?? p.q.u]), [['arroz_integral', 45], ['papa', 35], ['pechuga', 75], ['verduras_cocidas', 200], ['aceite', 4]]);
+  const des = porcionesComida('desayuno', defaultDay('lun'), 'lun', P('H', 1900));
+  assert.deepEqual(des.find((p) => p.food === 'espinaca').q, { g: 54 });
+  assert.deepEqual(des.find((p) => p.food === 'pan_integral').q, { g: 69 });
+  assert.deepEqual(des.find((p) => p.food === 'huevo').q, { u: 3 });
+});
+
+test('total diario en ±10 % de K para K ∈ {1.200…3.000} × {H, M}, sin cantidades negativas', () => {
+  for (const K of [1200, 1500, 1900, 2400, 3000]) {
+    for (const g of ['H', 'M']) {
+      for (const d of DIAS) {
+        const p = P(g, K);
+        const v = nutrientesDia(defaultDay(d), d, p);
+        assert.ok(Math.abs(v.kcal - K) <= 0.1 * K, `${g}${K} ${d}: ${v.kcal.toFixed(0)}`);
+        for (const c of COMIDAS) for (const x of porcionesComida(c, defaultDay(d), d, p)) assert.ok(x.g >= 0);
+      }
+    }
+  }
+});
+
+test('monotonía: las kcal de cada comida no bajan cuando sube K (pasos de 10)', () => {
+  for (const g of ['H', 'M']) {
+    for (const d of ['lun', 'mie', 'jue']) {
+      for (const c of COMIDAS) {
+        let prev = -Infinity;
+        for (let K = 1200; K <= 3000; K += 10) {
+          const k = nutrientesComida(c, defaultDay(d), d, P(g, K)).kcal;
+          assert.ok(k >= prev - 1e-9, `${g} ${d} ${c} K=${K}: ${k} < ${prev}`);
+          prev = k;
+        }
+      }
+    }
+  }
+});
+
+test('mismo plato en dos días con distinto objetivo T: porciones distintas e independientes del orden', () => {
+  const p = P('H', 1900);
+  const a = aplicarCambio(defaultDay('lun'), { comida: 'almuerzo', ranura: 'plato', opcion: 'quinua_tilapia' });
+  const b = aplicarCambio(defaultDay('mar'), { comida: 'almuerzo', ranura: 'plato', opcion: 'quinua_tilapia' });
+  limpiarCache();
+  const x1 = nutrientesComida('almuerzo', a, 'lun', p).kcal;
+  const y1 = nutrientesComida('almuerzo', b, 'mar', p).kcal;
+  limpiarCache();
+  const y2 = nutrientesComida('almuerzo', b, 'mar', p).kcal;
+  const x2 = nutrientesComida('almuerzo', a, 'lun', p).kcal;
+  assert.notEqual(x1.toFixed(3), y1.toFixed(3));
+  assert.equal(x1, x2);
+  assert.equal(y1, y2);
+});
+
+test('con alternativas el día queda en ±10 % de K', () => {
+  const alternativas = [
+    { comida: 'almuerzo', ranura: 'legumbre', opcion: 'sin_legumbre' },
+    { comida: 'desayuno', ranura: 'proteina', opcion: 'tofu' },
+    { comida: 'desayuno', ranura: 'proteina', opcion: 'queso_campesino' },
+    ...PLATOS.map((pl) => ({ comida: 'almuerzo', ranura: 'plato', opcion: pl.id })),
+  ];
+  for (const g of ['H', 'M']) {
+    for (const K of [1200, K0[g], 3000]) {
+      for (const d of DIAS) {
+        for (const c of alternativas) {
+          const day = aplicarCambio(defaultDay(d), c);
+          const v = nutrientesDia(day, d, P(g, K));
+          assert.ok(Math.abs(v.kcal - K) <= 0.1 * K, `${g}${K} ${d} ${c.ranura}=${c.opcion}: ${v.kcal.toFixed(0)}`);
+        }
+      }
+    }
+  }
+});

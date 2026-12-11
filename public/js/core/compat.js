@@ -1,0 +1,135 @@
+// Motor de compatibilidad (§7): validez del día, vecinos de 1 paso, estados ✅/🟡/🔒 y soluciones.
+
+import {
+  COMIDAS, PLATOS, ranurasDe, seleccionDe, aplicarCambio, defaultDay, claveComida,
+} from './menu.js';
+import { nutrientesDia } from './nutrition.js';
+import { cumple } from './thresholds.js';
+
+export const OK = 'ok';
+export const CAMBIO = 'cambio';
+export const BLOQ = 'bloq';
+
+export function diaValido(day, dia, hogar) {
+  for (const p of hogar) if (!cumple(nutrientesDia(day, dia, p), p)) return false;
+  return true;
+}
+
+// Cambios de 1 paso de `day`. excluir: { comida, ranura } | null; conPlato: incluir cambios de plato.
+export function cambiosDe(day, { excluir = null, conPlato = true } = {}) {
+  const out = [];
+  for (const comida of COMIDAS) {
+    if (comida === 'almuerzo' && conPlato) {
+      for (const p of PLATOS) {
+        if (p.id !== day.almuerzo.plato) out.push({ comida, ranura: 'plato', opcion: p.id });
+      }
+    }
+    const sel = seleccionDe(comida, day);
+    for (const r of ranurasDe(comida, day)) {
+      if (r.editable === false) continue;
+      if (excluir && excluir.comida === comida && excluir.ranura === r.id) continue;
+      for (const o of r.opciones) if (o.id !== sel[r.id]) out.push({ comida, ranura: r.id, opcion: o.id });
+    }
+  }
+  return out;
+}
+
+// Vecinos permitidos al evaluar la ranura s (§7): si s es del almuerzo o es el plato, sin cambio de plato.
+function cambiosParaEvaluar(day, s) {
+  const almuerzo = s.comida === 'almuerzo';
+  return cambiosDe(day, { excluir: s.ranura === 'plato' ? null : s, conPlato: !almuerzo });
+}
+
+// Distancia al menú por defecto del día (§7, «cercanía»).
+export function distancia(day, dia) {
+  const def = defaultDay(dia);
+  let n = 0;
+  for (const c of ['desayuno', 'cena']) {
+    for (const k of Object.keys(def[c])) if (day[c][k] !== def[c][k]) n++;
+  }
+  const editables = ranurasDe('almuerzo', day).filter((r) => r.editable !== false);
+  if (day.almuerzo.plato === def.almuerzo.plato) {
+    for (const r of editables) if (day.almuerzo.ranuras[r.id] !== def.almuerzo.ranuras[r.id]) n++;
+  } else n += 1 + editables.length;
+  return n;
+}
+
+// Orden de catálogo de un cambio para desempatar.
+function ordenCatalogo(day, c) {
+  const ci = COMIDAS.indexOf(c.comida);
+  if (c.ranura === 'plato') return [ci, -1, PLATOS.findIndex((p) => p.id === c.opcion)];
+  const rs = ranurasDe(c.comida, day);
+  const ri = rs.findIndex((r) => r.id === c.ranura);
+  const oi = rs[ri].opciones.findIndex((o) => o.id === c.opcion);
+  return [ci, ri, oi];
+}
+
+export function compararCatalogo(day, a, b) {
+  const x = ordenCatalogo(day, a); const y = ordenCatalogo(day, b);
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i];
+  return 0;
+}
+
+function ordenarSoluciones(base, dia, sols) {
+  return sols
+    .map((c) => ({ c, d: distancia(aplicarCambio(base, c), dia) }))
+    .sort((a, b) => a.d - b.d || compararCatalogo(base, a.c, b.c))
+    .map((x) => x.c);
+}
+
+export function toca(cambio, pines) {
+  if (!pines) return false;
+  if (cambio.ranura === 'plato') {
+    return pines.includes('almuerzo.plato') || pines.some((k) => k.startsWith('almuerzo.'));
+  }
+  return pines.includes(`${cambio.comida}.${cambio.ranura}`);
+}
+
+// Estado de elegir `opcion` en { comida, ranura } (ranura 'plato' para el selector de plato).
+export function estadoOpcion(day, dia, hogar, comida, ranura, opcion, { conSoluciones = false } = {}) {
+  const d2 = aplicarCambio(day, { comida, ranura, opcion });
+  if (diaValido(d2, dia, hogar)) return { estado: OK, dia: d2, soluciones: [] };
+  const vecinos = cambiosParaEvaluar(d2, { comida, ranura });
+  const sols = [];
+  for (const c of vecinos) {
+    if (diaValido(aplicarCambio(d2, c), dia, hogar)) {
+      sols.push(c);
+      if (!conSoluciones) break;
+    }
+  }
+  if (!sols.length) return { estado: BLOQ, dia: d2, soluciones: [] };
+  return { estado: CAMBIO, dia: d2, soluciones: conSoluciones ? ordenarSoluciones(d2, dia, sols) : sols };
+}
+
+// Soluciones del día (§7): vecinos válidos del estado actual, sin excluir ninguna ranura.
+export function solucionesDia(day, dia, hogar) {
+  const sols = cambiosDe(day, { conPlato: true }).filter((c) => diaValido(aplicarCambio(day, c), dia, hogar));
+  return ordenarSoluciones(day, dia, sols);
+}
+
+// Estados de todas las opciones de una comida.
+export function estadosComida(day, dia, hogar, comida) {
+  const res = {};
+  if (comida === 'almuerzo') {
+    res.plato = {};
+    for (const p of PLATOS) {
+      res.plato[p.id] = p.id === day.almuerzo.plato ? null : estadoOpcion(day, dia, hogar, 'almuerzo', 'plato', p.id).estado;
+    }
+  }
+  const sel = seleccionDe(comida, day);
+  for (const r of ranurasDe(comida, day)) {
+    if (r.editable === false) continue;
+    res[r.id] = {};
+    for (const o of r.opciones) {
+      res[r.id][o.id] = o.id === sel[r.id] ? null : estadoOpcion(day, dia, hogar, comida, r.id, o.id).estado;
+    }
+  }
+  return res;
+}
+
+export function almuerzosCompatibles(day, dia, hogar) {
+  return PLATOS.filter((p) => p.id !== day.almuerzo.plato
+    && estadoOpcion(day, dia, hogar, 'almuerzo', 'plato', p.id).estado === OK).length;
+}
+
+export { claveComida };
