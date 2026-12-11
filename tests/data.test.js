@@ -149,12 +149,8 @@ test('coherencia energética (±15 %) salvo excepciones anotadas', () => {
 
 test('rangos plausibles por nutriente (detecta errores de unidad)', () => {
   const MAX = { vitC: 300, hierro: 30, calcio: 2500, sodio: 2000, vitA: 2000, kcal: 900, prot: 100, folato: 700 };
-  // El hígado es la excepción conocida de vitamina A (7.744 µg/100 g); su porción es fija y pequeña.
-  const EXCEPCIONES = { 'higado.vitA': 8000 };
   for (const f of FOODS) {
-    for (const [k, m] of Object.entries(MAX)) {
-      assert.ok(f.por100[k] <= (EXCEPCIONES[`${f.id}.${k}`] ?? m), `${f.id}.${k} = ${f.por100[k]}`);
-    }
+    for (const [k, m] of Object.entries(MAX)) assert.ok(f.por100[k] <= m, `${f.id}.${k} = ${f.por100[k]}`);
   }
 });
 

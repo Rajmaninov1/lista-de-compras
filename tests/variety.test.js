@@ -296,16 +296,3 @@ test('T20: restaurar, restablecer y semana nueva usan el modo vigente', () => {
   assert.deepEqual(semanaNueva('2026-12-14', 'variado').dias, semanaInicial('variado'));
   setModoInicial('variado');
 });
-
-test('hígado: porción fija (vitamina A) y como mucho una vez por semana en sugerencias', async () => {
-  const { PLATO } = await import('../public/js/data/lunches.js');
-  const { LIMITES_CLAVE } = await import('../public/js/core/recommend.js');
-  for (const pl of Object.values(PLATO)) {
-    const o = pl.ranuras.find((r) => r.id === 'proteina').opciones.find((x) => x.id === 'higado');
-    assert.deepEqual(o.items[0], { food: 'higado', H: { g: 30 }, M: { g: 20 } });
-  }
-  assert.equal(LIMITES_CLAVE['P:higado'], 1);
-  const dias = semanaInicial('original');
-  dias.lun = aplicarCambio(dias.lun, { comida: 'almuerzo', ranura: 'proteina', opcion: 'higado' });
-  assert.ok(esRepetitivo(dias, 'mar', aplicarCambio(dias.mar, { comida: 'almuerzo', ranura: 'proteina', opcion: 'higado' })));
-});
