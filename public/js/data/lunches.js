@@ -32,7 +32,7 @@ const CARBOS = [
   { id: 'arroz_integral_papa', nombre: 'Arroz integral y papa', partes: [['arroz_integral', 0.65], ['papa', 0.35]] },
   { id: 'arroz_blanco_papa', nombre: 'Arroz blanco y papa', partes: [['arroz_blanco', 0.65], ['papa', 0.35]] },
   { id: 'tortillas', nombre: 'Tortillas integrales', partes: [['tortilla_integral', 1]] },
-  { id: 'arepa', nombre: 'Arepa de maíz blanco', partes: [['arepa', 1]] },
+  { id: 'arepa_maiz', nombre: 'Arepa de maíz blanco', partes: [['arepa_maiz', 1]] },
 ];
 const PROTEINAS = [
   ['pechuga', 'Pechuga'], ['pernil', 'Pernil sin piel'], ['sardinas', 'Sardinas en salsa de tomate'],
@@ -48,7 +48,6 @@ const LEGUMBRES = [
 const VERDURAS = [
   { id: 'ensalada', nombre: 'Ensalada (lechuga, pepino, tomate, zanahoria)', food: 'ensalada' },
   { id: 'verduras_cocidas', nombre: 'Verduras (zanahoria, brócoli, habichuela)', food: 'verduras_cocidas' },
-  { id: 'verduras_crudas', nombre: 'Verduras crudas', food: 'verduras_crudas' },
 ];
 const ACOMPANAMIENTOS = [
   { id: 'ninguno', nombre: 'Ninguno', vacia: true },
@@ -75,7 +74,7 @@ export const PLATOS_DEF = [
   { id: 'pdf_jue', nombre: 'Tortillas integrales con atún', def: {
     carbohidrato: ['tortillas', [it('tortilla_integral', u(2, 1))]],
     proteina: ['atun', [it('atun', g(140, 105))]], legumbre: ['sin_legumbre'],
-    verdura: ['verduras_crudas', [it('verduras_crudas', g(150))]], acompanamiento: ['aguacate'], aceite: [5, 2] } },
+    verdura: ['ensalada', [it('ensalada', g(150))]], acompanamiento: ['aguacate'], aceite: [5, 2] } },
   { id: 'pdf_vie', nombre: 'Arroz integral, papa y salmón', def: {
     carbohidrato: ['arroz_integral_papa', [it('arroz_integral', g(100, 35)), it('papa', g(130, 45))]],
     proteina: ['salmon', [it('salmon', g(100, 75))]], legumbre: ['sin_legumbre'],
@@ -112,13 +111,13 @@ export const PLATOS_DEF = [
   { id: 'tortillas_pechuga', nombre: 'Tortillas integrales con pechuga', def: {
     carbohidrato: ['tortillas', [it('tortilla_integral', u(2, 1))]],
     proteina: ['pechuga', [it('pechuga', g(100, 75))]], legumbre: ['sin_legumbre'],
-    verdura: ['verduras_crudas', [it('verduras_crudas', g(150))]], acompanamiento: ['aguacate'], aceite: [5, 2] } },
+    verdura: ['ensalada', [it('ensalada', g(150))]], acompanamiento: ['aguacate'], aceite: [5, 2] } },
   { id: 'lentejas_huevo', nombre: 'Arroz integral, lentejas y huevo', def: {
     carbohidrato: ['arroz_integral', [it('arroz_integral', g(130, 45))]],
     proteina: ['huevo', [it('huevo', u(2, 1.5))]], legumbre: ['lentejas', [it('lentejas', g(100, 130))]],
     verdura: ['ensalada', [it('ensalada', g(200))]], acompanamiento: ['ninguno'], aceite: [10, 4] } },
   { id: 'arepa_pernil', nombre: 'Arepa con pernil', def: {
-    carbohidrato: ['arepa', [it('arepa', g(150, 50))]],
+    carbohidrato: ['arepa_maiz', [it('arepa_maiz', g(150, 50))]],
     proteina: ['pernil', [it('pernil', g(100, 75))]], legumbre: ['sin_legumbre'],
     verdura: ['ensalada', [it('ensalada', g(200))]], acompanamiento: ['ninguno'], aceite: [10, 4] } },
 ];

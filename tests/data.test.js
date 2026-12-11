@@ -135,8 +135,8 @@ test('productos de marca reproducen su etiqueta en los nutrientes declarados', (
 });
 
 // Excepciones anotadas a la coherencia energética: USDA usa factores específicos en
-// alimentos con mucha agua o fibra (champiñón 22 kcal; salvado 216 kcal por fibra no digerible).
-const EXCEPCIONES_ATWATER = new Set(['champinon', 'salvado']);
+// alimentos con mucha agua o fibra (champiñón 22 kcal).
+const EXCEPCIONES_ATWATER = new Set(['champinon']);
 
 test('coherencia energética (±15 %) salvo excepciones anotadas', () => {
   for (const f of FOODS) {

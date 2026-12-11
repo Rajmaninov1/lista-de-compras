@@ -97,8 +97,8 @@ test('T6: bidireccionalidad', () => {
   // Una opción de la cena cambia de estado según el plato del almuerzo…
   const lun = defaultDay('lun');
   const conLentejas = aplicarCambio(lun, { comida: 'almuerzo', ranura: 'plato', opcion: 'lentejas_huevo' });
-  const e1 = estadoOpcion(lun, 'lun', H, 'cena', 'proteina', 'queso_cottage').estado;
-  const e2 = estadoOpcion(conLentejas, 'lun', H, 'cena', 'proteina', 'queso_cottage').estado;
+  const e1 = estadoOpcion(lun, 'lun', H, 'cena', 'proteina', 'yogur_griego_extra').estado;
+  const e2 = estadoOpcion(conLentejas, 'lun', H, 'cena', 'proteina', 'yogur_griego_extra').estado;
   assert.notEqual(e1, e2);
   // …y algún plato cambia de estado según el desayuno o la cena.
   let encontrado = false;
@@ -115,7 +115,7 @@ test('T6: bidireccionalidad', () => {
 });
 
 test('soluciones del día: incluyen cambios de plato y todas dejan el día válido', () => {
-  const day = aplicarCambio(defaultDay('lun'), { comida: 'cena', ranura: 'proteina', opcion: 'queso_cottage' });
+  const day = aplicarCambio(defaultDay('lun'), { comida: 'cena', ranura: 'proteina', opcion: 'yogur_griego_extra' });
   assert.ok(!diaValido(day, 'lun', H));
   const sols = solucionesDia(day, 'lun', H);
   assert.ok(sols.length > 0);

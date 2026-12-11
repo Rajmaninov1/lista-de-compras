@@ -73,11 +73,15 @@ export function cargarPrefs(store) {
 }
 
 // ── Semana ──────────────────────────────────────────────────────────────
+// Ids renombrados: los datos guardados con el id antiguo conservan la elección.
+const ALIAS_OPCION = { arepa: 'arepa_maiz' };
+
 function validarComida(ranuras, sel, defs) {
   const out = {};
   const desconocidas = [];
   for (const r of ranuras) {
-    const v = sel && typeof sel === 'object' ? sel[r.id] : undefined;
+    const raw = sel && typeof sel === 'object' ? sel[r.id] : undefined;
+    const v = Object.hasOwn(ALIAS_OPCION, raw) ? ALIAS_OPCION[raw] : raw;
     if (r.opciones.some((o) => o.id === v)) out[r.id] = v;
     else { out[r.id] = defs?.[r.id] ?? r.porDefecto; desconocidas.push(r.id); }
   }

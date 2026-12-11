@@ -15,8 +15,6 @@ export const CENA = {
       opciones: [
         opt('leche', 'Leche semidescremada deslactosada', it('leche', g(200, 130))),
         opt('yogur_griego', 'Yogur griego natural', it('yogur_griego', g(65, 45))),
-        opt('kefir', 'Kéfir natural', it('kefir', g(175, 115))),
-        opt('bebida_soya', 'Bebida de soya sin azúcar', it('bebida_soya', g(230, 150))),
       ],
     },
     {
@@ -25,7 +23,6 @@ export const CENA = {
       opciones: [
         opt('proteina_chocolate', 'Proteína vegetal de chocolate', it('proteina_chocolate', g(33))),
         opt('proteina_vainilla', 'Proteína vegetal de vainilla', it('proteina_vainilla', g(33))),
-        opt('queso_cottage', 'Queso cottage', it('queso_cottage', g(145))),
         opt('yogur_griego_extra', 'Yogur griego (porción adicional)', it('yogur_griego', g(150))),
       ],
     },
@@ -35,7 +32,6 @@ export const CENA = {
       opciones: [
         opt('bebida_almendras', 'Bebida de almendras en polvo', it('bebida_almendras', g(28, 18))),
         opt('almendras_molidas', 'Almendras molidas', it('almendras', g(19, 12))),
-        opt('mantequilla_mani', 'Mantequilla de maní sin azúcar', it('mantequilla_mani', g(18, 12))),
       ],
     },
     {
@@ -44,8 +40,6 @@ export const CENA = {
       opciones: [
         opt('avena_granola', 'Avena y granola', it('avena', g(18, 15)), it('granola', g(30, 0))),
         opt('avena', 'Avena', it('avena', g(48, 15))),
-        opt('quinua_inflada', 'Quinua inflada', it('quinua_inflada', g(50, 15))),
-        opt('avena_salvado', 'Avena y salvado de trigo', it('avena', g(30, 10)), it('salvado', g(32, 9))),
       ],
     },
     {

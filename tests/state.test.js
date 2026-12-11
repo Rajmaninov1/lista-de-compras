@@ -18,9 +18,9 @@ test('elegir ✅ y 🟡, aplicar una solución, restaurar', () => {
   st = S.elegir(st, 'lun', { comida: 'desayuno', ranura: 'fruta', opcion: 'naranja' });
   assert.equal(st.semana.dias.lun.desayuno.fruta, 'naranja');
   assert.ok(diaValido(st.semana.dias.lun, 'lun', H(st)));
-  const e = estadoOpcion(st.semana.dias.lun, 'lun', H(st), 'cena', 'proteina', 'queso_cottage', { conSoluciones: true });
+  const e = estadoOpcion(st.semana.dias.lun, 'lun', H(st), 'cena', 'proteina', 'yogur_griego_extra', { conSoluciones: true });
   assert.equal(e.estado, CAMBIO);
-  st = S.elegir(st, 'lun', { comida: 'cena', ranura: 'proteina', opcion: 'queso_cottage' });
+  st = S.elegir(st, 'lun', { comida: 'cena', ranura: 'proteina', opcion: 'yogur_griego_extra' });
   assert.ok(!diaValido(st.semana.dias.lun, 'lun', H(st)), 'pendiente derivado');
   st = S.elegir(st, 'lun', e.soluciones[0]);
   assert.ok(diaValido(st.semana.dias.lun, 'lun', H(st)));
@@ -31,14 +31,14 @@ test('elegir ✅ y 🟡, aplicar una solución, restaurar', () => {
 
 test('copiar a días con destino válido e inválido', () => {
   let st = nuevo();
-  st = S.elegir(st, 'lun', { comida: 'cena', ranura: 'proteina', opcion: 'queso_cottage' });
+  st = S.elegir(st, 'lun', { comida: 'cena', ranura: 'proteina', opcion: 'yogur_griego_extra' });
   st = S.elegir(st, 'lun', { comida: 'almuerzo', ranura: 'plato', opcion: 'lentejas_huevo' });
   assert.ok(diaValido(st.semana.dias.lun, 'lun', H(st)));
   st = S.copiarA(st, 'lun', ['mar', 'mie']);
   assert.deepEqual(st.semana.dias.mar, st.semana.dias.lun);
   assert.deepEqual(st.semana.fijadas.mar, st.semana.fijadas.lun, 'copia también los pines');
   // Copiar un día pendiente deja pendiente el destino.
-  let st2 = S.elegir(nuevo(), 'lun', { comida: 'cena', ranura: 'proteina', opcion: 'queso_cottage' });
+  let st2 = S.elegir(nuevo(), 'lun', { comida: 'cena', ranura: 'proteina', opcion: 'yogur_griego_extra' });
   st2 = S.copiarA(st2, 'lun', ['jue']);
   assert.ok(!diaValido(st2.semana.dias.jue, 'jue', H(st2)));
 });
@@ -77,7 +77,7 @@ test('pila de deshacer: Ajustes, restablecer semana, alcance del editor, optimiz
   const marca = h.marca();
   assert.equal(h.puedeDeshacer(marca), false);
   assert.equal(h.deshacer(st, marca), null);
-  h.push(st, 'Lunes · Fruta → Kiwi'); st = S.elegir(st, 'lun', { comida: 'desayuno', ranura: 'fruta', opcion: 'kiwi' });
+  h.push(st, 'Lunes · Fruta → Naranja'); st = S.elegir(st, 'lun', { comida: 'desayuno', ranura: 'fruta', opcion: 'naranja' });
   assert.equal(h.puedeDeshacer(marca), true);
   st = h.deshacer(st, marca).state;
   assert.equal(st.semana.compras.huevos, 70, 'la acción previa a abrir el editor sigue');
@@ -117,7 +117,7 @@ test('T17: fijado', () => {
   let st = nuevo();
   st = S.elegir(st, 'lun', { comida: 'desayuno', ranura: 'pan', opcion: 'arepa' });
   assert.ok(S.estaFijada(st, 'lun', 'desayuno', 'pan'), 'elegir fija');
-  st = S.aplicarAutomatico(st, 'lun', { comida: 'desayuno', ranura: 'fruta', opcion: 'kiwi' });
+  st = S.aplicarAutomatico(st, 'lun', { comida: 'desayuno', ranura: 'fruta', opcion: 'naranja' });
   assert.ok(!S.estaFijada(st, 'lun', 'desayuno', 'fruta'), 'el panel no fija');
   st = S.elegir(st, 'lun', { comida: 'almuerzo', ranura: 'proteina', opcion: 'res' });
   assert.ok(S.estaFijada(st, 'lun', 'almuerzo', 'proteina'));
@@ -140,7 +140,7 @@ test('T17: fijado', () => {
   st = S.elegir(st, 'jue', { comida: 'cena', ranura: 'fruta', opcion: 'mango' });
   assert.deepEqual(semanaNueva('2026-12-14').fijadas.jue, []);
   // Soluciones que tocan una ranura fijada se reconocen
-  const day = aplicarCambio(defaultDay('lun'), { comida: 'cena', ranura: 'proteina', opcion: 'queso_cottage' });
+  const day = aplicarCambio(defaultDay('lun'), { comida: 'cena', ranura: 'proteina', opcion: 'yogur_griego_extra' });
   const sols = solucionesDia(day, 'lun', H(st));
   assert.ok(sols.some((c) => toca(c, ['cena.proteina'])));
   assert.ok(toca({ comida: 'almuerzo', ranura: 'plato', opcion: 'x' }, ['almuerzo.proteina']));

@@ -40,7 +40,7 @@ test('T14: «Sugerido» marca ✅ que suben ≥ 1 punto, las 2 mejores, ignorand
 });
 
 test('T14: en un día pendiente cada ranura con ✅ marca exactamente una (la que mejor lo resuelve)', () => {
-  const day = aplicarCambio(defaultDay('lun'), { comida: 'cena', ranura: 'proteina', opcion: 'queso_cottage' });
+  const day = aplicarCambio(defaultDay('lun'), { comida: 'cena', ranura: 'proteina', opcion: 'yogur_griego_extra' });
   assert.ok(!diaValido(day, 'lun', H));
   for (const c of COMIDAS) {
     for (const [ranura, ops] of Object.entries(estadosComida(day, 'lun', H, c))) {
@@ -88,10 +88,10 @@ test('T16: optimizar día — ≤ 6 pasos, respeta pines, válido y no peor', ()
 });
 
 test('T16: día pendiente — repara si puede; si no, no cambia nada', () => {
-  const day = aplicarCambio(defaultDay('lun'), { comida: 'cena', ranura: 'proteina', opcion: 'queso_cottage' });
+  const day = aplicarCambio(defaultDay('lun'), { comida: 'cena', ranura: 'proteina', opcion: 'yogur_griego_extra' });
   const r = optimizarDia(day, 'lun', H, ['cena.proteina']);
   assert.ok(diaValido(r.day, 'lun', H));
-  assert.equal(r.day.cena.proteina, 'queso_cottage');
+  assert.equal(r.day.cena.proteina, 'yogur_griego_extra');
   // Fijando todo lo que podría repararlo, no hay reparación.
   const todo = ['almuerzo.plato', ...COMIDAS.flatMap((c) => ranurasDe(c, day).map((x) => `${c}.${x.id}`))];
   const r2 = optimizarDia(day, 'lun', H, todo);

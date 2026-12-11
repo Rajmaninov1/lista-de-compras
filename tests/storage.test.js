@@ -89,3 +89,13 @@ test('setItem que lanza y getItem que lanza', () => {
   assert.equal(cargarConfig(malo).existia, false);
   assert.equal(cargarSemana(malo, W).weekId, W);
 });
+
+test('alias: «arepa» guardada se conserva como «arepa_maiz»', async () => {
+  const { semanaInicial } = await import('../public/js/core/menu.js');
+  const dias = semanaInicial('original');
+  dias.lun = { ...dias.lun, desayuno: { ...dias.lun.desayuno, pan: 'arepa' } };
+  const raw = { weekId: 'W', menuInicial: 'original', dias, fijadas: {}, descartadas: {}, compras: {}, cambiados: {} };
+  const r = validarSemana(raw, 'W', 'original');
+  const sem = r.semana ?? r;
+  assert.equal(sem.dias.lun.desayuno.pan, 'arepa_maiz');
+});

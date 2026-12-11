@@ -77,7 +77,7 @@ test('mismo plato en dos días con distinto objetivo T: porciones distintas e in
 test('con alternativas el día queda en ±10 % de K', () => {
   const alternativas = [
     { comida: 'almuerzo', ranura: 'legumbre', opcion: 'sin_legumbre' },
-    { comida: 'desayuno', ranura: 'proteina', opcion: 'tofu' },
+    { comida: 'desayuno', ranura: 'proteina', opcion: 'huevos_queso' },
     { comida: 'desayuno', ranura: 'proteina', opcion: 'queso_campesino' },
     ...PLATOS.map((pl) => ({ comida: 'almuerzo', ranura: 'plato', opcion: pl.id })),
   ];

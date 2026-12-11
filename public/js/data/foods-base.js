@@ -32,33 +32,17 @@ export const FOODS = [
     compra: { item: 'espinaca' }, fuente: RAW(168462, 'Spinach, raw') },
   { id: 'acelga', nombre: 'Acelga', rol: 'fijo', forma: 'crudo', gran: 5,
     compra: { item: 'acelga' }, fuente: RAW(169991, 'Chard, swiss, raw') },
-  { id: 'kale', nombre: 'Kale', rol: 'fijo', forma: 'crudo', gran: 5,
-    compra: { item: 'kale' }, fuente: RAW(168421, 'Kale, raw') },
-  { id: 'rugula', nombre: 'Rúgula', rol: 'fijo', forma: 'crudo', gran: 5,
-    compra: { item: 'rugula' }, fuente: RAW(169387, 'Arugula, raw') },
-
   // ── Proteínas del desayuno ─────────────────────────────────────────────
   { id: 'huevo', nombre: 'Huevo', rol: 'proteico', forma: 'crudo', gran: 0.5, gPorUnidad: 52,
     compra: { item: 'huevos' }, fuente: RAW(171287, 'Egg, whole, raw, fresh') },
-  { id: 'clara', nombre: 'Clara de huevo', rol: 'proteico', forma: 'crudo', gran: 5, gPorUnidad: 33,
-    compra: { item: 'huevos' }, fuente: RAW(172183, 'Egg, white, raw, fresh') },
   { id: 'queso_campesino', nombre: 'Queso campesino', rol: 'proteico', forma: 'crudo', gran: 5,
     compra: { item: 'queso_campesino' }, analogo: 'queso campesino ≈ queso fresco',
     fuente: RAW(172223, 'Cheese, fresh, queso fresco') },
-  { id: 'tofu', nombre: 'Tofu firme', rol: 'proteico', forma: 'crudo', gran: 5,
-    compra: { item: 'tofu' },
-    fuente: RAW(172475, 'Tofu, raw, firm, prepared with calcium sulfate', {
-      completar: Object.fromEntries(['vitA', 'vitE', 'vitK', 'colina'].map((n) =>
-        [n, { fdc: 172448, desc: 'Tofu, firm, prepared with calcium sulfate and magnesium chloride (nigari)' }])),
-    }) },
-
   // ── Panes y cereales ───────────────────────────────────────────────────
   { id: 'pan_integral', nombre: 'Pan tajado integral', rol: 'energetico', forma: 'seco', gran: 5,
     compra: { item: 'pan_integral' }, fuente: RAW(172688, 'Bread, whole-wheat, commercially prepared') },
-  { id: 'pan_centeno', nombre: 'Pan de centeno', rol: 'energetico', forma: 'seco', gran: 5,
-    compra: { item: 'pan_centeno' }, fuente: RAW(172684, 'Bread, rye') },
-  { id: 'arepa', nombre: 'Arepa de maíz blanco', rol: 'energetico', forma: 'seco', gran: 5, gPorUnidad: 90,
-    compra: { item: 'arepa' },
+  { id: 'arepa_maiz', nombre: 'Arepa de maíz blanco', rol: 'energetico', forma: 'seco', gran: 5, gPorUnidad: 90,
+    compra: { item: 'arepa_maiz' },
     fuente: RAW(168070, 'Restaurant, Latino, arepa (unleavened cornmeal bread)', {
       completar: Object.fromEntries(['vitC', 'vitD', 'folato'].map((n) =>
         [n, { fdc: 175036, desc: 'Tortillas, ready-to-bake or -fry, corn' }])),
@@ -70,23 +54,11 @@ export const FOODS = [
     compra: { item: 'tortillas' }, fuente: RAW(174081, 'Tortillas, ready-to-bake or -fry, whole wheat') },
   { id: 'avena', nombre: 'Avena en hojuelas', rol: 'energetico', forma: 'seco', gran: 1,
     compra: { item: 'avena' }, fuente: RAW(173904, 'Cereals, oats, regular and quick, not fortified, dry') },
-  { id: 'quinua_inflada', nombre: 'Quinua inflada', rol: 'energetico', forma: 'seco', gran: 1,
-    compra: { item: 'quinua_inflada' }, analogo: 'quinua inflada ≈ quinua cruda',
-    fuente: RAW(168874, 'Quinoa, uncooked', {
-      completar: { vitC: { fdc: 168917, desc: 'Quinoa, cooked' } },
-    }) },
-  { id: 'salvado', nombre: 'Salvado de trigo', rol: 'energetico', forma: 'seco', gran: 1,
-    compra: { item: 'salvado' }, fuente: RAW(169722, 'Wheat bran, crude') },
-
   // ── Frutos secos y semillas ────────────────────────────────────────────
   { id: 'almendras', nombre: 'Almendras sin sal', rol: 'energetico', forma: 'seco', gran: 1,
     compra: { item: 'almendras' }, fuente: RAW(170567, 'Nuts, almonds') },
-  { id: 'nueces', nombre: 'Nueces', rol: 'energetico', forma: 'seco', gran: 1,
-    compra: { item: 'nueces' }, fuente: RAW(170187, 'Nuts, walnuts, english') },
   { id: 'mani', nombre: 'Maní sin sal', rol: 'energetico', forma: 'seco', gran: 1,
     compra: { item: 'mani' }, fuente: RAW(173806, 'Peanuts, all types, dry-roasted, without salt') },
-  { id: 'maranon', nombre: 'Marañón sin sal', rol: 'energetico', forma: 'seco', gran: 1,
-    compra: { item: 'maranon' }, fuente: RAW(170571, 'Nuts, cashew nuts, dry roasted, without salt added') },
   { id: 'semillas_girasol', nombre: 'Semillas de girasol', rol: 'energetico', forma: 'seco', gran: 1,
     compra: { item: 'semillas_girasol' }, fuente: RAW(170562, 'Seeds, sunflower seed kernels, dried') },
   { id: 'semillas_calabaza', nombre: 'Semillas de calabaza', rol: 'energetico', forma: 'seco', gran: 1,
@@ -101,9 +73,6 @@ export const FOODS = [
     compra: { item: 'linaza' }, fuente: RAW(169414, 'Seeds, flaxseed') },
   { id: 'ajonjoli', nombre: 'Ajonjolí', rol: 'energetico', forma: 'seco', gran: 1,
     compra: { item: 'ajonjoli' }, fuente: RAW(170150, 'Seeds, sesame seeds, whole, dried') },
-  { id: 'mantequilla_mani', nombre: 'Mantequilla de maní sin azúcar', rol: 'energetico', forma: 'seco', gran: 1,
-    compra: { item: 'mantequilla_mani' }, fuente: RAW(172470, 'Peanut butter, smooth style, without salt') },
-
   // ── Frutas ─────────────────────────────────────────────────────────────
   { id: 'guayaba', nombre: 'Guayaba', rol: 'fijo', forma: 'crudo', gran: 5, gPorUnidad: 100,
     compra: { item: 'guayaba' }, fuente: RAW(173044, 'Guavas, common, raw') },
@@ -115,14 +84,10 @@ export const FOODS = [
     compra: { item: 'papaya' }, fuente: RAW(169926, 'Papayas, raw') },
   { id: 'fresa', nombre: 'Fresa', rol: 'fijo', forma: 'crudo', gran: 5,
     compra: { item: 'fresa' }, fuente: RAW(167762, 'Strawberries, raw') },
-  { id: 'kiwi', nombre: 'Kiwi', rol: 'fijo', forma: 'crudo', gran: 5, gPorUnidad: 75,
-    compra: { item: 'kiwi' }, fuente: RAW(168153, 'Kiwifruit, green, raw') },
   { id: 'mango', nombre: 'Mango', rol: 'fijo', forma: 'crudo', gran: 5, gPorUnidad: 200,
     compra: { item: 'mango' }, fuente: RAW(169910, 'Mangos, raw') },
   { id: 'pina', nombre: 'Piña', rol: 'fijo', forma: 'crudo', gran: 5,
     compra: { item: 'pina' }, fuente: RAW(169124, 'Pineapple, raw, all varieties') },
-  { id: 'maracuya', nombre: 'Maracuyá', rol: 'fijo', forma: 'crudo', gran: 5, gPorUnidad: 50,
-    compra: { item: 'maracuya' }, fuente: RAW(169108, 'Passion-fruit, (granadilla), purple, raw') },
   { id: 'mora', nombre: 'Mora', rol: 'fijo', forma: 'crudo', gran: 5,
     compra: { item: 'mora' }, fuente: RAW(173946, 'Blackberries, raw') },
   { id: 'banano', nombre: 'Banano', rol: 'fijo', forma: 'crudo', gran: 0.5,
@@ -148,17 +113,6 @@ export const FOODS = [
     fuente: RAW(171267, 'Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D') },
   { id: 'yogur_griego', nombre: 'Yogur griego natural', rol: 'proteico', forma: 'liquido', gran: 5,
     compra: { item: 'yogur_griego' }, fuente: RAW(170903, 'Yogurt, Greek, plain, lowfat') },
-  { id: 'kefir', nombre: 'Kéfir natural', rol: 'proteico', forma: 'liquido', gran: 5,
-    compra: { item: 'kefir' }, fuente: RAW(170904, 'Kefir, lowfat, plain, LIFEWAY') },
-  { id: 'bebida_soya', nombre: 'Bebida de soya sin azúcar', rol: 'proteico', forma: 'liquido', gran: 5,
-    compra: { item: 'bebida_soya' },
-    fuente: RAW(175215, 'Soymilk (all flavors), unsweetened, with added calcium, vitamins A and D', {
-      completar: Object.fromEntries(['vitA', 'vitE', 'vitK', 'folato', 'colina', 'zinc', 'selenio'].map((n) =>
-        [n, { fdc: 172456, desc: 'Soymilk, original and vanilla, with added calcium, vitamins A and D' }])),
-    }) },
-  { id: 'queso_cottage', nombre: 'Queso cottage', rol: 'proteico', forma: 'crudo', gran: 5,
-    compra: { item: 'queso_cottage' }, fuente: RAW(172182, 'Cheese, cottage, lowfat, 2% milkfat') },
-
   // ── Productos de marca (etiqueta del usuario, 11-dic-2026) ─────────────
   { id: 'proteina_chocolate', nombre: 'Proteína vegetal de chocolate', rol: 'proteico', forma: 'seco', gran: 5,
     compra: { item: 'proteina_chocolate' },
@@ -250,12 +204,6 @@ export const FOODS = [
       RAW(169249, 'Lettuce, green leaf, raw'), RAW(168409, 'Cucumber, with peel, raw'),
       RAW(170457, 'Tomatoes, red, ripe, raw, year round average'), RAW(170393, 'Carrots, raw'),
     ] } },
-  { id: 'verduras_crudas', nombre: 'Verduras crudas (lechuga, pepino, tomate, zanahoria)', rol: 'fijo', forma: 'crudo', gran: 5,
-    compra: { item: 'verduras_ensalada', factor: 1.2 },
-    fuente: { mezcla: [
-      RAW(169249, 'Lettuce, green leaf, raw'), RAW(168409, 'Cucumber, with peel, raw'),
-      RAW(170457, 'Tomatoes, red, ripe, raw, year round average'), RAW(170393, 'Carrots, raw'),
-    ] } },
   { id: 'verduras_cocidas', nombre: 'Verduras (zanahoria, brócoli, habichuela)', rol: 'fijo', forma: 'cocido', gran: 5,
     compra: { item: 'verduras_cocinar' },
     fuente: { mezcla: [
@@ -267,8 +215,8 @@ export const FOODS = [
     compra: { item: 'tomate_salsa', factor: 1.25 }, fuente: RAW(170050, 'Tomatoes, red, ripe, cooked') },
 ];
 
-// Suplementos (S1, S2): dosis diaria por persona con el interruptor activo.
+// Suplementos (S1, S2): dosis diaria por persona con el interruptor activo (creatina: 3 g/día).
 export const SUPLEMENTOS = [
   { id: 'vitamina_c', nombre: 'Vitamina C en polvo', gramosDia: 0.15, aporta: { vitC: 150 } },
-  { id: 'creatina', nombre: 'Creatina', gramosDia: 5, aporta: {} },
+  { id: 'creatina', nombre: 'Creatina', gramosDia: 3, aporta: {} },
 ];

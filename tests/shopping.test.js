@@ -69,7 +69,7 @@ test('T9: suplementos solo con interruptor; la granola solo suma a los hombres',
   const sinSup = H.map((p) => ({ ...p, suplementos: false }));
   assert.ok(!agregar(defaultWeek(), sinSup).creatina);
   const uno = [{ ...H[0], suplementos: true }];
-  assert.ok(Math.abs(agregar(defaultWeek(), uno).creatina.uso - 35) < 1e-9);
+  assert.ok(Math.abs(agregar(defaultWeek(), uno).creatina.uso - 21) < 1e-9);
   const mujeres = H.filter((p) => p.genero === 'M');
   assert.ok(!agregar(defaultWeek(), mujeres).granola);
   assert.ok(agregar(defaultWeek(), H.filter((p) => p.genero === 'H')).granola.uso > 0);

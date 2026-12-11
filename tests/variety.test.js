@@ -121,8 +121,8 @@ test('T19: recuento neto y composición del almuerzo', () => {
   const sinProt = aplicarCambio(dias.lun, { comida: 'almuerzo', ranura: 'plato', opcion: 'garbanzos_pechuga' });
   assert.ok(!esRepetitivo(dias, 'lun', sinProt));
   // En modo original: quitar la guayaba se permite; ponerla no se sugiere.
-  assert.ok(!esRepetitivo(dias, 'lun', aplicarCambio(dias.lun, { comida: 'desayuno', ranura: 'fruta', opcion: 'kiwi' })));
-  const sinGuayaba = { ...dias, lun: aplicarCambio(dias.lun, { comida: 'desayuno', ranura: 'fruta', opcion: 'kiwi' }) };
+  assert.ok(!esRepetitivo(dias, 'lun', aplicarCambio(dias.lun, { comida: 'desayuno', ranura: 'fruta', opcion: 'naranja' })));
+  const sinGuayaba = { ...dias, lun: aplicarCambio(dias.lun, { comida: 'desayuno', ranura: 'fruta', opcion: 'naranja' }) };
   assert.ok(esRepetitivo(sinGuayaba, 'lun', dias.lun));
 });
 
@@ -153,7 +153,7 @@ test('T19: selección iterativa con ≥ 2 tarjetas, ninguna repetitiva, ni sola 
 test('T19: el menú variado de partida da una tarjeta verificada (escenario de la prueba de humo)', () => {
   const p = panelSemana(semanaInicial('variado'), H);
   assert.ok(p.tarjetas.length >= 1);
-  assert.equal(p.tarjetas[0].dia, 'mie');
+  assert.equal(p.tarjetas[0].dia, 'sab');
   assert.deepEqual(p.tarjetas[0].cambio, { comida: 'almuerzo', ranura: 'proteina', opcion: 'salmon' });
   assert.ok(p.tarjetas[0].ganancia >= 2);
 });
@@ -188,7 +188,7 @@ test('T19: «Sugerido» no marca opciones repetitivas', () => {
 
 test('T19: reparación de un día pendiente — repetitivos solo si no hay otros', () => {
   const dias = semanaInicial('original');
-  const lun = aplicarCambio(dias.lun, { comida: 'cena', ranura: 'proteina', opcion: 'queso_cottage' });
+  const lun = aplicarCambio(dias.lun, { comida: 'cena', ranura: 'proteina', opcion: 'yogur_griego_extra' });
   const semana = { ...dias, lun };
   const r = optimizarDia(lun, 'lun', H, ['cena.proteina'], semana);
   assert.ok(diaValido(r.day, 'lun', H));
