@@ -344,6 +344,11 @@ test('menú muy económico: cada día y la semana ≥ 97, todos válidos, con to
   const { costoDia, cumpleVariedad } = await import('../tools/gen-muy-economico.mjs');
   const dias = si('muy_economico');
   assert.ok(cumpleVariedad(dias), 'topes de variedad');
+  // Ninguna legumbre en días seguidos (tampoco de domingo al lunes siguiente).
+  D.forEach((d, i) => {
+    const l = dias[d].almuerzo.ranuras.legumbre;
+    if (l !== 'sin_legumbre') assert.notEqual(l, dias[D[(i + 1) % 7]].almuerzo.ranuras.legumbre, `${d}: ${l} seguida`);
+  });
   for (const d of D) {
     assert.ok(diaValido(dias[d], d, H), `${d} válido`);
     assert.ok(valorNotaDia(dias[d], d, H) >= 97, `${d}: ${valorNotaDia(dias[d], d, H).toFixed(2)}`);

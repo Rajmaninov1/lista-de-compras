@@ -6,7 +6,7 @@ Sitio web estático (HTML + CSS + JavaScript con módulos ES, sin paso de compil
 - ver qué alternativas combinan con lo elegido ese día (bloqueos en ambas direcciones);
 - calificar cada día y la semana (A–E) con 28 nutrientes, sin mostrar cifras nutricionales;
 - recibir recomendaciones («Sugerido», «Mejora tu semana», «Optimizar día») que no repiten el mismo almuerzo ni la misma proteína en la semana;
-- empezar cada semana con un menú variado (desayuno y cena rotan entre 2–3 opciones con notas altas), uno económico (ajuste propio de este hogar en `public/js/data/economico.js`), uno muy económico (generado con `npm run muy-economico`) o el plan original del PDF (ajuste «Menú inicial»);
+- empezar cada semana con un menú variado (desayuno y cena rotan entre 2–3 opciones con notas altas), uno económico (ajuste propio de este hogar en `public/js/data/economico.js`), uno muy económico (propuesto con `npm run muy-economico` y ajustado por el hogar) o el plan original del PDF (ajuste «Menú inicial»);
 - generar la lista de compras semanal según el hogar (personas, calorías y género).
 
 Todo se guarda en el navegador (`localStorage`) y el menú y la lista se reinician cada lunes a las 3:00 a. m. (hora del dispositivo).

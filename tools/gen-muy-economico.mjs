@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// Solo desarrollo (§14.7): genera public/js/data/muy-economico.js, el menú inicial «Muy económico».
+// Solo desarrollo (§14.7): propone el menú inicial «Muy económico» (public/js/data/muy-economico.js).
 // Para cada día busca la combinación de desayuno, almuerzo y cena de menor costo con la que el día
 // queda ≥ 97 (y válido) para el hogar por defecto; después comprueba que la semana quede ≥ 97.
 // Nada más importa (ni variedad ni preferencias). Los precios viven solo aquí: la app no muestra precios.
-//   node tools/gen-muy-economico.mjs           → escribe muy-economico.js
-//   node tools/gen-muy-economico.mjs --check   → comprueba que muy-economico.js coincide
+//   node tools/gen-muy-economico.mjs              → imprime la propuesta (no toca la app)
+//   node tools/gen-muy-economico.mjs --escribir   → la escribe en muy-economico.js, reemplazando el
+//                                                    menú actual (hoy ajustado a mano por el hogar)
 // Tarda unos minutos: primero la semana más barata sin topes y, desde ella, la semana con variedad.
 
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -290,11 +291,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const out = join(dirname(fileURLToPath(import.meta.url)), '../public/js/data/muy-economico.js');
   const barato = generar();
   const texto = serializar(generarConVariedad(barato), barato);
-  if (process.argv.includes('--check')) {
-    if (readFileSync(out, 'utf8') !== texto) { console.error('muy-economico.js no coincide: npm run muy-economico'); process.exit(1); }
-    console.log('muy-economico.js coincide');
-  } else {
-    writeFileSync(out, texto);
-    console.log(texto);
-  }
+  if (process.argv.includes('--escribir')) writeFileSync(out, texto);
+  console.log(texto);
 }
