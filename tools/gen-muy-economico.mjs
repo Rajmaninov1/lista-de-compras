@@ -48,7 +48,9 @@ export const PRECIOS = {
   arepa_maiz: [3.98, 'u'], arroz_blanco: [6.36, 'u'], arroz_integral: [4.5, 'u'], avena: [4.7, 'u'],
   pasta_integral: [13.86, 'u'], tortillas: [4050 / 8 / 40, 'u'], tostadas_integrales: [30.29, 'u'],
   frijoles: [5.98, 'u'], lentejas: [3.18, 'u'],
-  pan_integral: [14, 'e'], granola: [32, 'e'], quinua: [30, 'e'], garbanzos: [10, 'e'],
+  // Garbanzos y arveja: «muy similar a las demás legumbres» (hogar) → media de lentejas y fríjoles.
+  garbanzos: [(3.18 + 5.98) / 2, 'u'], arveja: [(3.18 + 5.98) / 2, 'u'],
+  pan_integral: [14, 'e'], granola: [32, 'e'], quinua: [30, 'e'],
   // Frutos secos, semillas, aceite y polvos
   chia: [38.67, 'u'], ajonjoli: [38.67, 'u'], almendras: [60, 'u'], linaza: [28.16, 'u'], mani: [20.5, 'u'],
   semillas_girasol: [21.5, 'u'], aceite: [8.5, 'u'], semillas_calabaza: [50, 'e'],
@@ -170,9 +172,9 @@ export function generar() {
 
 // ── Variedad (§14.7): topes de repetición por semana ────────────────────────────────────────────
 // Ninguna comida completa ni ninguna proteína de almuerzo más de 2 veces; ni la misma fruta, pan,
-// fruto seco, carbohidrato o verdura del desayuno más de 3 veces; ni la misma legumbre o verdura del
-// almuerzo más de 4 (para que el almuerzo no sea siempre el mismo plato).
-export const TOPES = { comida: 2, proteina: 2, detalle: 3, almuerzoBase: 4 };
+// fruto seco, carbohidrato o verdura del desayuno más de 3 veces; ni la misma legumbre más de 2
+// (rotan lentejas, fríjoles, garbanzos y arveja) ni la misma verdura del almuerzo más de 4.
+export const TOPES = { comida: 2, proteina: 2, detalle: 3, legumbre: 2, verduraAlmuerzo: 4 };
 const composicionAlmuerzo = (day) => ['carbohidrato', 'proteina', 'legumbre', 'verdura', 'acompanamiento']
   .map((r) => day.almuerzo.ranuras[r] ?? '-').join('|');
 export function rasgos(day) {
@@ -184,7 +186,7 @@ export function rasgos(day) {
     [`fruto:${de.fruto_seco}`, TOPES.detalle], [`carbo:${al.ranuras.carbohidrato}`, TOPES.detalle],
     [`verdura-d:${de.verdura}`, TOPES.detalle],
     // Que el almuerzo no sea siempre el mismo plato: legumbre y verdura como mucho 4 días cada una.
-    [`legumbre:${al.ranuras.legumbre}`, TOPES.almuerzoBase], [`verdura-a:${al.ranuras.verdura}`, TOPES.almuerzoBase],
+    [`legumbre:${al.ranuras.legumbre}`, TOPES.legumbre], [`verdura-a:${al.ranuras.verdura}`, TOPES.verduraAlmuerzo],
   ];
 }
 // Repeticiones por encima de los topes (0 = cumple).
@@ -266,7 +268,7 @@ export function serializar(dias, sinVariedad = null) {
     '// Menú inicial «Muy económico»: la semana de menor costo con nota ≥ 97 cada día y en la semana para',
     '// el hogar por defecto (2 H + 2 M), con topes de variedad (TOPES en la herramienta): ninguna comida',
     '// completa ni proteína de almuerzo más de 2 veces; fruta, pan, fruto seco, carbohidrato y verdura del',
-    '// desayuno como mucho 3; legumbre y verdura del almuerzo como mucho 4. Costos con precios del hogar',
+    '// desayuno como mucho 3; cada legumbre como mucho 2; verdura del almuerzo como mucho 4. Costos con precios del hogar',
     '// (dic-2026) y algunas estimaciones.',
     `// Notas lun→dom: ${notas} · semana ${notaSemana(dias, H).nota.toFixed(2)}`,
     `// Costo estimado de la semana (hogar por defecto, sin suplementos): ${mil(costoSemana(dias))}`
