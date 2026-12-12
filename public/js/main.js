@@ -3,7 +3,7 @@
 import { DIAS, setModoInicial, ROTACION_ID } from './core/menu.js';
 import * as S from './core/state.js';
 import {
-  cargarConfig, cargarPrefs, cargarSemana, escribirJSON, semanaNueva, K_CONFIG, K_SEMANA, K_PREFS,
+  cargarConfig, cargarPrefs, cargarSemana, escribirJSON, semanaNueva, heredarFijadas, contarFijadas, K_CONFIG, K_SEMANA, K_PREFS,
 } from './core/storage.js';
 import { weekId, diaActual } from './core/week.js';
 import { generarLista, reconciliar } from './core/shopping.js';
@@ -166,7 +166,9 @@ function verificarSemana({ silencioso = false } = {}) {
   if (!app.state) return false;
   const wid = weekId(app.now());
   if (app.state.semana.weekId === wid) return false;
-  app.state = { ...app.state, semana: semanaNueva(wid, app.state.config.menuInicial) };
+  // La semana nueva conserva los elementos fijados (los restablecimientos no pasan por aquí).
+  app.state = { ...app.state, semana: heredarFijadas(semanaNueva(wid, app.state.config.menuInicial), app.state.semana) };
+  const fijados = contarFijadas(app.state.semana);
   app.historial.vaciar();
   recalcularLista();
   escribirJSON(store, K_SEMANA, app.state.semana);
@@ -177,7 +179,9 @@ function verificarSemana({ silencioso = false } = {}) {
   if (!silencioso) {
     render();
     restaurarFoco(null, document, document.querySelector('main h1'));
-    mostrarAviso('Nueva semana: el menú y la lista se reiniciaron');
+    mostrarAviso(fijados
+      ? `Nueva semana: el menú y la lista se reiniciaron · se conservaron ${fijados} ${fijados === 1 ? 'elemento fijado' : 'elementos fijados'}`
+      : 'Nueva semana: el menú y la lista se reiniciaron');
   }
   return true;
 }

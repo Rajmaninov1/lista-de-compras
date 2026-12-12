@@ -247,8 +247,11 @@ try {
   await page.getByRole('button', { name: /^Lu, lunes/ }).click();
   // Semana nueva con el menú variado: el lunes desayuna naranja
   assert.match(await page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), /Naranja/);
+  // El martes conserva lo que se fijó en el editor (naranja y champiñón)
+  await page.getByRole('button', { name: /^Ma, martes/ }).click();
+  assert.match(await page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), /Champiñón.*Naranja/);
   assert.equal(await page.locator('.kcal-input').count(), 0);
-  paso('el lunes 03:00 reinicia el menú y conserva el hogar');
+  paso('el lunes 03:00 reinicia el menú, conserva el hogar y los elementos fijados');
   await ctx.close();
 
   // Móvil táctil: la hoja no se cierra con un «Atrás» espurio ni con un toque fantasma en el fondo

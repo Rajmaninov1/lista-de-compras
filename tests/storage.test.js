@@ -99,3 +99,32 @@ test('alias: «arepa» guardada se conserva como «arepa_maiz»', async () => {
   const sem = r.semana ?? r;
   assert.equal(sem.dias.lun.desayuno.pan, 'arepa_maiz');
 });
+
+test('semana nueva: hereda los elementos fijados; restablecer no', async () => {
+  const { semanaInicial } = await import('../public/js/core/menu.js');
+  const S = await import('../public/js/core/state.js');
+  const { hogarPorDefecto } = await import('../public/js/core/household.js');
+  const W1 = '2026-12-07'; const W2 = '2026-12-14';
+  let st = { config: { version: 1, personas: hogarPorDefecto(), menuInicial: 'variado' }, semana: semanaNueva(W1, 'variado'), prefs: {} };
+  st = S.elegir(st, 'lun', { comida: 'desayuno', ranura: 'fruta', opcion: 'papaya' });
+  st = S.elegir(st, 'mar', { comida: 'almuerzo', ranura: 'plato', opcion: 'lentejas_huevo' });
+  st = S.elegir(st, 'mar', { comida: 'almuerzo', ranura: 'proteina', opcion: 'cerdo' });
+  st = S.aplicarAutomatico(st, 'mie', { comida: 'cena', ranura: 'fruta', opcion: 'mango' }); // sin fijar
+  const store = new Mem({ [K_SEMANA]: JSON.stringify(st.semana) });
+  const nueva = cargarSemana(store, W2, 'variado');
+  assert.equal(nueva.weekId, W2);
+  assert.equal(nueva.dias.lun.desayuno.fruta, 'papaya');
+  assert.deepEqual(nueva.fijadas.lun, ['desayuno.fruta']);
+  assert.equal(nueva.dias.mar.almuerzo.plato, 'lentejas_huevo');
+  assert.equal(nueva.dias.mar.almuerzo.ranuras.proteina, 'cerdo');
+  assert.deepEqual([...nueva.fijadas.mar].sort(), ['almuerzo.plato', 'almuerzo.proteina']);
+  const ini = semanaInicial('variado');
+  assert.deepEqual(nueva.dias.mie, ini.mie, 'lo no fijado vuelve al menú inicial');
+  assert.deepEqual(nueva.compras, {});
+  // Restablecer semana empieza sin fijados
+  const rest = S.restablecerSemana({ ...st, semana: nueva });
+  assert.deepEqual(rest.semana.dias, ini);
+  assert.ok(Object.values(rest.semana.fijadas).every((p) => p.length === 0));
+  // Misma semana: no se toca nada
+  assert.deepEqual(cargarSemana(store, W1, 'variado').dias, validarSemana(st.semana, W1, 'variado').dias);
+});

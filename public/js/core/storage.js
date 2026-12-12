@@ -1,7 +1,7 @@
 // Persistencia en localStorage con versión, migración y validación campo por campo (§9).
 // `store` se inyecta (window.localStorage en la app; un doble en las pruebas).
 
-import { DIAS, PLATO, ranurasDe, platoDefaults, diaInicial, MODOS, MODOS_SEMANA, ROTACION_ID } from './menu.js';
+import { DIAS, PLATO, ranurasDe, platoDefaults, diaInicial, aplicarCambio, MODOS, MODOS_SEMANA, ROTACION_ID } from './menu.js';
 import { validarHogar } from './household.js';
 import { ITEM } from '../data/purchase.js';
 import { DESAYUNO } from '../data/breakfast.js';
@@ -184,6 +184,46 @@ export function validarSemana(raw, wid, modo = 'variado') {
   return s;
 }
 
+// Elementos fijados que pasan a la semana nueva (§9): cada ranura fijada de la semana anterior se
+// copia al mismo día de la semana nueva y sigue fijada. El plato del almuerzo fijado va primero
+// (sus ranuras dependen de él); lo que ya no existe en el catálogo se descarta. Solo se usa al
+// cambiar de semana: los restablecimientos empiezan sin fijados.
+export function heredarFijadas(nueva, vieja) {
+  if (!vieja) return nueva;
+  const s = { ...nueva, dias: { ...nueva.dias }, fijadas: { ...nueva.fijadas } };
+  for (const d of DIAS) {
+    const pines = vieja.fijadas?.[d] || [];
+    const v = vieja.dias?.[d];
+    if (!pines.length || !v) continue;
+    let day = s.dias[d];
+    const quedan = [];
+    if (pines.includes('almuerzo.plato') && PLATO[v.almuerzo.plato]) {
+      if (day.almuerzo.plato !== v.almuerzo.plato) day = aplicarCambio(day, { comida: 'almuerzo', ranura: 'plato', opcion: v.almuerzo.plato });
+      quedan.push('almuerzo.plato');
+    }
+    for (const k of pines) {
+      if (k === 'almuerzo.plato') continue;
+      const [comida, ranura] = k.split('.');
+      const valor = comida === 'almuerzo' ? v.almuerzo.ranuras?.[ranura] : v[comida]?.[ranura];
+      const r = ranurasDe(comida, day).find((x) => x.id === ranura);
+      if (!r || r.editable === false || !r.opciones.some((o) => o.id === valor)) continue;
+      const actual = comida === 'almuerzo' ? day.almuerzo.ranuras[ranura] : day[comida][ranura];
+      if (actual !== valor) day = aplicarCambio(day, { comida, ranura, opcion: valor });
+      quedan.push(k);
+    }
+    s.dias[d] = day;
+    s.fijadas[d] = quedan;
+  }
+  return s;
+}
+
+export const contarFijadas = (sem) => DIAS.reduce((n, d) => n + (sem.fijadas?.[d]?.length || 0), 0);
+
 export function cargarSemana(store, wid, modo = 'variado') {
-  return validarSemana(leerJSON(store, K_SEMANA).valor, wid, modo);
+  const raw = leerJSON(store, K_SEMANA).valor;
+  const s = validarSemana(raw, wid, modo);
+  // Semana guardada de otra semana: la nueva hereda sus elementos fijados.
+  const m = migrar(raw);
+  if (m && typeof m.weekId === 'string' && m.weekId !== wid) return heredarFijadas(s, validarSemana(raw, m.weekId, modo));
+  return s;
 }

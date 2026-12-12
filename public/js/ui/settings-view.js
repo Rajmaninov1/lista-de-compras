@@ -152,7 +152,7 @@ function seccionMenuInicial(app) {
   return h('section', { class: 'menu-inicial' },
     h('h2', { class: 'ajustes-sub', id: 'menu-inicial-titulo', text: 'Menú inicial' }),
     h('div', { class: 'segmentado', role: 'group', 'aria-labelledby': 'menu-inicial-titulo' }, opcion('variado'), opcion('economico'), opcion('muy_economico')),
-    h('p', { class: 'ayuda', text: 'Se usa en las semanas nuevas, al restaurar un día y al restablecer la semana.' }),
+    h('p', { class: 'ayuda', text: 'Se usa en las semanas nuevas, al restaurar un día y al restablecer la semana. Lo que fijes (📌) se conserva al empezar cada semana nueva; restaurar o restablecer lo quita.' }),
     actual === 'muy_economico'
       ? h('p', { class: 'ayuda', text: 'Muy económico: lo más barato con nota ≥ 97 cada día y en la semana, con algo de variedad (ninguna comida igual más de 2 veces; almuerzos con lentejas o fríjoles y pollo, cerdo o sardinas).' })
       : null,
