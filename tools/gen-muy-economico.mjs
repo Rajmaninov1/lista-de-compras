@@ -5,6 +5,7 @@
 // Nada más importa (ni variedad ni preferencias). Los precios viven solo aquí: la app no muestra precios.
 //   node tools/gen-muy-economico.mjs           → escribe muy-economico.js
 //   node tools/gen-muy-economico.mjs --check   → comprueba que muy-economico.js coincide
+// Tarda unos minutos: primero la semana más barata sin topes y, desde ella, la semana con variedad.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -99,14 +100,15 @@ function movimientos(day) {
 const clave = (day) => JSON.stringify(day);
 
 // Búsqueda local: mejor movimiento de 1 paso que baja el costo; si no hay, de 2 pasos.
-function descenso(inicio, dia, pescado = false) {
+// pen(x): penalización que se suma al costo (repeticiones de más, ver variedad).
+function descenso(inicio, dia, pescado = false, pen = () => 0) {
   let day = inicio;
-  let costo = costoDia(day, dia);
+  let costo = costoDia(day, dia) + pen(day);
   for (;;) {
     let mejor = null;
     for (const m of movimientos(day)) {
       const x = aplicarCambio(day, m);
-      const c = costoDia(x, dia);
+      const c = costoDia(x, dia) + pen(x);
       if (c < costo - 1e-6 && (!mejor || c < mejor.c) && factible(x, dia, pescado)) mejor = { x, c };
     }
     if (!mejor) {
@@ -119,7 +121,7 @@ function descenso(inicio, dia, pescado = false) {
           const k = clave(x);
           if (vistos.has(k)) continue;
           vistos.add(k);
-          const c = costoDia(x, dia);
+          const c = costoDia(x, dia) + pen(x);
           if (c < costo - 1e-6 && (!mejor || c < mejor.c) && factible(x, dia, pescado)) mejor = { x, c };
         }
       }
@@ -166,19 +168,109 @@ export function generar() {
   return mejor.dias;
 }
 
+// ── Variedad (§14.7): topes de repetición por semana ────────────────────────────────────────────
+// Ninguna comida completa ni ninguna proteína de almuerzo más de 2 veces; ni la misma fruta, pan,
+// fruto seco, carbohidrato o verdura del desayuno más de 3 veces; ni la misma legumbre o verdura del
+// almuerzo más de 4 (para que el almuerzo no sea siempre el mismo plato).
+export const TOPES = { comida: 2, proteina: 2, detalle: 3, almuerzoBase: 4 };
+const composicionAlmuerzo = (day) => ['carbohidrato', 'proteina', 'legumbre', 'verdura', 'acompanamiento']
+  .map((r) => day.almuerzo.ranuras[r] ?? '-').join('|');
+export function rasgos(day) {
+  const { desayuno: de, cena: ce, almuerzo: al } = day;
+  return [
+    [`D:${JSON.stringify(de)}`, TOPES.comida], [`A:${composicionAlmuerzo(day)}`, TOPES.comida],
+    [`C:${JSON.stringify(ce)}`, TOPES.comida], [`P:${al.ranuras.proteina}`, TOPES.proteina],
+    [`fruta-d:${de.fruta}`, TOPES.detalle], [`fruta-c:${ce.fruta}`, TOPES.detalle], [`pan:${de.pan}`, TOPES.detalle],
+    [`fruto:${de.fruto_seco}`, TOPES.detalle], [`carbo:${al.ranuras.carbohidrato}`, TOPES.detalle],
+    [`verdura-d:${de.verdura}`, TOPES.detalle],
+    // Que el almuerzo no sea siempre el mismo plato: legumbre y verdura como mucho 4 días cada una.
+    [`legumbre:${al.ranuras.legumbre}`, TOPES.almuerzoBase], [`verdura-a:${al.ranuras.verdura}`, TOPES.almuerzoBase],
+  ];
+}
+// Repeticiones por encima de los topes (0 = cumple).
+export function excesoVariedad(dias) {
+  const n = new Map();
+  let exceso = 0;
+  for (const d of Object.keys(dias)) {
+    for (const [k, tope] of rasgos(dias[d])) {
+      const v = (n.get(k) || 0) + 1;
+      if (v > tope) exceso += 1;
+      n.set(k, v);
+    }
+  }
+  return exceso;
+}
+export const cumpleVariedad = (dias) => excesoVariedad(dias) === 0;
+const PENALIZACION = 1e7; // COP por repetición de más: domina cualquier diferencia de costo
+
+// Con variedad: se construye la semana día a día (cada día, lo más barato que respeta los topes con
+// los días ya elegidos) y luego se reoptimiza cada día con el resto fijo hasta que nada mejora.
+// Si la semana no llega a 97 (omega-3), se exige pescado en los días necesarios.
+export function generarConVariedad(semilla) {
+  const inicios = (d) => {
+    const base = [semilla[d], diaInicial(d, 'economico'), diaInicial(d, 'variado'), defaultDay(d)];
+    const prot = ['pechuga', 'pernil', 'cerdo', 'sardinas', 'trucha', 'atun', 'huevo'];
+    return base.flatMap((x) => [x, ...prot.map((p) => aplicarCambio(x, { comida: 'almuerzo', ranura: 'proteina', opcion: p }))]);
+  };
+  const optimizar = (dias, d, pescado) => {
+    const otros = Object.fromEntries(Object.entries(dias).filter(([k]) => k !== d));
+    const pen = (x) => PENALIZACION * excesoVariedad({ ...otros, [d]: x });
+    let mejor = null;
+    const vistos = new Set();
+    for (const i of [dias[d], ...inicios(d)].filter(Boolean)) {
+      const k = clave(i);
+      if (vistos.has(k) || !factible(i, d, pescado)) continue;
+      vistos.add(k);
+      const r = descenso(i, d, pescado, pen);
+      if (!mejor || r.costo < mejor.costo) mejor = r;
+    }
+    return mejor;
+  };
+  const construir = (pescadoEn) => {
+    let dias = {};
+    for (const d of DIAS) {
+      const r = optimizar(dias, d, pescadoEn.has(d));
+      if (!r) { if (process.env.DEBUG) console.error('sin inicio factible para', d, [...pescadoEn]); return null; }
+      dias = { ...dias, [d]: r.day };
+    }
+    for (let pasada = 0; pasada < 3; pasada++) {
+      let cambio = false;
+      for (const d of DIAS) {
+        const r = optimizar(dias, d, pescadoEn.has(d));
+        if (r && clave(r.day) !== clave(dias[d])) { dias = { ...dias, [d]: r.day }; cambio = true; }
+      }
+      if (!cambio) break;
+    }
+    return cumpleVariedad(dias) ? dias : null;
+  };
+  let dias = construir(new Set());
+  if (process.env.DEBUG) console.error('sin pescado obligatorio:', dias ? notaSemana(dias, H).nota.toFixed(2) : 'null');
+  if (!dias || notaSemana(dias, H).nota < NOTA_MIN) {
+    // Pescado obligatorio en los días con pescado de la semilla (los más baratos para llevarlo).
+    const conPez = new Set(DIAS.filter((d) => conPescado(semilla[d])));
+    dias = construir(conPez);
+  }
+  if (!dias || notaSemana(dias, H).nota < NOTA_MIN) throw new Error('Sin semana variada ≥ 97');
+  return dias;
+}
+
 const costoSemana = (dias) => DIAS.reduce((s, d) => s + costoDia(dias[d], d), 0);
 const mil = (x) => `$${Math.round(x / 1000)} mil`;
 
-export function serializar(dias) {
+export function serializar(dias, sinVariedad = null) {
   const obj = (o) => `{ ${Object.entries(o).filter(([k]) => k !== 'aceite').map(([k, v]) => `${k}: '${v}'`).join(', ')} }`;
   const ref = Object.fromEntries(DIAS.map((d) => [d, diaInicial(d, 'economico')]));
   const notas = DIAS.map((d) => valorNotaDia(dias[d], d, H).toFixed(2)).join(' / ');
   const L = [
     '// GENERADO por tools/gen-muy-economico.mjs (§14.7). No editar a mano: «npm run muy-economico».',
-    '// Menú inicial «Muy económico»: para cada día, la combinación de menor costo con nota ≥ 97 para el',
-    '// hogar por defecto (2 H + 2 M); sin otros criterios. Costos con precios del hogar (dic-2026) y algunas estimaciones.',
+    '// Menú inicial «Muy económico»: la semana de menor costo con nota ≥ 97 cada día y en la semana para',
+    '// el hogar por defecto (2 H + 2 M), con topes de variedad (TOPES en la herramienta): ninguna comida',
+    '// completa ni proteína de almuerzo más de 2 veces; fruta, pan, fruto seco, carbohidrato y verdura del',
+    '// desayuno como mucho 3; legumbre y verdura del almuerzo como mucho 4. Costos con precios del hogar',
+    '// (dic-2026) y algunas estimaciones.',
     `// Notas lun→dom: ${notas} · semana ${notaSemana(dias, H).nota.toFixed(2)}`,
-    `// Costo estimado de la semana (hogar por defecto, sin suplementos): ${mil(costoSemana(dias))} · económico ${mil(costoSemana(ref))}`,
+    `// Costo estimado de la semana (hogar por defecto, sin suplementos): ${mil(costoSemana(dias))}`
+      + (sinVariedad ? ` · sin topes de variedad ${mil(costoSemana(sinVariedad))}` : '') + ` · económico ${mil(costoSemana(ref))}`,
     'export const MUY_ECONOMICO = {',
   ];
   for (const comida of ['desayuno', 'cena']) {
@@ -194,7 +286,8 @@ export function serializar(dias) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const out = join(dirname(fileURLToPath(import.meta.url)), '../public/js/data/muy-economico.js');
-  const texto = serializar(generar());
+  const barato = generar();
+  const texto = serializar(generarConVariedad(barato), barato);
   if (process.argv.includes('--check')) {
     if (readFileSync(out, 'utf8') !== texto) { console.error('muy-economico.js no coincide: npm run muy-economico'); process.exit(1); }
     console.log('muy-economico.js coincide');
