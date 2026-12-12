@@ -1,7 +1,8 @@
 // Estado de la app y reductores puros (§7, §9, S9). Cada reductor devuelve un estado nuevo.
 // state = { config: { version, personas }, semana: {...lc:semana}, prefs: {...lc:prefs} }
 
-import { DIAS, aplicarCambio, cloneDay, ranurasDe, diaInicial } from './menu.js';
+import { DIAS, aplicarCambio, cloneDay, ranurasDe, diaInicial, diaConRotacion, ROTACION_ID } from './menu.js';
+import { ROTACIONES_ANTERIORES } from '../data/rotation-history.js';
 import { diaValido } from './compat.js';
 import { MAX_PERSONAS, nuevoId } from './household.js';
 import { semanaNueva } from './storage.js';
@@ -160,6 +161,36 @@ export function planMenuInicial(state) {
 export function aplicarMenuInicial(state) {
   const { dias } = planMenuInicial(state);
   return conSemana(state, (s) => { s.dias = dias; s.menuInicial = state.config.menuInicial; });
+}
+
+// Pasa la semana en curso a la rotación vigente (menú variado). Solo cambia ranuras del
+// desayuno y la cena sin fijar que conservan el valor de una rotación anterior para ese día;
+// un día que quedaría descuadrado se deja como estaba. Devuelve { state, cambiados }.
+export function migrarRotacion(state) {
+  const sem = state.semana;
+  if (sem.rotacion === ROTACION_ID) return { state, cambiados: 0 };
+  if (sem.menuInicial !== 'variado') return { state: conSemana(state, (s) => { s.rotacion = ROTACION_ID; }), cambiados: 0 };
+  const hogar = state.config.personas;
+  let cambiados = 0;
+  const next = conSemana(state, (s) => {
+    s.rotacion = ROTACION_ID;
+    for (const d of DIAS) {
+      const actual = s.dias[d];
+      const nuevo = diaInicial(d, 'variado');
+      const viejos = ROTACIONES_ANTERIORES.map((r) => diaConRotacion(d, r));
+      const pines = s.fijadas[d] || [];
+      const cand = cloneDay(actual);
+      let cambia = false;
+      for (const c of ['desayuno', 'cena']) {
+        for (const r of Object.keys(cand[c])) {
+          if (pines.includes(`${c}.${r}`) || actual[c][r] === nuevo[c][r]) continue;
+          if (viejos.some((v) => v[c][r] === actual[c][r] && v[c][r] !== undefined)) { cand[c][r] = nuevo[c][r]; cambia = true; }
+        }
+      }
+      if (cambia && diaValido(cand, d, hogar)) { s.dias[d] = cand; cambiados += 1; }
+    }
+  });
+  return { state: next, cambiados };
 }
 
 export function setPref(state, k, v) {

@@ -1,7 +1,7 @@
 // Persistencia en localStorage con versión, migración y validación campo por campo (§9).
 // `store` se inyecta (window.localStorage en la app; un doble en las pruebas).
 
-import { DIAS, PLATO, ranurasDe, platoDefaults, diaInicial, MODOS } from './menu.js';
+import { DIAS, PLATO, ranurasDe, platoDefaults, diaInicial, MODOS, ROTACION_ID } from './menu.js';
 import { validarHogar } from './household.js';
 import { ITEM } from '../data/purchase.js';
 import { DESAYUNO } from '../data/breakfast.js';
@@ -147,6 +147,7 @@ export function semanaNueva(wid, modo = 'variado') {
     version: VERSION,
     weekId: wid,
     menuInicial: validarModo(modo),
+    rotacion: ROTACION_ID,
     dias: Object.fromEntries(DIAS.map((d) => [d, diaInicial(d, validarModo(modo))])),
     fijadas: Object.fromEntries(DIAS.map((d) => [d, []])),
     descartadas: [],
@@ -162,6 +163,8 @@ export function validarSemana(raw, wid, modo = 'variado') {
   const s = semanaNueva(wid, modo);
   // Semanas guardadas antes de la v13 no traen el campo: eran del menú del PDF (§14.3).
   s.menuInicial = m.menuInicial === undefined ? 'original' : validarModo(m.menuInicial);
+  // Sin el campo: semana guardada antes de existir; main.js la pasa a la rotación vigente.
+  s.rotacion = typeof m.rotacion === 'string' ? m.rotacion : null;
   for (const d of DIAS) {
     const { day, desconocidas } = validarDia(m.dias?.[d], d, modo);
     s.dias[d] = day;

@@ -1,0 +1,25 @@
+// Rotaciones anteriores del menú variado (escritas a mano al regenerar rotation.js).
+// Sirven para pasar la semana en curso a la rotación vigente: una ranura que conserva el
+// valor que le daba una rotación anterior se considera no tocada por el usuario.
+export const ROTACIONES_ANTERIORES = [
+  { // v13 (c65ef34)
+    desayuno: {
+      fruta: ['guayaba', 'mora', 'kiwi'], verdura: ['tomate_calabacin', 'tomate', 'champinon'], hoja: ['espinaca', 'kale'],
+      proteina: ['huevos', 'huevos_claras', 'huevos_queso'], pan: ['pan_integral', 'tortilla_integral'], fruto_seco: ['almendras', 'semillas_girasol'],
+    },
+    cena: {
+      fruta: ['banano', 'fresa', 'mora'], base: ['leche', 'bebida_soya'], proteina: ['proteina_chocolate', 'proteina_vainilla'],
+      cereal: ['avena_granola', 'avena'], semilla: ['chia', 'linaza'],
+    },
+  },
+  { // catálogo reducido (ab4d8cd)
+    desayuno: {
+      fruta: ['guayaba', 'mora', 'naranja'], verdura: ['tomate_calabacin', 'tomate', 'champinon'], hoja: ['espinaca', 'acelga'],
+      proteina: ['huevos', 'huevos_queso'], pan: ['pan_integral', 'tortilla_integral'], fruto_seco: ['almendras', 'semillas_girasol'],
+    },
+    cena: {
+      fruta: ['banano', 'fresa', 'mora'], base: ['leche', 'yogur_griego'], proteina: ['proteina_chocolate', 'proteina_vainilla'],
+      cereal: ['avena_granola', 'avena'], semilla: ['chia', 'linaza'],
+    },
+  },
+];

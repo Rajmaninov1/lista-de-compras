@@ -1,6 +1,6 @@
 // Arranque y controlador de la app: estado, persistencia, deshacer, semana y vistas.
 
-import { DIAS, setModoInicial } from './core/menu.js';
+import { DIAS, setModoInicial, ROTACION_ID } from './core/menu.js';
 import * as S from './core/state.js';
 import {
   cargarConfig, cargarPrefs, cargarSemana, escribirJSON, semanaNueva, K_CONFIG, K_SEMANA, K_PREFS,
@@ -57,6 +57,11 @@ function cargarTodo() {
   const semana = cargarSemana(store, wid, config.menuInicial);
   if (existia && !prefs.bienvenidaVista) prefs.bienvenidaVista = true;
   app.state = { config, semana, prefs };
+  if (semana.rotacion !== ROTACION_ID) {
+    const r = S.migrarRotacion(app.state);
+    app.state = r.state;
+    escribirJSON(store, K_SEMANA, app.state.semana);
+  }
   app.bienvenida = !prefs.bienvenidaVista && !existia;
   recalcularLista();
 }

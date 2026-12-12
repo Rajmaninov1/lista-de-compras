@@ -73,6 +73,14 @@ export function semanaInicial(modo = MODO) {
   return Object.fromEntries(DIAS.map((d) => [d, diaInicial(d, modo)]));
 }
 
+// Identificador de la rotación vigente: cambia cuando se regenera rotation.js.
+export const ROTACION_ID = (() => {
+  const t = JSON.stringify(ROTACION);
+  let x = 0;
+  for (let i = 0; i < t.length; i += 1) x = (Math.imul(x, 31) + t.charCodeAt(i)) | 0;
+  return (x >>> 0).toString(36);
+})();
+
 export const diaPDF = defaultDay;
 export { ROTACION };
 

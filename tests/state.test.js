@@ -145,3 +145,30 @@ test('T17: fijado', () => {
   assert.ok(sols.some((c) => toca(c, ['cena.proteina'])));
   assert.ok(toca({ comida: 'almuerzo', ranura: 'plato', opcion: 'x' }, ['almuerzo.proteina']));
 });
+
+test('migrarRotacion: la semana en curso pasa a la rotación vigente sin tocar cambios ni pines', async () => {
+  const { diaConRotacion, ROTACION_ID, DIAS: D } = await import('../public/js/core/menu.js');
+  const { ROTACIONES_ANTERIORES } = await import('../public/js/data/rotation-history.js');
+  const { diaInicial } = await import('../public/js/core/menu.js');
+  const vieja = ROTACIONES_ANTERIORES.at(-1);
+  let st = nuevo();
+  st = { ...st, semana: { ...st.semana, menuInicial: 'variado', rotacion: null,
+    dias: Object.fromEntries(D.map((d) => [d, diaConRotacion(d, vieja)])) } };
+  // lunes: el usuario cambió la fruta; martes: fijó la verdura
+  st.semana.dias.lun = { ...st.semana.dias.lun, desayuno: { ...st.semana.dias.lun.desayuno, fruta: 'papaya' } };
+  st.semana.fijadas = { ...st.semana.fijadas, mar: ['desayuno.verdura'] };
+  const { state: s2, cambiados } = S.migrarRotacion(st);
+  assert.equal(s2.semana.rotacion, ROTACION_ID);
+  assert.ok(cambiados > 0);
+  assert.equal(s2.semana.dias.lun.desayuno.fruta, 'papaya', 'conserva el cambio del usuario');
+  assert.equal(s2.semana.dias.mar.desayuno.verdura, st.semana.dias.mar.desayuno.verdura, 'respeta el pin');
+  for (const d of D) assert.deepEqual(s2.semana.dias[d].almuerzo, st.semana.dias[d].almuerzo);
+  const sinCambios = D.filter((d) => d !== 'lun' && d !== 'mar');
+  for (const d of sinCambios) {
+    if (diaValido(s2.semana.dias[d], d, H(s2)) && JSON.stringify(s2.semana.dias[d]) !== JSON.stringify(st.semana.dias[d])) {
+      assert.deepEqual(s2.semana.dias[d].desayuno, diaInicial(d, 'variado').desayuno);
+    }
+  }
+  // Idempotente
+  assert.equal(S.migrarRotacion(s2).cambiados, 0);
+});
