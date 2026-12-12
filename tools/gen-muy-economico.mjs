@@ -20,28 +20,38 @@ import { HOGAR_POR_DEFECTO } from '../public/js/core/household.js';
 
 export const NOTA_MIN = 97;
 
-// COP por gramo (o ml) del ítem de compra. «u»: precios del hogar (Éxito y D1, dic-2026);
-// «e»: estimación (sin verificar). Para regenerar con precios reales basta con cambiar esta tabla.
+// COP por gramo (o ml) del ítem de compra. «u»: precios del hogar (Éxito, D1, Dollarcity, Mercado
+// Libre; dic-2026; lista del 12-dic donde la hay); «e»: estimación sin verificar. Lo que se vende por
+// unidad se pasa a gramos con el peso por unidad del catálogo (o un peso típico, anotado).
+// Para regenerar con otros precios basta con cambiar esta tabla.
 export const PRECIOS = {
-  // Verduras y frutas
-  tomate: [4.27, 'u'], tomate_salsa: [4.27, 'u'], zanahoria: [1.6, 'u'], brocoli: [7.63, 'u'], habichuela: [6.54, 'u'],
-  lechuga: [4.48, 'u'], pepino: [3.36, 'u'], calabacin: [18.76, 'u'], papa: [3.61, 'u'], acelga: [2.8, 'u'],
-  espinaca: [7.09, 'u'], champinon: [24.86, 'u'], pimenton: [9.33, 'u'], puerro: [12.5, 'u'], cebollin: [8, 'e'],
-  fresa: [9.74, 'u'], mora: [13.2, 'u'], guayaba: [4, 'e'], naranja: [3, 'e'], mandarina: [4.5, 'e'], papaya: [3, 'e'],
-  mango: [5, 'e'], pina: [3.5, 'e'], banano: [3, 'e'], manzana: [8, 'e'], pera: [9, 'e'], arandanos: [55, 'e'], aguacate: [8, 'e'],
-  // Huevos y lácteos (yogur griego casero: ~3 ml de leche por gramo)
-  huevos: [9.29, 'u'], leche: [3.61, 'u'], yogur_griego: [10.83, 'u'], queso_campesino: [27.11, 'u'],
-  // Carnes y pescados (peso de compra: crudo, con hueso en el pernil; atún y sardinas escurridos)
-  pechuga: [18.98, 'u'], pernil: [9.9, 'u'], sardinas: [25, 'u'], atun: [37, 'u'], trucha: [29.9, 'u'],
-  cerdo: [26.9, 'u'], res: [36.98, 'u'], salmon: [60, 'e'], tilapia: [22, 'e'],
+  // Frutas
+  aguacate: [1800 / 150, 'u'], banano: [602 / 100, 'u'], mango: [2388 / 200, 'u'], naranja: [3.6, 'u'],
+  papaya: [5200 / 1500, 'u'], // unidad de ~1,5 kg (peso típico)
+  pina: [6450 / 1400, 'u'], // unidad de ~1,4 kg (peso típico)
+  fresa: [9.74, 'u'], mora: [13.2, 'u'],
+  guayaba: [4, 'e'], mandarina: [4.5, 'e'], manzana: [8, 'e'], pera: [9, 'e'], arandanos: [55, 'e'],
+  // Verduras
+  tomate: [4.8, 'u'], tomate_salsa: [4.8, 'u'], zanahoria: [3.3, 'u'], brocoli: [7.79, 'u'], habichuela: [5.95, 'u'],
+  lechuga: [16.61, 'u'], pepino: [1008 / 300, 'u'], papa: [3.96, 'u'], espinaca: [19.95, 'u'], cebollin: [5.98, 'u'],
+  puerro: [3168 / 250, 'u'], // unidad de ~250 g (peso típico)
+  calabacin: [18.76, 'u'], acelga: [2.8, 'u'], champinon: [24.86, 'u'],
+  pimenton: [1680 / 180, 'u'], // unidad de ~180 g (peso típico)
+  // Huevos y lácteos (yogur griego casero: 1 kg con ~2,5 L de leche)
+  huevos: [15490 / 30 / 52, 'u'], leche: [3.61, 'u'], yogur_griego: [9.03, 'u'], queso_campesino: [27.11, 'u'],
+  // Carnes y pescados (peso de compra: crudo, con hueso en el pernil; conservas por peso neto)
+  pechuga: [13.2, 'u'], pernil: [7.92, 'u'], cerdo: [17.86, 'u'], trucha: [29.88, 'u'],
+  sardinas: [17.48, 'u'], // conserva de pescado Carlo Forte (D1), 400 g a $6.990
+  atun: [37, 'e'], res: [36.98, 'u'], salmon: [60, 'e'], tilapia: [22, 'e'],
   // Granos, panes y legumbres
-  pan_integral: [14, 'e'], arepa_maiz: [7.8, 'e'], tostadas_integrales: [26, 'e'], tortillas: [20, 'e'], avena: [8, 'e'],
-  granola: [32, 'e'], arroz_integral: [8, 'e'], arroz_blanco: [4.2, 'e'], pasta_integral: [14, 'e'], quinua: [30, 'e'],
-  lentejas: [8, 'e'], frijoles: [12, 'e'], garbanzos: [10, 'e'],
+  arepa_maiz: [3.98, 'u'], arroz_blanco: [6.36, 'u'], arroz_integral: [4.5, 'u'], avena: [4.7, 'u'],
+  pasta_integral: [13.86, 'u'], tortillas: [4050 / 8 / 40, 'u'], tostadas_integrales: [30.29, 'u'],
+  frijoles: [5.98, 'u'], lentejas: [3.18, 'u'],
+  pan_integral: [14, 'e'], granola: [32, 'e'], quinua: [30, 'e'], garbanzos: [10, 'e'],
   // Frutos secos, semillas, aceite y polvos
-  almendras: [45, 'e'], mani: [16, 'e'], semillas_girasol: [22, 'e'], semillas_calabaza: [50, 'e'], chia: [26, 'e'],
-  linaza: [12, 'e'], ajonjoli: [20, 'e'], aceite: [9, 'e'],
-  proteina_chocolate: [160, 'e'], proteina_vainilla: [160, 'e'], bebida_almendras: [75, 'e'],
+  chia: [38.67, 'u'], ajonjoli: [38.67, 'u'], almendras: [60, 'u'], linaza: [28.16, 'u'], mani: [20.5, 'u'],
+  semillas_girasol: [21.5, 'u'], aceite: [8.5, 'u'], semillas_calabaza: [50, 'e'],
+  bebida_almendras: [63.5, 'u'], proteina_chocolate: [32, 'u'], proteina_vainilla: [32.5, 'e'], // sin precio: desempata a favor de la de chocolate
 };
 
 const H = HOGAR_POR_DEFECTO;
@@ -166,7 +176,7 @@ export function serializar(dias) {
   const L = [
     '// GENERADO por tools/gen-muy-economico.mjs (§14.7). No editar a mano: «npm run muy-economico».',
     '// Menú inicial «Muy económico»: para cada día, la combinación de menor costo con nota ≥ 97 para el',
-    '// hogar por defecto (2 H + 2 M); sin otros criterios. Costos con precios de Éxito y D1 y estimaciones.',
+    '// hogar por defecto (2 H + 2 M); sin otros criterios. Costos con precios del hogar (dic-2026) y algunas estimaciones.',
     `// Notas lun→dom: ${notas} · semana ${notaSemana(dias, H).nota.toFixed(2)}`,
     `// Costo estimado de la semana (hogar por defecto, sin suplementos): ${mil(costoSemana(dias))} · económico ${mil(costoSemana(ref))}`,
     'export const MUY_ECONOMICO = {',
