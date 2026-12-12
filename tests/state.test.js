@@ -172,3 +172,16 @@ test('migrarRotacion: la semana en curso pasa a la rotación vigente sin tocar c
   // Idempotente
   assert.equal(S.migrarRotacion(s2).cambiados, 0);
 });
+
+test('aplicar un menú fijo a una semana sin tocar la deja igual al menú (plato del almuerzo incluido)', async () => {
+  const { semanaInicial } = await import('../public/js/core/menu.js');
+  for (const modo of ['economico', 'muy_economico']) {
+    let st = nuevo();
+    st = { ...st, config: { ...st.config, menuInicial: 'variado' } };
+    st = S.restablecerSemana(st);
+    st = S.setMenuInicial(st, modo);
+    assert.ok(S.puedeAplicarMenu(st));
+    st = S.aplicarMenuInicial(st);
+    assert.deepEqual(st.semana.dias, semanaInicial(modo), modo);
+  }
+});

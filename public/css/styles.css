@@ -321,7 +321,11 @@ body.modo-super .item-fila input { width: 2rem; height: 2rem; }
 .nombre-input, .kcal-input { min-height: 44px; padding: 0.4rem 0.6rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
 .nombre-input { flex: 1; font-weight: 600; }
 .kcal-input { width: 6.5rem; text-align: center; }
-.segmentado { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; align-self: flex-start; }
+.segmentado { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; align-self: flex-start; }
+@media (max-width: 520px) {
+  .segmentado { display: grid; grid-template-columns: 1fr 1fr; align-self: stretch; }
+  .segmento { padding: 0.4rem 0.5rem; }
+}
 .segmento { min-height: 44px; padding: 0.4rem 1rem; border: 0; background: var(--surface); cursor: pointer; color: var(--text); }
 .segmento[aria-pressed="true"] { background: var(--primary); color: var(--primary-text); font-weight: 700; }
 .kcal-fila { display: flex; flex-direction: column; gap: 0.3rem; }

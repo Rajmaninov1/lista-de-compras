@@ -7,6 +7,7 @@ import { CENA } from '../data/dinner.js';
 import { PLATOS, PLATO, DIA_PLATO } from '../data/lunches.js';
 import { ROTACION } from '../data/rotation.js';
 import { ECONOMICO } from '../data/economico.js';
+import { MUY_ECONOMICO } from '../data/muy-economico.js';
 
 export const DIAS = ['lun', 'mar', 'mie', 'jue', 'vie', 'sab', 'dom'];
 export const DIA_NOMBRE = { lun: 'Lunes', mar: 'Martes', mie: 'Miércoles', jue: 'Jueves', vie: 'Viernes', sab: 'Sábado', dom: 'Domingo' };
@@ -41,7 +42,7 @@ export function defaultWeek() {
 // ── Menú inicial (§14) ──────────────────────────────────────────────────
 // Índice de rotación por día: lunes–sábado 0–5 y domingo 7 (repite el martes, §14.2).
 export const INDICE_ROTACION = { lun: 0, mar: 1, mie: 2, jue: 3, vie: 4, sab: 5, dom: 7 };
-export const MODOS = ['variado', 'original', 'economico'];
+export const MODOS = ['variado', 'original', 'economico', 'muy_economico'];
 let MODO = 'variado';
 export function setModoInicial(m) { MODO = MODOS.includes(m) ? m : 'variado'; }
 export function modoInicial() { return MODO; }
@@ -66,13 +67,13 @@ export function diaConRotacion(dia, rotacion) {
   return d;
 }
 
-// Menú económico sobre un día del menú variado (data/economico.js).
-export function aplicarEconomico(day, dia) {
+// Menú fijo por día (económico o muy económico) sobre un día cualquiera.
+export function aplicarEconomico(day, dia, def = ECONOMICO) {
   let d = day;
   for (const comida of ['desayuno', 'cena']) {
-    for (const [ranura, opcion] of Object.entries(ECONOMICO[comida][dia])) d = aplicarCambio(d, { comida, ranura, opcion });
+    for (const [ranura, opcion] of Object.entries(def[comida][dia])) d = aplicarCambio(d, { comida, ranura, opcion });
   }
-  const { plato, ranuras } = ECONOMICO.almuerzo[dia];
+  const { plato, ranuras } = def.almuerzo[dia];
   if (d.almuerzo.plato !== plato) d = aplicarCambio(d, { comida: 'almuerzo', ranura: 'plato', opcion: plato });
   for (const [ranura, opcion] of Object.entries(ranuras)) {
     if (d.almuerzo.ranuras[ranura] !== opcion) d = aplicarCambio(d, { comida: 'almuerzo', ranura, opcion });
@@ -83,7 +84,9 @@ export function aplicarEconomico(day, dia) {
 export function diaInicial(dia, modo = MODO) {
   if (modo === 'original') return defaultDay(dia);
   const d = diaConRotacion(dia, ROTACION);
-  return modo === 'economico' ? aplicarEconomico(d, dia) : d;
+  if (modo === 'economico') return aplicarEconomico(d, dia, ECONOMICO);
+  if (modo === 'muy_economico') return aplicarEconomico(d, dia, MUY_ECONOMICO);
+  return d;
 }
 
 export function semanaInicial(modo = MODO) {

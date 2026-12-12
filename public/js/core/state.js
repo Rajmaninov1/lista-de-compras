@@ -152,9 +152,15 @@ export function planMenuInicial(state) {
         if (actual[c][r] === viejo[c][r] && nuevo[c][r] !== actual[c][r]) { cand[c][r] = nuevo[c][r]; cambia = true; }
       }
     }
-    // Almuerzo (menú económico): mismo plato en los tres; ranuras sin pin que conservan el valor viejo.
+    // Almuerzo (menús fijos): si no se tocó (igual al del menú viejo) y no tiene pines, se cambia
+    // entero, plato incluido; si no, solo las ranuras sin pin que conservan el valor viejo.
     let final = cand;
-    if (actual.almuerzo.plato === viejo.almuerzo.plato && nuevo.almuerzo.plato === actual.almuerzo.plato
+    const almuerzoIntacto = JSON.stringify(actual.almuerzo) === JSON.stringify(viejo.almuerzo)
+      && !pines.some((k) => k.startsWith('almuerzo.'));
+    if (almuerzoIntacto && JSON.stringify(nuevo.almuerzo) !== JSON.stringify(actual.almuerzo)) {
+      final = { ...cand, almuerzo: { plato: nuevo.almuerzo.plato, ranuras: { ...nuevo.almuerzo.ranuras } } };
+      cambia = true;
+    } else if (actual.almuerzo.plato === viejo.almuerzo.plato && nuevo.almuerzo.plato === actual.almuerzo.plato
       && !pines.includes('almuerzo.plato')) {
       for (const [r, v] of Object.entries(nuevo.almuerzo.ranuras)) {
         if (pines.includes(`almuerzo.${r}`) || actual.almuerzo.ranuras[r] !== viejo.almuerzo.ranuras[r] || v === actual.almuerzo.ranuras[r]) continue;
@@ -179,7 +185,8 @@ export function aplicarMenuInicial(state) {
 export function migrarRotacion(state) {
   const sem = state.semana;
   if (sem.rotacion === ROTACION_ID) return { state, cambiados: 0 };
-  if (sem.menuInicial === 'original') return { state: conSemana(state, (s) => { s.rotacion = ROTACION_ID; }), cambiados: 0 };
+  // Los menús fijos (original, económico, muy económico) no dependen de la rotación.
+  if (sem.menuInicial !== 'variado') return { state: conSemana(state, (s) => { s.rotacion = ROTACION_ID; }), cambiados: 0 };
   const modo = sem.menuInicial;
   const hogar = state.config.personas;
   let cambiados = 0;
