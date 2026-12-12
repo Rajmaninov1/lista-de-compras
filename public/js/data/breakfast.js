@@ -54,6 +54,9 @@ export const DESAYUNO = {
         opt('tostadas_integrales', 'Tostadas integrales', it('tostadas_integrales', g(57, 29))),
         opt('tortilla_integral', 'Tortilla integral', it('tortilla_integral', u(1.5, 0.5))),
         opt('avena', 'Avena en hojuelas', it('avena', g(46, 23))),
+        opt('avena_cacao', 'Avena con cacao', it('avena', g(40, 20)), it('cacao', g(10, 5))),
+        opt('platano', 'Plátano maduro', it('platano', g(145, 70))),
+        opt('mazorca', 'Mazorca', it('mazorca', g(200, 100))),
       ],
     },
     {

@@ -40,6 +40,9 @@ export const CENA = {
       opciones: [
         opt('avena_granola', 'Avena y granola', it('avena', g(18, 15)), it('granola', g(30, 0))),
         opt('avena', 'Avena', it('avena', g(48, 15))),
+        opt('avena_cacao', 'Avena con cacao', it('avena', g(45, 15)), it('cacao', g(8, 3))),
+        opt('platano', 'Plátano maduro', it('platano', g(150, 45))),
+        opt('mazorca', 'Mazorca', it('mazorca', g(215, 65))),
       ],
     },
     {
@@ -64,6 +67,14 @@ export const CENA = {
         opt('pera', 'Pera', it('pera', g(185, 125))),
         opt('arandanos', 'Arándanos', it('arandanos', g(185, 125))),
         opt('mora', 'Mora', it('mora', g(250, 165))),
+      ],
+    },
+    {
+      id: 'verdura', etiqueta: 'Verdura', porDefecto: 'ninguna', editable: true,
+      criterio: 'porción fija (opcional)',
+      opciones: [
+        { id: 'ninguna', nombre: 'Ninguna', vacia: true, items: [] },
+        opt('ahuyama', 'Crema de ahuyama', it('ahuyama', g(150, 100))),
       ],
     },
   ],

@@ -33,6 +33,9 @@ const CARBOS = [
   { id: 'arroz_blanco_papa', nombre: 'Arroz blanco y papa', partes: [['arroz_blanco', 0.65], ['papa', 0.35]] },
   { id: 'tortillas', nombre: 'Tortillas integrales', partes: [['tortilla_integral', 1]] },
   { id: 'arepa_maiz', nombre: 'Arepa de maíz blanco', partes: [['arepa_maiz', 1]] },
+  { id: 'platano', nombre: 'Plátano maduro', partes: [['platano', 1]] },
+  { id: 'yuca', nombre: 'Yuca', partes: [['yuca', 1]] },
+  { id: 'arroz_blanco_platano', nombre: 'Arroz blanco y plátano maduro', partes: [['arroz_blanco', 0.65], ['platano', 0.35]] },
 ];
 const PROTEINAS = [
   ['pechuga', 'Pechuga'], ['pernil', 'Pernil sin piel'], ['sardinas', 'Sardinas en salsa de tomate'],
@@ -49,6 +52,7 @@ const LEGUMBRES = [
 const VERDURAS = [
   { id: 'ensalada', nombre: 'Ensalada (lechuga, pepino, tomate, zanahoria)', food: 'ensalada' },
   { id: 'verduras_cocidas', nombre: 'Verduras (zanahoria, brócoli, habichuela)', food: 'verduras_cocidas' },
+  { id: 'ahuyama', nombre: 'Ahuyama', food: 'ahuyama' },
 ];
 const ACOMPANAMIENTOS = [
   { id: 'ninguno', nombre: 'Ninguno', vacia: true },

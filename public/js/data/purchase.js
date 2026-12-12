@@ -52,6 +52,10 @@ export const ITEMS = [
   { id: 'lechuga', nombre: 'Lechuga', cat: 'verduras', modo: 'peso', perecedero: true, venta: 'Batavia por unidad o por peso' },
   { id: 'pepino', nombre: 'Pepino (cohombro)', cat: 'verduras', modo: 'peso', venta: 'se vende por unidad' },
   { id: 'zanahoria', nombre: 'Zanahoria', cat: 'verduras', modo: 'peso' },
+  { id: 'platano', nombre: 'Plátano maduro', cat: 'verduras', modo: 'peso', venta: 'se vende por unidad' },
+  { id: 'yuca', nombre: 'Yuca', cat: 'verduras', modo: 'peso' },
+  { id: 'mazorca', nombre: 'Mazorca', cat: 'verduras', modo: 'peso', venta: 'se vende por unidad (con tusa)' },
+  { id: 'ahuyama', nombre: 'Ahuyama', cat: 'verduras', modo: 'peso', venta: 'por trozo o por peso' },
   { id: 'habichuela', nombre: 'Habichuela', cat: 'verduras', modo: 'paquete', presentaciones: PS('bolsa', 'bolsas', 'g', 700, 250) },
   { id: 'tomate_salsa', nombre: 'Tomate para salsa', cat: 'verduras', modo: 'peso' },
   // Huevos y lácteos
@@ -99,6 +103,7 @@ export const ITEMS = [
   { id: 'proteina_chocolate', nombre: 'Proteína vegetal de chocolate', cat: 'polvos', modo: 'paquete', pres: P(250, 'bolsa de 250 g', 'bolsas de 250 g') },
   { id: 'proteina_vainilla', nombre: 'Proteína vegetal de vainilla', cat: 'polvos', modo: 'paquete', pres: P(250, 'bolsa de 250 g', 'bolsas de 250 g') },
   { id: 'bebida_almendras', nombre: 'Bebida de almendras en polvo', cat: 'polvos', modo: 'paquete', pres: P(200, 'paquete de 200 g', 'paquetes de 200 g') },
+  { id: 'cacao', nombre: 'Cacao en polvo sin azúcar', cat: 'polvos', modo: 'peso' },
   { id: 'vitamina_c', nombre: 'Vitamina C en polvo', cat: 'polvos', modo: 'largo', pres: P(100, 'frasco de 100 g', 'frascos de 100 g') },
   { id: 'creatina', nombre: 'Creatina', cat: 'polvos', modo: 'largo', pres: P(300, 'frasco de 300 g', 'frascos de 300 g') },
 ];

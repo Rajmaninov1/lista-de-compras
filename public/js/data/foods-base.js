@@ -57,6 +57,21 @@ export const FOODS = [
     compra: { item: 'tortillas' }, fuente: RAW(174081, 'Tortillas, ready-to-bake or -fry, whole wheat') },
   { id: 'avena', nombre: 'Avena en hojuelas', rol: 'energetico', forma: 'seco', gran: 1,
     compra: { item: 'avena' }, fuente: RAW(173904, 'Cereals, oats, regular and quick, not fortified, dry') },
+  // ── Ingredientes colombianos añadidos (dic-2026) ──────────────────────
+  { id: 'cacao', nombre: 'Cacao en polvo sin azúcar', rol: 'fijo', forma: 'seco', gran: 1,
+    compra: { item: 'cacao' }, fuente: RAW(169593, 'Cocoa, dry powder, unsweetened') },
+  // Plátano, yuca, mazorca y ahuyama: peso crudo comestible; la compra suma cáscara, tusa o semillas.
+  { id: 'platano', nombre: 'Plátano maduro', rol: 'energetico', forma: 'crudo', gran: 1,
+    compra: { item: 'platano', factor: 1.5 }, fuente: RAW(169130, 'Plantains, yellow, raw') },
+  { id: 'yuca', nombre: 'Yuca', rol: 'energetico', forma: 'crudo', gran: 5,
+    compra: { item: 'yuca', factor: 1.25 }, fuente: RAW(169985, 'Cassava, raw') },
+  { id: 'mazorca', nombre: 'Mazorca (granos)', rol: 'energetico', forma: 'crudo', gran: 5,
+    compra: { item: 'mazorca', factor: 2 }, fuente: RAW(169998, 'Corn, sweet, yellow, raw') },
+  { id: 'ahuyama', nombre: 'Ahuyama', rol: 'fijo', forma: 'crudo', gran: 5,
+    compra: { item: 'ahuyama', factor: 1.35 },
+    fuente: RAW(169295, 'Squash, winter, butternut, raw', {
+      completar: { colina: { fdc: 170489, desc: 'Squash, winter, all varieties, raw' } },
+    }) },
   // ── Frutos secos y semillas ────────────────────────────────────────────
   { id: 'almendras', nombre: 'Almendras sin sal', rol: 'energetico', forma: 'seco', gran: 1,
     compra: { item: 'almendras' }, fuente: RAW(170567, 'Nuts, almonds') },

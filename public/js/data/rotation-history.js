@@ -12,6 +12,16 @@ export const ROTACIONES_ANTERIORES = [
       cereal: ['avena_granola', 'avena'], semilla: ['chia', 'linaza'],
     },
   },
+  { // ensalada por ingredientes (ab17a7d)
+    desayuno: {
+      fruta: ['guayaba', 'mora', 'naranja'], verdura: ['tomate_calabacin', 'brocoli_tomate', 'tomate'], hoja: ['espinaca', 'acelga'],
+      proteina: ['huevos', 'huevos_queso'], pan: ['pan_integral', 'tortilla_integral'], fruto_seco: ['almendras', 'semillas_girasol', 'mani'],
+    },
+    cena: {
+      fruta: ['banano', 'fresa', 'mora'], base: ['leche', 'yogur_griego'], proteina: ['proteina_chocolate', 'proteina_vainilla'],
+      cereal: ['avena_granola', 'avena'], semilla: ['chia', 'linaza'],
+    },
+  },
   { // catálogo reducido (ab4d8cd)
     desayuno: {
       fruta: ['guayaba', 'mora', 'naranja'], verdura: ['tomate_calabacin', 'tomate', 'champinon'], hoja: ['espinaca', 'acelga'],
