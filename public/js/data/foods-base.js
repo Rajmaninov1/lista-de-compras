@@ -7,6 +7,9 @@
 //   { etiqueta: {...}, analogoFdc, analogoDesc, analogoEscala }  producto de marca
 // completar: { <nutriente>: { fdc, desc } } para nutrientes que el registro no trae.
 // analogo: texto con el motivo cuando el registro USDA es un equivalente cercano.
+// compra: { item, factor? }  o, para mezclas, { partes: [{ item, frac, factor? }] }: cada parte
+//   recibe frac del peso servido × factor (desperdicio al limpiar: corazón, puntas, tallos).
+//   Las fracciones son las de la mezcla nutricional (partes iguales) y suman 1.
 
 const RAW = (fdc, desc, extra = {}) => ({ fdc, desc, ...extra });
 
@@ -201,13 +204,20 @@ export const FOODS = [
 
   // ── Verduras del almuerzo (mezclas) ────────────────────────────────────
   { id: 'ensalada', nombre: 'Ensalada (lechuga, pepino, tomate, zanahoria)', rol: 'fijo', forma: 'crudo', gran: 5,
-    compra: { item: 'verduras_ensalada', factor: 1.2 },
+    compra: { partes: [
+      { item: 'lechuga', frac: 0.25, factor: 1.1 }, { item: 'pepino', frac: 0.25, factor: 1.05 },
+      { item: 'tomate', frac: 0.25, factor: 1.1 }, { item: 'zanahoria', frac: 0.25, factor: 1.12 },
+    ] },
     fuente: { mezcla: [
       RAW(169249, 'Lettuce, green leaf, raw'), RAW(168409, 'Cucumber, with peel, raw'),
       RAW(170457, 'Tomatoes, red, ripe, raw, year round average'), RAW(170393, 'Carrots, raw'),
     ] } },
   { id: 'verduras_cocidas', nombre: 'Verduras (zanahoria, brócoli, habichuela)', rol: 'fijo', forma: 'cocido', gran: 5,
-    compra: { item: 'verduras_cocinar' },
+    // Hervidas pierden poco peso: el peso cocido ≈ crudo limpio.
+    compra: { partes: [
+      { item: 'zanahoria', frac: 1 / 3, factor: 1.12 }, { item: 'brocoli', frac: 1 / 3, factor: 1.4 },
+      { item: 'habichuela', frac: 1 / 3, factor: 1.12 },
+    ] },
     fuente: { mezcla: [
       RAW(170394, 'Carrots, cooked, boiled, drained, without salt'),
       RAW(169967, 'Broccoli, cooked, boiled, drained, without salt'),

@@ -42,8 +42,10 @@ export const ITEMS = [
   { id: 'espinaca', nombre: 'Espinaca', cat: 'verduras', modo: 'paquete', pres: P(200, 'paquete de 200 g', 'paquetes de 200 g'), perecedero: true },
   { id: 'acelga', nombre: 'Acelga', cat: 'verduras', modo: 'peso', perecedero: true },
   { id: 'papa', nombre: 'Papa', cat: 'verduras', modo: 'peso' },
-  { id: 'verduras_cocinar', nombre: 'Verduras para cocinar (zanahoria, brócoli, habichuela)', cat: 'verduras', modo: 'peso' },
-  { id: 'verduras_ensalada', nombre: 'Verduras para ensalada (lechuga, pepino, tomate, zanahoria)', cat: 'verduras', modo: 'peso', perecedero: true },
+  { id: 'lechuga', nombre: 'Lechuga', cat: 'verduras', modo: 'peso', perecedero: true },
+  { id: 'pepino', nombre: 'Pepino', cat: 'verduras', modo: 'peso' },
+  { id: 'zanahoria', nombre: 'Zanahoria', cat: 'verduras', modo: 'peso' },
+  { id: 'habichuela', nombre: 'Habichuela', cat: 'verduras', modo: 'peso' },
   { id: 'tomate_salsa', nombre: 'Tomate para salsa', cat: 'verduras', modo: 'peso' },
   // Huevos y lácteos
   { id: 'huevos', nombre: 'Huevos', cat: 'huevos_lacteos', modo: 'unidad', equivalencia: { cada: 30, nombre: 'cubeta', plural: 'cubetas' } },

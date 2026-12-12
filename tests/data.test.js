@@ -31,6 +31,17 @@ test('alimentos: rol, forma, granularidad e ítem de compra válidos', () => {
     assert.ok(['fijo', 'proteico', 'energetico'].includes(f.rol), f.id);
     assert.ok(['cocido', 'crudo', 'seco', 'liquido'].includes(f.forma), f.id);
     assert.ok([0.5, 1, 5].includes(f.gran), f.id);
+    if (f.compra.partes) {
+      // Mezclas: partes con ítem por peso, fracciones que suman 1 y factor de limpieza ≥ 1.
+      const suma = f.compra.partes.reduce((s, p) => s + p.frac, 0);
+      assert.ok(Math.abs(suma - 1) < 1e-9, `${f.id}: fracciones suman ${suma}`);
+      for (const p of f.compra.partes) {
+        assert.equal(ITEM[p.item]?.modo, 'peso', `${f.id}: ítem ${p.item}`);
+        assert.ok((p.factor ?? 1) >= 1 && (p.factor ?? 1) <= 2, `${f.id}: factor ${p.factor}`);
+      }
+      assert.equal(f.compra.partes.length, f.fuente.mezcla.length, `${f.id}: una parte por componente`);
+      continue;
+    }
     assert.ok(ITEM[f.compra.item], `${f.id}: ítem ${f.compra.item}`);
     if (ITEM[f.compra.item].modo === 'unidad') {
       assert.ok(f.gPorUnidad > 0 || (f.id === 'banano' && f.tamanos), `${f.id}: falta gPorUnidad`);

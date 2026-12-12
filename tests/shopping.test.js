@@ -15,8 +15,13 @@ const PDF = {
   proteina_chocolate: 925, bebida_almendras: 645, granola: 420, avena: 460, chia: 280,
   pechuga: 470, pernil: 500, sardinas: 280, atun: 490, salmon: 470, cerdo: 350, res: 470,
   arroz_integral: 240, arroz_blanco: 230, pasta_integral: 280, lentejas: 210, frijoles: 210, papa: 620,
-  verduras_cocinar: 1600, verduras_ensalada: 4600, tomate_salsa: 1000, aceite: 300,
+  tomate_salsa: 1000, aceite: 300,
+  // Mezclas del PDF repartidas por partes iguales: ensalada servida 4.600 / 1,2 g (lechuga, pepino,
+  // tomate, zanahoria) y verduras cocidas 1.600 g (zanahoria, brócoli, habichuela), con su factor de limpieza.
+  lechuga: (4600 / 1.2) * 0.25 * 1.1, pepino: (4600 / 1.2) * 0.25 * 1.05,
+  zanahoria: (4600 / 1.2) * 0.25 * 1.12 + (1600 / 3) * 1.12, brocoli: (1600 / 3) * 1.4, habichuela: (1600 / 3) * 1.12,
 };
+PDF.tomate += (4600 / 1.2) * 0.25 * 1.1; // el tomate de la ensalada se suma al del desayuno
 
 test('T4: uso semanal sin redondear dentro de ±10 % del PDF', () => {
   const acc = agregar(defaultWeek(), H);
@@ -44,7 +49,7 @@ test('T4: presentaciones que el PDF da en presentación', () => {
   assert.match(l.arroz_integral.texto, /alcanza ~4 semanas/);
   assert.equal(l.leche.texto, '~4,65 L');
   assert.equal(l.calabacin.texto, '~1,7 kg');
-  assert.equal(l.tomate.texto, '~2,25 kg');
+  assert.equal(l.tomate.texto, '~3,3 kg'); // desayuno 2,25 kg + tomate de la ensalada
 });
 
 test('T9: redondeo hacia arriba y modos', () => {
@@ -104,4 +109,26 @@ test('lista con alternativas: champiñón aparece y calabacín baja', () => {
   for (const d of DIAS) dias[d] = aplicarCambio(dias[d], { comida: 'desayuno', ranura: 'verdura', opcion: 'champinon' });
   const ids = generarLista(dias, H).flatMap((g) => g.items).map((i) => i.id);
   assert.ok(ids.includes('champinon') && !ids.includes('calabacin'));
+});
+
+test('mezclas: el peso servido se reparte en sus ingredientes sin perder ni duplicar', async () => {
+  const { FOOD } = await import('../public/js/data/foods.js');
+  const { porcionesComida } = await import('../public/js/core/portions.js');
+  const { DIAS, COMIDAS } = await import('../public/js/core/menu.js');
+  const dias = defaultWeek();
+  const servido = { ensalada: 0, verduras_cocidas: 0 };
+  for (const d of DIAS) for (const c of COMIDAS) for (const p of H) {
+    for (const x of porcionesComida(c, dias[d], d, p)) if (x.food in servido) servido[x.food] += x.g;
+  }
+  const esperado = {};
+  for (const [id, g] of Object.entries(servido)) {
+    for (const pt of FOOD[id].compra.partes) esperado[pt.item] = (esperado[pt.item] || 0) + g * pt.frac * (pt.factor ?? 1);
+  }
+  const acc = agregar(dias, H);
+  for (const id of ['lechuga', 'pepino', 'zanahoria', 'habichuela']) {
+    assert.ok(Math.abs(acc[id].uso - esperado[id]) < 1e-6, id);
+  }
+  const l = Object.fromEntries(generarLista(dias, H).flatMap((g) => g.items).map((i) => [i.id, i]));
+  assert.match(l.lechuga.texto, /^~\d/);
+  assert.ok(!l.verduras_ensalada && !l.verduras_cocinar);
 });

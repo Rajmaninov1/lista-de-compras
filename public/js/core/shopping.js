@@ -54,6 +54,10 @@ export function agregar(dias, hogar) {
       for (const p of hogar) {
         for (const por of porcionesComida(c, dias[d], d, p)) {
           const food = FOOD[por.food];
+          if (food.compra.partes) {
+            for (const pt of food.compra.partes) get(pt.item).uso += por.g * pt.frac * (pt.factor ?? 1);
+            continue;
+          }
           const item = ITEM[food.compra.item];
           const a = get(item.id);
           const factor = food.compra.factor ?? 1;
