@@ -1,7 +1,7 @@
 // Persistencia en localStorage con versión, migración y validación campo por campo (§9).
 // `store` se inyecta (window.localStorage en la app; un doble en las pruebas).
 
-import { DIAS, PLATO, ranurasDe, platoDefaults, diaInicial, MODOS, ROTACION_ID } from './menu.js';
+import { DIAS, PLATO, ranurasDe, platoDefaults, diaInicial, MODOS, MODOS_SEMANA, ROTACION_ID } from './menu.js';
 import { validarHogar } from './household.js';
 import { ITEM } from '../data/purchase.js';
 import { DESAYUNO } from '../data/breakfast.js';
@@ -52,8 +52,10 @@ export function escribirJSON(store, clave, valor) {
 
 // ── Configuración ───────────────────────────────────────────────────────
 // Devuelve { config, existia } (existia: había un lc:config que se pudo parsear y migrar).
-// «Menú inicial» del hogar (§14.3): ausente o inválido → 'variado'.
+// «Menú inicial» del hogar (§14.3): ausente, inválido o el retirado «Plan original» → 'variado'.
 export const validarModo = (m) => (MODOS.includes(m) ? m : 'variado');
+// Menú con el que se armó una semana: admite además 'original' (semanas antiguas).
+const validarModoSemana = (m) => (MODOS_SEMANA.includes(m) ? m : 'variado');
 
 export function cargarConfig(store) {
   const { valor } = leerJSON(store, K_CONFIG);
@@ -146,9 +148,9 @@ export function semanaNueva(wid, modo = 'variado') {
   return {
     version: VERSION,
     weekId: wid,
-    menuInicial: validarModo(modo),
+    menuInicial: validarModoSemana(modo),
     rotacion: ROTACION_ID,
-    dias: Object.fromEntries(DIAS.map((d) => [d, diaInicial(d, validarModo(modo))])),
+    dias: Object.fromEntries(DIAS.map((d) => [d, diaInicial(d, validarModoSemana(modo))])),
     fijadas: Object.fromEntries(DIAS.map((d) => [d, []])),
     descartadas: [],
     compras: {},
@@ -162,7 +164,7 @@ export function validarSemana(raw, wid, modo = 'variado') {
   if (!m || m.weekId !== wid) return semanaNueva(wid, modo);
   const s = semanaNueva(wid, modo);
   // Semanas guardadas antes de la v13 no traen el campo: eran del menú del PDF (§14.3).
-  s.menuInicial = m.menuInicial === undefined ? 'original' : validarModo(m.menuInicial);
+  s.menuInicial = m.menuInicial === undefined ? 'original' : validarModoSemana(m.menuInicial);
   // Sin el campo: semana guardada antes de existir; main.js la pasa a la rotación vigente.
   s.rotacion = typeof m.rotacion === 'string' ? m.rotacion : null;
   for (const d of DIAS) {

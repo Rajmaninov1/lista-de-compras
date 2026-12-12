@@ -221,7 +221,8 @@ test('T20: validación de menuInicial en configuración y semana', () => {
   const mem = (o) => ({ getItem: (k) => o[k] ?? null, setItem() {} });
   assert.equal(cargarConfig(mem({ [K_CONFIG]: JSON.stringify({ version: 1, personas: [] }) })).config.menuInicial, 'variado');
   assert.equal(cargarConfig(mem({ [K_CONFIG]: JSON.stringify({ version: 1, personas: [], menuInicial: 'x' }) })).config.menuInicial, 'variado');
-  assert.equal(cargarConfig(mem({ [K_CONFIG]: JSON.stringify({ version: 1, personas: [], menuInicial: 'original' }) })).config.menuInicial, 'original');
+  // «Plan original» se retiró: una configuración guardada con él pasa a «Variado».
+  assert.equal(cargarConfig(mem({ [K_CONFIG]: JSON.stringify({ version: 1, personas: [], menuInicial: 'original' }) })).config.menuInicial, 'variado');
   // Semana v12.1 (sin el campo) → 'original'; valor inválido → 'variado'.
   const vieja = semanaNueva(W, 'original');
   delete vieja.menuInicial;

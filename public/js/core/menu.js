@@ -42,9 +42,12 @@ export function defaultWeek() {
 // ── Menú inicial (§14) ──────────────────────────────────────────────────
 // Índice de rotación por día: lunes–sábado 0–5 y domingo 7 (repite el martes, §14.2).
 export const INDICE_ROTACION = { lun: 0, mar: 1, mie: 2, jue: 3, vie: 4, sab: 5, dom: 7 };
-export const MODOS = ['variado', 'original', 'economico', 'muy_economico'];
+// Menús iniciales que el hogar puede elegir. 'original' (el plan del PDF) ya no se ofrece, pero se
+// conserva por dentro: es la referencia de los umbrales y el menú de semanas guardadas antiguas.
+export const MODOS = ['variado', 'economico', 'muy_economico'];
+export const MODOS_SEMANA = [...MODOS, 'original'];
 let MODO = 'variado';
-export function setModoInicial(m) { MODO = MODOS.includes(m) ? m : 'variado'; }
+export function setModoInicial(m) { MODO = MODOS_SEMANA.includes(m) ? m : 'variado'; }
 export function modoInicial() { return MODO; }
 
 // Opción de la rotación para una ranura y un día (o undefined si no rota).

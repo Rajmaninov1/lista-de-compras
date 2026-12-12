@@ -129,7 +129,7 @@ export function renderAjustes(app, root) {
 }
 
 // ── Menú inicial (§14.3) ────────────────────────────────────────────────
-const NOMBRE_MODO = { variado: 'Variado', economico: 'Económico', muy_economico: 'Muy económico', original: 'Plan original' };
+const NOMBRE_MODO = { variado: 'Variado', economico: 'Económico', muy_economico: 'Muy económico' };
 
 export function aplicarMenuASemana(app) {
   const { saltados } = S.planMenuInicial(app.state);
@@ -151,7 +151,7 @@ function seccionMenuInicial(app) {
   }, NOMBRE_MODO[m]);
   return h('section', { class: 'menu-inicial' },
     h('h2', { class: 'ajustes-sub', id: 'menu-inicial-titulo', text: 'Menú inicial' }),
-    h('div', { class: 'segmentado', role: 'group', 'aria-labelledby': 'menu-inicial-titulo' }, opcion('variado'), opcion('economico'), opcion('muy_economico'), opcion('original')),
+    h('div', { class: 'segmentado', role: 'group', 'aria-labelledby': 'menu-inicial-titulo' }, opcion('variado'), opcion('economico'), opcion('muy_economico')),
     h('p', { class: 'ayuda', text: 'Se usa en las semanas nuevas, al restaurar un día y al restablecer la semana.' }),
     actual === 'muy_economico'
       ? h('p', { class: 'ayuda', text: 'Muy económico: lo más barato con nota ≥ 97 cada día y en la semana, con algo de variedad (ninguna comida igual más de 2 veces; almuerzos con lentejas o fríjoles y pollo, cerdo o sardinas).' })

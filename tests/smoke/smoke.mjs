@@ -88,24 +88,30 @@ try {
   assert.equal(new Set(almuerzos).size, 4, `almuerzos repetidos: ${almuerzos.join(' | ')}`);
   paso('optimizar dos días no repite el almuerzo de otros días');
 
-  // «Plan original» + «Restablecer semana» dejan la guayaba los 7 días
+  // «Económico» + «Restablecer semana» dejan huevos con queso los 7 días; «Plan original» ya no está
   await page.locator('[data-fk="nav-ajustes"]').click();
-  await page.locator('[data-fk="modo-original"]').click();
+  assert.equal(await page.locator('[data-fk="modo-original"]').count(), 0, 'sin «Plan original»');
+  await page.locator('[data-fk="modo-economico"]').click();
   await page.locator('.aviso', { hasText: 'Se aplicará en la próxima semana' }).waitFor();
   assert.ok(await page.locator('.aviso button', { hasText: 'Aplicar a esta semana' }).count());
   assert.ok(await page.locator('[data-fk="aplicar-menu"]').isVisible(), 'botón permanente');
   await page.locator('[data-fk="rest-semana"]').click();
   await page.locator('[data-fk="nav-menu"]').click();
-  for (const d of ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sa', 'Do']) assert.match(await textoDesayuno(d), /Guayaba$/, d);
-  paso('«Plan original» y «Restablecer semana» dejan la guayaba los 7 días');
+  for (const d of ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sa', 'Do']) assert.match(await textoDesayuno(d), /Huevos y queso campesino/, d);
+  paso('«Económico» y «Restablecer semana» dejan huevos con queso los 7 días (sin «Plan original»)');
+  // Vuelta al menú variado para el resto de flujos (el martes desayuna guayaba)
+  await page.locator('[data-fk="nav-ajustes"]').click();
+  await page.locator('[data-fk="modo-variado"]').click();
+  await page.locator('[data-fk="rest-semana"]').click();
+  await page.locator('[data-fk="nav-menu"]').click();
 
   // Hoy = jueves (la app abrió en él; se vuelve a él tras recorrer los días)
   await page.getByRole('button', { name: /^Ju, jueves/ }).click();
   assert.equal(await page.locator('.dia-btn[aria-pressed="true"]').getAttribute('aria-label'), 'Ju, jueves, hoy, nota A');
   await page.screenshot({ path: join(SHOTS, 'menu-390-claro.png') });
 
-  // Flujo T5: lunes, desayuno → naranja + champiñón
-  await page.getByRole('button', { name: /^Lu, lunes/ }).click();
+  // Flujo T5: martes, desayuno (guayaba) → naranja + champiñón
+  await page.getByRole('button', { name: /^Ma, martes/ }).click();
   await page.locator('.fila-comida', { hasText: 'Desayuno' }).click();
   await dialogo(page).waitFor();
   const deshacerHoja = page.locator('[role="dialog"] [data-fk="deshacer-hoja"]');
@@ -141,7 +147,7 @@ try {
   // Esc cierra y el foco vuelve a la fila
   await page.keyboard.press('Escape');
   await dialogo(page).waitFor({ state: 'detached' });
-  assert.equal(await page.evaluate(() => document.activeElement?.dataset.fk), 'fila-lun-desayuno');
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset.fk), 'fila-mar-desayuno');
   const compat = await page.locator('.compatibles').textContent();
   assert.match(compat, /almuerzos? compatibles?|Ningún otro/);
   paso(`Esc cierra el editor y devuelve el foco · ${compat}`);
@@ -220,7 +226,7 @@ try {
   // Persistencia tras recargar
   await page.reload();
   await page.locator('[data-fk="nav-menu"]').click();
-  await page.getByRole('button', { name: /^Lu, lunes/ }).click();
+  await page.getByRole('button', { name: /^Ma, martes/ }).click();
   assert.match(await page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), /Naranja/);
   paso('persistencia tras recargar');
 
@@ -239,7 +245,8 @@ try {
   await page.locator('.aviso', { hasText: 'Nueva semana' }).waitFor({ timeout: 5000 });
   await page.getByRole('heading', { name: 'Semana del 14 al 20 de dic.' }).waitFor();
   await page.getByRole('button', { name: /^Lu, lunes/ }).click();
-  assert.match(await page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), /Guayaba/);
+  // Semana nueva con el menú variado: el lunes desayuna naranja
+  assert.match(await page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), /Naranja/);
   assert.equal(await page.locator('.kcal-input').count(), 0);
   paso('el lunes 03:00 reinicia el menú y conserva el hogar');
   await ctx.close();
