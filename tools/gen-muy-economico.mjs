@@ -41,7 +41,7 @@ export const PRECIOS = {
   huevos: [15490 / 30 / 52, 'u'], leche: [3.61, 'u'], yogur_griego: [9.03, 'u'], queso_campesino: [27.11, 'u'],
   // Carnes y pescados (peso de compra: crudo, con hueso en el pernil; conservas por peso neto)
   pechuga: [13.2, 'u'], pernil: [7.92, 'u'], cerdo: [17.86, 'u'], trucha: [29.88, 'u'],
-  sardinas: [17.48, 'u'], // conserva de pescado Carlo Forte (D1), 400 g a $6.990
+  sardinas: [6990 / 280, 'u'], // conserva de pescado Carlo Forte (D1): 400 g brutos, 280 g escurridos, $6.990
   atun: [37, 'e'], res: [36.98, 'u'], salmon: [60, 'e'], tilapia: [22, 'e'],
   // Granos, panes y legumbres
   arepa_maiz: [3.98, 'u'], arroz_blanco: [6.36, 'u'], arroz_integral: [4.5, 'u'], avena: [4.7, 'u'],
