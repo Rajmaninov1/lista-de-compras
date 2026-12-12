@@ -5,7 +5,7 @@ import { DIA_NOMBRE } from '../core/menu.js';
 import { etiquetaSemana } from '../core/week.js';
 import { textoLista } from '../core/share-text.js';
 import * as S from '../core/state.js';
-import { abrirHoja } from './sheet.js';
+import { abrirHoja, cerrarHoja } from './sheet.js';
 import { mostrarAviso } from './toast.js';
 
 const plegadas = new Set();
@@ -61,11 +61,11 @@ function abrirMenuLista(app, opener) {
     cuerpo.append(h('div', { class: 'lista-acciones' },
       btn('Desmarcar todo', {
         icon: 'undo', attrs: { 'data-autofocus': '' },
-        onClick: () => { document.querySelector('.hoja-fondo')?.click(); app.commit((st) => S.desmarcarTodo(st), 'Desmarcar todo', { aviso: 'Todo desmarcado' }); },
+        onClick: () => { cerrarHoja(); app.commit((st) => S.desmarcarTodo(st), 'Desmarcar todo', { aviso: 'Todo desmarcado' }); },
       }),
       btn(app.state.prefs.modoSuper ? 'Salir del modo supermercado' : 'Modo supermercado', {
         icon: 'cart',
-        onClick: () => { document.querySelector('.hoja-fondo')?.click(); if (app.state.prefs.modoSuper) salirModoSuper(app); else entrarModoSuper(app); },
+        onClick: () => { cerrarHoja(); if (app.state.prefs.modoSuper) salirModoSuper(app); else entrarModoSuper(app); },
       })));
   }, { titulo: 'Lista: más acciones', opener });
 }

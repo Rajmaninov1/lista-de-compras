@@ -39,10 +39,20 @@ function onKey(e) {
   }
 }
 
-window.addEventListener('popstate', () => {
+// «Atrás» del sistema cierra la hoja. Algunos navegadores móviles (y los integrados en apps de
+// mensajería) emiten un popstate espurio justo al abrir: solo se cierra si de verdad se volvió a
+// una entrada sin hoja (history.state ya no es la de la hoja).
+window.addEventListener('popstate', (e) => {
   if (ignorarPop) { ignorarPop = false; return; }
-  if (actual) cerrarHoja({ desdeHistorial: true });
+  if (!actual) return;
+  if (e.state && e.state.hoja && e.state.id === actual.id) return;
+  cerrarHoja({ desdeHistorial: true });
 });
+
+// Un toque en una fila puede generar un clic fantasma que cae sobre el fondo de la hoja recién
+// abierta: el fondo no cierra durante el primer medio segundo.
+const GRACIA_FONDO_MS = 500;
+let idHoja = 0;
 
 export function hojaAbierta() { return actual; }
 
@@ -66,15 +76,17 @@ export function abrirHoja(build, opts = {}) {
   const cuerpo = h('div', { class: 'hoja-cuerpo' });
   const pie = h('div', { class: 'hoja-pie' });
   const panel = h('div', { class: `hoja ${opts.clase || ''}`.trim(), role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': tituloId }, cabecera, cuerpo, pie, live);
-  const fondo = h('div', { class: 'hoja-fondo', onclick: () => cerrarHoja() });
+  const abiertaEn = performance.now();
+  const fondo = h('div', { class: 'hoja-fondo', onclick: () => { if (performance.now() - abiertaEn >= GRACIA_FONDO_MS) cerrarHoja(); } });
   const el = h('div', { class: 'hoja-capa' }, fondo, panel);
   document.body.append(el);
   raizApp()?.setAttribute('inert', '');
   document.addEventListener('keydown', onKey, true);
-  if (!reemplaza) history.pushState({ hoja: true }, '');
-  else history.replaceState({ hoja: true }, '');
+  const id = ++idHoja;
+  if (!reemplaza) history.pushState({ hoja: true, id }, '');
+  else history.replaceState({ hoja: true, id }, '');
   const openerFk = reemplaza ? actual?.openerFk : opener?.dataset?.fk;
-  actual = { el, panel, cuerpo, pie, acciones, live, opener, openerFk, onClose: onCloseCadena, build, titulo: cabecera.querySelector('h2') };
+  actual = { id, el, panel, cuerpo, pie, acciones, live, opener, openerFk, onClose: onCloseCadena, build, titulo: cabecera.querySelector('h2') };
   if (APP) {
     actual.marca = APP.historial.marca();
     const hoja = actual;

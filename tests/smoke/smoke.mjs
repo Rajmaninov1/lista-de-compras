@@ -251,6 +251,26 @@ try {
   paso('el lunes 03:00 reinicia el menú y conserva el hogar');
   await ctx.close();
 
+  // Móvil táctil: la hoja no se cierra con un «Atrás» espurio ni con un toque fantasma en el fondo
+  {
+    const { ctx: cm, page: pm } = await nuevaPagina({ hasTouch: true, isMobile: true });
+    await pm.goto(URL);
+    await pm.getByRole('button', { name: 'Listo' }).tap();
+    await pm.locator('.fila-comida', { hasText: 'Desayuno' }).tap();
+    await dialogo(pm).waitFor();
+    // popstate espurio (mismo estado de la hoja) justo al abrir
+    await pm.evaluate(() => window.dispatchEvent(new PopStateEvent('popstate', { state: history.state })));
+    // toque fantasma en el fondo dentro del primer medio segundo
+    await pm.evaluate(() => document.querySelector('.hoja-fondo').click());
+    await pm.waitForTimeout(150);
+    assert.equal(await dialogo(pm).count(), 1, 'la hoja sigue abierta');
+    // un «Atrás» real sí la cierra
+    await pm.goBack();
+    await dialogo(pm).waitFor({ state: 'detached' });
+    await cm.close();
+    paso('móvil: la hoja resiste un «Atrás» espurio y un toque fantasma; «Atrás» real la cierra');
+  }
+
   // Capturas: escritorio y modo oscuro
   for (const [nombre, opts] of [
     ['menu-1280-claro', { viewport: { width: 1280, height: 860 } }],
