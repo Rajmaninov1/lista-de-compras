@@ -84,6 +84,7 @@ export const ITEMS = [
   { id: 'lentejas', nombre: 'Lentejas (secas)', cat: 'legumbres', modo: 'peso' },
   { id: 'frijoles', nombre: 'Fríjoles (secos)', cat: 'legumbres', modo: 'peso' },
   { id: 'garbanzos', nombre: 'Garbanzos (secos)', cat: 'legumbres', modo: 'peso' },
+  { id: 'arveja', nombre: 'Arveja seca (partida)', cat: 'legumbres', modo: 'peso' },
   // Frutos secos y semillas
   { id: 'almendras', nombre: 'Almendras sin sal', cat: 'frutos_secos', modo: 'peso' },
   { id: 'mani', nombre: 'Maní sin sal', cat: 'frutos_secos', modo: 'peso' },

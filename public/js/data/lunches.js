@@ -44,6 +44,7 @@ const LEGUMBRES = [
   { id: 'lentejas', nombre: 'Lentejas', food: 'lentejas' },
   { id: 'frijoles', nombre: 'Fríjoles', food: 'frijoles' },
   { id: 'garbanzos', nombre: 'Garbanzos', food: 'garbanzos' },
+  { id: 'arveja', nombre: 'Arveja seca', food: 'arveja' },
 ];
 const VERDURAS = [
   { id: 'ensalada', nombre: 'Ensalada (lechuga, pepino, tomate, zanahoria)', food: 'ensalada' },
