@@ -296,3 +296,25 @@ test('T20: restaurar, restablecer y semana nueva usan el modo vigente', () => {
   assert.deepEqual(semanaNueva('2026-12-14', 'variado').dias, semanaInicial('variado'));
   setModoInicial('variado');
 });
+
+test('menú económico: ≥ 97 todos los días, proteínas ≤ 2, res o cerdo una vez, jueves con cerdo o pollo, sin atún, queso en el desayuno', async () => {
+  const { semanaInicial: si, DIAS: D } = await import('../public/js/core/menu.js');
+  const { valorNotaDia } = await import('../public/js/core/score.js');
+  const dias = si('economico');
+  const cuenta = {};
+  for (const d of D) {
+    assert.ok(diaValido(dias[d], d, H), `${d} válido`);
+    assert.ok(valorNotaDia(dias[d], d, H) >= 97, `${d}: ${valorNotaDia(dias[d], d, H).toFixed(2)}`);
+    const p = dias[d].almuerzo.ranuras.proteina;
+    cuenta[p] = (cuenta[p] || 0) + 1;
+    assert.equal(dias[d].desayuno.proteina, 'huevos_queso');
+    assert.equal(dias[d].cena.base, 'leche');
+  }
+  for (const [p, n] of Object.entries(cuenta)) assert.ok(n <= 2, `${p} ${n} veces`);
+  assert.equal((cuenta.res || 0) + (cuenta.cerdo || 0), 1);
+  assert.ok(!cuenta.atun);
+  assert.ok(['cerdo', 'pechuga', 'pernil'].includes(dias.jue.almuerzo.ranuras.proteina));
+  // Desayuno y cena rotan como el variado (salvo lo que fija el económico).
+  const v = si('variado');
+  assert.equal(dias.mar.desayuno.fruta, v.mar.desayuno.fruta);
+});

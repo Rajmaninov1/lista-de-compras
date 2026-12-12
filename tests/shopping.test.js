@@ -189,3 +189,15 @@ test('latas: combinaciones de tamaños dentro del 10 % y porciones ajustadas por
     }
   }
 });
+
+test('huevos: se priorizan las cubetas de 30', async () => {
+  const { huevosEnCubetas } = await import('../public/js/core/shopping.js');
+  const txt = (n) => huevosEnCubetas(n).partes.map((p) => `${p.n}×${p.pres.cantidad}`).join('+');
+  assert.equal(txt(48), '2×30'); // antes 4 paquetes de 12
+  assert.equal(txt(46), '2×30');
+  assert.equal(txt(70), '2×30+1×12');
+  assert.equal(txt(27), '1×30');
+  assert.equal(txt(10), '1×12');
+  assert.equal(txt(62), '2×30'); // faltan 2 (≤ 10 %)
+  assert.equal(presentar(ITEM.huevos, { uso: 0, unidades: 48, tamanos: {} }).texto, '48 unidades: 2 cubetas de 30');
+});

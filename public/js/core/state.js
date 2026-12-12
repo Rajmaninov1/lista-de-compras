@@ -1,7 +1,7 @@
 // Estado de la app y reductores puros (§7, §9, S9). Cada reductor devuelve un estado nuevo.
 // state = { config: { version, personas }, semana: {...lc:semana}, prefs: {...lc:prefs} }
 
-import { DIAS, aplicarCambio, cloneDay, ranurasDe, diaInicial, diaConRotacion, ROTACION_ID } from './menu.js';
+import { DIAS, aplicarCambio, cloneDay, ranurasDe, diaInicial, diaConRotacion, aplicarEconomico, ROTACION_ID } from './menu.js';
 import { ROTACIONES_ANTERIORES } from '../data/rotation-history.js';
 import { diaValido } from './compat.js';
 import { MAX_PERSONAS, nuevoId } from './household.js';
@@ -152,7 +152,17 @@ export function planMenuInicial(state) {
         if (actual[c][r] === viejo[c][r] && nuevo[c][r] !== actual[c][r]) { cand[c][r] = nuevo[c][r]; cambia = true; }
       }
     }
-    if (cambia && diaValido(cand, d, hogar)) dias[d] = cand;
+    // Almuerzo (menú económico): mismo plato en los tres; ranuras sin pin que conservan el valor viejo.
+    let final = cand;
+    if (actual.almuerzo.plato === viejo.almuerzo.plato && nuevo.almuerzo.plato === actual.almuerzo.plato
+      && !pines.includes('almuerzo.plato')) {
+      for (const [r, v] of Object.entries(nuevo.almuerzo.ranuras)) {
+        if (pines.includes(`almuerzo.${r}`) || actual.almuerzo.ranuras[r] !== viejo.almuerzo.ranuras[r] || v === actual.almuerzo.ranuras[r]) continue;
+        final = aplicarCambio(final, { comida: 'almuerzo', ranura: r, opcion: v });
+        cambia = true;
+      }
+    }
+    if (cambia && diaValido(final, d, hogar)) dias[d] = final;
     else { dias[d] = actual; if (cambia) saltados += 1; }
   }
   return { dias, saltados };
@@ -169,15 +179,16 @@ export function aplicarMenuInicial(state) {
 export function migrarRotacion(state) {
   const sem = state.semana;
   if (sem.rotacion === ROTACION_ID) return { state, cambiados: 0 };
-  if (sem.menuInicial !== 'variado') return { state: conSemana(state, (s) => { s.rotacion = ROTACION_ID; }), cambiados: 0 };
+  if (sem.menuInicial === 'original') return { state: conSemana(state, (s) => { s.rotacion = ROTACION_ID; }), cambiados: 0 };
+  const modo = sem.menuInicial;
   const hogar = state.config.personas;
   let cambiados = 0;
   const next = conSemana(state, (s) => {
     s.rotacion = ROTACION_ID;
     for (const d of DIAS) {
       const actual = s.dias[d];
-      const nuevo = diaInicial(d, 'variado');
-      const viejos = ROTACIONES_ANTERIORES.map((r) => diaConRotacion(d, r));
+      const nuevo = diaInicial(d, modo);
+      const viejos = ROTACIONES_ANTERIORES.map((r) => (modo === 'economico' ? aplicarEconomico(diaConRotacion(d, r), d) : diaConRotacion(d, r)));
       const pines = s.fijadas[d] || [];
       const cand = cloneDay(actual);
       let cambia = false;

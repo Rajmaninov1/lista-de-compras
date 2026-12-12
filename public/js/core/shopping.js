@@ -110,6 +110,25 @@ function notaFalta(falta, liq) {
   return `; faltan ~${textoUso(falta, liq)}: usa lo que sobró o sirve un poco menos`;
 }
 
+// Huevos (§8.3): se priorizan las cubetas de 30 (más baratas por huevo y duran semanas). Lo que
+// falta tras las cubetas enteras se ignora si es ≤ 10 % (margen), se cubre con un paquete de 12 si
+// son 12 o menos, y si no, con otra cubeta. Devuelve un combo como los de combos.js.
+const CUBETA = { cantidad: 30, nombre: 'cubeta de 30', plural: 'cubetas de 30' };
+const DOCENA = { cantidad: 12, nombre: 'paquete de 12', plural: 'paquetes de 12' };
+export function huevosEnCubetas(n) {
+  let cubetas = Math.floor(n / 30);
+  let docenas = 0;
+  const resto = n - cubetas * 30;
+  if (resto > 0 && !(cubetas > 0 && resto <= MARGEN_PAQUETE * n)) {
+    if (resto <= 12) docenas = 1;
+    else cubetas += 1;
+  }
+  const partes = [];
+  if (cubetas) partes.push({ pres: CUBETA, n: cubetas });
+  if (docenas) partes.push({ pres: DOCENA, n: docenas });
+  return { T: cubetas * 30 + docenas * 12, n: cubetas + docenas, partes };
+}
+
 const TAM_NOMBRE = { mediano: ['mediano', 'medianos'], pequeno: ['pequeño', 'pequeños'] };
 
 // Presentación de un ítem: { texto, mostrada } (mostrada: número o vector por tamaño).
@@ -165,9 +184,7 @@ export function presentar(item, a) {
         mostrada = n;
         texto = `${n} ${n === 1 ? 'unidad' : 'unidades'}`;
         if (item.paquetes) {
-          // Huevos: cubetas de 30 y paquetes de 12, con el mismo margen que los envases.
-          const lista = item.paquetes.map((c) => ({ cantidad: c, nombre: c === 30 ? 'cubeta de 30' : `paquete de ${c}`, plural: c === 30 ? 'cubetas de 30' : `paquetes de ${c}` }));
-          const c = mejorCombo(n, lista, MARGEN_PAQUETE);
+          const c = huevosEnCubetas(n);
           texto += `: ${textoCombo(c.partes)}`;
           if (c.T < n) texto += ` (faltan ${n - c.T}: usa los que sobraron o sirve uno menos)`;
         } else if (item.equivalencia) {
