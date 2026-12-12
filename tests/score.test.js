@@ -71,7 +71,7 @@ test('semana por persona = media de sus notas diarias combinada con el omega-3 s
   assert.ok(Math.abs(sem.personas[0].nota - esperado) < 1e-9);
   const media = sem.personas.reduce((s, x) => s + x.nota, 0) / sem.personas.length;
   assert.ok(Math.abs(sem.nota - media) < 1e-9);
-  assert.ok(sem.bajo.length <= 3 && sem.personas[0].bajo.length <= 2);
+  assert.ok(sem.bajo.length <= 3);
   for (const d of DIAS) assert.ok(notaDia(defaultWeek()[d], d, HOGAR_POR_DEFECTO).nota >= 70);
 });
 
@@ -108,4 +108,17 @@ test('detalle de «Bajo en / Alto en»: desviación porcentual respecto a la met
   const N = Object.fromEntries((await import('../public/js/data/nutrients.js')).NUTRIENTS.map((n) => [n.id, n]));
   const { subpuntaje } = await import('../public/js/core/score.js');
   assert.ok(Math.abs(subpuntaje(N.sodio, { sodio: 2760, kcal: 2000 }, 'H', 2000).desv - 0.2) < 1e-9);
+});
+
+test('todo lo que sale en «Bajo en / Alto en» del hogar aparece en alguna persona', async () => {
+  const { semanaInicial } = await import('../public/js/core/menu.js');
+  for (const modo of ['variado', 'economico', 'muy_economico']) {
+    const w = semanaInicial(modo);
+    const revisar = (r, donde) => {
+      const enPersonas = new Set(r.personas.flatMap((p) => p.bajo.concat(p.alto)));
+      for (const x of r.bajo.concat(r.alto)) assert.ok(enPersonas.has(x), `${modo} ${donde}: ${x} solo en la línea general`);
+    };
+    for (const d of DIAS) revisar(notaDia(w[d], d, HOGAR_POR_DEFECTO), d);
+    revisar(notaSemana(w, HOGAR_POR_DEFECTO), 'semana');
+  }
 });

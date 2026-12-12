@@ -86,7 +86,7 @@ export function listas(subsPorPersona, max) {
 
 function detallePersona(v, p) {
   const { nota, subs } = notaPersona(v, p);
-  const l = listas([subs], 2);
+  const l = listas([subs], Infinity); // por persona, todos: lo de la línea general siempre aparece en alguien
   return { id: p.id, nombre: p.nombre, genero: p.genero, kcal: p.kcal, nota, subs, bajo: l.bajo, alto: l.alto, bajoDet: l.bajoDet, altoDet: l.altoDet };
 }
 
@@ -123,7 +123,7 @@ export function notaSemana(dias, hogar) {
     const media = {};
     for (const k of NUTRIENT_KEYS) media[k] = tot[k] / DIAS.length;
     const { subs } = notaPersona(media, p, { semanal: true });
-    const l = listas([subs], 2);
+    const l = listas([subs], Infinity); // por persona, todos: lo de la línea general siempre aparece en alguien
     const mediaDias = notasDia.reduce((s, x) => s + x.personas[i].nota, 0) / DIAS.length;
     const sem = subs.filter((x) => SEMANALES.some((n) => n.id === x.id)).reduce((s, x) => s + x.peso * x.s, 0);
     const notaP = ((mediaDias / 100) * PESO_DIA + sem) / (PESO_DIA + PESO_SEMANAL) * 100;
