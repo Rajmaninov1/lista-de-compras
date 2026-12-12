@@ -72,7 +72,12 @@ export function aplicarEconomico(day, dia) {
   for (const comida of ['desayuno', 'cena']) {
     for (const [ranura, opcion] of Object.entries(ECONOMICO[comida][dia])) d = aplicarCambio(d, { comida, ranura, opcion });
   }
-  return aplicarCambio(d, { comida: 'almuerzo', ranura: 'proteina', opcion: ECONOMICO.proteinaAlmuerzo[dia] });
+  const { plato, ranuras } = ECONOMICO.almuerzo[dia];
+  if (d.almuerzo.plato !== plato) d = aplicarCambio(d, { comida: 'almuerzo', ranura: 'plato', opcion: plato });
+  for (const [ranura, opcion] of Object.entries(ranuras)) {
+    if (d.almuerzo.ranuras[ranura] !== opcion) d = aplicarCambio(d, { comida: 'almuerzo', ranura, opcion });
+  }
+  return d;
 }
 
 export function diaInicial(dia, modo = MODO) {

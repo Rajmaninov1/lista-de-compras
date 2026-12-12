@@ -297,7 +297,7 @@ test('T20: restaurar, restablecer y semana nueva usan el modo vigente', () => {
   setModoInicial('variado');
 });
 
-test('menú económico: ≥ 97 todos los días, proteínas ≤ 2, res o cerdo una vez, jueves con cerdo o pollo, sin atún, queso en el desayuno', async () => {
+test('menú económico (semana del hogar): ≥ 97 todos los días, proteínas ≤ 2, res o cerdo una vez, jueves con cerdo o pollo, sin atún, queso en el desayuno', async () => {
   const { semanaInicial: si, DIAS: D } = await import('../public/js/core/menu.js');
   const { valorNotaDia } = await import('../public/js/core/score.js');
   const dias = si('economico');
@@ -311,10 +311,9 @@ test('menú económico: ≥ 97 todos los días, proteínas ≤ 2, res o cerdo un
     assert.ok(['leche', 'yogur_griego'].includes(dias[d].cena.base));
   }
   for (const [p, n] of Object.entries(cuenta)) assert.ok(n <= 2, `${p} ${n} veces`);
-  // 3 de pescado graso o semigraso, 3 de pollo, 1 de res o cerdo.
+  // Pescado graso o semigraso al menos 2 días (omega-3 semanal cubierto).
   const de = (ids) => ids.reduce((s, id) => s + (cuenta[id] || 0), 0);
-  assert.equal(de(['sardinas', 'trucha', 'salmon']), 3);
-  assert.equal(de(['pernil', 'pechuga']), 3);
+  assert.ok(de(['sardinas', 'trucha', 'salmon']) >= 2);
   assert.equal((cuenta.res || 0) + (cuenta.cerdo || 0), 1);
   assert.ok(!cuenta.atun);
   assert.ok(['cerdo', 'pechuga', 'pernil'].includes(dias.jue.almuerzo.ranuras.proteina));
@@ -326,4 +325,15 @@ test('menú económico: ≥ 97 todos los días, proteínas ≤ 2, res o cerdo un
   }
   assert.ok(!D.some((d) => ['fresa', 'mora'].includes(dias[d].cena.fruta)), 'sin frutas caras en la cena');
   assert.ok(!D.some((d) => dias[d].cena.cereal === 'avena_granola'), 'sin granola');
+});
+
+test('menú económico = copia exacta de la semana guardada por el hogar', async () => {
+  const { semanaInicial: si, DIAS: D } = await import('../public/js/core/menu.js');
+  const { ECONOMICO } = await import('../public/js/data/economico.js');
+  const dias = si('economico');
+  for (const d of D) {
+    for (const c of ['desayuno', 'cena']) for (const [r, o] of Object.entries(ECONOMICO[c][d])) assert.equal(dias[d][c][r], o, `${d} ${c}.${r}`);
+    assert.equal(dias[d].almuerzo.plato, ECONOMICO.almuerzo[d].plato);
+    for (const [r, o] of Object.entries(ECONOMICO.almuerzo[d].ranuras)) assert.equal(dias[d].almuerzo.ranuras[r], o, `${d} almuerzo.${r}`);
+  }
 });
