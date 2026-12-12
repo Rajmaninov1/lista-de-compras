@@ -22,7 +22,10 @@ export const NUTRIENT_IDS = {
   calcio: 1087, hierro: 1089, magnesio: 1090, fosforo: 1091, potasio: 1092,
   zinc: 1095, selenio: 1103, cobre: 1098, sodio: 1093,
 };
-const KEYS = Object.keys(NUTRIENT_IDS);
+// Omega-3 de cadena larga (EPA + DHA, g): suma de dos registros. USDA solo los informa cuando
+// el alimento los tiene, así que su ausencia vale 0 (vegetales, lácteos, cereales…).
+const OMEGA3_IDS = { 1278: 'EPA', 1272: 'DHA' };
+const KEYS = [...Object.keys(NUTRIENT_IDS), 'omega3'];
 const BY_ID = Object.fromEntries(Object.entries(NUTRIENT_IDS).map(([k, v]) => [String(v), k]));
 // Nutrientes declarados en las etiquetas de marca (§5.5).
 const DECLARADOS = ['kcal', 'prot', 'carb', 'grasa', 'grasaSat', 'fibra', 'sodio', 'vitA', 'vitC', 'hierro', 'calcio'];
@@ -80,6 +83,12 @@ for (const r of csvRows(join(SR, 'food.csv'))) {
 const nutr = new Map();
 for (const r of csvRows(join(SR, 'food_nutrient.csv'))) {
   if (!needed.has(r.fdc_id)) continue;
+  if (OMEGA3_IDS[r.nutrient_id]) {
+    if (!nutr.has(r.fdc_id)) nutr.set(r.fdc_id, {});
+    const n = nutr.get(r.fdc_id);
+    n.omega3 = (n.omega3 || 0) + Number(r.amount);
+    continue;
+  }
   const k = BY_ID[r.nutrient_id];
   if (!k) continue;
   if (!nutr.has(r.fdc_id)) nutr.set(r.fdc_id, {});
@@ -100,6 +109,7 @@ function resolveRef(ref, ctx) {
   const estimados = [];
   for (const k of KEYS) {
     if (base[k] !== undefined) { out[k] = base[k]; continue; }
+    if (k === 'omega3') { out[k] = 0; continue; }
     const c = ref.completar?.[k];
     if (!c) fail(`${ctx}: al registro ${ref.fdc} le falta «${k}» y no tiene entrada en completar`);
     checkDesc(c.fdc, c.desc, `${ctx} (completar ${k})`);
@@ -134,7 +144,8 @@ for (const f of FOODS) {
     for (const k of KEYS) {
       if (DECLARADOS.includes(k)) continue;
       estimados.push(k);
-      if (SOLO_FORTIFICACION.includes(k)) { por100[k] = 0; continue; }
+      // Polvos y granola de marca: sin EPA/DHA (vegetales); vitamina D y B12 solo si se fortifican.
+      if (SOLO_FORTIFICACION.includes(k) || k === 'omega3') { por100[k] = 0; continue; }
       const v = an[k];
       if (v === undefined) fail(`${ctx}: el análogo no trae «${k}»`);
       // valor por porción = v * masa / 100 → por 100 g de producto:

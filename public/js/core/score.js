@@ -1,6 +1,6 @@
 // Calificación (§7A). Las notas se calculan sin redondear; solo se redondean al mostrarse.
 
-import { NUTRIENTS, metaDe } from '../data/nutrients.js';
+import { NUTRIENTS, NUTRIENTS_DIA, metaDe } from '../data/nutrients.js';
 import { DIAS } from './menu.js';
 import { nutrientesDia, vacio, sumar } from './nutrition.js';
 import { escalasEnvase } from './envases.js';
@@ -39,12 +39,13 @@ export function subpuntaje(n, v, genero, K) {
   }
 }
 
-// Nota de una persona a partir de su vector diario (o medio).
-export function notaPersona(v, persona) {
+// Nota de una persona a partir de su vector diario (o medio). semanal: incluir también los
+// nutrientes que se califican en la semana (v es entonces la media semanal).
+export function notaPersona(v, persona, { semanal = false } = {}) {
   const K = acotarKcal(persona.kcal);
   let num = 0; let den = 0;
   const subs = [];
-  for (const n of NUTRIENTS) {
+  for (const n of semanal ? NUTRIENTS : NUTRIENTS_DIA) {
     const { s, dir } = subpuntaje(n, v, persona.genero, K);
     num += n.peso * s; den += n.peso;
     subs.push({ id: n.id, nombre: n.nombre, peso: n.peso, s, dir });
@@ -99,21 +100,29 @@ export function valorNotaDia(day, dia, hogar) {
   return s / hogar.length;
 }
 
-// Nota de la semana: media de los 7 días. Listas sobre medias semanales de nutrientes.
+const PESO_DIA = NUTRIENTS_DIA.reduce((s, n) => s + n.peso, 0);
+const SEMANALES = NUTRIENTS.filter((n) => n.semanal);
+const PESO_SEMANAL = SEMANALES.reduce((s, n) => s + n.peso, 0);
+
+// Nota de la semana por persona: media de sus 7 notas diarias combinada con los nutrientes
+// semanales (omega-3) calificados sobre la media de la semana, cada uno con su peso.
+// Listas sobre medias semanales de nutrientes.
 export function notaSemana(dias, hogar) {
   const notasDia = DIAS.map((d) => notaDia(dias[d], d, hogar));
   const escs = Object.fromEntries(DIAS.map((d) => [d, escalasEnvase(dias[d], d, hogar)]));
-  const nota = notasDia.reduce((s, x) => s + x.nota, 0) / DIAS.length;
   const personas = hogar.map((p, i) => {
     let tot = vacio();
     for (const d of DIAS) tot = sumar(tot, nutrientesDia(dias[d], d, p, escs[d]));
     const media = {};
     for (const k of NUTRIENT_KEYS) media[k] = tot[k] / DIAS.length;
-    const { subs } = notaPersona(media, p);
+    const { subs } = notaPersona(media, p, { semanal: true });
     const l = listas([subs], 2);
-    const notaP = notasDia.reduce((s, x) => s + x.personas[i].nota, 0) / DIAS.length;
+    const mediaDias = notasDia.reduce((s, x) => s + x.personas[i].nota, 0) / DIAS.length;
+    const sem = subs.filter((x) => SEMANALES.some((n) => n.id === x.id)).reduce((s, x) => s + x.peso * x.s, 0);
+    const notaP = ((mediaDias / 100) * PESO_DIA + sem) / (PESO_DIA + PESO_SEMANAL) * 100;
     return { id: p.id, nombre: p.nombre, genero: p.genero, kcal: p.kcal, nota: notaP, subs, bajo: l.bajo, alto: l.alto };
   });
+  const nota = personas.reduce((s, x) => s + x.nota, 0) / personas.length;
   const l = listas(personas.map((x) => x.subs), 3);
   return { nota, notasDia, personas, bajo: l.bajo, alto: l.alto };
 }

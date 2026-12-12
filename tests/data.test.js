@@ -103,8 +103,8 @@ test('nombres sin cebolla, ajo ni palabras de preparación', () => {
   assert.ok(!PROHIBIDO.test('Ajonjolí'));
 });
 
-test('28 nutrientes numéricos ≥ 0 en cada alimento', () => {
-  assert.equal(NUTRIENT_KEYS.length, 28);
+test('29 nutrientes numéricos ≥ 0 en cada alimento (28 + omega-3)', () => {
+  assert.equal(NUTRIENT_KEYS.length, 29);
   for (const f of FOODS) {
     for (const k of NUTRIENT_KEYS) {
       assert.ok(typeof f.por100[k] === 'number' && f.por100[k] >= 0 && Number.isFinite(f.por100[k]), `${f.id}.${k}`);
@@ -169,6 +169,8 @@ test('nutrients.js cubre los nutrientes de la calificación con pesos > 0', () =
   const claves = new Set(NUTRIENTS.map((n) => n.clave));
   for (const k of NUTRIENT_KEYS) if (k !== 'b12' || true) assert.ok(claves.has(k) || k === 'kcal', `falta ${k}`);
   assert.ok(NUTRIENTS.every((n) => n.peso > 0));
-  const total = NUTRIENTS.reduce((s, n) => s + n.peso, 0);
+  // Pesos diarios intactos (39,5); el omega-3 se califica aparte, en la semana.
+  const total = NUTRIENTS.filter((n) => !n.semanal).reduce((s, n) => s + n.peso, 0);
   assert.ok(Math.abs(total - 39.5) < 1e-9, `suma de pesos ${total}`);
+  assert.deepEqual(NUTRIENTS.filter((n) => n.semanal).map((n) => n.id), ['omega3']);
 });

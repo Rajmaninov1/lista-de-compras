@@ -1,6 +1,8 @@
 // Nutrientes de la calificación (§5.5). Metas de adultos de 19 a 50 años (S8).
 // tipo: 'objetivo' (kcal) | 'minimo' | 'rango' (% de kcal reales) | 'maximo' (absoluto o % kcal)
 // meta: número o función (K) => número. UL: límite superior (o null).
+// semanal: se califica sobre la media de la semana y no en cada día (omega-3: basta con pescado
+//   graso 2–3 veces por semana; un día sin pescado no es un día peor).
 
 export const NUTRIENTS = [
   { id: 'kcal', clave: 'kcal', nombre: 'energía', tipo: 'objetivo', peso: 3 },
@@ -34,7 +36,11 @@ export const NUTRIENTS = [
   { id: 'zinc', clave: 'zinc', nombre: 'zinc', tipo: 'minimo', meta: { H: 11, M: 8 }, ul: 40, peso: 1 },
   { id: 'selenio', clave: 'selenio', nombre: 'selenio', tipo: 'minimo', meta: { H: 55, M: 55 }, ul: 400, peso: 1 },
   { id: 'cobre', clave: 'cobre', nombre: 'cobre', tipo: 'minimo', meta: { H: 0.9, M: 0.9 }, ul: 10, peso: 1 },
+  // EPA + DHA: 250 mg/día de media (EFSA; FAO/OMS), ≈ 2 raciones de pescado graso por semana.
+  { id: 'omega3', clave: 'omega3', nombre: 'omega-3 (EPA y DHA)', tipo: 'minimo', meta: { H: 0.25, M: 0.25 }, ul: null, peso: 1.5, semanal: true },
 ];
+
+export const NUTRIENTS_DIA = NUTRIENTS.filter((n) => !n.semanal);
 
 export function metaDe(n, genero, K) {
   const m = n.meta[genero];

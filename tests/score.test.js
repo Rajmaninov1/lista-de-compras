@@ -63,12 +63,33 @@ test('el suplemento de vitamina C suma; la creatina no suma', () => {
   assert.equal(aporteSuplementos({ suplementos: false }).vitC, 0);
 });
 
-test('semana = media de los días; letra semanal por persona = media de sus notas diarias', () => {
+test('semana por persona = media de sus notas diarias combinada con el omega-3 semanal', () => {
   const sem = notaSemana(defaultWeek(), HOGAR_POR_DEFECTO);
-  const media = sem.notasDia.reduce((s, x) => s + x.nota, 0) / 7;
-  assert.ok(Math.abs(sem.nota - media) < 1e-9);
   const p0 = sem.notasDia.reduce((s, x) => s + x.personas[0].nota, 0) / 7;
-  assert.ok(Math.abs(sem.personas[0].nota - p0) < 1e-9);
+  const o3 = sem.personas[0].subs.find((x) => x.id === 'omega3');
+  const esperado = ((p0 / 100) * 39.5 + o3.peso * o3.s) / (39.5 + o3.peso) * 100;
+  assert.ok(Math.abs(sem.personas[0].nota - esperado) < 1e-9);
+  const media = sem.personas.reduce((s, x) => s + x.nota, 0) / sem.personas.length;
+  assert.ok(Math.abs(sem.nota - media) < 1e-9);
   assert.ok(sem.bajo.length <= 3 && sem.personas[0].bajo.length <= 2);
   for (const d of DIAS) assert.ok(notaDia(defaultWeek()[d], d, HOGAR_POR_DEFECTO).nota >= 70);
+});
+
+test('omega-3: no cuenta en el día y sí en la semana (media semanal ≥ 250 mg/día)', async () => {
+  const { semanaInicial, aplicarCambio: ap, DIAS: D } = await import('../public/js/core/menu.js');
+  const { notaSemana, valorNotaDia } = await import('../public/js/core/score.js');
+  const { hogarPorDefecto } = await import('../public/js/core/household.js');
+  const H = hogarPorDefecto();
+  const conPescado = semanaInicial('economico');
+  // Misma semana sin pescado: las sardinas y la trucha pasan a pollo.
+  const sinPescado = Object.fromEntries(D.map((d) => {
+    const p = conPescado[d].almuerzo.ranuras.proteina;
+    return [d, ['sardinas', 'trucha'].includes(p) ? ap(conPescado[d], { comida: 'almuerzo', ranura: 'proteina', opcion: 'pechuga' }) : conPescado[d]];
+  }));
+  const a = notaSemana(conPescado, H); const b = notaSemana(sinPescado, H);
+  assert.ok(a.nota > b.nota + 1, `${a.nota} vs ${b.nota}`);
+  assert.ok(b.bajo.includes('omega-3 (EPA y DHA)'));
+  assert.ok(!a.bajo.includes('omega-3 (EPA y DHA)'));
+  // La nota del día no depende del omega-3 (el lunes no cambia).
+  assert.equal(valorNotaDia(conPescado.lun, 'lun', H), valorNotaDia(sinPescado.lun, 'lun', H));
 });

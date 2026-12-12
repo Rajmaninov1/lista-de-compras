@@ -311,6 +311,10 @@ test('menú económico: ≥ 97 todos los días, proteínas ≤ 2, res o cerdo un
     assert.equal(dias[d].cena.base, 'leche');
   }
   for (const [p, n] of Object.entries(cuenta)) assert.ok(n <= 2, `${p} ${n} veces`);
+  // 3 de pescado graso o semigraso, 3 de pollo, 1 de res o cerdo.
+  const de = (ids) => ids.reduce((s, id) => s + (cuenta[id] || 0), 0);
+  assert.equal(de(['sardinas', 'trucha', 'salmon']), 3);
+  assert.equal(de(['pernil', 'pechuga']), 3);
   assert.equal((cuenta.res || 0) + (cuenta.cerdo || 0), 1);
   assert.ok(!cuenta.atun);
   assert.ok(['cerdo', 'pechuga', 'pernil'].includes(dias.jue.almuerzo.ranuras.proteina));

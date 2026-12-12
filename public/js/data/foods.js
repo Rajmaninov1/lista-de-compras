@@ -8,6 +8,7 @@ export const NUTRIENT_KEYS = [
   'kcal', 'prot', 'carb', 'grasa', 'grasaSat', 'azLibre', 'fibra',
   'vitA', 'vitC', 'vitD', 'vitE', 'vitK', 'b1', 'b2', 'b3', 'b6', 'folato', 'b12', 'colina',
   'calcio', 'hierro', 'magnesio', 'fosforo', 'potasio', 'zinc', 'selenio', 'cobre', 'sodio',
+  'omega3', // EPA + DHA (g); se califica en la semana, no en el día
 ];
 
 // Nutrientes que se toman de la etiqueta en los productos de marca (§5.5).
