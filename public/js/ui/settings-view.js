@@ -154,7 +154,7 @@ function seccionMenuInicial(app) {
     h('div', { class: 'segmentado', role: 'group', 'aria-labelledby': 'menu-inicial-titulo' }, opcion('variado'), opcion('economico'), opcion('muy_economico'), opcion('original')),
     h('p', { class: 'ayuda', text: 'Se usa en las semanas nuevas, al restaurar un día y al restablecer la semana.' }),
     actual === 'muy_economico'
-      ? h('p', { class: 'ayuda', text: 'Muy económico: lo más barato con nota ≥ 97 cada día y en la semana, sin más criterios (se repite mucho: huevos, lentejas, avena, yogur casero, sardinas 2 días).' })
+      ? h('p', { class: 'ayuda', text: 'Muy económico: lo más barato con nota ≥ 97 cada día y en la semana, con algo de variedad (ninguna comida igual más de 2 veces; almuerzos con lentejas o fríjoles y pollo, cerdo o sardinas).' })
       : null,
     actual === 'economico'
       ? h('p', { class: 'ayuda', text: 'Económico: tu semana del 7 al 13 de dic. (desayunos con huevos y queso, almuerzos con pollo 4 días, pescado 2 y cerdo 1, cenas con leche). Cada semana nueva empieza así.' })

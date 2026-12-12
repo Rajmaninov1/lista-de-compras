@@ -338,11 +338,12 @@ test('menú económico = copia exacta de la semana guardada por el hogar', async
   }
 });
 
-test('menú muy económico: cada día y la semana ≥ 97, todos válidos, más barato que el económico', async () => {
+test('menú muy económico: cada día y la semana ≥ 97, todos válidos, con topes de variedad, más barato que el económico', async () => {
   const { semanaInicial: si, DIAS: D } = await import('../public/js/core/menu.js');
   const { valorNotaDia, notaSemana } = await import('../public/js/core/score.js');
-  const { costoDia } = await import('../tools/gen-muy-economico.mjs');
+  const { costoDia, cumpleVariedad } = await import('../tools/gen-muy-economico.mjs');
   const dias = si('muy_economico');
+  assert.ok(cumpleVariedad(dias), 'topes de variedad');
   for (const d of D) {
     assert.ok(diaValido(dias[d], d, H), `${d} válido`);
     assert.ok(valorNotaDia(dias[d], d, H) >= 97, `${d}: ${valorNotaDia(dias[d], d, H).toFixed(2)}`);
