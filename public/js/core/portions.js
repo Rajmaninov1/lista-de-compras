@@ -57,7 +57,8 @@ const ROUND = (x, step) => Math.round(x / step) * step;
 
 // Porciones de una comida para una persona.
 // Devuelve [{ food, g, q }] con g en gramos sin redondear y q la cantidad mostrada.
-export function porcionesComida(comida, day, dia, persona) {
+// escala: { [foodId]: k } de envases.js (latas enteras para el hogar), opcional.
+export function porcionesComida(comida, day, dia, persona, escala = null) {
   const { genero, kcal: K } = persona;
   const items = itemsDe(comida, day);
   const exacto = acotarKcal(K) === K0[genero] && esComidaPorDefecto(comida, day, dia);
@@ -69,9 +70,10 @@ export function porcionesComida(comida, day, dia, persona) {
     const base = it[genero];
     const g0 = gramos(food, base);
     if (g0 <= 0) continue;
-    const g = g0 * fac[food.rol];
+    const k = escala?.[it.food] ?? 1;
+    const g = g0 * fac[food.rol] * k;
     let q;
-    if (exacto) q = { ...base };
+    if (exacto && k === 1) q = { ...base };
     else if (base.u !== undefined) {
       const unidad = base.tam ? food.tamanos[base.tam] : food.gPorUnidad;
       q = { u: ROUND(g / unidad, 0.5), ...(base.tam ? { tam: base.tam } : {}) };

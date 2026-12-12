@@ -5,13 +5,15 @@ import {
 } from './menu.js';
 import { nutrientesDia } from './nutrition.js';
 import { cumple } from './thresholds.js';
+import { escalasEnvase } from './envases.js';
 
 export const OK = 'ok';
 export const CAMBIO = 'cambio';
 export const BLOQ = 'bloq';
 
 export function diaValido(day, dia, hogar) {
-  for (const p of hogar) if (!cumple(nutrientesDia(day, dia, p), p)) return false;
+  const esc = escalasEnvase(day, dia, hogar);
+  for (const p of hogar) if (!cumple(nutrientesDia(day, dia, p, esc), p)) return false;
   return true;
 }
 

@@ -9,6 +9,7 @@ import { diaValido, almuerzosCompatibles, solucionesDia, toca } from '../core/co
 import { valorNotaDia, notaSemana, mostrar } from '../core/score.js';
 import { candidatosDia, seleccionarPanel, optimizarDia } from '../core/recommend.js';
 import { porcionesComida } from '../core/portions.js';
+import { escalasEnvase } from '../core/envases.js';
 import { FOOD } from '../data/foods.js';
 import { etiquetaSemana, diaActual } from '../core/week.js';
 import * as S from '../core/state.js';
@@ -345,6 +346,7 @@ function abrirPorciones(app, dia) {
     const day = app.dias()[dia];
     const hogar = app.hogar();
     let hayCocido = false;
+    const esc = escalasEnvase(day, dia, hogar);
     const tabla = h('table', { class: 'tabla-porciones' });
     tabla.append(h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: 'Alimento' }), hogar.map((p, i) => h('th', { scope: 'col', class: 'col-persona' },
       h('span', { class: 'persona-nombre', text: p.nombre || `Persona ${i + 1}` }),
@@ -352,7 +354,7 @@ function abrirPorciones(app, dia) {
     const tb = h('tbody');
     for (const c of COMIDAS) {
       tb.append(h('tr', { class: 'fila-seccion' }, h('th', { scope: 'rowgroup', colspan: String(hogar.length + 1), text: COMIDA_NOMBRE[c] })));
-      const porPersona = hogar.map((p) => porcionesComida(c, day, dia, p));
+      const porPersona = hogar.map((p) => porcionesComida(c, day, dia, p, esc[c] ?? null));
       const foods = [...new Set(porPersona.flatMap((x) => x.map((y) => y.food)))];
       for (const f of foods) {
         const food = FOOD[f];

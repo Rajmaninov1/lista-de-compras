@@ -1,6 +1,8 @@
 // Ítems de compra (§8, anexo A). Unidades de compra: g, ml o unidades.
 // modo: 'paquete' | 'unidad' | 'peso' | 'largo'
 // pres: presentación estándar { cantidad, nombre, plural } (paquete y largo)
+// unUso: envase que se consume entero al abrirlo (latas): la porción del hogar se ajusta a latas
+//   enteras por comida (core/envases.js) y la lista cuenta latas por comida.
 
 export const CATEGORIAS = [
   { id: 'frutas', nombre: 'Frutas' },
@@ -55,8 +57,8 @@ export const ITEMS = [
   // Carnes y pescados
   { id: 'pechuga', nombre: 'Pechuga de pollo', cat: 'carnes', modo: 'peso' },
   { id: 'pernil', nombre: 'Pernil de pollo (con hueso)', cat: 'carnes', modo: 'peso' },
-  { id: 'sardinas', nombre: 'Sardinas en salsa de tomate', cat: 'carnes', modo: 'paquete', pres: P(280, 'lata de 280 g', 'latas de 280 g') },
-  { id: 'atun', nombre: 'Atún en agua sin sal', cat: 'carnes', modo: 'paquete', pres: P(104, 'paquete de 104 g', 'paquetes de 104 g') },
+  { id: 'sardinas', nombre: 'Sardinas en salsa de tomate', cat: 'carnes', modo: 'paquete', pres: P(280, 'lata de 280 g', 'latas de 280 g'), unUso: true },
+  { id: 'atun', nombre: 'Atún en agua sin sal', cat: 'carnes', modo: 'paquete', pres: P(104, 'paquete de 104 g', 'paquetes de 104 g'), unUso: true },
   { id: 'salmon', nombre: 'Salmón en cubos', cat: 'carnes', modo: 'paquete', pres: P(300, 'bolsa de 300 g', 'bolsas de 300 g') },
   { id: 'tilapia', nombre: 'Tilapia', cat: 'carnes', modo: 'peso' },
   { id: 'trucha', nombre: 'Trucha arcoíris', cat: 'carnes', modo: 'peso' },

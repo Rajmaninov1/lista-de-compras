@@ -3,6 +3,7 @@
 import { NUTRIENTS, metaDe } from '../data/nutrients.js';
 import { DIAS } from './menu.js';
 import { nutrientesDia, vacio, sumar } from './nutrition.js';
+import { escalasEnvase } from './envases.js';
 import { acotarKcal } from './portions.js';
 import { NUTRIENT_KEYS } from '../data/foods.js';
 
@@ -83,7 +84,8 @@ function detallePersona(v, p) {
 
 // Nota de un día para el hogar.
 export function notaDia(day, dia, hogar) {
-  const personas = hogar.map((p) => detallePersona(nutrientesDia(day, dia, p), p));
+  const esc = escalasEnvase(day, dia, hogar);
+  const personas = hogar.map((p) => detallePersona(nutrientesDia(day, dia, p, esc), p));
   const nota = personas.reduce((s, x) => s + x.nota, 0) / personas.length;
   const l = listas(personas.map((x) => x.subs), 3);
   return { nota, personas, bajo: l.bajo, alto: l.alto };
@@ -92,17 +94,19 @@ export function notaDia(day, dia, hogar) {
 // Solo el número (para recomendaciones: barato y sin listas).
 export function valorNotaDia(day, dia, hogar) {
   let s = 0;
-  for (const p of hogar) s += notaPersona(nutrientesDia(day, dia, p), p).nota;
+  const esc = escalasEnvase(day, dia, hogar);
+  for (const p of hogar) s += notaPersona(nutrientesDia(day, dia, p, esc), p).nota;
   return s / hogar.length;
 }
 
 // Nota de la semana: media de los 7 días. Listas sobre medias semanales de nutrientes.
 export function notaSemana(dias, hogar) {
   const notasDia = DIAS.map((d) => notaDia(dias[d], d, hogar));
+  const escs = Object.fromEntries(DIAS.map((d) => [d, escalasEnvase(dias[d], d, hogar)]));
   const nota = notasDia.reduce((s, x) => s + x.nota, 0) / DIAS.length;
   const personas = hogar.map((p, i) => {
     let tot = vacio();
-    for (const d of DIAS) tot = sumar(tot, nutrientesDia(dias[d], d, p));
+    for (const d of DIAS) tot = sumar(tot, nutrientesDia(dias[d], d, p, escs[d]));
     const media = {};
     for (const k of NUTRIENT_KEYS) media[k] = tot[k] / DIAS.length;
     const { subs } = notaPersona(media, p);

@@ -4,6 +4,11 @@ import { FOOD, SUPLEMENTOS } from '../data/foods.js';
 import { ITEM, ITEMS, CATEGORIAS } from '../data/purchase.js';
 import { DIAS, COMIDAS } from './menu.js';
 import { porcionesComida } from './portions.js';
+import { escalasEnvase } from './envases.js';
+
+// Margen de los envases que se guardan (§8.3): si el último solo cubriría ≤ 10 % del uso semanal,
+// no se compra (se compensa con lo que sobró o sirviendo un poco menos).
+export const MARGEN_PAQUETE = 0.10;
 
 // ── Formato de números en español ───────────────────────────────────────
 export function num(x, dec = 0) {
@@ -45,14 +50,17 @@ function textoUso(x, liquido) {
 }
 
 // ── Agregación ──────────────────────────────────────────────────────────
-// Devuelve { [itemId]: { uso, unidades, tamanos } } (uso en g/ml de compra; unidades fraccionarias).
+// Devuelve { [itemId]: { uso, unidades, tamanos, envases? } } (uso en g/ml de compra; unidades
+// fraccionarias; envases: latas contadas comida a comida para los ítems de un solo uso).
 export function agregar(dias, hogar) {
   const acc = {};
   const get = (id) => (acc[id] ||= { uso: 0, unidades: 0, tamanos: {} });
   for (const d of DIAS) {
+    const esc = escalasEnvase(dias[d], d, hogar);
     for (const c of COMIDAS) {
+      const usoComida = {};
       for (const p of hogar) {
-        for (const por of porcionesComida(c, dias[d], d, p)) {
+        for (const por of porcionesComida(c, dias[d], d, p, esc[c] ?? null)) {
           const food = FOOD[por.food];
           if (food.compra.partes) {
             for (const pt of food.compra.partes) get(pt.item).uso += por.g * pt.frac * (pt.factor ?? 1);
@@ -62,6 +70,7 @@ export function agregar(dias, hogar) {
           const a = get(item.id);
           const factor = food.compra.factor ?? 1;
           a.uso += por.g * factor;
+          if (item.unUso) usoComida[item.id] = (usoComida[item.id] || 0) + por.g * factor;
           if (item.modo === 'unidad') {
             if (food.tamanos) {
               const tam = por.q.tam;
@@ -69,6 +78,10 @@ export function agregar(dias, hogar) {
             } else a.unidades += por.g / food.gPorUnidad;
           }
         }
+      }
+      for (const [id, uso] of Object.entries(usoComida)) {
+        const a = get(id);
+        a.envases = (a.envases || 0) + Math.ceil(uso / ITEM[id].pres.cantidad - 1e-6);
       }
     }
   }
@@ -79,6 +92,19 @@ export function agregar(dias, hogar) {
   return acc;
 }
 
+// Envases a comprar con el margen: si el último cubriría ≤ MARGEN_PAQUETE del uso, no se compra.
+export function envasesConMargen(uso, cantidad) {
+  const n = Math.max(1, Math.ceil(uso / cantidad - 1e-9));
+  const falta = uso - (n - 1) * cantidad;
+  if (n > 1 && falta <= MARGEN_PAQUETE * uso) return { n: n - 1, falta };
+  return { n, falta: 0 };
+}
+
+function notaFalta(falta, liq) {
+  if (!falta) return '';
+  return `; faltan ~${textoUso(falta, liq)}: usa lo que sobró o sirve un poco menos`;
+}
+
 const TAM_NOMBRE = { mediano: ['mediano', 'medianos'], pequeno: ['pequeño', 'pequeños'] };
 
 // Presentación de un ítem: { texto, mostrada } (mostrada: número o vector por tamaño).
@@ -87,8 +113,17 @@ export function presentar(item, a) {
   let texto; let mostrada;
   switch (item.modo) {
     case 'paquete': {
-      const n = Math.max(1, Math.ceil(a.uso / item.pres.cantidad - 1e-9));
-      texto = `${n} ${n === 1 ? item.pres.nombre : item.pres.plural} (se usan ~${textoUso(a.uso, liq)})`;
+      if (item.unUso && a.envases) {
+        // Latas contadas comida a comida (las porciones ya están ajustadas a latas enteras).
+        const n = a.envases;
+        const sobra = n * item.pres.cantidad - a.uso;
+        const nota = sobra >= 0.25 * item.pres.cantidad ? `; sobran ~${textoUso(sobra, liq)}: guárdalo tapado en la nevera` : '';
+        texto = `${n} ${n === 1 ? item.pres.nombre : item.pres.plural} (se usan ~${textoUso(a.uso, liq)}${nota})`;
+        mostrada = n;
+        break;
+      }
+      const { n, falta } = envasesConMargen(a.uso, item.pres.cantidad);
+      texto = `${n} ${n === 1 ? item.pres.nombre : item.pres.plural} (se usan ~${textoUso(a.uso, liq)}${notaFalta(falta, liq)})`;
       mostrada = n;
       break;
     }
@@ -98,8 +133,8 @@ export function presentar(item, a) {
         texto = `1 ${item.pres.nombre} — alcanza ~${semanas} semanas (compra solo si se acabó)`;
         mostrada = 1;
       } else {
-        const n = Math.ceil(a.uso / item.pres.cantidad - 1e-9);
-        texto = `${n} ${n === 1 ? item.pres.nombre : item.pres.plural} (se usan ~${textoUso(a.uso, liq)})`;
+        const { n, falta } = envasesConMargen(a.uso, item.pres.cantidad);
+        texto = `${n} ${n === 1 ? item.pres.nombre : item.pres.plural} (se usan ~${textoUso(a.uso, liq)}${notaFalta(falta, liq)})`;
         mostrada = n;
       }
       break;
