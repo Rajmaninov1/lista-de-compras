@@ -172,12 +172,10 @@ export const FOODS = [
   { id: 'sardinas', nombre: 'Sardinas en salsa de tomate', rol: 'proteico', forma: 'cocido', gran: 5,
     compra: { item: 'sardinas' },
     fuente: RAW(175140, 'Fish, sardine, Pacific, canned in tomato sauce, drained solids with bone') },
-  { id: 'atun', nombre: 'Atún en agua sin sal', rol: 'proteico', forma: 'cocido', gran: 5,
+  // En tienda no hay versión «sin sal» (Éxito, D1): se usa el registro con sal.
+  { id: 'atun', nombre: 'Atún en agua', rol: 'proteico', forma: 'cocido', gran: 5,
     compra: { item: 'atun' },
-    fuente: RAW(171986, 'Fish, tuna, light, canned in water, without salt, drained solids', {
-      completar: Object.fromEntries(['vitA', 'vitD', 'vitE', 'vitK', 'colina'].map((n) =>
-        [n, { fdc: 173709, desc: "Fish, tuna, light, canned in water, drained solids (Includes foods for USDA's Food Distribution Program)" }])),
-    }) },
+    fuente: RAW(173709, "Fish, tuna, light, canned in water, drained solids (Includes foods for USDA's Food Distribution Program)") },
   { id: 'salmon', nombre: 'Salmón', rol: 'proteico', forma: 'cocido', gran: 5,
     compra: { item: 'salmon', factor: 1.34 }, fuente: RAW(175168, 'Fish, salmon, Atlantic, farmed, cooked, dry heat') },
   { id: 'tilapia', nombre: 'Tilapia', rol: 'proteico', forma: 'cocido', gran: 5,

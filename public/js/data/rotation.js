@@ -2,8 +2,8 @@
 // Rotación del menú inicial variado. Día i = 0…5 (lunes–sábado) e i = 7 (domingo);
 // cada ranura usa rot[(i + desfase) % rot.length], con desfase = posición de la ranura.
 // Lista de compras (hogar por defecto): 48 ítems (PDF: 38).
-// Notas lun→dom, variado: 97.96 / 97.16 / 97.72 / 97.50 / 99.06 / 97.08 / 96.60
-// Notas lun→dom, PDF:     97.72 / 98.11 / 97.60 / 98.20 / 99.71 / 97.76 / 97.39
+// Notas lun→dom, variado: 97.96 / 97.16 / 97.72 / 97.49 / 99.06 / 97.08 / 96.60
+// Notas lun→dom, PDF:     97.72 / 98.11 / 97.60 / 98.28 / 99.71 / 97.76 / 97.39
 export const ROTACION = {
   desayuno: {
     fruta: ["guayaba","mora","naranja"],

@@ -1,6 +1,9 @@
 // Ítems de compra (§8, anexo A). Unidades de compra: g, ml o unidades.
 // modo: 'paquete' | 'unidad' | 'peso' | 'largo'
 // pres: presentación estándar { cantidad, nombre, plural } (paquete y largo)
+// presentaciones: varios tamaños a la venta; la lista elige la combinación con menos desperdicio
+//   (core/combos.js). Tamaños de tiendas locales (Éxito, D1), dic-2026.
+// venta: cómo se vende en tienda cuando es por peso o por unidad (se añade al texto de la lista)
 // unUso: envase que se consume entero al abrirlo (latas): la porción del hogar se ajusta a latas
 //   enteras por comida (core/envases.js) y la lista cuenta latas por comida.
 
@@ -17,6 +20,8 @@ export const CATEGORIAS = [
 ];
 
 const P = (cantidad, nombre, plural) => ({ cantidad, nombre, plural });
+const PS = (tipo, tipos, unidad, ...cantidades) => cantidades.map((c) => P(c, `${tipo} de ${fmt(c, unidad)}`, `${tipos} de ${fmt(c, unidad)}`));
+const fmt = (c, u) => (c >= 1000 ? `${String(c / 1000).replace('.', ',')} ${u === 'ml' ? 'L' : 'kg'}` : `${c} ${u}`);
 
 export const ITEMS = [
   // Frutas
@@ -24,10 +29,10 @@ export const ITEMS = [
   { id: 'naranja', nombre: 'Naranja', cat: 'frutas', modo: 'unidad' },
   { id: 'mandarina', nombre: 'Mandarina', cat: 'frutas', modo: 'unidad' },
   { id: 'papaya', nombre: 'Papaya', cat: 'frutas', modo: 'peso' },
-  { id: 'fresa', nombre: 'Fresa', cat: 'frutas', modo: 'peso', perecedero: true },
+  { id: 'fresa', nombre: 'Fresa', cat: 'frutas', modo: 'paquete', presentaciones: PS('caja', 'cajas', 'g', 500, 250), perecedero: true, venta: 'también congelada' },
   { id: 'mango', nombre: 'Mango', cat: 'frutas', modo: 'unidad' },
   { id: 'pina', nombre: 'Piña', cat: 'frutas', modo: 'peso' },
-  { id: 'mora', nombre: 'Mora', cat: 'frutas', modo: 'peso', perecedero: true },
+  { id: 'mora', nombre: 'Mora (congelada)', cat: 'frutas', modo: 'paquete', presentaciones: PS('bolsa', 'bolsas', 'g', 500) },
   { id: 'banano', nombre: 'Banano', cat: 'frutas', modo: 'unidad' },
   { id: 'manzana', nombre: 'Manzana', cat: 'frutas', modo: 'unidad' },
   { id: 'pera', nombre: 'Pera', cat: 'frutas', modo: 'unidad' },
@@ -35,35 +40,35 @@ export const ITEMS = [
   { id: 'aguacate', nombre: 'Aguacate', cat: 'frutas', modo: 'unidad' },
   // Verduras y hojas
   { id: 'tomate', nombre: 'Tomate', cat: 'verduras', modo: 'peso' },
-  { id: 'calabacin', nombre: 'Calabacín', cat: 'verduras', modo: 'peso' },
+  { id: 'calabacin', nombre: 'Calabacín', cat: 'verduras', modo: 'paquete', presentaciones: PS('bandeja', 'bandejas', 'g', 500) },
   { id: 'cebollin', nombre: 'Cebollín', cat: 'verduras', modo: 'peso' },
-  { id: 'puerro', nombre: 'Puerro', cat: 'verduras', modo: 'peso' },
-  { id: 'champinon', nombre: 'Champiñón', cat: 'verduras', modo: 'peso', perecedero: true },
-  { id: 'pimenton', nombre: 'Pimentón', cat: 'verduras', modo: 'peso' },
-  { id: 'brocoli', nombre: 'Brócoli', cat: 'verduras', modo: 'peso' },
-  { id: 'espinaca', nombre: 'Espinaca', cat: 'verduras', modo: 'paquete', pres: P(200, 'paquete de 200 g', 'paquetes de 200 g'), perecedero: true },
-  { id: 'acelga', nombre: 'Acelga', cat: 'verduras', modo: 'peso', perecedero: true },
+  { id: 'puerro', nombre: 'Puerro', cat: 'verduras', modo: 'peso', venta: 'se vende por unidad' },
+  { id: 'champinon', nombre: 'Champiñón', cat: 'verduras', modo: 'paquete', presentaciones: PS('bandeja', 'bandejas', 'g', 500, 250), perecedero: true },
+  { id: 'pimenton', nombre: 'Pimentón', cat: 'verduras', modo: 'peso', venta: 'se vende por unidad' },
+  { id: 'brocoli', nombre: 'Brócoli', cat: 'verduras', modo: 'peso', venta: 'por peso' },
+  { id: 'espinaca', nombre: 'Espinaca', cat: 'verduras', modo: 'paquete', presentaciones: PS('bolsa', 'bolsas', 'g', 300, 200), perecedero: true },
+  { id: 'acelga', nombre: 'Acelga', cat: 'verduras', modo: 'paquete', presentaciones: PS('paquete', 'paquetes', 'g', 500), perecedero: true },
   { id: 'papa', nombre: 'Papa', cat: 'verduras', modo: 'peso' },
-  { id: 'lechuga', nombre: 'Lechuga', cat: 'verduras', modo: 'peso', perecedero: true },
-  { id: 'pepino', nombre: 'Pepino', cat: 'verduras', modo: 'peso' },
+  { id: 'lechuga', nombre: 'Lechuga', cat: 'verduras', modo: 'peso', perecedero: true, venta: 'Batavia por unidad o por peso' },
+  { id: 'pepino', nombre: 'Pepino (cohombro)', cat: 'verduras', modo: 'peso', venta: 'se vende por unidad' },
   { id: 'zanahoria', nombre: 'Zanahoria', cat: 'verduras', modo: 'peso' },
-  { id: 'habichuela', nombre: 'Habichuela', cat: 'verduras', modo: 'peso' },
+  { id: 'habichuela', nombre: 'Habichuela', cat: 'verduras', modo: 'paquete', presentaciones: PS('bolsa', 'bolsas', 'g', 700, 250) },
   { id: 'tomate_salsa', nombre: 'Tomate para salsa', cat: 'verduras', modo: 'peso' },
   // Huevos y lácteos
-  { id: 'huevos', nombre: 'Huevos', cat: 'huevos_lacteos', modo: 'unidad', equivalencia: { cada: 30, nombre: 'cubeta', plural: 'cubetas' } },
-  { id: 'queso_campesino', nombre: 'Queso campesino', cat: 'huevos_lacteos', modo: 'peso' },
-  { id: 'leche', nombre: 'Leche semidescremada deslactosada', cat: 'huevos_lacteos', modo: 'peso', liquido: true },
-  { id: 'yogur_griego', nombre: 'Yogur griego natural', cat: 'huevos_lacteos', modo: 'peso' },
+  { id: 'huevos', nombre: 'Huevos', cat: 'huevos_lacteos', modo: 'unidad', equivalencia: { cada: 30, nombre: 'cubeta', plural: 'cubetas' }, paquetes: [30, 12] },
+  { id: 'queso_campesino', nombre: 'Queso campesino', cat: 'huevos_lacteos', modo: 'paquete', presentaciones: PS('bloque', 'bloques', 'g', 450, 350, 250) },
+  { id: 'leche', nombre: 'Leche semidescremada deslactosada', cat: 'huevos_lacteos', modo: 'paquete', liquido: true, presentaciones: PS('bolsa', 'bolsas', 'ml', 900) },
+  { id: 'yogur_griego', nombre: 'Yogur griego natural', cat: 'huevos_lacteos', modo: 'paquete', presentaciones: PS('envase', 'envases', 'g', 850, 330) },
   // Carnes y pescados
-  { id: 'pechuga', nombre: 'Pechuga de pollo', cat: 'carnes', modo: 'peso' },
-  { id: 'pernil', nombre: 'Pernil de pollo (con hueso)', cat: 'carnes', modo: 'peso' },
-  { id: 'sardinas', nombre: 'Sardinas en salsa de tomate', cat: 'carnes', modo: 'paquete', pres: P(280, 'lata de 280 g', 'latas de 280 g'), unUso: true },
-  { id: 'atun', nombre: 'Atún en agua sin sal', cat: 'carnes', modo: 'paquete', pres: P(104, 'paquete de 104 g', 'paquetes de 104 g'), unUso: true },
+  { id: 'pechuga', nombre: 'Pechuga de pollo', cat: 'carnes', modo: 'peso', venta: 'por peso o en bandejas de 500–600 g' },
+  { id: 'pernil', nombre: 'Pernil de pollo (con hueso)', cat: 'carnes', modo: 'peso', venta: 'bandejas de ~1 kg o por unidad' },
+  { id: 'sardinas', nombre: 'Sardinas en salsa de tomate', cat: 'carnes', modo: 'paquete', presentaciones: PS('lata', 'latas', 'g', 280, 200, 80), unUso: true },
+  { id: 'atun', nombre: 'Atún en agua', cat: 'carnes', modo: 'paquete', presentaciones: PS('lata', 'latas', 'g', 156, 104), unUso: true, venta: 'peso escurrido' },
   { id: 'salmon', nombre: 'Salmón en cubos', cat: 'carnes', modo: 'paquete', pres: P(300, 'bolsa de 300 g', 'bolsas de 300 g') },
   { id: 'tilapia', nombre: 'Tilapia', cat: 'carnes', modo: 'peso' },
-  { id: 'trucha', nombre: 'Trucha arcoíris', cat: 'carnes', modo: 'peso' },
-  { id: 'cerdo', nombre: 'Lomo de cerdo', cat: 'carnes', modo: 'peso' },
-  { id: 'res', nombre: 'Res magra (posta o bola)', cat: 'carnes', modo: 'peso' },
+  { id: 'trucha', nombre: 'Trucha arcoíris', cat: 'carnes', modo: 'peso', venta: 'fresca en bandejas de ~450 g o 1 kg; congelada 700–800 g' },
+  { id: 'cerdo', nombre: 'Lomo de cerdo', cat: 'carnes', modo: 'peso', venta: 'bandejas de ~500 g' },
+  { id: 'res', nombre: 'Res magra (posta o bola)', cat: 'carnes', modo: 'peso', venta: 'bandejas de ~500 g o 1 kg' },
   // Granos, cereales y panes
   { id: 'pan_integral', nombre: 'Pan tajado integral', cat: 'granos', modo: 'paquete', pres: P(500, 'bolsa de ~500 g', 'bolsas de ~500 g') },
   { id: 'arepa_maiz', nombre: 'Arepas de maíz blanco', cat: 'granos', modo: 'unidad' },

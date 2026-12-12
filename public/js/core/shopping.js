@@ -5,6 +5,7 @@ import { ITEM, ITEMS, CATEGORIAS } from '../data/purchase.js';
 import { DIAS, COMIDAS } from './menu.js';
 import { porcionesComida } from './portions.js';
 import { escalasEnvase } from './envases.js';
+import { presentaciones, mejorCombo, combosCercanos, comboQueCubre, textoCombo } from './combos.js';
 
 // Margen de los envases que se guardan (§8.3): si el último solo cubriría ≤ 10 % del uso semanal,
 // no se compra (se compensa con lo que sobró o sirviendo un poco menos).
@@ -81,7 +82,11 @@ export function agregar(dias, hogar) {
       }
       for (const [id, uso] of Object.entries(usoComida)) {
         const a = get(id);
-        a.envases = (a.envases || 0) + Math.ceil(uso / ITEM[id].pres.cantidad - 1e-6);
+        const lista = presentaciones(ITEM[id]);
+        // Con la porción ajustada el uso coincide con un combo; si no, el más pequeño que lo cubre.
+        const c = combosCercanos(uso, lista, 1e-6)[0] ?? comboQueCubre(uso, lista);
+        a.envases ||= {};
+        for (const { pres, n } of c.partes) a.envases[pres.cantidad] = (a.envases[pres.cantidad] || 0) + n;
       }
     }
   }
@@ -113,18 +118,23 @@ export function presentar(item, a) {
   let texto; let mostrada;
   switch (item.modo) {
     case 'paquete': {
+      const lista = presentaciones(item);
+      const varias = lista.length > 1;
       if (item.unUso && a.envases) {
         // Latas contadas comida a comida (las porciones ya están ajustadas a latas enteras).
-        const n = a.envases;
-        const sobra = n * item.pres.cantidad - a.uso;
-        const nota = sobra >= 0.25 * item.pres.cantidad ? `; sobran ~${textoUso(sobra, liq)}: guárdalo tapado en la nevera` : '';
-        texto = `${n} ${n === 1 ? item.pres.nombre : item.pres.plural} (se usan ~${textoUso(a.uso, liq)}${nota})`;
-        mostrada = n;
+        const partes = lista.filter((p) => a.envases[p.cantidad]).map((p) => ({ pres: p, n: a.envases[p.cantidad] }));
+        const T = partes.reduce((s, p) => s + p.n * p.pres.cantidad, 0);
+        const n = partes.reduce((s, p) => s + p.n, 0);
+        const sobra = T - a.uso;
+        const nota = sobra >= 0.25 * lista[lista.length - 1].cantidad ? `; sobran ~${textoUso(sobra, liq)}: guárdalo tapado en la nevera` : '';
+        texto = `${textoCombo(partes)} (se usan ~${textoUso(a.uso, liq)}${nota})`;
+        mostrada = varias ? T : n;
         break;
       }
-      const { n, falta } = envasesConMargen(a.uso, item.pres.cantidad);
-      texto = `${n} ${n === 1 ? item.pres.nombre : item.pres.plural} (se usan ~${textoUso(a.uso, liq)}${notaFalta(falta, liq)})`;
-      mostrada = n;
+      const c = mejorCombo(a.uso, lista, MARGEN_PAQUETE);
+      const falta = Math.max(0, a.uso - c.T);
+      texto = `${textoCombo(c.partes)} (se usan ~${textoUso(a.uso, liq)}${notaFalta(falta, liq)})`;
+      mostrada = varias ? c.T : c.n;
       break;
     }
     case 'largo': {
@@ -154,7 +164,13 @@ export function presentar(item, a) {
         const n = Math.max(1, Math.ceil(a.unidades - 1e-9));
         mostrada = n;
         texto = `${n} ${n === 1 ? 'unidad' : 'unidades'}`;
-        if (item.equivalencia) {
+        if (item.paquetes) {
+          // Huevos: cubetas de 30 y paquetes de 12, con el mismo margen que los envases.
+          const lista = item.paquetes.map((c) => ({ cantidad: c, nombre: c === 30 ? 'cubeta de 30' : `paquete de ${c}`, plural: c === 30 ? 'cubetas de 30' : `paquetes de ${c}` }));
+          const c = mejorCombo(n, lista, MARGEN_PAQUETE);
+          texto += `: ${textoCombo(c.partes)}`;
+          if (c.T < n) texto += ` (faltan ${n - c.T}: usa los que sobraron o sirve uno menos)`;
+        } else if (item.equivalencia) {
           const eq = n / item.equivalencia.cada;
           texto += ` (~${conFraccion(eq)} ${eq > 1 ? item.equivalencia.plural : item.equivalencia.nombre})`;
         }
@@ -167,6 +183,7 @@ export function presentar(item, a) {
       texto = `~${textoPeso(r, liq)}`;
     }
   }
+  if (item.venta) texto += ` · ${item.venta}`;
   if (item.perecedero) texto += ' (mejor en dos compras)';
   return { texto, mostrada };
 }

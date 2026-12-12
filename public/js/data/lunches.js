@@ -36,7 +36,7 @@ const CARBOS = [
 ];
 const PROTEINAS = [
   ['pechuga', 'Pechuga'], ['pernil', 'Pernil sin piel'], ['sardinas', 'Sardinas en salsa de tomate'],
-  ['atun', 'Atún en agua sin sal'], ['salmon', 'Salmón'], ['tilapia', 'Tilapia'],
+  ['atun', 'Atún en agua'], ['salmon', 'Salmón'], ['tilapia', 'Tilapia'],
   ['trucha', 'Trucha arcoíris'], ['cerdo', 'Lomo de cerdo'], ['res', 'Res magra'], ['huevo', 'Huevo'],
 ].map(([id, nombre]) => ({ id, nombre, food: id }));
 const LEGUMBRES = [

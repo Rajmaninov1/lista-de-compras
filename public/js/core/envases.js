@@ -8,6 +8,7 @@ import { COMIDAS } from './menu.js';
 import { porcionesComida } from './portions.js';
 import { nutrientesDia } from './nutrition.js';
 import { cumple } from './thresholds.js';
+import { presentaciones, combosCercanos } from './combos.js';
 
 export const MARGEN_ENVASE = 0.10;
 export const SIN_ESCALAS = Object.freeze({});
@@ -28,17 +29,14 @@ function usosComida(comida, day, dia, hogar) {
   return tot;
 }
 
-// Candidatos a latas enteras, del cambio más pequeño al más grande, dentro del margen.
-export function candidatosEnvase(total, cantidad) {
-  const n = total / cantidad;
-  const out = [];
-  for (const latas of [Math.ceil(n - 1e-9), Math.floor(n + 1e-9)]) {
-    if (latas < 1) continue;
-    const k = (latas * cantidad) / total;
-    if (Math.abs(k - 1) < 1e-9) return [{ latas, k: 1 }];
-    if (Math.abs(k - 1) <= MARGEN_ENVASE) out.push({ latas, k });
-  }
-  return out.sort((a, b) => Math.abs(a.k - 1) - Math.abs(b.k - 1));
+// Candidatos a latas enteras (combinando tamaños), del cambio más pequeño al más grande,
+// dentro del margen: [{ latas, T, k, partes }].
+export function candidatosEnvase(total, lista) {
+  const ls = Array.isArray(lista) ? lista : [{ cantidad: lista, nombre: '', plural: '' }];
+  return combosCercanos(total, ls, MARGEN_ENVASE).map((c) => {
+    const k = c.T / total;
+    return { latas: c.n, T: c.T, k: Math.abs(k - 1) < 1e-9 ? 1 : k, partes: c.partes };
+  });
 }
 
 const valido = (day, dia, hogar, esc) => hogar.every((p) => cumple(nutrientesDia(day, dia, p, esc), p));
@@ -47,8 +45,8 @@ export function escalasEnvase(day, dia, hogar) {
   let esc = SIN_ESCALAS;
   for (const c of COMIDAS) {
     for (const [food, total] of Object.entries(usosComida(c, day, dia, hogar))) {
-      const cantidad = ITEM[FOOD[food].compra.item].pres.cantidad;
-      for (const { k } of candidatosEnvase(total, cantidad)) {
+      const lista = presentaciones(ITEM[FOOD[food].compra.item]);
+      for (const { k } of candidatosEnvase(total, lista)) {
         if (k === 1) break;
         const prueba = { ...esc, [c]: { ...(esc[c] || {}), [food]: k } };
         // Bajar o subir la porción no puede descuadrar el día.
