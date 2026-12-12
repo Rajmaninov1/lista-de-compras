@@ -308,7 +308,7 @@ test('menú económico: ≥ 97 todos los días, proteínas ≤ 2, res o cerdo un
     const p = dias[d].almuerzo.ranuras.proteina;
     cuenta[p] = (cuenta[p] || 0) + 1;
     assert.equal(dias[d].desayuno.proteina, 'huevos_queso');
-    assert.equal(dias[d].cena.base, 'leche');
+    assert.ok(['leche', 'yogur_griego'].includes(dias[d].cena.base));
   }
   for (const [p, n] of Object.entries(cuenta)) assert.ok(n <= 2, `${p} ${n} veces`);
   // 3 de pescado graso o semigraso, 3 de pollo, 1 de res o cerdo.
@@ -318,7 +318,12 @@ test('menú económico: ≥ 97 todos los días, proteínas ≤ 2, res o cerdo un
   assert.equal((cuenta.res || 0) + (cuenta.cerdo || 0), 1);
   assert.ok(!cuenta.atun);
   assert.ok(['cerdo', 'pechuga', 'pernil'].includes(dias.jue.almuerzo.ranuras.proteina));
-  // Desayuno y cena rotan como el variado (salvo lo que fija el económico).
-  const v = si('variado');
-  assert.equal(dias.mar.desayuno.fruta, v.mar.desayuno.fruta);
+  // Desayunos y cenas fijos: ninguna comida completa más de 2 veces por semana.
+  for (const comida of ['desayuno', 'cena']) {
+    const veces = {};
+    for (const d of D) { const k = JSON.stringify(dias[d][comida]); veces[k] = (veces[k] || 0) + 1; }
+    for (const n of Object.values(veces)) assert.ok(n <= 2, `${comida} repetido ${n} veces`);
+  }
+  assert.ok(!D.some((d) => ['fresa', 'mora'].includes(dias[d].cena.fruta)), 'sin frutas caras en la cena');
+  assert.ok(!D.some((d) => dias[d].cena.cereal === 'avena_granola'), 'sin granola');
 });

@@ -70,7 +70,7 @@ export function diaConRotacion(dia, rotacion) {
 export function aplicarEconomico(day, dia) {
   let d = day;
   for (const comida of ['desayuno', 'cena']) {
-    for (const [ranura, opcion] of Object.entries(ECONOMICO[comida])) d = aplicarCambio(d, { comida, ranura, opcion });
+    for (const [ranura, opcion] of Object.entries(ECONOMICO[comida][dia])) d = aplicarCambio(d, { comida, ranura, opcion });
   }
   return aplicarCambio(d, { comida: 'almuerzo', ranura: 'proteina', opcion: ECONOMICO.proteinaAlmuerzo[dia] });
 }

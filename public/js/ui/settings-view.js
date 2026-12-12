@@ -154,7 +154,7 @@ function seccionMenuInicial(app) {
     h('div', { class: 'segmentado', role: 'group', 'aria-labelledby': 'menu-inicial-titulo' }, opcion('variado'), opcion('economico'), opcion('original')),
     h('p', { class: 'ayuda', text: 'Se usa en las semanas nuevas, al restaurar un día y al restablecer la semana.' }),
     actual === 'economico'
-      ? h('p', { class: 'ayuda', text: 'Económico: variado con leche en la cena, huevos con queso en el desayuno y almuerzos con pescado 3 días (sardinas y trucha), pollo 3 y cerdo 1.' })
+      ? h('p', { class: 'ayuda', text: 'Económico: desayunos y cenas fijos y baratos (huevos con queso todos los días, ninguna comida igual más de 2 veces) y almuerzos con pescado 3 días (sardinas y trucha), pollo 3 y cerdo 1.' })
       : null,
     S.puedeAplicarMenu(app.state)
       ? btn('Aplicar a esta semana', { onClick: () => aplicarMenuASemana(app), attrs: { 'data-fk': 'aplicar-menu' } })
