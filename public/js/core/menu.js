@@ -86,10 +86,11 @@ export function aplicarEconomico(day, dia, def = ECONOMICO) {
 
 export function diaInicial(dia, modo = MODO) {
   if (modo === 'original') return defaultDay(dia);
-  const d = diaConRotacion(dia, ROTACION);
-  if (modo === 'economico') return aplicarEconomico(d, dia, ECONOMICO);
-  if (modo === 'muy_economico') return aplicarEconomico(d, dia, MUY_ECONOMICO);
-  return d;
+  // Los menús fijos parten del día base (no del rotado): lo que no fijan queda con su valor por
+  // defecto (p. ej. la verdura opcional de la cena en «Ninguna»), sin heredar la rotación.
+  if (modo === 'economico') return aplicarEconomico(defaultDay(dia), dia, ECONOMICO);
+  if (modo === 'muy_economico') return aplicarEconomico(defaultDay(dia), dia, MUY_ECONOMICO);
+  return diaConRotacion(dia, ROTACION);
 }
 
 export function semanaInicial(modo = MODO) {

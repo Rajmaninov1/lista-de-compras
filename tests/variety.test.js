@@ -359,3 +359,11 @@ test('menú muy económico: cada día y la semana ≥ 97, todos válidos, con to
   const costo = (w) => D.reduce((s, d) => s + costoDia(w[d], d, H), 0);
   assert.ok(costo(dias) < costo(eco));
 });
+
+test('los menús fijos no heredan la rotación del variado (verdura de la cena en «Ninguna»)', async () => {
+  const { semanaInicial: si, DIAS: D } = await import('../public/js/core/menu.js');
+  for (const modo of ['economico', 'muy_economico']) {
+    const dias = si(modo);
+    for (const d of D) assert.equal(dias[d].cena.verdura, 'ninguna', `${modo} ${d}`);
+  }
+});
