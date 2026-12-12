@@ -10,30 +10,32 @@ import { NUTRIENT_KEYS } from '../data/foods.js';
 const ORDEN = Object.fromEntries(NUTRIENTS.map((n, i) => [n.id, i]));
 const pct = (v, clave, factor) => (v.kcal > 0 ? (100 * factor * v[clave]) / v.kcal : 0);
 
-// Subpuntaje s ∈ [0, 1] y dirección ('bajo' | 'alto' | null) de un nutriente.
+// Subpuntaje s ∈ [0, 1], dirección ('bajo' | 'alto' | null) y desviación relativa respecto a la meta
+// o al límite más cercano (desv: −0,57 = 57 % por debajo; +0,2 = 20 % por encima; 0 = dentro).
 export function subpuntaje(n, v, genero, K) {
   switch (n.tipo) {
     case 'objetivo': {
       const d = Math.abs(v.kcal - K) / K;
       const s = d <= 0.05 ? 1 : Math.max(0, 1 - (d - 0.05) / 0.2);
-      return { s, dir: v.kcal < K ? 'bajo' : 'alto' };
+      return { s, dir: v.kcal < K ? 'bajo' : 'alto', desv: (v.kcal - K) / K };
     }
     case 'minimo': {
       const val = v[n.clave];
-      if (n.ul && val > n.ul) return { s: Math.max(0, 1 - (val - n.ul) / n.ul), dir: 'alto' };
-      return { s: Math.min(1, val / metaDe(n, genero, K)), dir: 'bajo' };
+      if (n.ul && val > n.ul) return { s: Math.max(0, 1 - (val - n.ul) / n.ul), dir: 'alto', desv: (val - n.ul) / n.ul };
+      const meta = metaDe(n, genero, K);
+      return { s: Math.min(1, val / meta), dir: 'bajo', desv: Math.min(0, val / meta - 1) };
     }
     case 'rango': {
       const p = pct(v, n.clave, n.factor);
       const [a, b] = n.rango;
-      if (p < a) return { s: Math.max(0, 1 - (a - p) / 15), dir: 'bajo' };
-      if (p > b) return { s: Math.max(0, 1 - (p - b) / 15), dir: 'alto' };
-      return { s: 1, dir: null };
+      if (p < a) return { s: Math.max(0, 1 - (a - p) / 15), dir: 'bajo', desv: (p - a) / a };
+      if (p > b) return { s: Math.max(0, 1 - (p - b) / 15), dir: 'alto', desv: (p - b) / b };
+      return { s: 1, dir: null, desv: 0 };
     }
     case 'maximo': {
       const val = n.maxPct !== undefined ? pct(v, n.clave, n.factor) : v[n.clave];
       const lim = n.maxPct !== undefined ? n.maxPct : n.max;
-      return { s: val <= lim ? 1 : Math.max(0, 1 - (val - lim) / lim), dir: 'alto' };
+      return { s: val <= lim ? 1 : Math.max(0, 1 - (val - lim) / lim), dir: 'alto', desv: Math.max(0, val / lim - 1) };
     }
     default: throw new Error(`tipo desconocido ${n.tipo}`);
   }
@@ -46,14 +48,16 @@ export function notaPersona(v, persona, { semanal = false } = {}) {
   let num = 0; let den = 0;
   const subs = [];
   for (const n of semanal ? NUTRIENTS : NUTRIENTS_DIA) {
-    const { s, dir } = subpuntaje(n, v, persona.genero, K);
+    const { s, dir, desv } = subpuntaje(n, v, persona.genero, K);
     num += n.peso * s; den += n.peso;
-    subs.push({ id: n.id, nombre: n.nombre, peso: n.peso, s, dir });
+    subs.push({ id: n.id, nombre: n.nombre, peso: n.peso, s, dir, desv });
   }
   return { nota: (100 * num) / den, subs };
 }
 
-// Listas «Bajo en / Alto en» a partir de los subpuntajes de varias personas.
+// Listas «Bajo en / Alto en» a partir de los subpuntajes de varias personas. Además de los nombres
+// (bajo, alto) da bajoDet y altoDet: [{ nombre, desv }], con la desviación media de las personas
+// en las que ese nutriente queda bajo o alto.
 export function listas(subsPorPersona, max) {
   const res = {};
   for (const dir of ['bajo', 'alto']) {
@@ -66,13 +70,16 @@ export function listas(subsPorPersona, max) {
         if (!prev || x.s < prev.s) porNombre.set(x.nombre, x);
       }
       for (const [nombre, x] of porNombre) {
-        const a = acum.get(nombre) || { nombre, w: 0, orden: ORDEN[x.id] };
+        const a = acum.get(nombre) || { nombre, w: 0, orden: ORDEN[x.id], desv: 0, n: 0 };
         a.w += x.peso * (1 - x.s);
         a.orden = Math.min(a.orden, ORDEN[x.id]);
+        a.desv += x.desv ?? 0; a.n += 1;
         acum.set(nombre, a);
       }
     }
-    res[dir] = [...acum.values()].sort((a, b) => b.w - a.w || a.orden - b.orden).slice(0, max).map((a) => a.nombre);
+    const orden = [...acum.values()].sort((a, b) => b.w - a.w || a.orden - b.orden).slice(0, max);
+    res[dir] = orden.map((a) => a.nombre);
+    res[`${dir}Det`] = orden.map((a) => ({ nombre: a.nombre, desv: a.desv / a.n }));
   }
   return res;
 }
@@ -80,7 +87,7 @@ export function listas(subsPorPersona, max) {
 function detallePersona(v, p) {
   const { nota, subs } = notaPersona(v, p);
   const l = listas([subs], 2);
-  return { id: p.id, nombre: p.nombre, genero: p.genero, kcal: p.kcal, nota, subs, bajo: l.bajo, alto: l.alto };
+  return { id: p.id, nombre: p.nombre, genero: p.genero, kcal: p.kcal, nota, subs, bajo: l.bajo, alto: l.alto, bajoDet: l.bajoDet, altoDet: l.altoDet };
 }
 
 // Nota de un día para el hogar.
@@ -89,7 +96,7 @@ export function notaDia(day, dia, hogar) {
   const personas = hogar.map((p) => detallePersona(nutrientesDia(day, dia, p, esc), p));
   const nota = personas.reduce((s, x) => s + x.nota, 0) / personas.length;
   const l = listas(personas.map((x) => x.subs), 3);
-  return { nota, personas, bajo: l.bajo, alto: l.alto };
+  return { nota, personas, bajo: l.bajo, alto: l.alto, bajoDet: l.bajoDet, altoDet: l.altoDet };
 }
 
 // Solo el número (para recomendaciones: barato y sin listas).
@@ -120,11 +127,11 @@ export function notaSemana(dias, hogar) {
     const mediaDias = notasDia.reduce((s, x) => s + x.personas[i].nota, 0) / DIAS.length;
     const sem = subs.filter((x) => SEMANALES.some((n) => n.id === x.id)).reduce((s, x) => s + x.peso * x.s, 0);
     const notaP = ((mediaDias / 100) * PESO_DIA + sem) / (PESO_DIA + PESO_SEMANAL) * 100;
-    return { id: p.id, nombre: p.nombre, genero: p.genero, kcal: p.kcal, nota: notaP, subs, bajo: l.bajo, alto: l.alto };
+    return { id: p.id, nombre: p.nombre, genero: p.genero, kcal: p.kcal, nota: notaP, subs, bajo: l.bajo, alto: l.alto, bajoDet: l.bajoDet, altoDet: l.altoDet };
   });
   const nota = personas.reduce((s, x) => s + x.nota, 0) / personas.length;
   const l = listas(personas.map((x) => x.subs), 3);
-  return { nota, notasDia, personas, bajo: l.bajo, alto: l.alto };
+  return { nota, notasDia, personas, bajo: l.bajo, alto: l.alto, bajoDet: l.bajoDet, altoDet: l.altoDet };
 }
 
 export function mostrar(nota) {

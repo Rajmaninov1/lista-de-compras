@@ -21,10 +21,17 @@ export function insignia(nota, { onClick, fk, label, pequena = false } = {}) {
   return h('button', { type: 'button', class: `insignia insignia-boton ${pequena ? 'insignia-pequena' : ''}`, 'data-fk': fk, onclick: onClick }, contenido);
 }
 
+// «vitamina D (−57 %)»: cuánto se aleja de su meta o límite (media de las personas afectadas).
+function conDesvio({ nombre, desv }) {
+  const p = Math.round(Math.abs(desv) * 100);
+  const txt = p < 1 ? '<1 %' : `${p} %`;
+  return `${nombre} (${desv < 0 ? '−' : '+'}${txt})`;
+}
+
 function lineaListas(bajo, alto) {
   const partes = [];
-  if (bajo.length) partes.push(h('p', { class: 'det-linea' }, h('strong', { text: 'Bajo en: ' }), bajo.join(', ')));
-  if (alto.length) partes.push(h('p', { class: 'det-linea' }, h('strong', { text: 'Alto en: ' }), alto.join(', ')));
+  if (bajo.length) partes.push(h('p', { class: 'det-linea' }, h('strong', { text: 'Bajo en: ' }), bajo.map(conDesvio).join(', ')));
+  if (alto.length) partes.push(h('p', { class: 'det-linea' }, h('strong', { text: 'Alto en: ' }), alto.map(conDesvio).join(', ')));
   if (!partes.length) partes.push(h('p', { class: 'det-linea', text: 'Sin nutrientes por mejorar' }));
   return partes;
 }
@@ -35,12 +42,12 @@ export function abrirDetalle(app, dia, opener) {
   abrirHoja((cuerpo) => {
     const r = dia ? notaDia(app.dias()[dia], dia, app.hogar()) : notaSemana(app.dias(), app.hogar());
     cuerpo.append(
-      h('div', { class: 'det-general' }, insignia(r.nota, { label: dia ? 'Día' : 'Semana' }), h('div', {}, lineaListas(r.bajo, r.alto))),
+      h('div', { class: 'det-general' }, insignia(r.nota, { label: dia ? 'Día' : 'Semana' }), h('div', {}, lineaListas(r.bajoDet, r.altoDet))),
       h('h3', { class: 'det-sub', text: 'Por persona' }),
       h('ul', { class: 'det-personas' }, r.personas.map((p, i) => h('li', { class: 'det-persona' },
         h('div', { class: 'det-persona-cab' }, insignia(p.nota, { pequena: true, label: p.nombre || `Persona ${i + 1}` }),
           h('span', { class: 'det-persona-nombre', text: p.nombre || `Persona ${i + 1}` })),
-        lineaListas(p.bajo, p.alto)))),
+        lineaListas(p.bajoDet, p.altoDet)))),
       h('p', { class: 'texto-info', text: TEXTO_INFO }),
     );
   }, { titulo, opener, clase: 'hoja-detalle' });
