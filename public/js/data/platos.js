@@ -230,6 +230,38 @@ export const PLATOS = [
     digestion: 'Todo caliente y cocido; el queso campesino es suave.',
   },
 
+  {
+    id: 'omelette_relleno', comida: 'desayuno', nombre: 'Omelette relleno de verduras y queso',
+    requiere: ['huevo', [...VERDURAS, 'queso']], usa: [...VERDURAS, 'queso', 'arepa', 'pan', 'tortilla'],
+    pasos: [
+      'Saltea el relleno (verduras del día picadas finas) hasta que esté blando; resérvalo.',
+      'Bate los huevos con sal; sartén a fuego medio-bajo con unas gotas de aceite, vierte y mueve la sartén hasta que cuaje casi todo.',
+      'Relleno y queso en una mitad, dobla y deja 1 min tapado.',
+    ],
+    digestion: 'Huevo cocido suave, sin dorar mucho, con verduras bien cocidas.',
+  },
+  {
+    id: 'huevos_duros_hogao', comida: 'desayuno', nombre: 'Huevos cocidos con hogao y arepa',
+    requiere: ['huevo', ['arepa', 'pan', 'tortilla']], usa: ['verdura', 'hoja', 'repollo', 'queso'],
+    domingo: [
+      'Huevos en la Instant Pot sobre la rejilla con 1 taza de agua: 5 min y 5 de reposo; pásalos a agua fría.',
+      'Guárdalos con cáscara en la nevera (duran 5–7 días; no se congelan).',
+      'Hogao suave: tomate pelado y cebollín, 15 min a fuego bajo; nevera 5 días.',
+    ],
+    servir: 'Pela los huevos, calienta el hogao y sirve sobre la arepa caliente.',
+    digestion: 'El huevo cocido duro es fácil de llevar y de digerir; el hogao bien cocido no irrita.',
+  },
+  {
+    id: 'avena_fruta_desayuno', comida: 'desayuno', nombre: 'Avena cocida con fruta y huevo al lado',
+    requiere: ['avena', 'huevo'], usa: [...FRUTA, 'semilla', ...VERDURAS],
+    pasos: [
+      'Avena con 3 veces su volumen de agua y canela, 5 min revolviendo (o 2 min en el microondas).',
+      'Encima, la fruta picada o en compota y las semillas.',
+      'Al lado, los huevos revueltos o pochados con la verdura salteada.',
+    ],
+    digestion: 'La avena cocida y la fruta tibia son muy suaves en ayunas.',
+  },
+
   // ── Almuerzo ──────────────────────────────────────────────────────────
   {
     id: 'arroz_pollo', comida: 'almuerzo', nombre: 'Arroz con pollo y verduras',
@@ -501,6 +533,134 @@ export const PLATOS = [
     digestion: 'En crema, la arveja da muchos menos gases que entera.',
   },
 
+  {
+    id: 'papillote', comida: 'almuerzo', nombre: 'Pescado en papillote con verduras', equipo: 'airfryer', activo: 10, total: 25,
+    requiere: ['pescado'], usa: ['verdura', 'repollo', 'hoja', 'tuberculo', 'arroz', 'garbanzos'],
+    pasos: [
+      'Sobre papel aluminio o de horno: la verdura en tiras finas (el repollo, blanqueado), el pescado encima, sal, limón y unas gotas de aceite.',
+      'Cierra bien el paquete; airfryer 180 °C 15–18 min (20 si el pescado está congelado).',
+      'Ábrelo al servir, con el arroz o la papa al lado y el jugo por encima.',
+    ],
+    digestion: 'Se cocina en su propio vapor: el pescado queda jugoso y las verduras muy blandas, sin fritura.',
+  },
+  {
+    id: 'pescado_salsa_tomate', comida: 'almuerzo', nombre: 'Pescado en salsa de tomate',
+    requiere: [['pescado', 'lata'], ['salsa', 'tomate']], usa: ['verdura', 'arroz', 'pasta', 'tuberculo', 'arveja'],
+    pasos: [
+      'Calienta la salsa de tomate casera (o tomate pelado con cebolla, 10 min) con orégano.',
+      'Pon el pescado en trozos dentro; tapa 8–10 min a fuego bajo (las sardinas, 3 min).',
+      'Sirve con el arroz, la pasta o la papa.',
+    ],
+    digestion: 'Pescado cocido en salsa, húmedo y suave.',
+  },
+  {
+    id: 'garbanzos_pescado', comida: 'almuerzo', nombre: 'Guiso de garbanzos con pescado',
+    requiere: ['garbanzos', ['pescado', 'lata']], usa: ['verdura', 'hoja', 'arroz', 'tuberculo'],
+    pasos: [
+      'Sofrito de tomate pelado, cebolla, ajo y pimentón dulce, 6 min.',
+      'Añade los garbanzos cocidos con su caldo y la verdura; 8 min.',
+      'El pescado en trozos encima, tapado 6–8 min hasta que se desmigue; el arroz al lado.',
+    ],
+    digestion: 'Garbanzos muy blandos en caldo y pescado al vapor del guiso; combina pescado y garbanzo como prefieres.',
+  },
+  {
+    id: 'pasta_pollo_verduras', comida: 'almuerzo', nombre: 'Pasta con pollo o carne y verduras',
+    requiere: ['pasta', ['pollo', 'carne']], usa: ['verdura', 'hoja', 'salsa', 'queso'],
+    pasos: [
+      'Pasta integral bien cocida; en los últimos 4 min, añade el brócoli o la habichuela al agua.',
+      'Saltea el pollo desmechado con ajo y la salsa de tomate o un poco del agua de la pasta.',
+      'Mezcla todo; queso rallado encima si hay.',
+    ],
+    digestion: 'Verduras cocidas con la pasta hasta que estén tiernas; plato húmedo.',
+  },
+  {
+    id: 'sopa_pasta', comida: 'almuerzo', nombre: 'Sopa de pasta con pollo o carne',
+    requiere: ['pasta', [...PROTEINA]], usa: ['verdura', 'tuberculo', 'hoja', 'salsa'],
+    pasos: [
+      'Caldo con cebolla, ajo, la zanahoria y la papa en cubos pequeños, 10 min.',
+      'Añade la pasta (mejor corta) y cocínala hasta que esté muy blanda; luego la proteína desmechada y la verdura.',
+    ],
+    digestion: 'Una sopa caliente con pasta bien cocida es de los almuerzos más suaves.',
+  },
+  {
+    id: 'bolonesa', comida: 'almuerzo', nombre: 'Pasta a la boloñesa suave',
+    requiere: ['pasta', 'carne'], usa: ['salsa', 'verdura', 'queso'],
+    domingo: [
+      'Carne molida (o desmechada fina) sellada con cebolla y zanahoria rallada.',
+      'Salsa de tomate casera y media taza de agua; 20 min a fuego bajo (o Instant Pot 10 min). Congela en porciones.',
+    ],
+    servir: 'Calienta la salsa y mézclala con la pasta recién cocida.',
+    digestion: 'Carne cocida lento en salsa, con verduras ralladas que casi desaparecen.',
+  },
+  {
+    id: 'wrap_pollo', comida: 'almuerzo', nombre: 'Wrap caliente de pollo o atún',
+    requiere: ['tortilla', [...PROTEINA]], usa: ['verdura', 'repollo', 'hoja', 'aguacate', 'cruda', 'queso'],
+    pasos: [
+      'La proteína desmechada (o el atún escurrido) con un poco de aguacate machacado y limón.',
+      'Las verduras de la ensalada en tiras, salteadas 3–4 min (la lechuga, solo 30 s, hasta que se marchite).',
+      'Rellena la tortilla, enróllala y dórala en la sartén por todos lados.',
+    ],
+    digestion: 'Las verduras de la ensalada, salteadas en vez de crudas, y el aguacate en lugar de salsas pesadas.',
+  },
+  {
+    id: 'enchiladas', comida: 'almuerzo', nombre: 'Enchiladas suaves al horno', equipo: 'airfryer', activo: 20, total: 35,
+    requiere: ['tortilla', [...PROTEINA, ...LEGUMBRE]], usa: ['salsa', 'tomate', 'verdura', 'queso', 'aguacate'],
+    domingo: [
+      'Relleno: la proteína desmechada o la legumbre con verdura salteada.',
+      'Enrolla en las tortillas, acomódalas en un molde y cúbrelas con salsa de tomate casera (sin ají) y queso.',
+      'Airfryer u horno 180 °C 12–15 min. Congelan en porciones.',
+    ],
+    servir: 'Microondas tapado 2 min; aguacate encima.',
+    digestion: 'Tortillas ablandadas en salsa cocida, sin picante.',
+  },
+  {
+    id: 'cazuela_frijoles', comida: 'almuerzo', nombre: 'Cazuela de fríjoles con cerdo',
+    requiere: ['frijoles', ['carne', 'pollo']], usa: ['arroz', 'verdura', 'tuberculo', 'aguacate'],
+    pasos: [
+      'Licúa una taza de los fríjoles con su caldo y vuelve a mezclarla con el resto (quedan cremosos).',
+      'Añade la carne desmechada y un hogao suave; 10 min a fuego bajo.',
+      'Sirve con el arroz, el aguacate y la verdura cocida.',
+    ],
+    digestion: 'Parte licuada, los fríjoles caen más livianos; el cerdo magro desmechado, suave.',
+  },
+  {
+    id: 'carne_salsa', comida: 'almuerzo', nombre: 'Carne o cerdo guisado en salsa',
+    requiere: ['carne'], usa: ['arroz', 'tuberculo', 'verdura', 'frijoles', 'lentejas', 'arveja'],
+    pasos: [
+      'Calienta la carne guisada del domingo con un hogao suave y un poco de agua.',
+      'Añade la verdura en trozos y la papa; 10 min tapado hasta que la salsa espese.',
+    ],
+    digestion: 'Carne cocida lento, en salsa y desmechada: más fácil de masticar y digerir.',
+  },
+  {
+    id: 'sudado_sardinas_papa', comida: 'almuerzo', nombre: 'Sudado de sardinas con papa',
+    requiere: ['lata', 'tuberculo'], usa: ['verdura', 'arroz', 'arveja', 'repollo'],
+    pasos: [
+      'Sofrito de tomate y cebolla; añade la papa cocida en trozos y la verdura, con media taza de agua, 8 min.',
+      'Las sardinas con su salsa encima; tapa 3 min a fuego bajo.',
+    ],
+    digestion: 'Las sardinas en salsa, calientes y sin fritura; la papa blanda espesa el sudado.',
+  },
+  {
+    id: 'salmon_papas', comida: 'almuerzo', nombre: 'Pescado al horno con papas y verduras', equipo: 'airfryer', activo: 10, total: 30,
+    requiere: ['pescado', 'tuberculo'], usa: ['verdura', 'hoja', 'arroz'],
+    pasos: [
+      'La papa cocida en cascos con un poco de aceite y sal: airfryer 190 °C 10 min.',
+      'Añade el pescado con limón y eneldo o perejil, y la verdura cocida al vapor; 10–12 min más.',
+    ],
+    digestion: 'Horneado sin fritura; la papa ya cocida antes queda blanda por dentro.',
+  },
+  {
+    id: 'bowl_pescado_arroz', comida: 'almuerzo', nombre: 'Bowl tibio de arroz con pescado',
+    requiere: ['arroz', ['pescado', 'lata']], usa: ['repollo', 'verdura', 'hoja', 'garbanzos', 'arveja', 'aguacate', 'cruda'],
+    pasos: [
+      'Base de arroz caliente; encima, el pescado asado o la lata desmenuzada.',
+      'Las verduras salteadas o el repollo guisado; la ensalada, salteada 1 min si te cae pesada.',
+      'Unas gotas de limón y aceite, o aguacate.',
+    ],
+    digestion: 'Componentes cocidos y tibios en lugar de un bowl de verduras crudas.',
+  },
+
   // ── Cena ──────────────────────────────────────────────────────────────
   {
     id: 'avena_cocida', comida: 'cena', nombre: 'Avena cocida con fruta',
@@ -609,6 +769,37 @@ export const PLATOS = [
       'Después, la avena cocida o de nevera con la fruta.',
     ],
     digestion: 'Las verduras de la ensalada, cocidas en sopa, caen mucho más livianas en la noche.',
+  },
+
+  {
+    id: 'crema_mazorca', comida: 'cena', nombre: 'Crema de mazorca',
+    requiere: ['mazorca', ['leche', 'yogur']], usa: ['tomate', 'verdura', 'polvo', ...FRUTA, 'semilla'],
+    pasos: [
+      'Desgrana la mazorca cocida y licúala con la leche y una pizca de sal hasta que quede lisa.',
+      'Caliéntala 5 min revolviendo; cuélala si la quieres más suave.',
+      'La proteína en polvo en un batido aparte con la fruta (o fuera del fuego, en la crema tibia).',
+    ],
+    digestion: 'El maíz licuado y colado se digiere mucho mejor que el grano entero.',
+  },
+  {
+    id: 'sopa_tomate', comida: 'cena', nombre: 'Sopa de tomate asado',
+    requiere: ['tomate'], usa: ['verdura', 'cruda', 'tuberculo', 'leche', 'yogur', 'polvo', ...FRUTA, 'avena', 'semilla'],
+    pasos: [
+      'Tomate partido con cebolla y ajo en la airfryer 180 °C 12 min.',
+      'Licúa con un poco de agua (y la mazorca o la papa si hay, para espesar); cuélala para quitar piel y semillas.',
+      'Después, el batido o la avena de la noche con la fruta.',
+    ],
+    digestion: 'Asado, pelado y colado, el tomate pierde lo que más irrita.',
+  },
+  {
+    id: 'natilla_avena', comida: 'cena', nombre: 'Pudín caliente de avena y cacao',
+    requiere: ['avena', 'leche'], usa: ['polvo', 'banano', 'fruta', 'semilla'],
+    pasos: [
+      'Licúa la mezcla seca con la leche.',
+      'Cocina a fuego bajo revolviendo 4–5 min hasta que espese como una natilla (o 2 min en el microondas, revolviendo cada 30 s).',
+      'Con canela; la fruta o la compota encima. Tibio o frío.',
+    ],
+    digestion: 'Licuada y cocida, la avena queda tan suave como una crema.',
   },
 ];
 
