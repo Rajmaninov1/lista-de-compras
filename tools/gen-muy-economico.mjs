@@ -8,7 +8,8 @@
 //   node tools/gen-muy-economico.mjs --escribir --si-ahorra 3
 //        → solo la escribe si cuesta al menos un 3 % menos que el menú actual con los precios de esta
 //          semana (la tarea semanal la usa así para que el menú no cambie por poco).
-// Precios: los del hogar, ajustados cada semana con el SIPSA del DANE (tools/sipsa.py, §14.8).
+// Precios: los del SIPSA del DANE de la semana (tools/sipsa.py, §14.8) donde los hay; la tabla PRECIOS
+// solo para lo que el SIPSA no cubre.
 // Tarda unos minutos: primero la semana más barata sin topes y, desde ella, la semana con variedad.
 
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -68,13 +69,11 @@ export const PRECIOS = {
 const H = HOGAR_POR_DEFECTO;
 
 // ── Precios de la semana con el SIPSA (DANE) ─────────────────────────────────────────────────────
-// Si hay boletín (tools/precios/sipsa-actual.json) y semana de referencia (sipsa-base.json):
-//   - ítem con precio del hogar: precio del hogar × (SIPSA de esta semana ÷ SIPSA de la referencia),
-//     comparando la misma variedad y el mismo mercado (Bucaramanga si lo reporta en ambas; si no,
-//     la mediana nacional);
-//   - ítem sin precio del hogar: precio mayorista de esta semana × MARGEN_TIENDA (relación
-//     tienda/mayorista típica de las compras del hogar, dic-2026);
-//   - ítem que el SIPSA no cubre: el precio de la tabla.
+// Todo ítem que el SIPSA cubre (tools/precios/sipsa-actual.json) se paga a su precio mayorista de esta
+// semana —Bucaramanga si alguno de sus mercados lo reporta; si no, la mediana nacional— × MARGEN_TIENDA,
+// la relación tienda/mayorista típica (calibrada una vez con compras del hogar, dic-2026), para que sea
+// comparable con los precios de tienda de lo que el SIPSA no cubre. La tabla PRECIOS solo se usa para
+// esos ítems (polvos, semillas, panes, lácteos líquidos…) o si no hay boletín.
 // Fuente: DANE, SIPSA — Boletín semanal de precios mayoristas (www.dane.gov.co).
 export const MARGEN_TIENDA = 1.23;
 const DIR_PRECIOS = join(dirname(fileURLToPath(import.meta.url)), 'precios');
@@ -82,27 +81,19 @@ function leerSipsa(nombre) {
   try { return JSON.parse(readFileSync(join(DIR_PRECIOS, nombre), 'utf8')); } catch { return null; }
 }
 export const SIPSA_ACTUAL = leerSipsa('sipsa-actual.json');
-export const SIPSA_BASE = leerSipsa('sipsa-base.json');
-const G_POR_HUEVO = 52;
+// Gramos de compra de la app por unidad de precio del SIPSA: el huevo se cotiza por unidad (~52 g); las
+// conservas por peso neto y la app las cuenta escurridas (sardinas 280 de 400 g; atún ~70 %).
+export const GRAMOS_POR_UNIDAD_SIPSA = { huevos: 52, sardinas: 1000 * 280 / 400, atun: 700 };
 
-export function precioVigente(item, actual = SIPSA_ACTUAL, base = SIPSA_BASE) {
-  const tabla = PRECIOS[item];
+export function precioVigente(item, actual = SIPSA_ACTUAL) {
   const act = actual?.productos?.[item];
-  const ref = base?.productos?.[item];
-  if (tabla && tabla[1] === 'u' && act && ref) {
-    for (const campo of ['bucaramanga', 'nacional']) {
-      for (const vr of ref.variantes) {
-        const va = act.variantes.find((x) => x.producto === vr.producto);
-        if (va?.[campo] && vr[campo]) return tabla[0] * (va[campo] / vr[campo]);
-      }
-    }
-  }
-  if ((!tabla || tabla[1] === 'e') && act) {
+  if (act) {
     const v = act.variantes.find((x) => x.bucaramanga) || act.variantes[0];
     const mayorista = v.bucaramanga ?? v.nacional;
-    const porGramo = act.unidad === 'unidad' ? mayorista / G_POR_HUEVO : mayorista / 1000;
-    return porGramo * MARGEN_TIENDA;
+    const gramos = GRAMOS_POR_UNIDAD_SIPSA[item] ?? 1000;
+    return (mayorista / gramos) * MARGEN_TIENDA;
   }
+  const tabla = PRECIOS[item];
   if (!tabla) throw new Error(`Sin precio para «${item}»`);
   return tabla[0];
 }
@@ -340,8 +331,8 @@ export function serializar(dias, sinVariedad = null) {
     '// el hogar por defecto (2 H + 2 M), con topes de variedad (TOPES en la herramienta): ninguna comida',
     '// completa ni proteína de almuerzo más de 2 veces; fruta, pan, fruto seco, carbohidrato y verdura del',
     '// desayuno como mucho 3; cada legumbre como mucho 2 y nunca en días seguidos; verdura del almuerzo como',
-    '// mucho 4; pescado graso (sardinas, trucha o salmón) 2 días o más, con arveja o garbanzos. Costos con precios del hogar',
-    `// (dic-2026) ajustados con el SIPSA del DANE${SIPSA_ACTUAL ? ` (${SIPSA_ACTUAL.ciudad}, ${SIPSA_ACTUAL.semana})` : ''} y algunas estimaciones.`,
+    '// mucho 4; pescado graso (sardinas, trucha o salmón) 2 días o más, con arveja o garbanzos. Costos: precios mayoristas',
+    `// del SIPSA del DANE${SIPSA_ACTUAL ? ` (${SIPSA_ACTUAL.ciudad}, ${SIPSA_ACTUAL.semana})` : ''} × ${MARGEN_TIENDA}; lo que el SIPSA no cubre, con precios del hogar (dic-2026).`,
     `// Notas lun→dom: ${notas} · semana ${notaSemana(dias, H).nota.toFixed(2)}`,
     `// Costo estimado de la semana (hogar por defecto, sin suplementos): ${mil(costoSemana(dias))}`
       + (sinVariedad ? ` · sin topes de variedad ${mil(costoSemana(sinVariedad))}` : '') + ` · económico ${mil(costoSemana(ref))}`,

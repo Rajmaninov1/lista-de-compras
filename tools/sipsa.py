@@ -8,7 +8,6 @@ Las condiciones del portal del DANE permiten usar y transformar su información 
 Uso:
   python3 tools/sipsa.py                     descarga el anexo más reciente y escribe tools/precios/sipsa-actual.json
   python3 tools/sipsa.py --anexo ruta.xlsx   usa un anexo ya descargado
-  python3 tools/sipsa.py --base              escribe además tools/precios/sipsa-base.json (semana de referencia)
 
 Para cada ítem guarda el precio medio en Bucaramanga (media de sus mercados que lo reporten) y la
 mediana nacional, en pesos por kilo (por unidad en los huevos). Si la descarga falla, termina con
@@ -84,8 +83,6 @@ MAPA = {
     'arveja': ['Arveja verde seca importada', 'Arveja amarilla seca importada'],
     'frijoles': ['Fríjol cargamanto rojo', 'Fríjol radical', 'Fríjol nima calima'],
     'avena': ['Avena en hojuelas'],
-    'arepa_maiz': ['Harina precocida de maíz'],
-    'pasta_integral': ['Pastas alimenticias'],
     'aceite': ['Aceite girasol'],
 }
 
@@ -121,8 +118,8 @@ def leer(anexo):
 
 def precios(datos):
     """Por ítem, todas sus variedades presentes (en el orden de MAPA) con el precio medio en
-    Bucaramanga (o None) y la mediana nacional. El generador compara semanas con la misma variedad
-    y el mismo mercado."""
+    Bucaramanga (o None) y la mediana nacional. El generador usa la primera con dato de Bucaramanga
+    (si no hay, la mediana nacional de la primera)."""
     out = {}
     for item, candidatos in MAPA.items():
         variantes = []
@@ -162,8 +159,6 @@ def main(argv):
     }
     texto = json.dumps(res, ensure_ascii=False, indent=1, sort_keys=True) + '\n'
     (SALIDA / 'sipsa-actual.json').write_text(texto, encoding='utf-8')
-    if '--base' in argv:
-        (SALIDA / 'sipsa-base.json').write_text(texto, encoding='utf-8')
     faltan = sorted(set(MAPA) - set(res['productos']))
     print(f"SIPSA {semana}: {len(res['productos'])} ítems; sin dato: {', '.join(faltan) or 'ninguno'}")
     return 0

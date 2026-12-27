@@ -63,16 +63,6 @@
     }
    ]
   },
-  "arepa_maiz": {
-   "unidad": "kg",
-   "variantes": [
-    {
-     "bucaramanga": 3098.0,
-     "nacional": 3509.5,
-     "producto": "Harina precocida de maíz"
-    }
-   ]
-  },
   "arroz_blanco": {
    "unidad": "kg",
    "variantes": [
@@ -425,16 +415,6 @@
      "bucaramanga": 2225.0,
      "nacional": 1861.0,
      "producto": "Papaya Paulina"
-    }
-   ]
-  },
-  "pasta_integral": {
-   "unidad": "kg",
-   "variantes": [
-    {
-     "bucaramanga": 7040.0,
-     "nacional": 7388.0,
-     "producto": "Pastas alimenticias"
     }
    ]
   },
