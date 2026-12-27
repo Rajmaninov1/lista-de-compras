@@ -281,11 +281,11 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 
 /* ── Lista ────────────────────────────────────────────────────────── */
 .franja-lista {
-  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem 0.5rem;
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem 0.4rem;
   background: var(--surface); border-bottom: 1px solid var(--border); margin: -0.75rem -0.75rem 0.75rem; padding: 0.3rem 0.75rem;
   max-height: 25vh;
 }
-.progreso { display: flex; align-items: center; gap: 0.4rem; flex: 1 1 110px; min-width: 100px; }
+.progreso { display: flex; align-items: center; gap: 0.4rem; flex: 1 1 56px; min-width: 56px; }
 .progreso-num { font-weight: 700; }
 .progreso progress { flex: 1; height: 8px; accent-color: var(--primary); }
 .interruptor { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; cursor: pointer; }
@@ -455,7 +455,6 @@ body.modo-super .avisos { bottom: calc(var(--safe-b) + 8px); }
   .prep-paso input { display: none; }
   .prep-paso.hecho .prep-paso-texto { text-decoration: none; color: #000; }
 }
-.prep-barra .selector-semana { max-width: 100%; overflow-x: auto; }
 .prep-barra .segmento { padding: 0.45rem 0.7rem; white-space: nowrap; }
 .prep-plato { border-top: 1px solid var(--border); padding: 0.5rem 0; }
 .prep-plato summary { cursor: pointer; min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.3rem; }
@@ -464,5 +463,22 @@ body.modo-super .avisos { bottom: calc(var(--safe-b) + 8px); }
 .prep-elegir select { font: inherit; min-height: 44px; max-width: 100%; margin-left: 0.25rem; }
 .prep-subtitulo { margin: 0.5rem 0 0; font-weight: 600; font-size: 0.92rem; }
 @media print { .prep-plato { break-inside: avoid; } .prep-elegir { display: none; } }
-.prep-barra .selector-semana { flex-wrap: wrap; overflow: visible; border-radius: 12px; }
 .prep-barra .segmento { padding: 0.45rem 0.55rem; font-size: 0.92rem; }
+
+/* Preparar: pestañas en una fila (se desplazan si no caben), progreso y ayuda plegable */
+.prep-barra { flex-wrap: nowrap; }
+.prep-partes { flex: 1 1 auto; min-width: 0; max-width: max-content; overflow-x: auto; scrollbar-width: none; }
+.prep-partes::-webkit-scrollbar { display: none; }
+.prep-partes .segmento { flex: none; }
+.prep-barra .btn-icono { flex: none; }
+.prep-progreso { display: flex; align-items: center; gap: 0.6rem; margin: 0.25rem 0 0.5rem; font-size: 0.92rem; color: var(--muted); }
+.prep-progreso progress { flex: 1; max-width: 12rem; height: 0.5rem; accent-color: var(--primary); }
+.prep-hoy > h2 { color: var(--primary); }
+.prep-ayuda, .nota-proxima { margin: 0 0 0.5rem; }
+.prep-ayuda summary, .nota-proxima summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.prep-ayuda p, .nota-proxima p { margin: 0 0 0.5rem; }
+/* El título recibe el foco al cambiar de vista para los lectores de pantalla: sin recuadro */
+h1[tabindex="-1"]:focus, h1[tabindex="-1"]:focus-visible { outline: none; }
+@media print { .prep-progreso, .prep-ayuda { display: none; } }
+.prep-partes .segmento { padding: 0.45rem 0.45rem; }
+.franja-lista .interruptor { font-size: 0.92rem; }

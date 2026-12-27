@@ -7,11 +7,8 @@
 // Conservación: lo cocido dura 3–4 días en la nevera → lunes a miércoles en la nevera, jueves a
 // sábado al congelador; el domingo (día de cocina) se come fresco.
 
-import { DIAS, DIA_NOMBRE, COMIDAS, opcionDe } from './menu.js';
-import { FOOD } from '../data/foods.js';
+import { DIAS, DIA_NOMBRE, opcionDe } from './menu.js';
 import { ITEM } from '../data/purchase.js';
-import { porcionesComida } from './portions.js';
-import { escalasEnvase } from './envases.js';
 import { recorrerCompras } from './shopping.js';
 import { RECETAS, CAPACIDAD, recetaPara } from '../data/recetas.js';
 import { platosSemana } from './platos.js';
@@ -44,7 +41,9 @@ export function nombresPersonas(hogar) {
 const minuscula = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 
 // Clave del lote de una porción: tortilla, una por día; crema, una por plato de verduras.
-function claveLote(receta, dia, comida, day) {
+// El desayuno se agrupa por plato elegido: un lote para todos los días con ese plato.
+function claveLote(receta, dia, comida, day, platoDia = null) {
+  if (receta === 'tortilla' && platoDia) return `desayuno:${platoDia.id}`;
   if (RECETAS[receta].tandas === 'dia') return `${receta}:${dia}`;
   if (receta === 'crema') return `crema:${opcionDe(comida, day, 'verdura')?.id ?? 'verduras'}`;
   return receta;
@@ -64,17 +63,17 @@ function recetaDesayuno(plato) {
   if (!plato) return base;
   return plato.domingo
     ? { ...base, nombre: plato.nombre, pasos: plato.domingo, digestion: plato.digestion,
-      equipo: plato.equipo ?? base.equipo, activo: plato.activo ?? base.activo, total: plato.total ?? base.total }
-    : { ...base, nombre: plato.nombre, cuando: 'dia', pasos: plato.pasos, digestion: plato.digestion };
+      equipo: plato.equipo ?? base.equipo, activo: plato.activo ?? base.activo, total: plato.total ?? base.total, unLote: !!plato.unLote }
+    : { ...base, nombre: plato.nombre, cuando: 'dia', pasos: plato.pasos, digestion: plato.digestion, unLote: true };
 }
 
-function lotesDe(dias, hogar, platoDesayuno = {}) {
+function lotesDe(registros, dias, platoDesayuno) {
   const lotes = new Map();
   const sinPrep = {};
-  recorrerCompras(dias, hogar, (item, g, { dia, comida, por }) => {
+  for (const { item, g, dia, comida, por } of registros) {
     const receta = recetaPara(item, comida, por.food);
-    if (!receta) { sumar(sinPrep, item, g); return; }
-    const clave = claveLote(receta, dia, comida, dias[dia]);
+    if (!receta) { sumar(sinPrep, item, g); continue; }
+    const clave = claveLote(receta, dia, comida, dias[dia], platoDesayuno[dia]);
     let l = lotes.get(clave);
     if (!l) {
       const R = receta === 'tortilla' ? recetaDesayuno(platoDesayuno[dia]) : RECETAS[receta];
@@ -83,7 +82,7 @@ function lotesDe(dias, hogar, platoDesayuno = {}) {
     }
     sumar((l.items[item] ||= {}), dia, g);
     sumar(l.porDia, dia, g);
-  });
+  }
   const out = [...lotes.values()].map((l) => {
     const { dia, comida } = l.primera;
     const total = suma(l.porDia);
@@ -93,12 +92,15 @@ function lotesDe(dias, hogar, platoDesayuno = {}) {
     const kg = total / 1000;
     return {
       clave: l.clave, receta: l.receta, R: l.R, total, dias: diasL, porDia: l.porDia, ...porDestino,
-      nombre: platoDesayuno[dia] && l.receta === 'tortilla' ? `${l.R.nombre} (${minuscula(DIA_NOMBRE[dia])})`
-        : nombreLote(l.receta, l.clave, dia, comida, dias[dia], !!l.items.huevos),
+      nombre: platoDesayuno[dia] && l.receta === 'tortilla' ? l.R.nombre : nombreLote(l.receta, l.clave, dia, comida, dias[dia], !!l.items.huevos),
       items: Object.entries(l.items).map(([item, pd]) => ({ item, nombre: ITEM[item].nombre, total: suma(pd), liquido: !!ITEM[item].liquido }))
         .sort((a, b) => b.total - a.total),
       extras: (l.R.extras || []).map(([texto, porKg, unidad]) => ({ texto, cantidad: Math.max(0.5, Math.round(kg * porKg * 2) / 2), unidad })),
-      tandas: l.receta === 'compota' ? Object.keys(l.items).length : 1,
+      // Desayunos: una tanda por día (cabe una sartén por día), salvo los que se hacen de una vez
+      tandas: l.receta === 'compota' ? Object.keys(l.items).length
+        : l.receta === 'tortilla' && !l.R.unLote ? diasL.length : 1,
+      porDiaItems: Object.fromEntries(diasL.map((d) => [d, Object.entries(l.items).filter(([, pd]) => pd[d] > 0.5)
+        .map(([item, pd]) => ({ item, nombre: ITEM[item].nombre, total: pd[d], liquido: !!ITEM[item].liquido }))])),
     };
   });
   const orden = (a, b) => (a.R.cuando === b.R.cuando ? DIAS.indexOf(a.dias[0]) - DIAS.indexOf(b.dias[0]) || b.total - a.total : a.R.cuando === 'domingo' ? -1 : 1);
@@ -150,41 +152,34 @@ export function planDomingo(lotes, nRecipientes) {
 }
 
 // ── Recipientes ─────────────────────────────────────────────────────────
-function recipientesDe(dias, hogar, lotes) {
+function recipientesDe(registros, dias, hogar, lotes, platoDesayuno) {
   const porClave = new Map(lotes.map((l) => [l.clave, l]));
   const nombres = nombresPersonas(hogar);
-  const out = [];
-  for (const d of DIAS) {
-    if (d === 'dom') continue; // el domingo se come recién hecho
-    const esc = escalasEnvase(dias[d], d, hogar);
-    for (const comida of COMIDAS) {
-      const personas = hogar.map((p, i) => {
-        const partes = new Map();
-        const alServir = [];
-        for (const por of porcionesComida(comida, dias[d], d, p, esc[comida] ?? null)) {
-          const food = FOOD[por.food];
-          const compras = food.compra.partes
-            ? food.compra.partes.map((pt) => [pt.item, por.g * pt.frac * (pt.factor ?? 1)])
-            : [[food.compra.item, por.g * (food.compra.factor ?? 1)]];
-          for (const [item, gCompra] of compras) {
-            const receta = recetaPara(item, comida, por.food);
-            const lote = receta && porClave.get(claveLote(receta, d, comida, dias[d]));
-            const R = lote?.R;
-            if (!R || R.cuando !== 'domingo' || receta === 'mezcla_cena') {
-              if (item === compras[0][0]) alServir.push({ nombre: food.nombre, q: por.q });
-              continue;
-            }
-            const x = partes.get(lote.clave) || { nombre: lote.nombre, g: 0, compra: 0, pct: 0 };
-            x.g += food.forma === 'cocido' && compras.length === 1 ? por.g : gCompra * R.rinde; // porción ya en peso cocido
-            x.compra += gCompra;
-            x.pct = x.compra / lote.total;
-            partes.set(lote.clave, x);
-          }
-        }
-        return { persona: nombres[i], partes: [...partes.values()], alServir };
-      }).filter((x) => x.partes.length);
-      if (personas.length) out.push({ dia: d, comida, destino: destinoDe(d), personas });
+  const comidas = new Map(); // 'lun.desayuno' → por persona { partes, alServir }
+  for (const { item, g, dia, comida, persona, por, food, primera } of registros) {
+    if (dia === 'dom') continue; // el domingo se come recién hecho
+    const k = `${dia}.${comida}`;
+    if (!comidas.has(k)) comidas.set(k, { dia, comida, personas: hogar.map(() => ({ partes: new Map(), alServir: [] })) });
+    const pp = comidas.get(k).personas[persona];
+    const receta = recetaPara(item, comida, por.food);
+    const lote = receta && porClave.get(claveLote(receta, dia, comida, dias[dia], platoDesayuno[dia]));
+    const R = lote?.R;
+    if (!R || R.cuando !== 'domingo' || receta === 'mezcla_cena') {
+      if (primera) pp.alServir.push({ nombre: food.nombre, q: por.q });
+      continue;
     }
+    const x = pp.partes.get(lote.clave) || { nombre: lote.nombre, g: 0, compra: 0, pct: 0 };
+    const unaCompra = !food.compra.partes || food.compra.partes.length === 1;
+    x.g += food.forma === 'cocido' && unaCompra ? por.g : g * R.rinde; // porción ya en peso cocido
+    x.compra += g;
+    x.pct = x.compra / lote.total;
+    pp.partes.set(lote.clave, x);
+  }
+  const out = [];
+  for (const { dia, comida, personas } of comidas.values()) {
+    const ps = personas.map((x, i) => ({ persona: nombres[i], partes: [...x.partes.values()], alServir: x.alServir }))
+      .filter((x) => x.partes.length);
+    if (ps.length) out.push({ dia, comida, destino: destinoDe(dia), personas: ps });
   }
   return out;
 }
@@ -207,33 +202,35 @@ function agendaDe(lotes, recipientes) {
 }
 
 // ── Mezcla seca de la cena por persona ──────────────────────────────────
-function mezclas(dias, hogar) {
+function mezclas(registros, hogar) {
   const nombres = nombresPersonas(hogar);
+  // persona → dia → { item: g } con lo seco de la cena
+  const porPersona = hogar.map(() => new Map());
+  for (const { item, g, dia, comida, persona, por, parte } of registros) {
+    if (comida !== 'cena' || parte || recetaPara(item, 'cena', por.food) !== 'mezcla_cena') continue;
+    const m = porPersona[persona];
+    if (!m.has(dia)) m.set(dia, {});
+    sumar(m.get(dia), item, g);
+  }
   const out = [];
-  hogar.forEach((p, i) => {
+  porPersona.forEach((m, i) => {
     const grupos = new Map();
     for (const d of DIAS) {
-      const esc = escalasEnvase(dias[d], d, hogar);
-      const partes = {};
-      for (const por of porcionesComida('cena', dias[d], d, p, esc.cena ?? null)) {
-        const food = FOOD[por.food];
-        if (food.compra.partes || recetaPara(food.compra.item, 'cena', por.food) !== 'mezcla_cena') continue;
-        sumar(partes, food.compra.item, por.g * (food.compra.factor ?? 1));
-      }
+      const partes = m.get(d);
+      if (!partes) continue;
       const clave = Object.keys(partes).sort().join('+');
-      if (!clave) continue;
       if (!grupos.has(clave)) grupos.set(clave, { dias: [], partes: {}, porDia: [] });
-      const g = grupos.get(clave);
-      g.dias.push(d);
-      for (const [k, v] of Object.entries(partes)) sumar(g.partes, k, v);
-      g.porDia.push(suma(partes));
+      const gr = grupos.get(clave);
+      gr.dias.push(d);
+      for (const [k, v] of Object.entries(partes)) sumar(gr.partes, k, v);
+      gr.porDia.push(suma(partes));
     }
-    for (const g of grupos.values()) {
+    for (const gr of grupos.values()) {
       out.push({
-        persona: nombres[i], dias: g.dias,
-        partes: Object.entries(g.partes).map(([item, total]) => ({ item, nombre: ITEM[item].nombre, total })),
-        porNoche: g.porDia.reduce((a, b) => a + b, 0) / g.porDia.length,
-        varia: Math.max(...g.porDia) - Math.min(...g.porDia) > 3,
+        persona: nombres[i], dias: gr.dias,
+        partes: Object.entries(gr.partes).map(([item, total]) => ({ item, nombre: ITEM[item].nombre, total })),
+        porNoche: gr.porDia.reduce((a, b) => a + b, 0) / gr.porDia.length,
+        varia: Math.max(...gr.porDia) - Math.min(...gr.porDia) > 3,
       });
     }
   });
@@ -243,10 +240,13 @@ function mezclas(dias, hogar) {
 // Plan completo de la semana.
 // elecciones: platos elegidos por la persona ({ 'lun.desayuno': platoId }); ver core/platos.js.
 export function planPreparacion(dias, hogar, elecciones = {}) {
-  const platos = platosSemana(dias, hogar, elecciones);
+  // Un solo recorrido de las porciones de la semana; todo lo demás sale de aquí.
+  const registros = [];
+  recorrerCompras(dias, hogar, (item, g, ctx) => registros.push({ item, g, ...ctx }));
+  const platos = platosSemana(dias, hogar, elecciones, registros);
   const platoDesayuno = Object.fromEntries(platos.filter((x) => x.comida === 'desayuno').map((x) => [x.dia, x.elegido.plato]));
-  const { lotes, sinPrep } = lotesDe(dias, hogar, platoDesayuno);
-  const recipientes = recipientesDe(dias, hogar, lotes);
+  const { lotes, sinPrep } = lotesDe(registros, dias, platoDesayuno);
+  const recipientes = recipientesDe(registros, dias, hogar, lotes, platoDesayuno);
   const nRecipientes = recipientes.reduce((s, r) => s + r.personas.length, 0);
   return {
     platos,
@@ -256,7 +256,7 @@ export function planPreparacion(dias, hogar, elecciones = {}) {
     recipientes,
     nRecipientes,
     agenda: agendaDe(lotes, recipientes),
-    mezclas: mezclas(dias, hogar),
+    mezclas: mezclas(registros, hogar),
     sinPrep: Object.entries(sinPrep).filter(([, g]) => g > 0.5).map(([item, total]) => ({ item, nombre: ITEM[item].nombre, total }))
       .sort((a, b) => b.total - a.total),
   };

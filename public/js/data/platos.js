@@ -9,6 +9,7 @@
 //
 // Desayuno: si el plato tiene `domingo` (con su equipo y minutos activo/total), se adelanta el día de cocina (lote por día, nevera o
 // congelador) y `servir` dice cómo terminarlo; si no, se hace al momento con `pasos`.
+// `unLote`: el desayuno de todos los días se prepara de una vez (si no, una tanda por día).
 // `anticipo`: lo que hay que preparar con días de anticipación (aparece en «Domingo»).
 // Almuerzo y cena: `pasos` dice cómo armar el plato con lo que dejaste listo el domingo (arroz,
 // legumbres, pollo, cremas, compota, mezcla de la cena) o qué cocinar al momento.
@@ -241,7 +242,7 @@ export const PLATOS = [
     digestion: 'Huevo cocido suave, sin dorar mucho, con verduras bien cocidas.',
   },
   {
-    id: 'huevos_duros_hogao', comida: 'desayuno', nombre: 'Huevos cocidos con hogao y arepa',
+    id: 'huevos_duros_hogao', equipo: 'instant', activo: 10, total: 25, unLote: true, comida: 'desayuno', nombre: 'Huevos cocidos con hogao y arepa',
     requiere: ['huevo', ['arepa', 'pan', 'tortilla']], usa: ['verdura', 'hoja', 'repollo', 'queso'],
     domingo: [
       'Huevos en la Instant Pot sobre la rejilla con 1 taza de agua: 5 min y 5 de reposo; pásalos a agua fría.',

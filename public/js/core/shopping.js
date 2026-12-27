@@ -51,7 +51,7 @@ export function textoUso(x, liquido) {
 }
 
 // ── Recorrido de compras ────────────────────────────────────────────────
-// Llama a visitar(item, g, { dia, comida, por, food, parte }) por cada porción de cada persona,
+// Llama a visitar(item, g, { dia, comida, persona, por, food, parte, primera }) por cada porción de cada persona,
 // con g en peso de compra (g o ml): factor de compra aplicado y mezclas repartidas en sus ítems
 // (`parte` = true). Las latas, ajustadas a envases enteros (envases.js). Es la cuenta común de la
 // lista de compras, la preparación del domingo y el costo del generador de menús.
@@ -59,15 +59,15 @@ export function recorrerCompras(dias, hogar, visitar, soloDias = DIAS) {
   for (const dia of soloDias) {
     const esc = escalasEnvase(dias[dia], dia, hogar);
     for (const comida of COMIDAS) {
-      for (const p of hogar) {
+      hogar.forEach((p, persona) => {
         for (const por of porcionesComida(comida, dias[dia], dia, p, esc[comida] ?? null)) {
           const food = FOOD[por.food];
-          const ctx = { dia, comida, por, food, parte: !!food.compra.partes };
+          const ctx = { dia, comida, persona, por, food, parte: !!food.compra.partes };
           if (food.compra.partes) {
-            for (const pt of food.compra.partes) visitar(pt.item, por.g * pt.frac * (pt.factor ?? 1), ctx);
-          } else visitar(food.compra.item, por.g * (food.compra.factor ?? 1), ctx);
+            food.compra.partes.forEach((pt, i) => visitar(pt.item, por.g * pt.frac * (pt.factor ?? 1), { ...ctx, primera: i === 0 }));
+          } else visitar(food.compra.item, por.g * (food.compra.factor ?? 1), { ...ctx, primera: true });
         }
-      }
+      });
     }
   }
 }

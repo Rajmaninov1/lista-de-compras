@@ -3,7 +3,7 @@
 import { DIAS, setModoInicial, ROTACION_ID } from './core/menu.js';
 import * as S from './core/state.js';
 import {
-  cargarConfig, cargarPrefs, cargarSemana, escribirJSON, semanaNueva, semanaSiguiente, heredarFijadas, contarFijadas, cargarHechos, guardarHechos, cargarPlatos, guardarPlatos, K_CONFIG, K_SEMANA, K_PREFS,
+  cargarConfig, cargarPrefs, cargarSemana, escribirJSON, semanaNueva, semanaSiguiente, heredarFijadas, contarFijadas, cargarHechos, guardarHechos, cargarPlatos, guardarPlatos, leerJSON, K_UI, K_CONFIG, K_SEMANA, K_PREFS,
 } from './core/storage.js';
 import { weekId, diaActual, proximoReinicio } from './core/week.js';
 import { generarLista, reconciliar } from './core/shopping.js';
@@ -80,6 +80,20 @@ app.marcarPrep = function marcarPrep(wid, id, hecho) {
   const h = cargarHechos(store, wid);
   if (hecho) h[id] = true; else delete h[id];
   guardarHechos(store, wid, h, semanasPrep());
+  render();
+};
+app.desmarcarPrep = function desmarcarPrep(wid, ids) {
+  const h = cargarHechos(store, wid);
+  for (const id of ids) delete h[id];
+  guardarHechos(store, wid, h, semanasPrep());
+  render();
+};
+// Recuerdos de la interfaz que no son preferencias (qué parte de Preparar estaba abierta).
+let ui = null;
+app.uiGet = (k) => (ui ??= (leerJSON(store, K_UI).valor || {}))[k];
+app.uiSet = function uiSet(k, v) {
+  ui = { ...(ui ?? leerJSON(store, K_UI).valor ?? {}), [k]: v };
+  escribirJSON(store, K_UI, ui);
   render();
 };
 // Platos elegidos en Preparar ({ 'lun.desayuno': platoId }); null vuelve al sugerido.

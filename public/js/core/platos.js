@@ -14,12 +14,15 @@ const MENORES = new Set(['fruta', 'banano', 'semilla', 'aguacate', 'queso', 'cru
 const cumple = (req, roles) => (Array.isArray(req) ? req.some((r) => roles.has(r)) : roles.has(req));
 
 // Ingredientes (g o ml de compra para el hogar) de cada comida: { [dia]: { [comida]: { item: g } } }.
-export function ingredientesComidas(dias, hogar) {
+// registros: el recorrido ya hecho ({ item, g, dia, comida }), si lo hay.
+export function ingredientesComidas(dias, hogar, registros = null) {
   const out = Object.fromEntries(DIAS.map((d) => [d, {}]));
-  recorrerCompras(dias, hogar, (item, g, { dia, comida }) => {
+  const anotar = (item, g, { dia, comida }) => {
     const c = (out[dia][comida] ||= {});
     c[item] = (c[item] || 0) + g;
-  });
+  };
+  if (registros) for (const r of registros) anotar(r.item, r.g, r);
+  else recorrerCompras(dias, hogar, anotar);
   return out;
 }
 
@@ -47,8 +50,8 @@ export function opcionesPlato(comida, items) {
 
 // Plato de cada comida de la semana. elecciones: { 'lun.desayuno': platoId } (lo que eligió la
 // persona; se ignora si ese plato ya no encaja con los ingredientes del día).
-export function platosSemana(dias, hogar, elecciones = {}) {
-  const ing = ingredientesComidas(dias, hogar);
+export function platosSemana(dias, hogar, elecciones = {}, registros = null) {
+  const ing = ingredientesComidas(dias, hogar, registros);
   const out = [];
   for (const comida of COMIDAS) {
     const previos = [];

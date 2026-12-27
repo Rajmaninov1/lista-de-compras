@@ -12,6 +12,7 @@ export const K_SEMANA = 'lc:semana';
 export const K_PREFS = 'lc:prefs';
 export const K_PREP = 'lc:prep';
 export const K_PLATOS = 'lc:platos';
+export const K_UI = 'lc:ui'; // recuerdos de la interfaz (parte abierta de Preparar…)
 
 // Datos de Preparar por semana: { [weekId]: { [clave]: valor } }. Solo se guardan las semanas
 // pedidas (la actual y la próxima); las demás se descartan.

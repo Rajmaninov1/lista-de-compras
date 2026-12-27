@@ -163,13 +163,13 @@ test('platos elegidos: cambian el lote del desayuno y una elección imposible se
   assert.equal(p.platos.find((x) => x.dia === 'jue' && x.comida === 'desayuno').elegido.plato.id, 'muffins_huevo');
   assert.equal(p.platos.find((x) => x.dia === 'lun' && x.comida === 'desayuno').elegido.plato.id,
     base.platos.find((x) => x.dia === 'lun' && x.comida === 'desayuno').elegido.plato.id);
-  const lote = p.lotes.find((l) => l.clave === 'tortilla:jue');
+  const lote = p.lotes.find((l) => l.clave === 'desayuno:muffins_huevo');
   assert.equal(lote.R.nombre, 'Muffins de huevo y verduras');
   assert.equal(lote.R.equipo, 'airfryer');
-  assert.ok(p.plan.tareas.some((t) => t.clave === 'tortilla:jue' && t.equipo === 'airfryer'));
+  assert.ok(p.plan.tareas.some((t) => t.clave === 'desayuno:muffins_huevo' && t.equipo === 'airfryer'));
   // Un desayuno al momento sale del plan del domingo y de los recipientes
   const q = planPreparacion(dias, H, { 'jue.desayuno': 'revueltos_kimchi' });
-  assert.ok(!q.plan.tareas.some((t) => t.clave === 'tortilla:jue'));
+  assert.ok(!q.plan.tareas.some((t) => t.clave === 'desayuno:revueltos_kimchi'));
   const partesJue = q.recipientes.filter((r) => r.dia === 'jue' && r.comida === 'desayuno').flatMap((r) => r.personas.flatMap((x) => x.partes));
   assert.ok(partesJue.every((pt) => !/revueltos/i.test(pt.nombre)));               // queda solo la compota
   assert.ok(q.agenda.find((a) => a.dia === 'jue').mismoDia.some((t) => /revueltos/i.test(t)));
@@ -191,4 +191,17 @@ test('platos: variedad suficiente en cada menú', async () => {
     assert.ok(ps.every((x) => x.opciones.length >= 4), modo);                 // siempre hay varias opciones
     assert.ok(new Set(ps.map((x) => x.elegido.plato.id)).size >= 12, modo);   // la semana sugerida no se repite tanto
   }
+});
+
+test('desayuno: un lote por plato; huevos cocidos de una vez, los demás una tanda por día', () => {
+  const dias = semanaInicial('muy_economico');
+  const el = Object.fromEntries(['lun', 'mar', 'mie'].map((d) => [`${d}.desayuno`, 'huevos_duros_hogao']));  // días con arepa
+  const p = planPreparacion(dias, H, el);
+  const lote = p.lotes.find((l) => l.clave === 'desayuno:huevos_duros_hogao');
+  for (const d of ['lun', 'mar', 'mie']) assert.ok(lote.dias.includes(d), d);
+  assert.equal(p.plan.tareas.filter((t) => t.clave === lote.clave).length, 1);
+  assert.equal(p.plan.tareas.find((t) => t.clave === lote.clave).equipo, 'instant');
+  const tortilla = planPreparacion(dias, H, Object.fromEntries(['lun', 'mar'].map((d) => [`${d}.desayuno`, 'tortilla_horno'])));
+  assert.equal(tortilla.plan.tareas.filter((t) => t.clave === 'desayuno:tortilla_horno').length, 2);
+  for (const d of lote.dias) assert.ok(lote.porDiaItems[d].some((i) => i.item === 'huevos'));
 });

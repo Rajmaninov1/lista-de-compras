@@ -27,8 +27,7 @@ export function cabeceraSemana(app, sem, { titulo, clsTitulo }) {
 }
 
 function notaProxima(modo) {
-  return h('p', { class: 'ayuda nota-proxima', role: 'note',
-    text: `Menú de la próxima semana tal como empezará el lunes: el menú inicial (${modo}) con tus elementos fijados. `
-      + 'Lo podrás cambiar desde el lunes; lo que marques en esta lista seguirá marcado. Si el menú inicial se actualiza antes '
-      + '(los precios del SIPSA se revisan los sábados en la mañana), esta vista lo refleja.' });
+  return h('details', { class: 'ayuda nota-proxima' },
+    h('summary', {}, `Así empezará el lunes: menú ${modo} con tus elementos fijados.`),
+    h('p', { text: 'Lo podrás cambiar desde el lunes; lo que marques aquí seguirá marcado. Si el menú inicial se actualiza antes (los precios del SIPSA se revisan los sábados en la mañana), esta vista lo refleja.' }));
 }
