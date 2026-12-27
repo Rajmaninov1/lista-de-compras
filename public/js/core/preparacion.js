@@ -1,130 +1,222 @@
-// Preparación de la semana en un día de cocina (§15): qué cocinar, picar o dejar listo el domingo,
-// cuánto (en peso de compra: seco, crudo) y dónde guardarlo. Función pura sobre el menú de la semana.
-// Regla de conservación: lo cocido dura 3–4 días en la nevera → lunes a miércoles en la nevera;
-// jueves a sábado al congelador; el domingo (día de cocina) se come fresco.
+// Preparación de la semana en un día de cocina (§15). Función pura sobre el menú de la semana:
+//   lotes       recetas a preparar (data/recetas.js) con sus cantidades de compra por día
+//   plan        orden del domingo repartido entre los equipos del hogar, con tiempos
+//   recipientes porciones por persona, día y comida (peso cocido estimado y % del lote)
+//   agenda      qué pasar del congelador a la nevera y qué hacer cada día
+//   mezclas     mezcla seca de la cena por persona
+// Conservación: lo cocido dura 3–4 días en la nevera → lunes a miércoles en la nevera, jueves a
+// sábado al congelador; el domingo (día de cocina) se come fresco.
 
-import { DIAS } from './menu.js';
+import { DIAS, DIA_NOMBRE, COMIDAS, opcionDe } from './menu.js';
 import { FOOD } from '../data/foods.js';
 import { ITEM } from '../data/purchase.js';
 import { porcionesComida } from './portions.js';
 import { escalasEnvase } from './envases.js';
 import { recorrerCompras } from './shopping.js';
+import { RECETAS, CAPACIDAD, recetaPara } from '../data/recetas.js';
 
 export const NEVERA = ['lun', 'mar', 'mie'];
 export const CONGELADOR = ['jue', 'vie', 'sab'];
 export const FRESCO = ['dom'];
+const destinoDe = (d) => (NEVERA.includes(d) ? 'nevera' : CONGELADOR.includes(d) ? 'congelador' : 'fresco');
+const sumar = (o, k, g) => { o[k] = (o[k] || 0) + g; };
+const suma = (o) => Object.values(o).reduce((a, b) => a + b, 0);
 
-// tipo: lote (se cocina el domingo y se reparte entre nevera y congelador) · picado (se deja picado
-// o lavado en crudo; dura `dura` días) · pulpa (fruta licuada cruda, en cubeteras al congelador) ·
-// mezcla (polvo seco de la cena, en un frasco por persona) · momento (se hace el mismo día) ·
-// entera (fruta que se come tal cual) · nada (no se prepara).
-// remojo: se deja en remojo la noche anterior al día de cocina.
-const T = {
-  // Legumbres y cereales
-  lentejas: { tipo: 'lote', grupo: 'cereales', seco: true, remojo: 'de 2–4 h (opcional: caen más livianas)', como: 'Bota el agua del remojo; 8–10 min en olla a presión con una pizca de comino. Bien cocidas se digieren mejor.' },
-  frijoles: { tipo: 'lote', grupo: 'cereales', seco: true, remojo: '12–24 h, cambiando el agua una o dos veces', como: 'Bota el agua del remojo y enjuaga; 25–30 min en olla a presión, retirando la espuma, con comino o laurel. Bien blandos producen menos gases.' },
-  garbanzos: { tipo: 'lote', grupo: 'cereales', seco: true, remojo: '12–24 h con 1 cucharadita de bicarbonato por litro', como: 'Bota el agua del remojo y enjuaga; 20–25 min en olla a presión, retirando la espuma, con comino. Si caen pesados, pélalos frotándolos entre las manos o hazlos en puré (hummus).' },
-  arveja: { tipo: 'momento', como: 'Congelada: 5–8 min en agua hirviendo (bien cocida) o en puré, justo antes de servir.' },
-  arroz_blanco: { tipo: 'lote', grupo: 'cereales', seco: true, como: 'Arrocera u olla (~20 min). Extiéndelo en una bandeja para que se enfríe rápido antes de guardarlo.' },
-  arroz_integral: { tipo: 'lote', grupo: 'cereales', seco: true, como: 'Instant Pot: 22 min y 10 de reposo. Enfríalo extendido en una bandeja.' },
-  quinua: { tipo: 'lote', grupo: 'cereales', seco: true, como: 'Enjuágala; Instant Pot: 1 min y 10 de reposo.' },
-  pasta_integral: { tipo: 'momento', como: '10 min en agua hirviendo el mismo día (recalentada se ablanda).' },
-  papa: { tipo: 'lote', grupo: 'cereales', como: 'Instant Pot: 8 min, o en cubos en la airfryer (200 °C, 20 min).' },
-  yuca: { tipo: 'lote', grupo: 'cereales', como: 'Instant Pot: 10 min. Congela muy bien en trozos.' },
-  mazorca: { tipo: 'lote', grupo: 'cereales', como: 'Instant Pot: 5 min. Desgrana y guarda.' },
-  platano: { tipo: 'momento', como: 'Maduro en la airfryer (200 °C, 12–15 min) el mismo día.' },
-  // Proteínas
-  pechuga: { tipo: 'lote', grupo: 'proteinas', como: 'Airfryer (180 °C, ~18 min) o Instant Pot (10 min); desmechada se recalienta mejor.' },
-  pernil: { tipo: 'lote', grupo: 'proteinas', como: 'Airfryer (190 °C, ~25 min).' },
-  cerdo: { tipo: 'lote', grupo: 'proteinas', como: 'Airfryer (190 °C, ~15 min) o en la sartén eléctrica; también en fajitas.' },
-  res: { tipo: 'lote', grupo: 'proteinas', como: 'Instant Pot: 25–30 min para desmechar, o en la sartén eléctrica.' },
-  trucha: { tipo: 'momento', como: 'Airfryer el mismo día (190 °C, 10–12 min); el pescado recalentado queda mal.' },
-  tilapia: { tipo: 'momento', como: 'Airfryer el mismo día, incluso directo del congelador (190 °C, 12–14 min).' },
-  salmon: { tipo: 'momento', como: 'Airfryer el mismo día (190 °C, 10–12 min).' },
-  huevos: { tipo: 'huevos', grupo: 'proteinas', como: 'Duros en la Instant Pot (sobre la rejilla: 5 min de presión, 5 de reposo y 5 en agua fría): sin pelar duran 7 días. O en tortilla con las verduras del desayuno en la sartén eléctrica con tapa (3–4 días en la nevera).' },
-  sardinas: { tipo: 'nada' }, atun: { tipo: 'nada' }, queso_campesino: { tipo: 'nada' },
-  // Verduras
-  repollo: { tipo: 'verdura', como: 'Siempre cocido (crudo es lo que más gases produce): pícalo con el procesador, blanquéalo 3 min en agua hirviendo y bota esa agua; luego guísalo 15–20 min (o 4 min en la Instant Pot) con tomate, cebolla y comino, hinojo o jengibre, que ayudan a la digestión. Guisado dura 3–4 días en la nevera y congela bien. Si aún cae pesado, pide menos porción en el menú o cámbialo por otra verdura.' },
-  calabacin: { tipo: 'verdura', como: 'En crema: cocido con poca agua (Instant Pot 3 min) y licuado; congela muy bien. Con cáscara aporta más fibra; pelado es más suave.' },
-  ahuyama: { tipo: 'verdura', como: 'En crema: Instant Pot 6 min y licuada; es de las verduras más fáciles de digerir.' },
-  brocoli: { tipo: 'verdura', como: 'Bien cocido o en crema (Instant Pot 3 min y licuado); como el repollo, puede producir gases si queda crudo o al dente.' },
-  zanahoria: { tipo: 'verdura', como: 'Cocida al vapor (Instant Pot 3 min) o en crema; cocida se digiere mejor que rallada cruda.' },
-  habichuela: { tipo: 'verdura', como: 'Despuntada y cocida al vapor (Instant Pot 2 min), o en crema.' },
-  espinaca: { tipo: 'verdura', como: 'Salteada 2–3 min o en crema con otras verduras; cocida reduce mucho su volumen y congela bien en porciones.' },
-  acelga: { tipo: 'verdura', como: 'Picada y salteada o guisada 5 min (el tallo, 3 min más); congela bien en porciones.' },
-  lechuga: { tipo: 'picado', dura: 5, como: 'Es lo único que va crudo: lavada y bien seca, con papel absorbente, dura ~5 días. Si la ensalada cae pesada, cámbiala en el menú por «Verduras cocidas».' },
-  pepino: { tipo: 'momento', como: 'Pelado y sin semillas es más fácil de digerir; se pica el mismo día.' },
-  tomate: { tipo: 'momento', como: 'Pelado y sin semillas, o en salsa cocida; se pica el mismo día.' },
-  tomate_salsa: { tipo: 'lote', grupo: 'verduras', como: 'Salsa de tomate en olla: dura 5 días en la nevera y congela bien.' },
-  pimenton: { tipo: 'verdura', como: 'Asado en la airfryer (200 °C, 12 min) y pelado, o en crema; crudo es pesado para muchos.' },
-  cebollin: { tipo: 'verdura', como: 'Sofrito con el guiso o la crema; cocido cae más liviano que crudo.' },
-  puerro: { tipo: 'verdura', como: 'Sofrito o en crema (el puerro da buen sabor a las cremas de verduras).' },
-  champinon: { tipo: 'momento', como: 'Se saltea el mismo día.' },
-  // Frutas
-  mango: { tipo: 'pulpa', como: 'En compota: en cubos, 5 min a fuego bajo con un chorrito de agua y unas gotas de sucralosa; licuada si la prefieres como salsa.' },
-  guayaba: { tipo: 'pulpa', como: 'En compota: 5 min con un poco de agua, licuada y colada (sin semillas, que son lo más pesado).' },
-  mora: { tipo: 'pulpa', como: 'En salsa: 5 min con un poco de agua, licuada y colada.' },
-  fresa: { tipo: 'pulpa', como: 'En compota: 5 min a fuego bajo, en trozos o licuada.' },
-  papaya: { tipo: 'pulpa', como: 'Madura se digiere muy bien cruda; en cubos, congelada.' },
-  pina: { tipo: 'pulpa', como: 'En compota: en cubos, 5 min a fuego bajo.' },
-  arandanos: { tipo: 'entera' }, banano: { tipo: 'entera', como: 'Entero, o machacado en la avena (como salsa se oscurece).' },
-  naranja: { tipo: 'entera' }, mandarina: { tipo: 'entera' }, manzana: { tipo: 'entera' }, pera: { tipo: 'entera' },
-  aguacate: { tipo: 'momento', como: 'Se abre el mismo día.' },
-  // Cena en polvo
-  avena: { tipo: 'mezcla' }, granola: { tipo: 'mezcla' }, cacao: { tipo: 'mezcla' }, linaza: { tipo: 'mezcla' }, chia: { tipo: 'mezcla' },
-  ajonjoli: { tipo: 'mezcla' }, proteina_vegetal: { tipo: 'mezcla' }, bebida_proteica: { tipo: 'mezcla' }, bebida_almendras: { tipo: 'mezcla' },
-};
-
-// Preferencia del hogar: preparaciones cocidas, más fáciles de digerir (cremas, guisos, compotas);
-// el repollo siempre cocido y blanqueado para reducir los gases.
-export const tecnica = (item) => T[item] ?? { tipo: 'nada' };
-
-// Uso de compra (g o ml) por ítem, día y comida, para el hogar: la misma cuenta que la lista de
-// compras (recorrerCompras), separada por día.
+// Uso de compra (g o ml) por ítem, día y comida: la misma cuenta que la lista de compras.
 export function usoPorDia(dias, hogar) {
   const uso = {}; // item → { [dia]: { [comida]: g } }
-  recorrerCompras(dias, hogar, (item, g, { dia, comida }) => {
-    const b = ((uso[item] ||= {})[dia] ||= {});
-    b[comida] = (b[comida] || 0) + g;
-  });
+  recorrerCompras(dias, hogar, (item, g, { dia, comida }) => sumar(((uso[item] ||= {})[dia] ||= {}), comida, g));
   return uso;
 }
 
-const sumaDias = (u, dias) => dias.reduce((s, d) => s + Object.values(u[d] || {}).reduce((a, b) => a + b, 0), 0);
-const diasCon = (u) => DIAS.filter((d) => u[d] && Object.values(u[d]).some((g) => g > 0));
-
-// Mezcla seca de la cena por persona: grupos de días con la misma composición.
-function mezclas(dias, hogar) {
-  const out = [];
+// Nombres para mostrar: el nombre de la persona o «Hombre 1», «Mujer»…
+export function nombresPersonas(hogar) {
   const cuenta = { H: 0, M: 0 };
-  const varios = { H: hogar.filter((p) => p.genero === 'H').length > 1, M: hogar.filter((p) => p.genero === 'M').length > 1 };
-  hogar.forEach((p) => {
+  const total = { H: hogar.filter((p) => p.genero === 'H').length, M: hogar.filter((p) => p.genero === 'M').length };
+  return hogar.map((p) => {
     cuenta[p.genero] += 1;
     const base = p.genero === 'H' ? 'Hombre' : 'Mujer';
-    const nombre = p.nombre?.trim() || (varios[p.genero] ? `${base} ${cuenta[p.genero]}` : base);
+    return p.nombre?.trim() || (total[p.genero] > 1 ? `${base} ${cuenta[p.genero]}` : base);
+  });
+}
+
+const minuscula = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+
+// Clave del lote de una porción: tortilla, una por día; crema, una por plato de verduras.
+function claveLote(receta, dia, comida, day) {
+  if (RECETAS[receta].tandas === 'dia') return `${receta}:${dia}`;
+  if (receta === 'crema') return `crema:${opcionDe(comida, day, 'verdura')?.id ?? 'verduras'}`;
+  return receta;
+}
+
+function nombreLote(receta, clave, dia, comida, day, conHuevo) {
+  if (receta === 'tortilla') return conHuevo ? `Tortilla del ${minuscula(DIA_NOMBRE[dia])}` : `Verduras salteadas del ${minuscula(DIA_NOMBRE[dia])}`;
+  if (receta === 'crema') return `Crema de ${minuscula(opcionDe(comida, day, 'verdura')?.nombre ?? 'verduras')}`;
+  return RECETAS[receta].nombre;
+}
+
+// ── Lotes ───────────────────────────────────────────────────────────────
+function lotesDe(dias, hogar) {
+  const lotes = new Map();
+  const sinPrep = {};
+  recorrerCompras(dias, hogar, (item, g, { dia, comida, por }) => {
+    const receta = recetaPara(item, comida, por.food);
+    if (!receta) { sumar(sinPrep, item, g); return; }
+    const clave = claveLote(receta, dia, comida, dias[dia]);
+    let l = lotes.get(clave);
+    if (!l) {
+      l = { clave, receta, R: RECETAS[receta], items: {}, porDia: {}, primera: { dia, comida } };
+      lotes.set(clave, l);
+    }
+    sumar((l.items[item] ||= {}), dia, g);
+    sumar(l.porDia, dia, g);
+  });
+  const out = [...lotes.values()].map((l) => {
+    const { dia, comida } = l.primera;
+    const total = suma(l.porDia);
+    const diasL = DIAS.filter((d) => l.porDia[d] > 0.5);
+    const porDestino = { nevera: 0, congelador: 0, fresco: 0 };
+    for (const d of diasL) porDestino[destinoDe(d)] += l.porDia[d];
+    const kg = total / 1000;
+    return {
+      clave: l.clave, receta: l.receta, R: l.R, total, dias: diasL, porDia: l.porDia, ...porDestino,
+      nombre: nombreLote(l.receta, l.clave, dia, comida, dias[dia], !!l.items.huevos),
+      items: Object.entries(l.items).map(([item, pd]) => ({ item, nombre: ITEM[item].nombre, total: suma(pd), liquido: !!ITEM[item].liquido }))
+        .sort((a, b) => b.total - a.total),
+      extras: (l.R.extras || []).map(([texto, porKg, unidad]) => ({ texto, cantidad: Math.max(0.5, Math.round(kg * porKg * 2) / 2), unidad })),
+      tandas: l.receta === 'compota' ? Object.keys(l.items).length : 1,
+    };
+  });
+  const orden = (a, b) => (a.R.cuando === b.R.cuando ? DIAS.indexOf(a.dias[0]) - DIAS.indexOf(b.dias[0]) || b.total - a.total : a.R.cuando === 'domingo' ? -1 : 1);
+  return { lotes: out.sort(orden), sinPrep };
+}
+
+// ── Plan del domingo ────────────────────────────────────────────────────
+// Reparto voraz: cada tarea empieza cuando su equipo está libre y tú también (la parte activa va al
+// principio de la tarea; el resto el equipo trabaja solo). Primero los equipos más cargados y las
+// tareas más largas. Al final, porcionar y guardar.
+export function planDomingo(lotes, nRecipientes) {
+  const tareas = [];
+  for (const l of lotes) {
+    if (l.R.cuando !== 'domingo') continue;
+    for (let i = 0; i < l.tandas; i++) {
+      tareas.push({ id: `${l.clave}#${i}`, clave: l.clave, nombre: l.nombre + (l.tandas > 1 ? ` (${i + 1} de ${l.tandas})` : ''),
+        equipo: l.R.equipo, activo: l.R.activo, total: l.R.total });
+    }
+  }
+  const carga = {};
+  for (const t of tareas) sumar(carga, t.equipo, t.total / (CAPACIDAD[t.equipo] || 1));
+  // Prioridad: equipos más cargados y tareas largas primero (empiezan antes si pueden).
+  const prioridad = (a, b) => carga[b.equipo] - carga[a.equipo] || b.total - a.total || a.id.localeCompare(b.id);
+  const libre = Object.fromEntries(Object.entries(CAPACIDAD).map(([e, n]) => [e, Array(n).fill(0)]));
+  const pendientes = [...tareas].sort(prioridad);
+  let manos = 0;
+  while (pendientes.length) {
+    // La tarea que puede empezar antes (equipo libre y tú libre); en empate, la de más prioridad.
+    let mejor = 0;
+    let inicioMejor = Infinity;
+    pendientes.forEach((t, i) => {
+      const ini = Math.max(Math.min(...libre[t.equipo]), manos);
+      if (ini < inicioMejor) { inicioMejor = ini; mejor = i; }
+    });
+    const [t] = pendientes.splice(mejor, 1);
+    const slots = libre[t.equipo];
+    const k = slots.indexOf(Math.min(...slots));
+    t.inicio = inicioMejor;
+    t.fin = t.inicio + t.total;
+    slots[k] = t.fin;
+    manos = t.inicio + t.activo;
+  }
+  const finCocina = Math.max(0, ...tareas.map((t) => t.fin));
+  const porcionar = Math.max(15, Math.round(nRecipientes * 0.75));
+  tareas.sort((a, b) => a.inicio - b.inicio || a.id.localeCompare(b.id));
+  tareas.push({ id: 'porcionar', nombre: 'Porcionar, etiquetar y guardar', equipo: 'mano', activo: porcionar, total: porcionar,
+    inicio: Math.max(finCocina, manos), fin: Math.max(finCocina, manos) + porcionar });
+  return { tareas, total: tareas[tareas.length - 1].fin, activo: tareas.reduce((s, t) => s + t.activo, 0) };
+}
+
+// ── Recipientes ─────────────────────────────────────────────────────────
+function recipientesDe(dias, hogar, lotes) {
+  const porClave = new Map(lotes.map((l) => [l.clave, l]));
+  const nombres = nombresPersonas(hogar);
+  const out = [];
+  for (const d of DIAS) {
+    if (d === 'dom') continue; // el domingo se come recién hecho
+    const esc = escalasEnvase(dias[d], d, hogar);
+    for (const comida of COMIDAS) {
+      const personas = hogar.map((p, i) => {
+        const partes = new Map();
+        const alServir = [];
+        for (const por of porcionesComida(comida, dias[d], d, p, esc[comida] ?? null)) {
+          const food = FOOD[por.food];
+          const compras = food.compra.partes
+            ? food.compra.partes.map((pt) => [pt.item, por.g * pt.frac * (pt.factor ?? 1)])
+            : [[food.compra.item, por.g * (food.compra.factor ?? 1)]];
+          for (const [item, gCompra] of compras) {
+            const receta = recetaPara(item, comida, por.food);
+            const R = receta && RECETAS[receta];
+            if (!R || R.cuando !== 'domingo' || receta === 'mezcla_cena') {
+              if (item === compras[0][0]) alServir.push({ nombre: food.nombre, q: por.q });
+              continue;
+            }
+            const lote = porClave.get(claveLote(receta, d, comida, dias[d]));
+            const x = partes.get(lote.clave) || { nombre: lote.nombre, g: 0, compra: 0, pct: 0 };
+            x.g += food.forma === 'cocido' && compras.length === 1 ? por.g : gCompra * R.rinde; // porción ya en peso cocido
+            x.compra += gCompra;
+            x.pct = x.compra / lote.total;
+            partes.set(lote.clave, x);
+          }
+        }
+        return { persona: nombres[i], partes: [...partes.values()], alServir };
+      }).filter((x) => x.partes.length);
+      if (personas.length) out.push({ dia: d, comida, destino: destinoDe(d), personas });
+    }
+  }
+  return out;
+}
+
+// ── Agenda de la semana ─────────────────────────────────────────────────
+function agendaDe(lotes, recipientes) {
+  return DIAS.map((d) => {
+    const deHoy = recipientes.filter((r) => r.dia === d);
+    const n = deHoy.reduce((s, r) => s + r.personas.length, 0);
+    const compota = lotes.some((l) => l.receta === 'compota' && l.porDia[d] > 0.5);
+    const noche = CONGELADOR.includes(d) && n
+      ? `Pasa del congelador a la nevera los ${n} recipientes del ${minuscula(DIA_NOMBRE[d])}${compota ? ' y los cubos de compota' : ''}.`
+      : '';
+    const mismoDia = lotes.filter((l) => l.R.cuando === 'dia' && l.porDia[d] > 0.5)
+      .map((l) => `${l.nombre}: ${l.R.pasos[0]}`);
+    if (d === 'dom') mismoDia.unshift('Día de cocina: sigue el plan del domingo (lo de hoy se come recién hecho).');
+    else if (n) mismoDia.unshift(`Calienta en el microondas los recipientes de ${DIA_NOMBRE[d].toLowerCase()} (tapados y revolviendo a la mitad).`);
+    return { dia: d, noche, mismoDia };
+  });
+}
+
+// ── Mezcla seca de la cena por persona ──────────────────────────────────
+function mezclas(dias, hogar) {
+  const nombres = nombresPersonas(hogar);
+  const out = [];
+  hogar.forEach((p, i) => {
     const grupos = new Map();
     for (const d of DIAS) {
       const esc = escalasEnvase(dias[d], d, hogar);
       const partes = {};
       for (const por of porcionesComida('cena', dias[d], d, p, esc.cena ?? null)) {
         const food = FOOD[por.food];
-        const item = food.compra.item;
-        if (food.compra.partes || tecnica(item).tipo !== 'mezcla') continue;
-        partes[item] = (partes[item] || 0) + por.g * (food.compra.factor ?? 1);
+        if (food.compra.partes || recetaPara(food.compra.item, 'cena', por.food) !== 'mezcla_cena') continue;
+        sumar(partes, food.compra.item, por.g * (food.compra.factor ?? 1));
       }
       const clave = Object.keys(partes).sort().join('+');
       if (!clave) continue;
       if (!grupos.has(clave)) grupos.set(clave, { dias: [], partes: {}, porDia: [] });
       const g = grupos.get(clave);
       g.dias.push(d);
-      for (const [k, v] of Object.entries(partes)) g.partes[k] = (g.partes[k] || 0) + v;
-      g.porDia.push(Object.values(partes).reduce((a, b) => a + b, 0));
+      for (const [k, v] of Object.entries(partes)) sumar(g.partes, k, v);
+      g.porDia.push(suma(partes));
     }
     for (const g of grupos.values()) {
       out.push({
-        persona: nombre,
-        genero: p.genero,
-        dias: g.dias,
+        persona: nombres[i], dias: g.dias,
         partes: Object.entries(g.partes).map(([item, total]) => ({ item, nombre: ITEM[item].nombre, total })),
         porNoche: g.porDia.reduce((a, b) => a + b, 0) / g.porDia.length,
         varia: Math.max(...g.porDia) - Math.min(...g.porDia) > 3,
@@ -134,45 +226,21 @@ function mezclas(dias, hogar) {
   return out;
 }
 
-// Plan completo. Cada fila: { item, nombre, tipo, total, dias, como, nevera, congelador, fresco, unidades? }
+// Plan completo de la semana.
 export function planPreparacion(dias, hogar) {
-  const uso = usoPorDia(dias, hogar);
-  const filas = [];
-  for (const [item, u0] of Object.entries(uso)) {
-    let t = tecnica(item);
-    let u = u0;
-    if (t.tipo === 'mezcla') {
-      // En la cena va en el frasco de la mezcla; lo del desayuno o el almuerzo, sin preparación.
-      u = Object.fromEntries(Object.entries(u0).map(([d, cs]) => [d, Object.fromEntries(Object.entries(cs).filter(([c]) => c !== 'cena'))]));
-      t = { tipo: 'nada' };
-    }
-    const total = sumaDias(u, DIAS);
-    if (!ITEM[item] || total <= 0.5) continue;
-    const f = {
-      item, nombre: ITEM[item].nombre, tipo: t.tipo, grupo: t.grupo ?? null, seco: !!t.seco, remojo: t.remojo ?? null,
-      como: t.como ?? '', dura: t.dura ?? null, total, dias: diasCon(u), liquido: !!ITEM[item].liquido,
-      nevera: sumaDias(u, NEVERA), congelador: sumaDias(u, CONGELADOR), fresco: sumaDias(u, FRESCO),
-    };
-    if (item === 'huevos') f.unidades = Math.round(total / (FOOD.huevo?.gPorUnidad || 52));
-    if (t.tipo === 'picado' && t.dura) {
-      // Lo que se come después de que el picado deja de durar se pica a mitad de semana.
-      const tarde = DIAS.slice(t.dura).filter((d) => d !== 'dom' && f.dias.includes(d));
-      f.repicar = sumaDias(u, tarde);
-      f.diasRepicar = tarde;
-    }
-    filas.push(f);
-  }
-  const orden = (a, b) => b.total - a.total;
-  const de = (pred) => filas.filter(pred).sort(orden);
+  const { lotes, sinPrep } = lotesDe(dias, hogar);
+  const recipientes = recipientesDe(dias, hogar, lotes);
+  const nRecipientes = recipientes.reduce((s, r) => s + r.personas.length, 0);
   return {
-    remojos: de((f) => f.remojo),
-    cereales: de((f) => f.tipo === 'lote' && f.grupo === 'cereales'),
-    proteinas: de((f) => (f.tipo === 'lote' && f.grupo === 'proteinas') || f.tipo === 'huevos'),
-    verduras: de((f) => f.tipo === 'picado' || f.tipo === 'verdura' || (f.tipo === 'lote' && f.grupo === 'verduras')),
-    frutas: de((f) => f.tipo === 'pulpa' || f.tipo === 'entera'),
-    momento: de((f) => f.tipo === 'momento'),
-    nada: de((f) => f.tipo === 'nada'),
+    lotes,
+    remojos: lotes.filter((l) => l.R.remojoNoche),
+    plan: planDomingo(lotes, nRecipientes),
+    recipientes,
+    nRecipientes,
+    agenda: agendaDe(lotes, recipientes),
     mezclas: mezclas(dias, hogar),
+    sinPrep: Object.entries(sinPrep).filter(([, g]) => g > 0.5).map(([item, total]) => ({ item, nombre: ITEM[item].nombre, total }))
+      .sort((a, b) => b.total - a.total),
   };
 }
 

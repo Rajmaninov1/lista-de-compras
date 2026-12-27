@@ -10,6 +10,24 @@ import { CENA } from '../data/dinner.js';
 export const K_CONFIG = 'lc:config';
 export const K_SEMANA = 'lc:semana';
 export const K_PREFS = 'lc:prefs';
+export const K_PREP = 'lc:prep';
+
+// Pasos marcados como hechos en Preparar, por semana: { [weekId]: { [id]: true } }. Solo se guardan
+// las semanas pedidas (la actual y la próxima); las demás se descartan.
+export function cargarHechos(store, wid) {
+  const v = leerJSON(store, K_PREP).valor;
+  const h = v && typeof v === 'object' ? v[wid] : null;
+  return h && typeof h === 'object' ? Object.fromEntries(Object.entries(h).filter(([, x]) => x === true)) : {};
+}
+
+export function guardarHechos(store, wid, hechos, conservar = []) {
+  const v = leerJSON(store, K_PREP).valor;
+  const todo = v && typeof v === 'object' ? v : {};
+  const out = {};
+  for (const w of conservar) if (w !== wid && todo[w]) out[w] = todo[w];
+  if (Object.keys(hechos).length) out[wid] = hechos;
+  return escribirJSON(store, K_PREP, out);
+}
 export const VERSION = 1;
 
 // Migraciones vN → vN+1. La v0 (sin campo version) es la forma previa de prueba.

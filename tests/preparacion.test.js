@@ -22,20 +22,79 @@ test('el uso por día suma lo mismo que la lista de compras', () => {
   }
 });
 
-test('plan: nevera lun–mié, congelador jue–sáb, domingo fresco; cada ítem en un solo grupo', () => {
-  const p = planPreparacion(semanaInicial('muy_economico'), H);
-  const grupos = ['cereales', 'proteinas', 'verduras', 'frutas', 'momento', 'nada'];
-  const vistos = new Map();
-  for (const g of grupos) for (const f of p[g]) {
-    assert.ok(!vistos.has(f.item), `${f.item} en ${vistos.get(f.item)} y ${g}`);
-    vistos.set(f.item, g);
-    assert.ok(Math.abs(f.nevera + f.congelador + f.fresco - f.total) < 1e-6, f.item);
+test('lotes: suman el uso de compra y cada día va a nevera, congelador o fresco', () => {
+  for (const modo of ['variado', 'economico', 'muy_economico']) {
+    const dias = semanaInicial(modo);
+    const p = planPreparacion(dias, H);
+    const lista = agregar(dias, H);
+    const porItem = {};
+    for (const l of p.lotes) {
+      assert.ok(Math.abs(l.nevera + l.congelador + l.fresco - l.total) < 1e-6, `${modo} ${l.clave}`);
+      for (const i of l.items) porItem[i.item] = (porItem[i.item] || 0) + i.total;
+    }
+    for (const x of p.sinPrep) porItem[x.item] = (porItem[x.item] || 0) + x.total;
+    for (const item of Object.keys(usoPorDia(dias, H))) {          // los suplementos no pasan por el menú
+      if (lista[item].uso > 0.5) assert.ok(Math.abs((porItem[item] || 0) - lista[item].uso) < 1e-6, `${modo} ${item}`);
+    }
   }
-  for (const f of p.remojos) assert.equal(vistos.get(f.item), 'cereales');
-  assert.equal(vistos.get('arveja'), 'momento');       // congelada: al momento
-  assert.equal(vistos.get('repollo'), 'verduras');
-  assert.ok(p.mezclas.length === H.length);            // un frasco por persona
+});
+
+test('recetas digestivas: verduras cocidas, legumbres con remojo, arveja congelada al momento', () => {
+  const p = planPreparacion(semanaInicial('muy_economico'), H);
+  const lote = (item) => p.lotes.find((l) => l.items.some((i) => i.item === item) && l.receta !== 'tortilla');
+  assert.equal(lote('repollo').receta, 'repollo_guisado');
+  assert.equal(lote('garbanzos').receta, 'garbanzos');
+  assert.equal(lote('arveja').R.cuando, 'dia');
+  assert.ok(p.remojos.some((l) => l.receta === 'garbanzos'));
+  assert.ok(!p.remojos.some((l) => l.receta === 'lentejas'));          // remojo corto, el mismo domingo
+  for (const l of p.lotes) assert.ok(l.R.pasos.length && (l.R.cuando === 'dia' || l.R.digestion), l.clave);
+  assert.equal(p.mezclas.length, H.length);                            // un frasco por persona
   for (const m of p.mezclas) assert.ok(m.porNoche > 0 && m.partes.some((x) => x.item === 'proteina_vegetal'));
+});
+
+test('plan del domingo: equipos sin solaparse, tus manos en una tarea a la vez, porcionar al final', () => {
+  for (const modo of ['variado', 'economico', 'muy_economico']) {
+    const { plan } = planPreparacion(semanaInicial(modo), H);
+    const tareas = plan.tareas.filter((t) => t.id !== 'porcionar');
+    const unico = (eq) => tareas.filter((t) => t.equipo === eq).sort((a, b) => a.inicio - b.inicio);
+    for (const eq of ['instant', 'olla_presion', 'airfryer', 'sarten']) {
+      const ts = unico(eq);
+      for (let i = 1; i < ts.length; i++) assert.ok(ts[i].inicio >= ts[i - 1].fin, `${modo} ${eq}`);
+    }
+    const act = [...tareas].sort((a, b) => a.inicio - b.inicio);
+    for (let i = 1; i < act.length; i++) assert.ok(act[i].inicio >= act[i - 1].inicio + act[i - 1].activo, `${modo} manos`);
+    const ultima = plan.tareas[plan.tareas.length - 1];
+    assert.equal(ultima.id, 'porcionar');
+    assert.ok(ultima.inicio >= Math.max(...tareas.map((t) => t.fin)));
+    assert.ok(plan.total >= 90 && plan.total <= 300, `${modo} ${plan.total} min`);
+  }
+});
+
+test('recipientes: uno por persona y comida de lunes a sábado, con el lote repartido entero', () => {
+  const p = planPreparacion(semanaInicial('muy_economico'), H);
+  assert.ok(p.recipientes.every((r) => r.dia !== 'dom'));
+  assert.ok(p.recipientes.filter((r) => r.dia === 'lun').every((r) => r.destino === 'nevera'));
+  assert.ok(p.recipientes.filter((r) => r.dia === 'jue').every((r) => r.destino === 'congelador'));
+  // El arroz blanco (solo lun–mié) se reparte completo entre los recipientes
+  const pct = p.recipientes.flatMap((r) => r.personas.flatMap((x) => x.partes)).filter((pt) => pt.nombre === 'Arroz blanco')
+    .reduce((s, pt) => s + pt.pct, 0);
+  assert.ok(Math.abs(pct - 1) < 1e-6, String(pct));
+  // Agenda: la noche anterior a cada día congelado se pasa a la nevera
+  for (const d of ['jue', 'vie', 'sab']) assert.match(p.agenda.find((a) => a.dia === d).noche, /congelador/);
+  assert.equal(p.agenda.find((a) => a.dia === 'mar').noche, '');
+});
+
+test('casillas de Preparar: se guardan por semana y se descartan las viejas', async () => {
+  const { cargarHechos, guardarHechos } = await import('../public/js/core/storage.js');
+  const m = new Map();
+  const store = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, v) };
+  guardarHechos(store, '2026-12-21', { 'tarea:a': true }, ['2026-12-21', '2026-12-28']);
+  guardarHechos(store, '2026-12-28', { 'tarea:b': true }, ['2026-12-21', '2026-12-28']);
+  assert.deepEqual(cargarHechos(store, '2026-12-21'), { 'tarea:a': true });
+  assert.deepEqual(cargarHechos(store, '2026-12-28'), { 'tarea:b': true });
+  guardarHechos(store, '2027-01-04', {}, ['2026-12-28', '2027-01-04']);
+  assert.deepEqual(cargarHechos(store, '2026-12-21'), {});
+  assert.deepEqual(cargarHechos(store, '2026-12-28'), { 'tarea:b': true });
 });
 
 test('textoDias', () => {

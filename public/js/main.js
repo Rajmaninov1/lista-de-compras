@@ -3,7 +3,7 @@
 import { DIAS, setModoInicial, ROTACION_ID } from './core/menu.js';
 import * as S from './core/state.js';
 import {
-  cargarConfig, cargarPrefs, cargarSemana, escribirJSON, semanaNueva, semanaSiguiente, heredarFijadas, contarFijadas, K_CONFIG, K_SEMANA, K_PREFS,
+  cargarConfig, cargarPrefs, cargarSemana, escribirJSON, semanaNueva, semanaSiguiente, heredarFijadas, contarFijadas, cargarHechos, guardarHechos, K_CONFIG, K_SEMANA, K_PREFS,
 } from './core/storage.js';
 import { weekId, diaActual, proximoReinicio } from './core/week.js';
 import { generarLista, reconciliar } from './core/shopping.js';
@@ -71,6 +71,15 @@ app.semanaElegida = function semanaElegida() {
   if (this.semanaVista === 'proxima') return { proxima: true, ...this.proxima() };
   const { weekId: wid, dias, compras, cambiados } = this.state.semana;
   return { proxima: false, weekId: wid, dias, lista: this.lista, compras, cambiados };
+};
+
+// Pasos hechos de Preparar para una semana (la actual o la próxima).
+app.hechosPrep = (wid) => cargarHechos(store, wid);
+app.marcarPrep = function marcarPrep(wid, id, hecho) {
+  const h = cargarHechos(store, wid);
+  if (hecho) h[id] = true; else delete h[id];
+  guardarHechos(store, wid, h, [this.state.semana.weekId, weekId(proximoReinicio(this.now()))]);
+  render();
 };
 
 app.elegirSemana = function elegirSemana(v) {

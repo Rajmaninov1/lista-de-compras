@@ -431,3 +431,29 @@ body.modo-super .avisos { bottom: calc(var(--safe-b) + 8px); }
 .prep-como, .prep-guarda { margin: 0.25rem 0 0; font-size: 0.92rem; }
 .prep-guarda { color: var(--muted); }
 @media print { .vista-preparar .prep-fila { break-inside: avoid; } }
+
+/* Preparar: plan, recetas, recipientes y agenda (§15) */
+.prep-barra { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.25rem 0 0.75rem; }
+.prep-barra .selector-semana { margin: 0; }
+.prep-pasos { list-style: none; padding: 0; margin: 0.5rem 0 0; }
+.prep-paso { border-top: 1px solid var(--border); }
+.prep-paso label { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.55rem 0; min-height: 44px; cursor: pointer; }
+.prep-paso input { width: 1.25rem; height: 1.25rem; margin-top: 0.1rem; flex: none; accent-color: var(--primary); }
+.prep-paso.hecho .prep-paso-texto { color: var(--muted); text-decoration: line-through; }
+.prep-hora { display: inline-block; min-width: 6.5rem; font-variant-numeric: tabular-nums; color: var(--muted); }
+.prep-equipo { color: var(--muted); font-size: 0.9rem; }
+.prep-noche .prep-paso-texto { font-style: italic; }
+.prep-receta { border-top: 1px solid var(--border); padding: 0.75rem 0; }
+.prep-receta h3 { font-size: 1rem; margin: 0; }
+.prep-receta-pasos { margin: 0.4rem 0 0; padding-left: 1.3rem; }
+.prep-receta-pasos li { margin: 0.2rem 0; }
+.prep-sublista { list-style: none; padding: 0; margin: 0.3rem 0 0; font-size: 0.92rem; }
+.prep-sublista li { margin: 0.2rem 0; }
+.prep-digestion { margin: 0.4rem 0 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--primary); background: var(--surface); font-size: 0.92rem; }
+@media print {
+  .vista-preparar .prep-receta, .vista-preparar .prep-paso { break-inside: avoid; }
+  .prep-paso input { display: none; }
+  .prep-paso.hecho .prep-paso-texto { text-decoration: none; color: #000; }
+}
+.prep-barra .selector-semana { max-width: 100%; overflow-x: auto; }
+.prep-barra .segmento { padding: 0.45rem 0.7rem; white-space: nowrap; }
