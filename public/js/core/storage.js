@@ -76,7 +76,9 @@ export function cargarPrefs(store) {
 
 // ── Semana ──────────────────────────────────────────────────────────────
 // Ids renombrados: los datos guardados con el id antiguo conservan la elección.
-const ALIAS_OPCION = { arepa: 'arepa_maiz' };
+const ALIAS_OPCION = { arepa: 'arepa_maiz', proteina_chocolate: 'proteina_vegetal', proteina_vainilla: 'proteina_vegetal' };
+// Ítems de compra renombrados o unificados: la casilla marcada pasa al ítem nuevo.
+const ALIAS_ITEM = { proteina_chocolate: 'proteina_vegetal', proteina_vainilla: 'proteina_vegetal' };
 
 function validarComida(ranuras, sel, defs) {
   const out = {};
@@ -176,7 +178,10 @@ export function validarSemana(raw, wid, modo = 'variado') {
   }
   s.descartadas = Array.isArray(m.descartadas) ? [...new Set(m.descartadas.filter(claveCambioValida))] : [];
   if (m.compras && typeof m.compras === 'object') {
-    for (const [id, v] of Object.entries(m.compras)) if (compraValida(id, v)) s.compras[id] = v;
+    for (const [id0, v] of Object.entries(m.compras)) {
+      const id = ALIAS_ITEM[id0] ?? id0;
+      if (compraValida(id, v)) s.compras[id] = v;
+    }
   }
   s.cambiados = Array.isArray(m.cambiados)
     ? [...new Set(m.cambiados.filter((id) => typeof id === 'string' && ITEM[id] && s.compras[id] === undefined))]

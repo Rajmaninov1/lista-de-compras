@@ -20,11 +20,10 @@ export const CENA = {
       ],
     },
     {
-      id: 'proteina', etiqueta: 'Proteína', porDefecto: 'proteina_chocolate', editable: true,
+      id: 'proteina', etiqueta: 'Proteína', porDefecto: 'proteina_vegetal', editable: true,
       criterio: 'mismos gramos de proteína (15 g)',
       opciones: [
-        opt('proteina_chocolate', 'Proteína vegetal de chocolate', it('proteina_chocolate', g(33))),
-        opt('proteina_vainilla', 'Proteína vegetal de vainilla', it('proteina_vainilla', g(33))),
+        opt('proteina_vegetal', 'Proteína vegetal', it('proteina_vegetal', g(33))),
         opt('yogur_griego_extra', 'Yogur griego (porción adicional)', it('yogur_griego', g(150))),
       ],
     },

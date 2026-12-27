@@ -100,8 +100,7 @@ export const ITEMS = [
   // Aceites
   { id: 'aceite', nombre: 'Aceite de girasol', cat: 'aceites', modo: 'peso', liquido: true },
   // Polvos y suplementos
-  { id: 'proteina_chocolate', nombre: 'Proteína vegetal de chocolate', cat: 'polvos', modo: 'paquete', pres: P(250, 'bolsa de 250 g', 'bolsas de 250 g') },
-  { id: 'proteina_vainilla', nombre: 'Proteína vegetal de vainilla', cat: 'polvos', modo: 'paquete', pres: P(250, 'bolsa de 250 g', 'bolsas de 250 g') },
+  { id: 'proteina_vegetal', nombre: 'Proteína vegetal en polvo', venta: 'chocolate o vainilla, la que prefieras', cat: 'polvos', modo: 'paquete', pres: P(250, 'bolsa de 250 g', 'bolsas de 250 g') },
   { id: 'bebida_almendras', nombre: 'Bebida de almendras en polvo', cat: 'polvos', modo: 'paquete', pres: P(200, 'paquete de 200 g', 'paquetes de 200 g') },
   { id: 'bebida_proteica', nombre: 'Bebida proteica en polvo (suero, coco y colágeno)', cat: 'polvos', modo: 'paquete',
     presentaciones: PS('bolsa', 'bolsas', 'g', 510), venta: '≈ 17 porciones de 30 g' },

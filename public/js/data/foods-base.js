@@ -132,17 +132,10 @@ export const FOODS = [
   { id: 'yogur_griego', nombre: 'Yogur griego natural', rol: 'proteico', forma: 'liquido', gran: 5,
     compra: { item: 'yogur_griego' }, fuente: RAW(170903, 'Yogurt, Greek, plain, lowfat') },
   // ── Productos de marca (etiqueta del usuario, 11-dic-2026) ─────────────
-  { id: 'proteina_chocolate', nombre: 'Proteína vegetal de chocolate', rol: 'proteico', forma: 'seco', gran: 5,
-    compra: { item: 'proteina_chocolate' },
+  // Proteína vegetal en polvo (chocolate o vainilla: misma etiqueta; se unificaron en un solo alimento).
+  { id: 'proteina_vegetal', nombre: 'Proteína vegetal en polvo', rol: 'proteico', forma: 'seco', gran: 5,
+    compra: { item: 'proteina_vegetal' },
     fuente: {
-      etiqueta: { porcion: 33, kcal: 109, prot: 15, carb: 10, grasa: 2.9, grasaSat: 0.7, fibra: 8,
-        azucares: 2.5, sodio: 161, vitA: 130, vitC: 18, hierro: 6, calcio: 183 },
-      analogoFdc: 174276, analogoDesc: 'Soy protein isolate', analogoEscala: 'prot',
-    } },
-  { id: 'proteina_vainilla', nombre: 'Proteína vegetal de vainilla', rol: 'proteico', forma: 'seco', gran: 5,
-    compra: { item: 'proteina_vainilla' },
-    fuente: {
-      // Misma etiqueta que la de chocolate mientras no haya etiqueta propia (§5.5).
       etiqueta: { porcion: 33, kcal: 109, prot: 15, carb: 10, grasa: 2.9, grasaSat: 0.7, fibra: 8,
         azucares: 2.5, sodio: 161, vitA: 130, vitC: 18, hierro: 6, calcio: 183 },
       analogoFdc: 174276, analogoDesc: 'Soy protein isolate', analogoEscala: 'prot',

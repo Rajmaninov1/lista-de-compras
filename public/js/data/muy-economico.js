@@ -7,6 +7,8 @@
 // (dic-2026) y algunas estimaciones.
 // Notas lun→dom: 100.00 / 97.53 / 100.00 / 99.99 / 100.00 / 99.23 / 97.04 · semana 98.98
 // Costo estimado de la semana (hogar por defecto, sin suplementos): $252 mil · sin topes de variedad $228 mil · económico $386 mil
+// Ajuste a mano tras unificar la proteína vegetal: la cena del sábado lleva ajonjolí (en vez de linaza)
+// para no repetir 3 veces la misma cena; sábado 99,18.
 export const MUY_ECONOMICO = {
   desayuno: {
     lun: { verdura: 'ahuyama', hoja: 'acelga', proteina: 'huevos', pan: 'avena', fruto_seco: 'mani', fruta: 'guayaba' },
@@ -18,13 +20,13 @@ export const MUY_ECONOMICO = {
     dom: { verdura: 'tomate_cebollin', hoja: 'acelga', proteina: 'huevos', pan: 'platano', fruto_seco: 'semillas_calabaza', fruta: 'naranja' },
   },
   cena: {
-    lun: { base: 'leche', proteina: 'proteina_chocolate', complemento: 'bebida_proteica', cereal: 'avena', semilla: 'linaza', fruta: 'guayaba', verdura: 'ninguna' },
-    mar: { base: 'leche', proteina: 'proteina_chocolate', complemento: 'almendras_molidas', cereal: 'avena', semilla: 'ajonjoli', fruta: 'guayaba', verdura: 'ninguna' },
-    mie: { base: 'leche', proteina: 'proteina_chocolate', complemento: 'bebida_proteica', cereal: 'avena', semilla: 'linaza', fruta: 'guayaba', verdura: 'ninguna' },
-    jue: { base: 'leche', proteina: 'proteina_chocolate', complemento: 'bebida_proteica', cereal: 'avena', semilla: 'linaza', fruta: 'banano', verdura: 'ninguna' },
-    vie: { base: 'leche', proteina: 'proteina_chocolate', complemento: 'bebida_proteica', cereal: 'avena', semilla: 'linaza', fruta: 'banano', verdura: 'ninguna' },
-    sab: { base: 'leche', proteina: 'proteina_vainilla', complemento: 'bebida_proteica', cereal: 'avena', semilla: 'linaza', fruta: 'banano', verdura: 'ninguna' },
-    dom: { base: 'leche', proteina: 'proteina_chocolate', complemento: 'almendras_molidas', cereal: 'avena', semilla: 'ajonjoli', fruta: 'naranja', verdura: 'ninguna' },
+    lun: { base: 'leche', proteina: 'proteina_vegetal', complemento: 'bebida_proteica', cereal: 'avena', semilla: 'linaza', fruta: 'guayaba', verdura: 'ninguna' },
+    mar: { base: 'leche', proteina: 'proteina_vegetal', complemento: 'almendras_molidas', cereal: 'avena', semilla: 'ajonjoli', fruta: 'guayaba', verdura: 'ninguna' },
+    mie: { base: 'leche', proteina: 'proteina_vegetal', complemento: 'bebida_proteica', cereal: 'avena', semilla: 'linaza', fruta: 'guayaba', verdura: 'ninguna' },
+    jue: { base: 'leche', proteina: 'proteina_vegetal', complemento: 'bebida_proteica', cereal: 'avena', semilla: 'linaza', fruta: 'banano', verdura: 'ninguna' },
+    vie: { base: 'leche', proteina: 'proteina_vegetal', complemento: 'bebida_proteica', cereal: 'avena', semilla: 'linaza', fruta: 'banano', verdura: 'ninguna' },
+    sab: { base: 'leche', proteina: 'proteina_vegetal', complemento: 'bebida_proteica', cereal: 'avena', semilla: 'ajonjoli', fruta: 'banano', verdura: 'ninguna' },
+    dom: { base: 'leche', proteina: 'proteina_vegetal', complemento: 'almendras_molidas', cereal: 'avena', semilla: 'ajonjoli', fruta: 'naranja', verdura: 'ninguna' },
   },
   almuerzo: {
     lun: { plato: 'lentejas_huevo', ranuras: { carbohidrato: 'arroz_integral', proteina: 'pechuga', legumbre: 'lentejas', verdura: 'acelga', acompanamiento: 'ninguno' } },

@@ -8,7 +8,7 @@ export const ROTACIONES_ANTERIORES = [
       proteina: ['huevos', 'huevos_claras', 'huevos_queso'], pan: ['pan_integral', 'tortilla_integral'], fruto_seco: ['almendras', 'semillas_girasol'],
     },
     cena: {
-      fruta: ['banano', 'fresa', 'mora'], base: ['leche', 'bebida_soya'], proteina: ['proteina_chocolate', 'proteina_vainilla'],
+      fruta: ['banano', 'fresa', 'mora'], base: ['leche', 'bebida_soya'], proteina: ['proteina_vegetal', 'proteina_vegetal'],
       cereal: ['avena_granola', 'avena'], semilla: ['chia', 'linaza'],
     },
   },
@@ -18,7 +18,7 @@ export const ROTACIONES_ANTERIORES = [
       proteina: ['huevos', 'huevos_queso'], pan: ['pan_integral', 'tortilla_integral'], fruto_seco: ['almendras', 'semillas_girasol', 'mani'],
     },
     cena: {
-      fruta: ['banano', 'fresa', 'mora'], base: ['leche', 'yogur_griego'], proteina: ['proteina_chocolate', 'proteina_vainilla'],
+      fruta: ['banano', 'fresa', 'mora'], base: ['leche', 'yogur_griego'], proteina: ['proteina_vegetal', 'proteina_vegetal'],
       cereal: ['avena_granola', 'avena'], semilla: ['chia', 'linaza'],
     },
   },
@@ -28,7 +28,7 @@ export const ROTACIONES_ANTERIORES = [
       proteina: ['huevos', 'huevos_queso'], pan: ['pan_integral', 'tortilla_integral'], fruto_seco: ['almendras', 'semillas_girasol'],
     },
     cena: {
-      fruta: ['banano', 'fresa', 'mora'], base: ['leche', 'yogur_griego'], proteina: ['proteina_chocolate', 'proteina_vainilla'],
+      fruta: ['banano', 'fresa', 'mora'], base: ['leche', 'yogur_griego'], proteina: ['proteina_vegetal', 'proteina_vegetal'],
       cereal: ['avena_granola', 'avena'], semilla: ['chia', 'linaza'], verdura: ['ninguna', 'ahuyama'],
     },
   },
@@ -38,8 +38,19 @@ export const ROTACIONES_ANTERIORES = [
       proteina: ['huevos', 'huevos_queso'], pan: ['pan_integral', 'tortilla_integral'], fruto_seco: ['almendras', 'semillas_girasol'],
     },
     cena: {
-      fruta: ['banano', 'guayaba'], base: ['leche', 'yogur_griego'], proteina: ['proteina_chocolate', 'proteina_vainilla'],
+      fruta: ['banano', 'guayaba'], base: ['leche', 'yogur_griego'], proteina: ['proteina_vegetal', 'proteina_vegetal'],
       cereal: ['avena_granola', 'avena', 'mazorca'], semilla: ['chia', 'linaza', 'ajonjoli'], verdura: ['ninguna', 'acelga'],
+    },
+  },
+  { // con bebida proteica (681ead9)
+    desayuno: {
+      fruta: ['guayaba', 'mora'], verdura: ['tomate_calabacin', 'verduras_cocidas', 'brocoli'], hoja: ['espinaca', 'acelga'],
+      proteina: ['huevos', 'huevos_queso'], pan: ['pan_integral', 'tortilla_integral'], fruto_seco: ['almendras', 'semillas_girasol', 'mani'],
+    },
+    cena: {
+      fruta: ['banano', 'guayaba'], base: ['leche', 'yogur_griego'], proteina: ['proteina_vegetal', 'proteina_vegetal'],
+      complemento: ['bebida_almendras', 'bebida_proteica'], cereal: ['avena_granola', 'avena', 'mazorca'], semilla: ['chia', 'linaza'],
+      verdura: ['ninguna', 'ensalada', 'tomate'],
     },
   },
   { // catálogo reducido (ab4d8cd)
@@ -48,7 +59,7 @@ export const ROTACIONES_ANTERIORES = [
       proteina: ['huevos', 'huevos_queso'], pan: ['pan_integral', 'tortilla_integral'], fruto_seco: ['almendras', 'semillas_girasol'],
     },
     cena: {
-      fruta: ['banano', 'fresa', 'mora'], base: ['leche', 'yogur_griego'], proteina: ['proteina_chocolate', 'proteina_vainilla'],
+      fruta: ['banano', 'fresa', 'mora'], base: ['leche', 'yogur_griego'], proteina: ['proteina_vegetal', 'proteina_vegetal'],
       cereal: ['avena_granola', 'avena'], semilla: ['chia', 'linaza'],
     },
   },

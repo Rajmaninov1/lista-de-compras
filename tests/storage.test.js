@@ -128,3 +128,13 @@ test('semana nueva: hereda los elementos fijados; restablecer no', async () => {
   // Misma semana: no se toca nada
   assert.deepEqual(cargarSemana(store, W1, 'variado').dias, validarSemana(st.semana, W1, 'variado').dias);
 });
+
+test('proteína de chocolate o vainilla guardada pasa a «Proteína vegetal» (opción y casilla de compra)', async () => {
+  const { semanaInicial } = await import('../public/js/core/menu.js');
+  const dias = semanaInicial('variado');
+  dias.lun = { ...dias.lun, cena: { ...dias.lun.cena, proteina: 'proteina_vainilla' } };
+  const raw = { weekId: 'W', menuInicial: 'variado', dias, fijadas: {}, descartadas: [], compras: { proteina_chocolate: 2 }, cambiados: [] };
+  const s = validarSemana(raw, 'W', 'variado');
+  assert.equal(s.dias.lun.cena.proteina, 'proteina_vegetal');
+  assert.equal(s.compras.proteina_vegetal, 2);
+});

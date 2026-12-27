@@ -12,7 +12,7 @@ const H = HOGAR_POR_DEFECTO;
 // Uso semanal del PDF (anexo A): g, ml o unidades.
 const PDF = {
   tomate: 2250, calabacin: 1700, espinaca: 1900, pan_integral: 1456, almendras: 500, leche: 4600,
-  proteina_chocolate: 925, bebida_almendras: 645, granola: 420, avena: 460, chia: 280,
+  proteina_vegetal: 925, bebida_almendras: 645, granola: 420, avena: 460, chia: 280,
   pechuga: 470, pernil: 500, sardinas: 280, atun: 490, salmon: 470, cerdo: 350, res: 470,
   arroz_integral: 240, arroz_blanco: 230, pasta_integral: 280, lentejas: 210, frijoles: 210, papa: 620,
   tomate_salsa: 1000, aceite: 300,
@@ -38,7 +38,7 @@ test('T4: uso semanal sin redondear dentro de ±10 % del PDF', () => {
 test('T4: presentaciones que el PDF da en presentación', () => {
   const l = Object.fromEntries(generarLista(defaultWeek(), H).flatMap((g) => g.items).map((i) => [i.id, i]));
   const esperadas = {
-    huevos: 70, pan_integral: 3, proteina_chocolate: 4, bebida_almendras: 3, granola: 1, // bebida: el 4.º cubriría ~6 % (margen) avena: 1,
+    huevos: 70, pan_integral: 3, proteina_vegetal: 4, bebida_almendras: 3, granola: 1, // bebida: el 4.º cubriría ~6 % (margen) avena: 1,
     salmon: 2, tortillas: 6, aguacate: 1, arroz_integral: 1, arroz_blanco: 1, guayaba: 28,
   };
   for (const [id, n] of Object.entries(esperadas)) assert.equal(l[id].mostrada, n, id);
@@ -68,16 +68,16 @@ test('T9: redondeo hacia arriba y modos', () => {
   assert.equal(presentar(ITEM.lentejas, { uso: 212 }).texto, '~220 g');
   assert.equal(presentar(ITEM.aceite, { uso: 289 }).texto, '~290 ml');
   // Margen del 10 %: el último envase no se compra si cubre ≤ 10 % del uso.
-  assert.equal(presentar(ITEM.proteina_chocolate, { uso: 260 }).mostrada, 1);
-  assert.match(presentar(ITEM.proteina_chocolate, { uso: 260 }).texto, /faltan ~10 g/);
+  assert.equal(presentar(ITEM.proteina_vegetal, { uso: 260 }).mostrada, 1);
+  assert.match(presentar(ITEM.proteina_vegetal, { uso: 260 }).texto, /faltan ~10 g/);
   // Varias presentaciones: la combinación con menos desperdicio y pocos envases.
   assert.match(presentar(ITEM.espinaca, { uso: 199 }).texto, /^1 bolsa de 200 g /);
   assert.match(presentar(ITEM.espinaca, { uso: 230 }).texto, /^1 bolsa de 300 g /);
   assert.match(presentar(ITEM.espinaca, { uso: 480 }).texto, /^1 bolsa de 300 g \+ 1 bolsa de 200 g /);
   assert.match(presentar(ITEM.yogur_griego, { uso: 600 }).texto, /^2 envases de 330 g /);
   assert.match(presentar(ITEM.yogur_griego, { uso: 820 }).texto, /^1 envase de 850 g /);
-  assert.equal(presentar(ITEM.proteina_chocolate, { uso: 528 }).mostrada, 2);
-  assert.equal(presentar(ITEM.proteina_chocolate, { uso: 560 }).mostrada, 3);
+  assert.equal(presentar(ITEM.proteina_vegetal, { uso: 528 }).mostrada, 2);
+  assert.equal(presentar(ITEM.proteina_vegetal, { uso: 560 }).mostrada, 3);
   assert.equal(presentar(ITEM.arroz_integral, { uso: 1080 }).mostrada, 1);
   // largo: < 40 % → alcanza N = floor; ≥ 40 % → como paquete
   assert.match(presentar(ITEM.arroz_integral, { uso: 300 }).texto, /alcanza ~3 semanas/);
