@@ -5,8 +5,8 @@
 // desayuno como mucho 3; cada legumbre como mucho 2 y nunca en días seguidos; verdura del almuerzo como
 // mucho 4; pescado graso (sardinas, trucha o salmón) 2 días o más, con arveja o garbanzos. Costos: precios mayoristas
 // del SIPSA del DANE (Bucaramanga, 19 al 24 de diciembre de 2026) × 1.23; lo que el SIPSA no cubre, con precios del hogar (dic-2026).
-// Notas lun→dom: 99.62 / 99.29 / 99.94 / 99.74 / 99.92 / 99.96 / 99.17 · semana 99.61
-// Costo estimado de la semana (hogar por defecto, sin suplementos): $250 mil · sin topes de variedad $225 mil · económico $360 mil
+// Notas lun→dom: 99.64 / 99.29 / 99.66 / 99.74 / 100.00 / 99.86 / 99.17 · semana 99.58
+// Costo estimado de la semana (hogar por defecto, sin suplementos): $261 mil · sin topes de variedad $225 mil · económico $360 mil
 export const MUY_ECONOMICO = {
   desayuno: {
     lun: { verdura: 'calabacin', hoja: 'repollo', proteina: 'huevos', pan: 'arepa_maiz', fruto_seco: 'mani', fruta: 'banano' },
@@ -29,10 +29,10 @@ export const MUY_ECONOMICO = {
   almuerzo: {
     lun: { plato: 'lentejas_huevo', ranuras: { carbohidrato: 'arroz_blanco', proteina: 'sardinas', legumbre: 'arveja', verdura: 'repollo', acompanamiento: 'ninguno' } },
     mar: { plato: 'lentejas_huevo', ranuras: { carbohidrato: 'arroz_blanco', proteina: 'pechuga', legumbre: 'garbanzos', verdura: 'repollo', acompanamiento: 'ninguno' } },
-    mie: { plato: 'lentejas_huevo', ranuras: { carbohidrato: 'arroz_blanco', proteina: 'pechuga', legumbre: 'arveja', verdura: 'repollo', acompanamiento: 'ninguno' } },
+    mie: { plato: 'lentejas_huevo', ranuras: { carbohidrato: 'arroz_blanco', proteina: 'pechuga', legumbre: 'sin_legumbre', verdura: 'repollo', acompanamiento: 'ninguno' } },
     jue: { plato: 'lentejas_huevo', ranuras: { carbohidrato: 'arroz_integral', proteina: 'tilapia', legumbre: 'sin_legumbre', verdura: 'repollo', acompanamiento: 'ninguno' } },
-    vie: { plato: 'lentejas_huevo', ranuras: { carbohidrato: 'arroz_integral', proteina: 'tilapia', legumbre: 'sin_legumbre', verdura: 'calabacin', acompanamiento: 'ninguno' } },
-    sab: { plato: 'lentejas_huevo', ranuras: { carbohidrato: 'arroz_integral', proteina: 'sardinas', legumbre: 'garbanzos', verdura: 'calabacin', acompanamiento: 'ninguno' } },
+    vie: { plato: 'lentejas_huevo', ranuras: { carbohidrato: 'arroz_integral', proteina: 'tilapia', legumbre: 'garbanzos', verdura: 'calabacin', acompanamiento: 'ninguno' } },
+    sab: { plato: 'lentejas_huevo', ranuras: { carbohidrato: 'arroz_integral', proteina: 'sardinas', legumbre: 'arveja', verdura: 'calabacin', acompanamiento: 'ninguno' } },
     dom: { plato: 'lentejas_huevo', ranuras: { carbohidrato: 'arepa_maiz', proteina: 'pernil', legumbre: 'lentejas', verdura: 'calabacin', acompanamiento: 'ninguno' } },
   },
 };

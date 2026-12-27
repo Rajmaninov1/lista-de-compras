@@ -20,10 +20,10 @@ export const FRESCO = ['dom'];
 // remojo: se deja en remojo la noche anterior al día de cocina.
 const T = {
   // Legumbres y cereales
-  lentejas: { tipo: 'lote', grupo: 'cereales', seco: true, como: 'Sin remojo: 8–10 min en olla a presión o Instant Pot.' },
-  frijoles: { tipo: 'lote', grupo: 'cereales', seco: true, remojo: 'en agua desde la noche anterior', como: 'Remojados: 25–30 min en olla a presión.' },
-  garbanzos: { tipo: 'lote', grupo: 'cereales', seco: true, remojo: '12–24 h con 1 cucharadita de bicarbonato por litro', como: 'Bota el agua del remojo y enjuaga: 20–25 min en olla a presión.' },
-  arveja: { tipo: 'momento', como: 'Congelada: 3–5 min en agua hirviendo o en el microondas, justo antes de servir.' },
+  lentejas: { tipo: 'lote', grupo: 'cereales', seco: true, remojo: 'de 2–4 h (opcional: caen más livianas)', como: 'Bota el agua del remojo; 8–10 min en olla a presión con una pizca de comino. Bien cocidas se digieren mejor.' },
+  frijoles: { tipo: 'lote', grupo: 'cereales', seco: true, remojo: '12–24 h, cambiando el agua una o dos veces', como: 'Bota el agua del remojo y enjuaga; 25–30 min en olla a presión, retirando la espuma, con comino o laurel. Bien blandos producen menos gases.' },
+  garbanzos: { tipo: 'lote', grupo: 'cereales', seco: true, remojo: '12–24 h con 1 cucharadita de bicarbonato por litro', como: 'Bota el agua del remojo y enjuaga; 20–25 min en olla a presión, retirando la espuma, con comino. Si caen pesados, pélalos frotándolos entre las manos o hazlos en puré (hummus).' },
+  arveja: { tipo: 'momento', como: 'Congelada: 5–8 min en agua hirviendo (bien cocida) o en puré, justo antes de servir.' },
   arroz_blanco: { tipo: 'lote', grupo: 'cereales', seco: true, como: 'Arrocera u olla (~20 min). Extiéndelo en una bandeja para que se enfríe rápido antes de guardarlo.' },
   arroz_integral: { tipo: 'lote', grupo: 'cereales', seco: true, como: 'Instant Pot: 22 min y 10 de reposo. Enfríalo extendido en una bandeja.' },
   quinua: { tipo: 'lote', grupo: 'cereales', seco: true, como: 'Enjuágala; Instant Pot: 1 min y 10 de reposo.' },
@@ -43,29 +43,29 @@ const T = {
   huevos: { tipo: 'huevos', grupo: 'proteinas', como: 'Duros en la Instant Pot (sobre la rejilla: 5 min de presión, 5 de reposo y 5 en agua fría): sin pelar duran 7 días. O en tortilla con las verduras del desayuno en la sartén eléctrica con tapa (3–4 días en la nevera).' },
   sardinas: { tipo: 'nada' }, atun: { tipo: 'nada' }, queso_campesino: { tipo: 'nada' },
   // Verduras
-  repollo: { tipo: 'picado', dura: 6, como: 'Pícalo todo con el procesador (disco de rebanar). Crudo dura 5–7 días en bolsas cerradas: en curtido (limón o vinagre y sal), salteado 5 min o guisado.' },
-  calabacin: { tipo: 'verdura', como: 'En crema (cocido con poca agua y licuado; congela muy bien) o picado en cubos para saltear o para la tortilla (crudo dura ~4 días).' },
-  ahuyama: { tipo: 'verdura', como: 'En crema (Instant Pot 6 min y licuada) o en cubos asados en la airfryer (200 °C, 15 min).' },
-  brocoli: { tipo: 'verdura', como: 'En arbolitos: al vapor en la Instant Pot (0 min de presión) o en crema.' },
-  zanahoria: { tipo: 'picado', dura: 7, como: 'Rallada o en bastones; cruda dura una semana.' },
-  habichuela: { tipo: 'picado', dura: 4, como: 'Despuntada y picada; al vapor 3 min al usarla.' },
-  espinaca: { tipo: 'picado', dura: 4, como: 'Lavada y bien seca, con papel absorbente en un recipiente cerrado.' },
-  acelga: { tipo: 'picado', dura: 4, como: 'Lavada, seca y picada; salteada 3 min al usarla.' },
-  lechuga: { tipo: 'picado', dura: 5, como: 'Lavada y bien seca, con papel absorbente: dura ~5 días.' },
-  pepino: { tipo: 'momento', como: 'Se pica el mismo día.' },
-  tomate: { tipo: 'momento', como: 'Se pica el mismo día (en la nevera pierde sabor).' },
+  repollo: { tipo: 'verdura', como: 'Siempre cocido (crudo es lo que más gases produce): pícalo con el procesador, blanquéalo 3 min en agua hirviendo y bota esa agua; luego guísalo 15–20 min (o 4 min en la Instant Pot) con tomate, cebolla y comino, hinojo o jengibre, que ayudan a la digestión. Guisado dura 3–4 días en la nevera y congela bien. Si aún cae pesado, pide menos porción en el menú o cámbialo por otra verdura.' },
+  calabacin: { tipo: 'verdura', como: 'En crema: cocido con poca agua (Instant Pot 3 min) y licuado; congela muy bien. Con cáscara aporta más fibra; pelado es más suave.' },
+  ahuyama: { tipo: 'verdura', como: 'En crema: Instant Pot 6 min y licuada; es de las verduras más fáciles de digerir.' },
+  brocoli: { tipo: 'verdura', como: 'Bien cocido o en crema (Instant Pot 3 min y licuado); como el repollo, puede producir gases si queda crudo o al dente.' },
+  zanahoria: { tipo: 'verdura', como: 'Cocida al vapor (Instant Pot 3 min) o en crema; cocida se digiere mejor que rallada cruda.' },
+  habichuela: { tipo: 'verdura', como: 'Despuntada y cocida al vapor (Instant Pot 2 min), o en crema.' },
+  espinaca: { tipo: 'verdura', como: 'Salteada 2–3 min o en crema con otras verduras; cocida reduce mucho su volumen y congela bien en porciones.' },
+  acelga: { tipo: 'verdura', como: 'Picada y salteada o guisada 5 min (el tallo, 3 min más); congela bien en porciones.' },
+  lechuga: { tipo: 'picado', dura: 5, como: 'Es lo único que va crudo: lavada y bien seca, con papel absorbente, dura ~5 días. Si la ensalada cae pesada, cámbiala en el menú por «Verduras cocidas».' },
+  pepino: { tipo: 'momento', como: 'Pelado y sin semillas es más fácil de digerir; se pica el mismo día.' },
+  tomate: { tipo: 'momento', como: 'Pelado y sin semillas, o en salsa cocida; se pica el mismo día.' },
   tomate_salsa: { tipo: 'lote', grupo: 'verduras', como: 'Salsa de tomate en olla: dura 5 días en la nevera y congela bien.' },
-  pimenton: { tipo: 'picado', dura: 5, como: 'En tiras; dura ~5 días.' },
-  cebollin: { tipo: 'picado', dura: 5, como: 'Picado, en recipiente cerrado.' },
-  puerro: { tipo: 'picado', dura: 5, como: 'Picado, en recipiente cerrado.' },
+  pimenton: { tipo: 'verdura', como: 'Asado en la airfryer (200 °C, 12 min) y pelado, o en crema; crudo es pesado para muchos.' },
+  cebollin: { tipo: 'verdura', como: 'Sofrito con el guiso o la crema; cocido cae más liviano que crudo.' },
+  puerro: { tipo: 'verdura', como: 'Sofrito o en crema (el puerro da buen sabor a las cremas de verduras).' },
   champinon: { tipo: 'momento', como: 'Se saltea el mismo día.' },
   // Frutas
-  mango: { tipo: 'pulpa', como: 'Pulpa licuada cruda (o en cubos); unas gotas de sucralosa si quieres.' },
-  guayaba: { tipo: 'pulpa', como: 'Licuada cruda con un poco de agua y colada (sin semillas).' },
-  mora: { tipo: 'pulpa', como: 'Licuada cruda y colada.' },
-  fresa: { tipo: 'pulpa', como: 'Licuada cruda o en mitades congeladas.' },
-  papaya: { tipo: 'pulpa', como: 'En cubos o licuada.' },
-  pina: { tipo: 'pulpa', como: 'En cubos o licuada.' },
+  mango: { tipo: 'pulpa', como: 'En compota: en cubos, 5 min a fuego bajo con un chorrito de agua y unas gotas de sucralosa; licuada si la prefieres como salsa.' },
+  guayaba: { tipo: 'pulpa', como: 'En compota: 5 min con un poco de agua, licuada y colada (sin semillas, que son lo más pesado).' },
+  mora: { tipo: 'pulpa', como: 'En salsa: 5 min con un poco de agua, licuada y colada.' },
+  fresa: { tipo: 'pulpa', como: 'En compota: 5 min a fuego bajo, en trozos o licuada.' },
+  papaya: { tipo: 'pulpa', como: 'Madura se digiere muy bien cruda; en cubos, congelada.' },
+  pina: { tipo: 'pulpa', como: 'En compota: en cubos, 5 min a fuego bajo.' },
   arandanos: { tipo: 'entera' }, banano: { tipo: 'entera', como: 'Entero, o machacado en la avena (como salsa se oscurece).' },
   naranja: { tipo: 'entera' }, mandarina: { tipo: 'entera' }, manzana: { tipo: 'entera' }, pera: { tipo: 'entera' },
   aguacate: { tipo: 'momento', como: 'Se abre el mismo día.' },
@@ -74,6 +74,8 @@ const T = {
   ajonjoli: { tipo: 'mezcla' }, proteina_vegetal: { tipo: 'mezcla' }, bebida_proteica: { tipo: 'mezcla' }, bebida_almendras: { tipo: 'mezcla' },
 };
 
+// Preferencia del hogar: preparaciones cocidas, más fáciles de digerir (cremas, guisos, compotas);
+// el repollo siempre cocido y blanqueado para reducir los gases.
 export const tecnica = (item) => T[item] ?? { tipo: 'nada' };
 
 // Uso de compra (g o ml) por ítem, día y comida, para el hogar. Misma cuenta que agregar() de la
