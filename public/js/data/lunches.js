@@ -9,10 +9,7 @@
 
 import { FOOD, gramos } from './foods.js';
 import { VERDURAS_COMUNES, itemsVerdura } from './verduras.js';
-
-const g = (H, M = H) => ({ H: { g: H }, M: { g: M } });
-const u = (H, M = H) => ({ H: { u: H }, M: { u: M } });
-const it = (food, q) => ({ food, ...q });
+import { g, u, it } from './cantidades.js';
 
 export const RANURAS_ALMUERZO = [
   { id: 'carbohidrato', etiqueta: 'Carbohidrato', editable: true, criterio: 'mismas kcal' },

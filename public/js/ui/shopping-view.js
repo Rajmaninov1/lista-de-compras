@@ -7,8 +7,7 @@ import { textoLista } from '../core/share-text.js';
 import * as S from '../core/state.js';
 import { abrirHoja, cerrarHoja } from './sheet.js';
 import { mostrarAviso } from './toast.js';
-import { selectorSemana, notaProxima } from './semana-selector.js';
-import { NOMBRE_MODO } from './settings-view.js';
+import { cabeceraSemana } from './semana-selector.js';
 
 const plegadas = new Set();
 let wakeLock = null;
@@ -99,10 +98,7 @@ export function renderLista(app, root) {
     superM ? btn('Salir del modo supermercado', { icon: 'exit', soloIcono: true, cls: 'btn-icono', onClick: () => salirModoSuper(app), attrs: { 'data-fk': 'salir-super' } }) : null);
   root.append(franja);
 
-  root.append(h('h1', { class: 'lista-titulo', tabindex: '-1', text: 'Lista de compras' }));
-  root.append(selectorSemana(app));
-  root.append(h('p', { class: 'lista-semana', text: etiquetaSemana(sem.weekId) }));
-  if (sem.proxima) root.append(notaProxima(NOMBRE_MODO[app.state.config.menuInicial] ?? 'Variado'));
+  root.append(...cabeceraSemana(app, sem, { titulo: 'Lista de compras', clsTitulo: 'lista-titulo' }));
   root.append(h('div', { class: 'lista-botones no-imprimir' },
     btn('Compartir', { icon: 'share', onClick: () => compartir(app), attrs: { 'data-fk': 'compartir' } }),
     btn('Imprimir', { icon: 'print', onClick: () => window.print(), attrs: { 'data-fk': 'imprimir' } })));

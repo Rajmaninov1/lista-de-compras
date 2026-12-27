@@ -1,7 +1,7 @@
 // Vista Ajustes (§10): personas, kcal, género, suplementos, restablecer.
 
 import { h, icon, btn, uid } from './dom.js';
-import { DIAS, DIA_NOMBRE } from '../core/menu.js';
+import { DIAS, DIA_NOMBRE, MODO_NOMBRE } from '../core/menu.js';
 import { MAX_PERSONAS, parsearKcal, acotar } from '../core/household.js';
 import { KCAL_MIN, KCAL_MAX } from '../core/portions.js';
 import { diaValido } from '../core/compat.js';
@@ -130,7 +130,6 @@ export function renderAjustes(app, root) {
 }
 
 // ── Menú inicial (§14.3) ────────────────────────────────────────────────
-export const NOMBRE_MODO = { variado: 'Variado', economico: 'Económico', muy_economico: 'Muy económico' };
 
 export function aplicarMenuASemana(app) {
   const { saltados } = S.planMenuInicial(app.state);
@@ -144,12 +143,12 @@ function seccionMenuInicial(app) {
     type: 'button', class: 'segmento', 'aria-pressed': String(actual === m), 'data-fk': `modo-${m}`,
     onclick: () => {
       if (actual === m) return;
-      app.commit((st) => S.setMenuInicial(st, m), `Menú inicial: ${NOMBRE_MODO[m]}`, {
-        aviso: `Menú inicial: ${NOMBRE_MODO[m]} · Se aplicará en la próxima semana`,
+      app.commit((st) => S.setMenuInicial(st, m), `Menú inicial: ${MODO_NOMBRE[m]}`, {
+        aviso: `Menú inicial: ${MODO_NOMBRE[m]} · Se aplicará en la próxima semana`,
         accion: (prev, next) => (S.puedeAplicarMenu(next) ? { texto: 'Aplicar a esta semana', fn: () => aplicarMenuASemana(app) } : null),
       });
     },
-  }, NOMBRE_MODO[m]);
+  }, MODO_NOMBRE[m]);
   return h('section', { class: 'menu-inicial' },
     h('h2', { class: 'ajustes-sub', id: 'menu-inicial-titulo', text: 'Menú inicial' }),
     h('div', { class: 'segmentado', role: 'group', 'aria-labelledby': 'menu-inicial-titulo' }, opcion('variado'), opcion('economico'), opcion('muy_economico')),

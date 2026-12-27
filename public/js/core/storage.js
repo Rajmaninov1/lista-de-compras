@@ -146,6 +146,17 @@ function compraValida(id, v) {
   return false;
 }
 
+// Casillas guardadas válidas, con los ids renombrados (ALIAS_ITEM).
+function validarCompras(raw) {
+  const compras = {};
+  if (!raw || typeof raw !== 'object') return compras;
+  for (const [id0, v] of Object.entries(raw)) {
+    const id = ALIAS_ITEM[id0] ?? id0;
+    if (compraValida(id, v)) compras[id] = v;
+  }
+  return compras;
+}
+
 export function semanaNueva(wid, modo = 'variado') {
   return {
     version: VERSION,
@@ -179,20 +190,10 @@ export function validarSemana(raw, wid, modo = 'variado') {
     s.fijadas[d] = [...new Set(pines.filter((k) => typeof k === 'string' && validas.has(k) && !desconocidas.includes(k)))];
   }
   s.descartadas = Array.isArray(m.descartadas) ? [...new Set(m.descartadas.filter(claveCambioValida))] : [];
-  if (m.compras && typeof m.compras === 'object') {
-    for (const [id0, v] of Object.entries(m.compras)) {
-      const id = ALIAS_ITEM[id0] ?? id0;
-      if (compraValida(id, v)) s.compras[id] = v;
-    }
-  }
+  s.compras = validarCompras(m.compras);
   const cp = m.comprasProxima;
-  if (cp && typeof cp === 'object' && typeof cp.weekId === 'string' && cp.weekId > wid && cp.compras && typeof cp.compras === 'object') {
-    const compras = {};
-    for (const [id0, v] of Object.entries(cp.compras)) {
-      const id = ALIAS_ITEM[id0] ?? id0;
-      if (compraValida(id, v)) compras[id] = v;
-    }
-    s.comprasProxima = { weekId: cp.weekId, compras };
+  if (cp && typeof cp === 'object' && typeof cp.weekId === 'string' && cp.weekId > wid) {
+    s.comprasProxima = { weekId: cp.weekId, compras: validarCompras(cp.compras) };
   }
   s.cambiados = Array.isArray(m.cambiados)
     ? [...new Set(m.cambiados.filter((id) => typeof id === 'string' && ITEM[id] && s.compras[id] === undefined))]
@@ -240,16 +241,17 @@ export function heredarCompras(nueva, vieja) {
   return { ...nueva, compras: { ...cp.compras }, cambiados: [] };
 }
 
+// Semana nueva que sigue a `vieja`: hereda sus elementos fijados y lo marcado para ella (§9, §15).
+export function semanaSiguiente(wid, modo, vieja) {
+  return heredarCompras(heredarFijadas(semanaNueva(wid, modo), vieja), vieja);
+}
+
 export const contarFijadas = (sem) => DIAS.reduce((n, d) => n + (sem.fijadas?.[d]?.length || 0), 0);
 
 export function cargarSemana(store, wid, modo = 'variado') {
   const raw = leerJSON(store, K_SEMANA).valor;
-  const s = validarSemana(raw, wid, modo);
-  // Semana guardada de otra semana: la nueva hereda sus elementos fijados.
   const m = migrar(raw);
-  if (m && typeof m.weekId === 'string' && m.weekId !== wid) {
-    const vieja = validarSemana(raw, m.weekId, modo);
-    return heredarCompras(heredarFijadas(s, vieja), vieja);
-  }
-  return s;
+  // Semana guardada de otra semana: la nueva hereda sus elementos fijados y lo marcado para ella.
+  if (m && typeof m.weekId === 'string' && m.weekId !== wid) return semanaSiguiente(wid, modo, validarSemana(raw, m.weekId, modo));
+  return validarSemana(raw, wid, modo);
 }

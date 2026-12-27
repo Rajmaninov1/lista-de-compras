@@ -3,7 +3,7 @@
 import { DIAS, setModoInicial, ROTACION_ID } from './core/menu.js';
 import * as S from './core/state.js';
 import {
-  cargarConfig, cargarPrefs, cargarSemana, escribirJSON, semanaNueva, heredarFijadas, heredarCompras, contarFijadas, K_CONFIG, K_SEMANA, K_PREFS,
+  cargarConfig, cargarPrefs, cargarSemana, escribirJSON, semanaNueva, semanaSiguiente, heredarFijadas, contarFijadas, K_CONFIG, K_SEMANA, K_PREFS,
 } from './core/storage.js';
 import { weekId, diaActual, proximoReinicio } from './core/week.js';
 import { generarLista, reconciliar } from './core/shopping.js';
@@ -100,11 +100,7 @@ function cargarTodo() {
 function recalcularLista() {
   app.lista = generarLista(app.state.semana.dias, app.state.config.personas);
   // Casillas que vienen de la lista de la próxima semana: se comparan con la lista ya calculada.
-  const { compras, cambiados } = app.state.semana;
-  const r = reconciliar(app.lista, compras, cambiados);
-  if (JSON.stringify(r.compras) !== JSON.stringify(compras) || r.cambiados.join() !== cambiados.join()) {
-    app.state = S.setCompras(app.state, r.compras, r.cambiados);
-  }
+  app.state = S.conciliarCompras(app.state, app.lista);
 }
 
 function persistir() {
@@ -128,10 +124,7 @@ app.commit = function commit(fn, etiqueta, opts = {}) {
   if (next === prev) return null;
   // Lista de compras y casillas (§8.5)
   const lista = generarLista(next.semana.dias, next.config.personas);
-  const r = reconciliar(lista, next.semana.compras, next.semana.cambiados);
-  if (JSON.stringify(r.compras) !== JSON.stringify(next.semana.compras) || r.cambiados.join() !== next.semana.cambiados.join()) {
-    next = S.setCompras(next, r.compras, r.cambiados);
-  }
+  next = S.conciliarCompras(next, lista);
   let entryId = null;
   if (!opts.sinPila) entryId = this.historial.push(opts.prevPila || prev, etiqueta);
   retirarAviso();
@@ -204,8 +197,7 @@ function verificarSemana({ silencioso = false } = {}) {
   const wid = weekId(app.now());
   if (app.state.semana.weekId === wid) return false;
   // La semana nueva conserva los elementos fijados (los restablecimientos no pasan por aquí).
-  const vieja = app.state.semana;
-  app.state = { ...app.state, semana: heredarCompras(heredarFijadas(semanaNueva(wid, app.state.config.menuInicial), vieja), vieja) };
+  app.state = { ...app.state, semana: semanaSiguiente(wid, app.state.config.menuInicial, app.state.semana) };
   app.semanaVista = 'actual';
   const fijados = contarFijadas(app.state.semana);
   app.historial.vaciar();

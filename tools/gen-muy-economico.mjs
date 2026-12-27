@@ -17,9 +17,8 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DIAS, COMIDAS, defaultDay, diaInicial, aplicarCambio, ranurasDe } from '../public/js/core/menu.js';
 import { PLATOS } from '../public/js/data/lunches.js';
-import { FOOD } from '../public/js/data/foods.js';
-import { porcionesComida } from '../public/js/core/portions.js';
-import { escalasEnvase } from '../public/js/core/envases.js';
+import { recorrerCompras } from '../public/js/core/shopping.js';
+import { composicion } from '../public/js/core/recommend.js';
 import { diaValido } from '../public/js/core/compat.js';
 import { valorNotaDia, notaSemana } from '../public/js/core/score.js';
 import { HOGAR_POR_DEFECTO } from '../public/js/core/household.js';
@@ -107,17 +106,8 @@ const precio = (item) => {
 
 // Costo de un día para el hogar: gramos de compra × precio, con las latas ajustadas (envases.js).
 export function costoDia(day, dia, hogar = H) {
-  const esc = escalasEnvase(day, dia, hogar);
   let c = 0;
-  for (const comida of COMIDAS) {
-    for (const p of hogar) {
-      for (const x of porcionesComida(comida, day, dia, p, esc[comida] ?? null)) {
-        const compra = FOOD[x.food].compra;
-        if (compra.partes) for (const pt of compra.partes) c += x.g * pt.frac * (pt.factor ?? 1) * precio(pt.item);
-        else c += x.g * (compra.factor ?? 1) * precio(compra.item);
-      }
-    }
-  }
+  recorrerCompras({ [dia]: day }, hogar, (item, g) => { c += g * precio(item); }, [dia]);
   return c;
 }
 
@@ -161,31 +151,41 @@ const clave = (day) => JSON.stringify(day);
 function descenso(inicio, dia, pescado = false, pen = () => 0) {
   let day = inicio;
   let costo = costoDia(day, dia) + pen(day);
-  for (;;) {
+  // El vecino más barato que el día actual y factible (el primero en caso de empate).
+  const mejorDe = (vecinos) => {
     let mejor = null;
-    for (const m of movimientos(day)) {
-      const x = aplicarCambio(day, m);
+    for (const x of vecinos) {
       const c = costoDia(x, dia) + pen(x);
       if (c < costo - 1e-6 && (!mejor || c < mejor.c) && factible(x, dia, pescado)) mejor = { x, c };
     }
-    if (!mejor) {
-      const vistos = new Set();
-      for (const a of movimientos(day)) {
-        const xa = aplicarCambio(day, a);
-        for (const b of movimientos(xa)) {
-          if (b.comida === a.comida && b.ranura === a.ranura) continue;
-          const x = aplicarCambio(xa, b);
-          const k = clave(x);
-          if (vistos.has(k)) continue;
-          vistos.add(k);
-          const c = costoDia(x, dia) + pen(x);
-          if (c < costo - 1e-6 && (!mejor || c < mejor.c) && factible(x, dia, pescado)) mejor = { x, c };
-        }
-      }
-    }
+    return mejor;
+  };
+  for (;;) {
+    const mejor = mejorDe(vecinos1(day)) ?? mejorDe(vecinos2(day));
     if (!mejor) return { day, costo };
     day = mejor.x;
     costo = mejor.c;
+  }
+}
+
+// Días a un movimiento del actual.
+function* vecinos1(day) {
+  for (const m of movimientos(day)) yield aplicarCambio(day, m);
+}
+
+// Días a dos movimientos en ranuras distintas, sin repetir.
+function* vecinos2(day) {
+  const vistos = new Set();
+  for (const a of movimientos(day)) {
+    const xa = aplicarCambio(day, a);
+    for (const b of movimientos(xa)) {
+      if (b.comida === a.comida && b.ranura === a.ranura) continue;
+      const x = aplicarCambio(xa, b);
+      const k = clave(x);
+      if (vistos.has(k)) continue;
+      vistos.add(k);
+      yield x;
+    }
   }
 }
 
@@ -235,12 +235,10 @@ export const TOPES = { comida: 2, proteina: 2, detalle: 3, legumbre: 2, verduraA
 export const MIN_PESCADO = 2;
 export const PESCADO_GRASO = new Set(['sardinas', 'trucha', 'salmon']);
 export const LEGUMBRE_CON_PESCADO = new Set(['arveja', 'garbanzos']);
-const composicionAlmuerzo = (day) => ['carbohidrato', 'proteina', 'legumbre', 'verdura', 'acompanamiento']
-  .map((r) => day.almuerzo.ranuras[r] ?? '-').join('|');
 export function rasgos(day) {
   const { desayuno: de, cena: ce, almuerzo: al } = day;
   return [
-    [`D:${JSON.stringify(de)}`, TOPES.comida], [`A:${composicionAlmuerzo(day)}`, TOPES.comida],
+    [`D:${JSON.stringify(de)}`, TOPES.comida], [`A:${composicion(day)}`, TOPES.comida],
     [`C:${JSON.stringify(ce)}`, TOPES.comida], [`P:${al.ranuras.proteina}`, TOPES.proteina],
     [`fruta-d:${de.fruta}`, TOPES.detalle], [`fruta-c:${ce.fruta}`, TOPES.detalle], [`pan:${de.pan}`, TOPES.detalle],
     [`fruto:${de.fruto_seco}`, TOPES.detalle], [`carbo:${al.ranuras.carbohidrato}`, TOPES.detalle],

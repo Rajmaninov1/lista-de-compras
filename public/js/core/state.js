@@ -6,6 +6,7 @@ import { ROTACIONES_ANTERIORES } from '../data/rotation-history.js';
 import { diaValido } from './compat.js';
 import { MAX_PERSONAS, nuevoId } from './household.js';
 import { semanaNueva } from './storage.js';
+import { reconciliar } from './shopping.js';
 
 const cloneSemana = (s) => ({
   ...s,
@@ -119,6 +120,14 @@ export function setCompras(state, compras, cambiados) {
   return conSemana(state, (s) => { s.compras = compras; s.cambiados = cambiados; });
 }
 
+// Casillas conciliadas con la lista vigente (§8.5); el mismo estado si nada cambia.
+export function conciliarCompras(state, lista) {
+  const { compras, cambiados } = state.semana;
+  const r = reconciliar(lista, compras, cambiados);
+  const igual = JSON.stringify(r.compras) === JSON.stringify(compras) && r.cambiados.join() === cambiados.join();
+  return igual ? state : setCompras(state, r.compras, r.cambiados);
+}
+
 export function restablecerSemana(state) {
   // Las casillas de la lista de la próxima semana no son de esta semana: se conservan.
   return { ...state, semana: { ...semanaNueva(state.semana.weekId, state.config.menuInicial), comprasProxima: state.semana.comprasProxima } };
@@ -151,6 +160,20 @@ export function setMenuInicial(state, modo) {
 // ¿Hay algo que aplicar a esta semana? (botón permanente y botón del aviso)
 export const puedeAplicarMenu = (state) => state.semana.menuInicial !== state.config.menuInicial;
 
+// Pone en `cand` las opciones de `nuevo` en las ranuras del desayuno y la cena sin fijar que aún
+// tienen un valor «viejo» (eraVieja(comida, ranura)) y que cambian. Devuelve si cambió alguna.
+function renovarDesayunoCena(cand, actual, nuevo, pines, eraVieja) {
+  let cambia = false;
+  for (const c of ['desayuno', 'cena']) {
+    for (const r of Object.keys(cand[c])) {
+      if (pines.includes(`${c}.${r}`) || nuevo[c][r] === actual[c][r] || !eraVieja(c, r)) continue;
+      cand[c][r] = nuevo[c][r];
+      cambia = true;
+    }
+  }
+  return cambia;
+}
+
 // Cálculo de «Aplicar a esta semana»: solo desayuno y cena, solo ranuras sin pin que conservan
 // el valor del modo anterior; atómico por día (un día solo cambia si queda válido).
 export function planMenuInicial(state) {
@@ -165,13 +188,7 @@ export function planMenuInicial(state) {
     const nuevo = diaInicial(d, a);
     const pines = state.semana.fijadas[d] || [];
     const cand = cloneDay(actual);
-    let cambia = false;
-    for (const c of ['desayuno', 'cena']) {
-      for (const r of Object.keys(cand[c])) {
-        if (pines.includes(`${c}.${r}`)) continue;
-        if (actual[c][r] === viejo[c][r] && nuevo[c][r] !== actual[c][r]) { cand[c][r] = nuevo[c][r]; cambia = true; }
-      }
-    }
+    let cambia = renovarDesayunoCena(cand, actual, nuevo, pines, (c, r) => actual[c][r] === viejo[c][r]);
     // Almuerzo (menús fijos): si no se tocó (igual al del menú viejo) y no tiene pines, se cambia
     // entero, plato incluido; si no, solo las ranuras sin pin que conservan el valor viejo.
     let final = cand;
@@ -218,13 +235,8 @@ export function migrarRotacion(state) {
       const viejos = ROTACIONES_ANTERIORES.map((r) => (modo === 'economico' ? aplicarEconomico(diaConRotacion(d, r), d) : diaConRotacion(d, r)));
       const pines = s.fijadas[d] || [];
       const cand = cloneDay(actual);
-      let cambia = false;
-      for (const c of ['desayuno', 'cena']) {
-        for (const r of Object.keys(cand[c])) {
-          if (pines.includes(`${c}.${r}`) || actual[c][r] === nuevo[c][r]) continue;
-          if (viejos.some((v) => v[c][r] === actual[c][r] && v[c][r] !== undefined)) { cand[c][r] = nuevo[c][r]; cambia = true; }
-        }
-      }
+      const cambia = renovarDesayunoCena(cand, actual, nuevo, pines,
+        (c, r) => viejos.some((v) => v[c][r] === actual[c][r] && v[c][r] !== undefined));
       if (cambia && diaValido(cand, d, hogar)) { s.dias[d] = cand; cambiados += 1; }
     }
   });

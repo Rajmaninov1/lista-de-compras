@@ -5,11 +5,7 @@
 //   proteínas → mismos gramos de proteína.
 
 import { VERDURAS_COMUNES, itemsVerdura } from './verduras.js';
-
-const g = (H, M = H) => ({ H: { g: H }, M: { g: M } });
-const u = (H, M = H) => ({ H: { u: H }, M: { u: M } });
-const it = (food, q) => ({ food, ...q });
-const opt = (id, nombre, ...items) => ({ id, nombre, items });
+import { g, u, it, opt } from './cantidades.js';
 
 export const DESAYUNO = {
   id: 'desayuno',

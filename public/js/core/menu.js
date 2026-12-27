@@ -46,6 +46,7 @@ export const INDICE_ROTACION = { lun: 0, mar: 1, mie: 2, jue: 3, vie: 4, sab: 5,
 // conserva por dentro: es la referencia de los umbrales y el menú de semanas guardadas antiguas.
 export const MODOS = ['variado', 'economico', 'muy_economico'];
 export const MODOS_SEMANA = [...MODOS, 'original'];
+export const MODO_NOMBRE = { variado: 'Variado', economico: 'Económico', muy_economico: 'Muy económico' };
 let MODO = 'variado';
 export function setModoInicial(m) { MODO = MODOS_SEMANA.includes(m) ? m : 'variado'; }
 export function modoInicial() { return MODO; }

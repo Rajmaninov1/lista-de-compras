@@ -3,11 +3,12 @@
 // Regla de conservación: lo cocido dura 3–4 días en la nevera → lunes a miércoles en la nevera;
 // jueves a sábado al congelador; el domingo (día de cocina) se come fresco.
 
-import { DIAS, COMIDAS } from './menu.js';
+import { DIAS } from './menu.js';
 import { FOOD } from '../data/foods.js';
 import { ITEM } from '../data/purchase.js';
 import { porcionesComida } from './portions.js';
 import { escalasEnvase } from './envases.js';
+import { recorrerCompras } from './shopping.js';
 
 export const NEVERA = ['lun', 'mar', 'mie'];
 export const CONGELADOR = ['jue', 'vie', 'sab'];
@@ -78,28 +79,14 @@ const T = {
 // el repollo siempre cocido y blanqueado para reducir los gases.
 export const tecnica = (item) => T[item] ?? { tipo: 'nada' };
 
-// Uso de compra (g o ml) por ítem, día y comida, para el hogar. Misma cuenta que agregar() de la
-// lista de compras (shopping.js), separada por día.
+// Uso de compra (g o ml) por ítem, día y comida, para el hogar: la misma cuenta que la lista de
+// compras (recorrerCompras), separada por día.
 export function usoPorDia(dias, hogar) {
   const uso = {}; // item → { [dia]: { [comida]: g } }
-  const sumar = (item, d, c, g) => {
-    const a = (uso[item] ||= {});
-    const b = (a[d] ||= {});
-    b[c] = (b[c] || 0) + g;
-  };
-  for (const d of DIAS) {
-    const esc = escalasEnvase(dias[d], d, hogar);
-    for (const c of COMIDAS) {
-      for (const p of hogar) {
-        for (const por of porcionesComida(c, dias[d], d, p, esc[c] ?? null)) {
-          const food = FOOD[por.food];
-          if (food.compra.partes) {
-            for (const pt of food.compra.partes) sumar(pt.item, d, c, por.g * pt.frac * (pt.factor ?? 1));
-          } else sumar(food.compra.item, d, c, por.g * (food.compra.factor ?? 1));
-        }
-      }
-    }
-  }
+  recorrerCompras(dias, hogar, (item, g, { dia, comida }) => {
+    const b = ((uso[item] ||= {})[dia] ||= {});
+    b[comida] = (b[comida] || 0) + g;
+  });
   return uso;
 }
 

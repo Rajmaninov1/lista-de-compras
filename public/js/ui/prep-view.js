@@ -1,19 +1,13 @@
 // Vista Preparar (§15): rutina del día de cocina (domingo) para la semana elegida.
 
 import { h, btn } from './dom.js';
-import { etiquetaSemana } from '../core/week.js';
-import { num } from '../core/shopping.js';
+import { textoUso } from '../core/shopping.js';
 import { planPreparacion, textoDias, NEVERA, CONGELADOR } from '../core/preparacion.js';
-import { selectorSemana, notaProxima } from './semana-selector.js';
-import { NOMBRE_MODO } from './settings-view.js';
+import { cabeceraSemana } from './semana-selector.js';
 
 let cache = null;
 
-const peso = (g, liquido = false) => {
-  const [u, U] = liquido ? ['ml', 'L'] : ['g', 'kg'];
-  if (g >= 1000) return `${num(Math.round(g / 100) / 10, 1)} ${U}`;
-  return `${num(Math.max(5, Math.round(g / 5) * 5))} ${u}`;
-};
+const peso = (g, liquido = false) => textoUso(g, liquido);
 
 function cantidad(f) {
   if (f.unidades) return `${f.unidades} huevos`;
@@ -75,10 +69,7 @@ export function renderPreparar(app, root) {
   if (!cache || cache.dias !== sem.dias || cache.hogar !== hogar) cache = { dias: sem.dias, hogar, plan: planPreparacion(sem.dias, hogar) };
   const p = cache.plan;
 
-  root.append(h('h1', { tabindex: '-1', text: 'Preparar la semana' }));
-  root.append(selectorSemana(app));
-  root.append(h('p', { class: 'lista-semana', text: etiquetaSemana(sem.weekId) }));
-  if (sem.proxima) root.append(notaProxima(NOMBRE_MODO[app.state.config.menuInicial] ?? 'Variado'));
+  root.append(...cabeceraSemana(app, sem, { titulo: 'Preparar la semana' }));
   root.append(h('p', { class: 'ayuda', text: 'Rutina para un día de cocina el domingo. Lo cocido dura 3–4 días en la nevera: lo de lunes a miércoles va a la nevera y lo de jueves a sábado al congelador, en bolsas planas con el día escrito (la noche anterior pasa a la nevera). El domingo se come fresco. Cantidades para todo el hogar, en peso de compra (seco o crudo): repártelas según la hoja de porciones del menú.' }));
   root.append(h('div', { class: 'lista-botones no-imprimir' },
     btn('Imprimir', { icon: 'print', onClick: () => window.print(), attrs: { 'data-fk': 'imprimir-prep' } })));

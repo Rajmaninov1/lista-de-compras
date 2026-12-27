@@ -2,10 +2,7 @@
 // La opción por defecto reproduce exactamente el PDF.
 
 import { VERDURAS_COMUNES, itemsVerdura } from './verduras.js';
-
-const g = (H, M = H) => ({ H: { g: H }, M: { g: M } });
-const it = (food, q) => ({ food, ...q });
-const opt = (id, nombre, ...items) => ({ id, nombre, items });
+import { g, it, opt } from './cantidades.js';
 
 export const CENA = {
   id: 'cena',

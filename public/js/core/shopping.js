@@ -38,16 +38,38 @@ export function redondeoPeso(x) {
   return Math.ceil(x / 50 - 1e-9) * 50;
 }
 
-function textoPeso(x, liquido) {
+export function textoPeso(x, liquido) {
   const [u, U] = liquido ? ['ml', 'L'] : ['g', 'kg'];
   if (x >= 1000) return `${num(x / 1000, 2)} ${U}`;
   return `${num(x)} ${u}`;
 }
 
 // «se usan ~X»: 10 g / ml por debajo de 1 kg, 0,1 kg por encima.
-function textoUso(x, liquido) {
+export function textoUso(x, liquido) {
   if (x >= 1000) return textoPeso(Math.round(x / 100) * 100, liquido);
   return textoPeso(Math.max(10, Math.round(x / 10) * 10), liquido);
+}
+
+// ── Recorrido de compras ────────────────────────────────────────────────
+// Llama a visitar(item, g, { dia, comida, por, food, parte }) por cada porción de cada persona,
+// con g en peso de compra (g o ml): factor de compra aplicado y mezclas repartidas en sus ítems
+// (`parte` = true). Las latas, ajustadas a envases enteros (envases.js). Es la cuenta común de la
+// lista de compras, la preparación del domingo y el costo del generador de menús.
+export function recorrerCompras(dias, hogar, visitar, soloDias = DIAS) {
+  for (const dia of soloDias) {
+    const esc = escalasEnvase(dias[dia], dia, hogar);
+    for (const comida of COMIDAS) {
+      for (const p of hogar) {
+        for (const por of porcionesComida(comida, dias[dia], dia, p, esc[comida] ?? null)) {
+          const food = FOOD[por.food];
+          const ctx = { dia, comida, por, food, parte: !!food.compra.partes };
+          if (food.compra.partes) {
+            for (const pt of food.compra.partes) visitar(pt.item, por.g * pt.frac * (pt.factor ?? 1), ctx);
+          } else visitar(food.compra.item, por.g * (food.compra.factor ?? 1), ctx);
+        }
+      }
+    }
+  }
 }
 
 // ── Agregación ──────────────────────────────────────────────────────────
@@ -56,38 +78,31 @@ function textoUso(x, liquido) {
 export function agregar(dias, hogar) {
   const acc = {};
   const get = (id) => (acc[id] ||= { uso: 0, unidades: 0, tamanos: {} });
-  for (const d of DIAS) {
-    const esc = escalasEnvase(dias[d], d, hogar);
-    for (const c of COMIDAS) {
-      const usoComida = {};
-      for (const p of hogar) {
-        for (const por of porcionesComida(c, dias[d], d, p, esc[c] ?? null)) {
-          const food = FOOD[por.food];
-          if (food.compra.partes) {
-            for (const pt of food.compra.partes) get(pt.item).uso += por.g * pt.frac * (pt.factor ?? 1);
-            continue;
-          }
-          const item = ITEM[food.compra.item];
-          const a = get(item.id);
-          const factor = food.compra.factor ?? 1;
-          a.uso += por.g * factor;
-          if (item.unUso) usoComida[item.id] = (usoComida[item.id] || 0) + por.g * factor;
-          if (item.modo === 'unidad') {
-            if (food.tamanos) {
-              const tam = por.q.tam;
-              a.tamanos[tam] = (a.tamanos[tam] || 0) + por.g / food.tamanos[tam];
-            } else a.unidades += por.g / food.gPorUnidad;
-          }
-        }
-      }
-      for (const [id, uso] of Object.entries(usoComida)) {
-        const a = get(id);
-        const lista = presentaciones(ITEM[id]);
-        // Con la porción ajustada el uso coincide con un combo; si no, el más pequeño que lo cubre.
-        const c = combosCercanos(uso, lista, 1e-6)[0] ?? comboQueCubre(uso, lista);
-        a.envases ||= {};
-        for (const { pres, n } of c.partes) a.envases[pres.cantidad] = (a.envases[pres.cantidad] || 0) + n;
-      }
+  const usoPorComida = {}; // `${dia}.${comida}` → { item: g } de los ítems de un solo uso
+  recorrerCompras(dias, hogar, (id, g, { dia, comida, por, food, parte }) => {
+    const a = get(id);
+    a.uso += g;
+    if (parte) return;
+    const item = ITEM[id];
+    if (item.unUso) {
+      const u = (usoPorComida[`${dia}.${comida}`] ||= {});
+      u[id] = (u[id] || 0) + g;
+    }
+    if (item.modo === 'unidad') {
+      if (food.tamanos) {
+        const tam = por.q.tam;
+        a.tamanos[tam] = (a.tamanos[tam] || 0) + por.g / food.tamanos[tam];
+      } else a.unidades += por.g / food.gPorUnidad;
+    }
+  });
+  for (const usoComida of Object.values(usoPorComida)) {
+    for (const [id, uso] of Object.entries(usoComida)) {
+      const a = get(id);
+      const lista = presentaciones(ITEM[id]);
+      // Con la porción ajustada el uso coincide con un combo; si no, el más pequeño que lo cubre.
+      const c = combosCercanos(uso, lista, 1e-6)[0] ?? comboQueCubre(uso, lista);
+      a.envases ||= {};
+      for (const { pres, n } of c.partes) a.envases[pres.cantidad] = (a.envases[pres.cantidad] || 0) + n;
     }
   }
   for (const s of SUPLEMENTOS) {
