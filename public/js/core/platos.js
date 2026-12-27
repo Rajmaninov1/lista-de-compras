@@ -26,13 +26,15 @@ export function ingredientesComidas(dias, hogar) {
 // Platos posibles para una comida con esos ingredientes, del más completo al menos.
 export function opcionesPlato(comida, items) {
   const ids = Object.keys(items).filter((i) => items[i] > 0.5);
-  const roles = new Set(ids.map((i) => ROL[i]).filter(Boolean));
+  // Un plato puede pedir un rol (verdura) o un ingrediente concreto (calabacin)
+  const roles = new Set([...ids.map((i) => ROL[i]).filter(Boolean), ...ids]);
   const out = [];
   for (const p of PLATOS) {
     if (p.comida !== comida || !p.requiere.every((r) => cumple(r, roles))) continue;
     const pedidos = new Set([...p.requiere.flat(), ...p.usa]);
-    const usados = ids.filter((i) => pedidos.has(ROL[i]) && ROL[i] !== 'aceite');
-    const alLado = ids.filter((i) => !pedidos.has(ROL[i]) && ROL[i] !== 'aceite');
+    const pide = (i) => pedidos.has(ROL[i]) || pedidos.has(i);
+    const usados = ids.filter((i) => pide(i) && ROL[i] !== 'aceite');
+    const alLado = ids.filter((i) => !pide(i) && ROL[i] !== 'aceite');
     const rolesDe = (xs) => new Set(xs.map((i) => ROL[i]));
     const peso = (r) => (MENORES.has(r) ? 0.2 : 1);
     const puntaje = [...rolesDe(usados)].reduce((s, r) => s + peso(r), 0) + p.requiere.length * 0.5

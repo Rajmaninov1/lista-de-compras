@@ -183,3 +183,12 @@ test('platos elegidos: se guardan por semana', async () => {
   assert.deepEqual(cargarPlatos(store, '2026-12-28'), { 'lun.desayuno': 'crepes_avena' });
   assert.deepEqual(cargarPlatos(store, '2027-01-04'), {});
 });
+
+test('platos: variedad suficiente en cada menú', async () => {
+  const { platosSemana } = await import('../public/js/core/platos.js');
+  for (const modo of ['variado', 'economico', 'muy_economico']) {
+    const ps = platosSemana(semanaInicial(modo), H);
+    assert.ok(ps.every((x) => x.opciones.length >= 2), modo);                 // siempre hay con qué cambiar
+    assert.ok(new Set(ps.map((x) => x.elegido.plato.id)).size >= 12, modo);   // la semana sugerida no se repite tanto
+  }
+});

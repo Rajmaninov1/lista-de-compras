@@ -3,7 +3,8 @@
 // Todos privilegian lo cocido y blando para facilitar la digestión.
 //
 // Cada ingrediente del menú tiene un rol (ROL). Un plato pide unos roles (requiere: todos; una lista
-// interna = cualquiera de ellos) y aprovecha otros si están (usa). Lo que el plato no usa se sirve
+// interna = cualquiera de ellos) y aprovecha otros si están (usa). También puede pedir un
+// ingrediente concreto por su id (calabacin, ahuyama, quinua, chia). Lo que el plato no usa se sirve
 // al lado.
 //
 // Desayuno: si el plato tiene `domingo` (con su equipo y minutos activo/total), se adelanta el día de cocina (lote por día, nevera o
@@ -136,6 +137,99 @@ export const PLATOS = [
     digestion: 'Banano maduro y avena cocida: de los desayunos más suaves.',
   },
 
+  {
+    id: 'shakshuka', comida: 'desayuno', nombre: 'Huevos en salsa de tomate (shakshuka suave)',
+    requiere: ['huevo', 'tomate'], usa: ['verdura', 'hoja', 'repollo', 'queso', 'arepa', 'pan', 'tortilla'],
+    pasos: [
+      'Sofríe cebolla y el resto de la verdura picada 5 min; añade el tomate pelado y picado con comino y pimentón dulce (sin ají).',
+      'Cocina 10 min a fuego bajo hasta que sea una salsa; agrega la hoja picada al final.',
+      'Haz huecos, rompe un huevo en cada uno, tapa y deja 6–8 min hasta que la clara cuaje.',
+      'Sirve con la arepa, el pan o la tortilla para mojar.',
+    ],
+    digestion: 'El tomate pelado y bien cocido irrita menos que crudo, y el huevo cocido en la salsa queda suave.',
+  },
+  {
+    id: 'caldo_huevo', comida: 'desayuno', nombre: 'Caldo de verduras con huevo',
+    requiere: ['huevo', VERDURAS], usa: ['arepa', 'pan', 'queso'],
+    pasos: [
+      'Hierve 2 tazas de agua por persona con cebollín, ajo y las verduras picadas finas, 10 min.',
+      'Baja el fuego y escalfa los huevos en el caldo 3–4 min.',
+      'Sal y cilantro al final; la arepa o el pan al lado (o en trozos dentro, como en la changua).',
+    ],
+    digestion: 'Un caldo caliente con verduras blandas es de los desayunos más fáciles para el estómago.',
+  },
+  {
+    id: 'gachas_saladas', comida: 'desayuno', nombre: 'Avena salada con huevo y verduras',
+    requiere: ['huevo', 'avena'], usa: [...VERDURAS, 'queso'],
+    pasos: [
+      'Saltea las verduras picadas finas hasta que estén blandas.',
+      'Añade la avena y 3 veces su volumen de agua con sal; cocina 5 min revolviendo, como un risotto.',
+      'Encima, huevo pochado o revuelto y el queso desmenuzado.',
+    ],
+    digestion: 'La avena cocida en agua queda cremosa y muy suave; es la idea del congee asiático con avena.',
+  },
+  {
+    id: 'arepas_avena', comida: 'desayuno', nombre: 'Arepas de avena y huevo', equipo: 'sarten', activo: 20, total: 25,
+    requiere: ['huevo', 'avena'], usa: ['queso', 'verdura', 'hoja', 'repollo'],
+    domingo: [
+      'Licúa la avena hasta que quede como harina; mezcla con los huevos, sal y un poco de agua hasta tener una masa que se pueda formar (o espesa, para servir con cuchara).',
+      'Añade la verdura rallada fina y el queso desmenuzado.',
+      'Sartén eléctrica con unas gotas de aceite: arepas de 1 cm, 4 min por lado, tapadas.',
+      'Congélalas con papel entre ellas.',
+    ],
+    servir: 'Airfryer 4 min o tostadora.',
+    digestion: 'La avena molida y cocida se digiere mejor que en hojuelas; sin fritura.',
+  },
+  {
+    id: 'huevos_nido', comida: 'desayuno', nombre: 'Huevos al nido de espinaca o repollo',
+    requiere: ['huevo', ['hoja', 'repollo']], usa: ['verdura', 'queso', 'pan', 'arepa', 'tortilla'],
+    pasos: [
+      'Saltea la hoja o el repollo picado fino (blanqueado) con ajo 3–4 min, hasta que esté blando.',
+      'Forma nidos en la sartén, rompe un huevo en cada uno, tapa y cocina 5–6 min a fuego bajo.',
+      'El queso desmenuzado encima.',
+    ],
+    digestion: 'Las hojas y el repollo cocidos pierden volumen y se digieren mejor.',
+  },
+  {
+    id: 'huevos_ahuyama', comida: 'desayuno', nombre: 'Huevos sobre puré de ahuyama',
+    requiere: ['huevo', 'ahuyama'], usa: ['hoja', 'repollo', 'verdura', 'queso', 'semilla'],
+    pasos: [
+      'Ahuyama en cubos: microondas 6–8 min tapada (o Instant Pot 4 min); macháchala con sal y una pizca de comino.',
+      'Huevos pochados o revueltos suaves encima; las semillas de calabaza tostadas por encima.',
+    ],
+    digestion: 'El puré de ahuyama es de las verduras más suaves para el estómago.',
+  },
+  {
+    id: 'calabacin_relleno_huevo', comida: 'desayuno', nombre: 'Barquitos de calabacín con huevo', equipo: 'airfryer', activo: 10, total: 25,
+    requiere: ['huevo', 'calabacin'], usa: ['tomate', 'verdura', 'queso', 'hoja'],
+    domingo: [
+      'Calabacín partido a lo largo; vacía el centro con una cuchara y pícalo.',
+      'Saltea el centro picado con tomate y cebolla; rellena los barquitos.',
+      'Huevo batido por encima y queso; airfryer 170 °C 14–16 min.',
+    ],
+    servir: 'Airfryer 4 min o microondas 1 min.',
+    digestion: 'Calabacín bien cocido, sin piel dura si lo pelas a rayas.',
+  },
+  {
+    id: 'quesadilla', comida: 'desayuno', nombre: 'Quesadilla de huevo y verduras',
+    requiere: ['tortilla', ['queso', 'huevo']], usa: ['huevo', 'queso', ...VERDURAS],
+    pasos: [
+      'Revuelve los huevos con las verduras ya salteadas y blandas.',
+      'Sobre media tortilla: el revuelto y el queso; dobla.',
+      'Sartén eléctrica sin aceite, 2 min por lado hasta que el queso se derrita.',
+    ],
+    digestion: 'Verduras cocidas dentro y sin fritura.',
+  },
+  {
+    id: 'sandwich_caliente', comida: 'desayuno', nombre: 'Sándwich caliente de huevo y queso',
+    requiere: ['pan', 'huevo'], usa: ['queso', ...VERDURAS],
+    pasos: [
+      'Tortilla delgada de huevo con la verdura picada y salteada.',
+      'Entre dos tajadas de pan con el queso; dóralo en la sartén tapada 2 min por lado.',
+    ],
+    digestion: 'Todo caliente y cocido; el queso campesino es suave.',
+  },
+
   // ── Almuerzo ──────────────────────────────────────────────────────────
   {
     id: 'arroz_pollo', comida: 'almuerzo', nombre: 'Arroz con pollo y verduras',
@@ -265,6 +359,148 @@ export const PLATOS = [
     digestion: 'Todo cocido; empieza por la crema, que prepara el estómago.',
   },
 
+  {
+    id: 'sancocho', comida: 'almuerzo', nombre: 'Sancocho suave de pollo', equipo: 'instant', activo: 20, total: 45,
+    requiere: ['pollo', 'tuberculo'], usa: ['verdura', 'arroz', 'aguacate'],
+    domingo: [
+      'Instant Pot: el pollo con agua, cebolla larga, ajo y cilantro, 15 min.',
+      'Añade la papa, la yuca o la mazorca en trozos y la verdura; 5 min más y reposo natural.',
+      'Congela en porciones con su caldo.',
+    ],
+    servir: 'Calienta hasta que hierva; el arroz y el aguacate al lado.',
+    digestion: 'Caldo, tubérculos blandos y pollo cocido: un plato clásico para el estómago delicado.',
+  },
+  {
+    id: 'arroz_atollado', comida: 'almuerzo', nombre: 'Arroz atollado',
+    requiere: ['arroz', ['pollo', 'carne']], usa: ['tuberculo', 'verdura', 'arveja'],
+    pasos: [
+      'Hogao suave (tomate pelado y cebolla, 8 min) con comino y color.',
+      'Añade el arroz cocido, la proteína desmechada, la papa cocida en cubos y la verdura.',
+      'Agua o caldo hasta cubrir a medias; 8 min a fuego bajo revolviendo, hasta que quede caldoso y cremoso.',
+    ],
+    digestion: 'Húmedo y blando: el arroz recocido en caldo es muy fácil de digerir.',
+  },
+  {
+    id: 'sopa_lentejas', comida: 'almuerzo', nombre: 'Sopa de lentejas con verduras',
+    requiere: ['lentejas'], usa: ['verdura', 'tuberculo', 'hoja', ...PROTEINA, 'arroz', 'arepa'],
+    pasos: [
+      'Calienta las lentejas del domingo con el doble de agua, la verdura y la papa en cubos pequeños.',
+      'Cocina 12 min; licúa la mitad si la quieres cremosa.',
+      'La proteína desmechada dentro o al lado; el arroz o la arepa al lado.',
+    ],
+    digestion: 'En sopa y parte licuada, las lentejas son aún más livianas.',
+  },
+  {
+    id: 'garbanzos_espinaca', comida: 'almuerzo', nombre: 'Garbanzos con espinaca',
+    requiere: ['garbanzos', 'hoja'], usa: ['verdura', ...PROTEINA, 'arroz', 'arepa', 'pan'],
+    pasos: [
+      'Sofríe ajo y pimentón dulce con un poco de aceite (sin quemar).',
+      'Añade la espinaca o la acelga picada hasta que se marchite, luego los garbanzos con un poco de su caldo.',
+      'Machaca algunos para espesar; 8 min a fuego bajo.',
+    ],
+    digestion: 'Plato tradicional de garbanzos muy cocidos y en parte machacados, con hojas blandas.',
+  },
+  {
+    id: 'tortitas_pescado', comida: 'almuerzo', nombre: 'Tortitas de sardina o atún al horno', equipo: 'airfryer', activo: 15, total: 30,
+    requiere: ['lata', ['arroz', 'tuberculo', 'arveja']], usa: ['verdura', 'repollo', 'hoja'],
+    domingo: [
+      'Desmenuza el pescado de lata (sin espinas grandes) y mézclalo con arroz cocido o papa cocida machacada y la arveja en puré.',
+      'Añade cebollín y la verdura rallada fina; forma tortitas.',
+      'Airfryer 190 °C 12–14 min, volteándolas a la mitad. Congelan bien.',
+    ],
+    servir: 'Airfryer 5 min; con la verdura cocida o una crema.',
+    digestion: 'Horneadas, no fritas; la sardina aporta omega-3 en una forma suave.',
+  },
+  {
+    id: 'arroz_atun', comida: 'almuerzo', nombre: 'Arroz con atún o sardinas',
+    requiere: ['arroz', 'lata'], usa: ['arveja', 'verdura', 'repollo'],
+    pasos: [
+      'Sofrito de tomate pelado y cebolla, 5 min; añade la verdura picada y la arveja.',
+      'Agrega el arroz cocido y el pescado de lata desmenuzado (con su salsa, si es sardina); revuelve 4 min.',
+    ],
+    digestion: 'Un solo plato blando; la salsa de la sardina ayuda a que el arroz no quede seco.',
+  },
+  {
+    id: 'sopa_pescado', comida: 'almuerzo', nombre: 'Sopa de pescado (viudo suave)',
+    requiere: ['pescado', 'tuberculo'], usa: ['verdura', 'arroz', 'repollo'],
+    pasos: [
+      'Caldo con cebolla, tomate, ajo y la papa o la yuca en trozos, 12 min.',
+      'Añade la verdura y luego el pescado en trozos; 6–8 min a fuego bajo.',
+      'Cilantro y limón al servir; el arroz al lado.',
+    ],
+    digestion: 'El pescado cocido en caldo es de las proteínas más livianas.',
+  },
+  {
+    id: 'tacos_pescado', comida: 'almuerzo', nombre: 'Tacos de pescado con repollo salteado',
+    requiere: ['tortilla', ['pescado', 'lata']], usa: ['repollo', 'verdura', 'aguacate', 'cruda'],
+    pasos: [
+      'Pescado con comino y limón en la airfryer 10–12 min (o la lata desmenuzada y calentada).',
+      'Repollo en tiras finas salteado 5 min con limón y sal hasta que esté tierno.',
+      'Tortillas calientes con el pescado, el repollo y el aguacate.',
+    ],
+    digestion: 'El repollo salteado en lugar de crudo; el aguacate como grasa suave.',
+  },
+  {
+    id: 'arepa_rellena', comida: 'almuerzo', nombre: 'Arepa rellena',
+    requiere: ['arepa', [...PROTEINA, ...LEGUMBRE]], usa: ['verdura', 'repollo', 'aguacate', 'queso'],
+    pasos: [
+      'Calienta el relleno: proteína desmechada en hogao suave, o lentejas o fríjoles espesos.',
+      'Arepa en la airfryer 5 min; ábrela por un lado.',
+      'Rellena con la proteína o la legumbre, la verdura cocida y el aguacate.',
+    ],
+    digestion: 'Todo cocido; la legumbre espesa y blanda cae bien en la arepa.',
+  },
+  {
+    id: 'calabacines_rellenos', comida: 'almuerzo', nombre: 'Calabacines rellenos', equipo: 'airfryer', activo: 20, total: 35,
+    requiere: ['calabacin', [...PROTEINA, ...LEGUMBRE]], usa: ['arroz', 'verdura', 'salsa', 'queso'],
+    domingo: [
+      'Calabacín a lo largo, sin el centro (pícalo).',
+      'Relleno: el centro picado salteado con cebolla y tomate, la proteína desmechada o la legumbre y un poco de arroz.',
+      'Salsa de tomate encima; airfryer 180 °C 15–18 min. Congelan bien.',
+    ],
+    servir: 'Microondas tapado 2 min.',
+    digestion: 'Calabacín horneado hasta quedar blando, con relleno húmedo.',
+  },
+  {
+    id: 'lasana_calabacin', comida: 'almuerzo', nombre: 'Lasaña de calabacín', equipo: 'airfryer', activo: 25, total: 45,
+    requiere: ['calabacin', ['carne', 'pollo', 'lentejas']], usa: ['salsa', 'queso', 'verdura', 'hoja'],
+    domingo: [
+      'Calabacín en láminas finas, asadas 2 min por lado en la sartén (suelta el agua).',
+      'Relleno: la carne o el pollo desmechado (o las lentejas) en salsa de tomate con la verdura.',
+      'Capas de calabacín y relleno, queso arriba; airfryer o horno 180 °C 20 min. Congela en porciones.',
+    ],
+    servir: 'Microondas tapado 2–3 min.',
+    digestion: 'Sin pasta, con verdura blanda y salsa cocida.',
+  },
+  {
+    id: 'pasta_crema_verduras', comida: 'almuerzo', nombre: 'Pasta con crema de verduras',
+    requiere: ['pasta', ['verdura', 'hoja']], usa: [...PROTEINA, 'salsa', 'queso'],
+    pasos: [
+      'Licúa la verdura cocida (ahuyama, calabacín o espinaca) con un poco de su agua, ajo y sal: salsa cremosa.',
+      'Pasta integral bien cocida; mézclala con la salsa y la proteína desmenuzada.',
+    ],
+    digestion: 'La verdura licuada en salsa es muy suave; la pasta bien cocida también.',
+  },
+  {
+    id: 'quinua_salteada', comida: 'almuerzo', nombre: 'Quinua salteada con verduras',
+    requiere: ['quinua'], usa: [...PROTEINA, 'verdura', 'hoja', 'repollo', ...LEGUMBRE],
+    pasos: [
+      'Saltea la verdura picada hasta que esté blanda.',
+      'Añade la quinua cocida y la proteína en trozos; 4 min revolviendo, con limón al final.',
+    ],
+    digestion: 'Quinua bien enjuagada y cocida, con verduras blandas.',
+  },
+  {
+    id: 'crema_arveja', comida: 'almuerzo', nombre: 'Crema de arveja con proteína',
+    requiere: ['arveja'], usa: ['tuberculo', 'verdura', ...PROTEINA, 'arroz', 'arepa'],
+    pasos: [
+      'Cocina la arveja congelada 8 min con media cebolla y la papa (si hay) en poca agua.',
+      'Licúa con el agua de cocción hasta que quede lisa; sal y una pizca de comino.',
+      'La proteína desmechada encima; el arroz o la arepa al lado.',
+    ],
+    digestion: 'En crema, la arveja da muchos menos gases que entera.',
+  },
+
   // ── Cena ──────────────────────────────────────────────────────────────
   {
     id: 'avena_cocida', comida: 'cena', nombre: 'Avena cocida con fruta',
@@ -314,6 +550,65 @@ export const PLATOS = [
     requiere: ['tuberculo'], usa: ['yogur', 'leche', 'polvo', ...FRUTA, 'verdura'],
     pasos: ['Mazorca cocida (Instant Pot 5 min) con un poco de sal; al lado, el batido de proteína con la fruta.'],
     digestion: 'Bien cocida y masticada con calma; el grano de maíz entero puede pasar sin digerirse.',
+  },
+
+  {
+    id: 'pancakes_proteicos', comida: 'cena', nombre: 'Pancakes proteicos de avena (sin huevo)',
+    requiere: ['avena', 'polvo'], usa: ['banano', 'leche', 'semilla', 'fruta', 'yogur'],
+    pasos: [
+      'Licúa la mezcla seca con el banano (o un poco de leche) hasta tener una masa espesa; reposa 5 min (la linaza la liga).',
+      'Sartén antiadherente a fuego bajo: pancakes pequeños, 2–3 min por lado.',
+      'Encima, la compota o la fruta y el yogur si hay; el resto de la leche para beber.',
+    ],
+    digestion: 'La avena licuada y cocida; la proteína cocida a fuego bajo no se apelmaza.',
+  },
+  {
+    id: 'avena_horneada', comida: 'cena', nombre: 'Avena horneada en taza',
+    requiere: ['avena', ['leche', 'yogur']], usa: ['polvo', ...FRUTA, 'semilla'],
+    pasos: [
+      'Mezcla la mezcla seca con la leche hasta tener una pasta espesa; añade banano machacado o fruta picada.',
+      'En una taza o un molde: microondas 2–3 min, o airfryer 170 °C 10 min.',
+      'Queda como un pastel húmedo; encima la compota o el yogur.',
+    ],
+    digestion: 'Cocida y blanda; caliente, sienta bien en la noche.',
+  },
+  {
+    id: 'pudin_chia', comida: 'cena', nombre: 'Pudín de chía y avena',
+    requiere: ['chia', ['leche', 'yogur']], usa: ['avena', 'polvo', ...FRUTA, 'semilla'],
+    pasos: [
+      'La noche anterior: la mezcla seca (con la chía) y la leche en un frasco; revuelve a los 10 min para que no se formen grumos.',
+      'Al servir: la fruta o la compota encima.',
+    ],
+    digestion: 'La chía hidratada forma un gel suave; sin hidratar, puede caer pesada.',
+  },
+  {
+    id: 'galletas_avena', comida: 'cena', nombre: 'Galletas suaves de avena y banano',
+    requiere: ['avena', 'banano'], usa: ['polvo', 'semilla', 'leche', 'yogur'],
+    domingo: [
+      'Machaca el banano maduro y mézclalo con la avena, la proteína en polvo y la linaza molida.',
+      'Galletas gruesas en la airfryer, 170 °C 10–12 min.',
+    ],
+    servir: 'Con la leche o el yogur.',
+    digestion: 'Avena cocida y banano maduro, sin harina ni azúcar.',
+  },
+  {
+    id: 'fruta_asada_yogur', comida: 'cena', nombre: 'Fruta asada con yogur y avena tostada',
+    requiere: [FRUTA, 'yogur'], usa: ['avena', 'polvo', 'semilla'],
+    pasos: [
+      'Fruta en trozos en la airfryer 180 °C 8 min (banano, mango, piña o guayaba), con canela.',
+      'Avena tostada 3 min en la sartén seca.',
+      'Yogur con la proteína en polvo; encima la fruta tibia y la avena.',
+    ],
+    digestion: 'La fruta asada se digiere mejor que cruda; el yogur aporta bacterias vivas.',
+  },
+  {
+    id: 'sopa_ligera', comida: 'cena', nombre: 'Sopa ligera de verduras y la avena de la noche',
+    requiere: ['verdura'], usa: ['cruda', 'hoja', 'repollo', 'tuberculo', 'avena', 'leche', 'polvo', ...FRUTA, 'semilla'],
+    pasos: [
+      'Cocina la verdura picada (también la lechuga y el pepino pelado, que en sopa quedan suaves) con cebolla en poca agua, 10 min; licúa si la quieres en crema.',
+      'Después, la avena cocida o de nevera con la fruta.',
+    ],
+    digestion: 'Las verduras de la ensalada, cocidas en sopa, caen mucho más livianas en la noche.',
   },
 ];
 
