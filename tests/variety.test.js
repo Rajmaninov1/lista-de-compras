@@ -352,6 +352,10 @@ test('menú muy económico: cada día y la semana ≥ 97, todos válidos, con to
   const { costoDia, cumpleVariedad } = await import('../tools/gen-muy-economico.mjs');
   const dias = si('muy_economico');
   assert.ok(cumpleVariedad(dias), 'topes de variedad');
+  // Pescado graso al menos 2 días, con arveja o garbanzos.
+  const pez = D.filter((d) => ['sardinas', 'trucha', 'salmon'].includes(dias[d].almuerzo.ranuras.proteina));
+  assert.ok(pez.length >= 2, `pescado ${pez.length} días`);
+  for (const d of pez) assert.ok(['arveja', 'garbanzos'].includes(dias[d].almuerzo.ranuras.legumbre), `${d}: pescado con ${dias[d].almuerzo.ranuras.legumbre}`);
   // Ninguna legumbre en días seguidos (tampoco de domingo al lunes siguiente).
   D.forEach((d, i) => {
     const l = dias[d].almuerzo.ranuras.legumbre;

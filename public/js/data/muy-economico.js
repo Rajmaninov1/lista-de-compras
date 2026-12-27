@@ -2,10 +2,11 @@
 // Menú inicial «Muy económico»: la semana de menor costo con nota ≥ 97 cada día y en la semana para
 // el hogar por defecto (2 H + 2 M), con topes de variedad (TOPES en la herramienta): ninguna comida
 // completa ni proteína de almuerzo más de 2 veces; fruta, pan, fruto seco, carbohidrato y verdura del
-// desayuno como mucho 3; cada legumbre como mucho 2; verdura del almuerzo como mucho 4. Costos con precios del hogar
+// desayuno como mucho 3; cada legumbre como mucho 2 y nunca en días seguidos; verdura del almuerzo como
+// mucho 4; pescado graso (sardinas, trucha o salmón) 2 días o más, con arveja o garbanzos. Costos con precios del hogar
 // (dic-2026) y algunas estimaciones.
-// Notas lun→dom: 100.00 / 99.84 / 100.00 / 100.00 / 100.00 / 99.23 / 99.47 · semana 97.66
-// Costo estimado de la semana (hogar por defecto, sin suplementos): $249 mil · sin topes de variedad $228 mil · económico $386 mil
+// Notas lun→dom: 100.00 / 97.53 / 100.00 / 99.99 / 100.00 / 99.23 / 97.04 · semana 98.98
+// Costo estimado de la semana (hogar por defecto, sin suplementos): $252 mil · sin topes de variedad $228 mil · económico $386 mil
 export const MUY_ECONOMICO = {
   desayuno: {
     lun: { verdura: 'ahuyama', hoja: 'acelga', proteina: 'huevos', pan: 'avena', fruto_seco: 'mani', fruta: 'guayaba' },
@@ -18,20 +19,20 @@ export const MUY_ECONOMICO = {
   },
   cena: {
     lun: { base: 'leche', proteina: 'proteina_chocolate', complemento: 'bebida_proteica', cereal: 'avena', semilla: 'linaza', fruta: 'guayaba', verdura: 'ninguna' },
-    mar: { base: 'leche', proteina: 'proteina_chocolate', complemento: 'bebida_proteica', cereal: 'avena', semilla: 'linaza', fruta: 'guayaba', verdura: 'ninguna' },
-    mie: { base: 'leche', proteina: 'proteina_vainilla', complemento: 'bebida_proteica', cereal: 'avena', semilla: 'linaza', fruta: 'guayaba', verdura: 'ninguna' },
+    mar: { base: 'leche', proteina: 'proteina_chocolate', complemento: 'almendras_molidas', cereal: 'avena', semilla: 'ajonjoli', fruta: 'guayaba', verdura: 'ninguna' },
+    mie: { base: 'leche', proteina: 'proteina_chocolate', complemento: 'bebida_proteica', cereal: 'avena', semilla: 'linaza', fruta: 'guayaba', verdura: 'ninguna' },
     jue: { base: 'leche', proteina: 'proteina_chocolate', complemento: 'bebida_proteica', cereal: 'avena', semilla: 'linaza', fruta: 'banano', verdura: 'ninguna' },
     vie: { base: 'leche', proteina: 'proteina_chocolate', complemento: 'bebida_proteica', cereal: 'avena', semilla: 'linaza', fruta: 'banano', verdura: 'ninguna' },
     sab: { base: 'leche', proteina: 'proteina_vainilla', complemento: 'bebida_proteica', cereal: 'avena', semilla: 'linaza', fruta: 'banano', verdura: 'ninguna' },
-    dom: { base: 'leche', proteina: 'proteina_chocolate', complemento: 'bebida_proteica', cereal: 'avena', semilla: 'linaza', fruta: 'naranja', verdura: 'ninguna' },
+    dom: { base: 'leche', proteina: 'proteina_chocolate', complemento: 'almendras_molidas', cereal: 'avena', semilla: 'ajonjoli', fruta: 'naranja', verdura: 'ninguna' },
   },
   almuerzo: {
     lun: { plato: 'lentejas_huevo', ranuras: { carbohidrato: 'arroz_integral', proteina: 'pechuga', legumbre: 'lentejas', verdura: 'acelga', acompanamiento: 'ninguno' } },
-    mar: { plato: 'lentejas_huevo', ranuras: { carbohidrato: 'arroz_integral', proteina: 'pechuga', legumbre: 'garbanzos', verdura: 'acelga', acompanamiento: 'ninguno' } },
-    mie: { plato: 'lentejas_huevo', ranuras: { carbohidrato: 'arroz_integral', proteina: 'pernil', legumbre: 'lentejas', verdura: 'acelga', acompanamiento: 'ninguno' } },
-    jue: { plato: 'pdf_mar', ranuras: { carbohidrato: 'arroz_blanco', proteina: 'pernil', legumbre: 'garbanzos', verdura: 'acelga', acompanamiento: 'ninguno' } },
-    vie: { plato: 'pdf_sab', ranuras: { carbohidrato: 'arroz_blanco', proteina: 'huevo', legumbre: 'arveja', verdura: 'ahuyama', acompanamiento: 'ninguno' } },
+    mar: { plato: 'lentejas_huevo', ranuras: { carbohidrato: 'arroz_integral', proteina: 'sardinas', legumbre: 'garbanzos', verdura: 'acelga', acompanamiento: 'ninguno' } },
+    mie: { plato: 'lentejas_huevo', ranuras: { carbohidrato: 'arroz_integral', proteina: 'pechuga', legumbre: 'lentejas', verdura: 'acelga', acompanamiento: 'ninguno' } },
+    jue: { plato: 'pdf_sab', ranuras: { carbohidrato: 'arroz_blanco', proteina: 'pernil', legumbre: 'garbanzos', verdura: 'acelga', acompanamiento: 'ninguno' } },
+    vie: { plato: 'pdf_sab', ranuras: { carbohidrato: 'arroz_blanco', proteina: 'pernil', legumbre: 'arveja', verdura: 'ahuyama', acompanamiento: 'ninguno' } },
     sab: { plato: 'pdf_sab', ranuras: { carbohidrato: 'arroz_blanco', proteina: 'huevo', legumbre: 'sin_legumbre', verdura: 'ahuyama', acompanamiento: 'ninguno' } },
-    dom: { plato: 'pdf_mar', ranuras: { carbohidrato: 'arepa_maiz', proteina: 'cerdo', legumbre: 'arveja', verdura: 'ahuyama', acompanamiento: 'ninguno' } },
+    dom: { plato: 'pdf_mar', ranuras: { carbohidrato: 'arepa_maiz', proteina: 'sardinas', legumbre: 'arveja', verdura: 'ahuyama', acompanamiento: 'ninguno' } },
   },
 };
