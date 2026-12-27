@@ -97,13 +97,14 @@ test('omega-3: no cuenta en el día y sí en la semana (media semanal ≥ 250 mg
 test('detalle de «Bajo en / Alto en»: desviación porcentual respecto a la meta o al límite', async () => {
   const { semanaInicial } = await import('../public/js/core/menu.js');
   const { notaDia } = await import('../public/js/core/score.js');
-  const r = notaDia(semanaInicial('muy_economico').dom, 'dom', HOGAR_POR_DEFECTO);
+  const r = notaDia(semanaInicial('original').dom, 'dom', HOGAR_POR_DEFECTO);
   assert.deepEqual(r.bajoDet.map((x) => x.nombre), r.bajo);
   for (const x of r.bajoDet) assert.ok(x.desv < 0 && x.desv >= -1, `${x.nombre} ${x.desv}`);
-  // Vitamina D de la mujer: 43 % de la meta → −57 %
+  // En un nutriente con mínimo, la desviación es lo que falta de la meta: s − 1 (43 % → −57 %).
   const m = r.personas.find((p) => p.genero === 'M');
   const d = m.bajoDet.find((x) => x.nombre === 'vitamina D');
-  assert.ok(Math.abs(d.desv + 0.57) < 0.01, String(d.desv));
+  const sub = m.subs.find((x) => x.id === 'vitD');
+  assert.ok(d && Math.abs(d.desv - (sub.s - 1)) < 1e-9, `${d?.desv} vs ${sub.s - 1}`);
   // Un máximo superado da desviación positiva
   const N = Object.fromEntries((await import('../public/js/data/nutrients.js')).NUTRIENTS.map((n) => [n.id, n]));
   const { subpuntaje } = await import('../public/js/core/score.js');
