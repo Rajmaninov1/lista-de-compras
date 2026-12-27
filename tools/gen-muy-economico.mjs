@@ -178,9 +178,13 @@ export function generar() {
 // ── Variedad (§14.7): topes de repetición por semana ────────────────────────────────────────────
 // Ninguna comida completa ni ninguna proteína de almuerzo más de 2 veces; ni la misma fruta, pan,
 // fruto seco, carbohidrato o verdura del desayuno más de 3 veces; ni la misma legumbre más de 2
-// (rotan lentejas, fríjoles, garbanzos y arveja) ni la misma verdura del almuerzo más de 4; y
-// ninguna legumbre en días seguidos.
+// (rotan lentejas, fríjoles, garbanzos y arveja) ni la misma verdura del almuerzo más de 4;
+// ninguna legumbre en días seguidos; y pescado graso 2 días o más, con arveja o garbanzos.
 export const TOPES = { comida: 2, proteina: 2, detalle: 3, legumbre: 2, verduraAlmuerzo: 4 };
+// Pescado (hogar): al menos 2 días de pescado graso o semigraso, acompañado de arveja o garbanzos.
+export const MIN_PESCADO = 2;
+export const PESCADO_GRASO = new Set(['sardinas', 'trucha', 'salmon']);
+export const LEGUMBRE_CON_PESCADO = new Set(['arveja', 'garbanzos']);
 const composicionAlmuerzo = (day) => ['carbohidrato', 'proteina', 'legumbre', 'verdura', 'acompanamiento']
   .map((r) => day.almuerzo.ranuras[r] ?? '-').join('|');
 export function rasgos(day) {
@@ -214,6 +218,17 @@ export function excesoVariedad(dias) {
   });
   return exceso;
 }
+
+// Pescado graso o semigraso al menos MIN_PESCADO días (omega-3); en una semana a medio armar solo
+// cuenta lo que ya no cabe en los días que faltan. Esos días, la legumbre es arveja o garbanzos.
+export function excesoPescado(dias) {
+  const dec = DIAS.filter((d) => dias[d]);
+  const conPez = dec.filter((d) => PESCADO_GRASO.has(dias[d].almuerzo.ranuras.proteina));
+  let exceso = Math.max(0, MIN_PESCADO - conPez.length - (DIAS.length - dec.length));
+  for (const d of conPez) if (!LEGUMBRE_CON_PESCADO.has(dias[d].almuerzo.ranuras.legumbre)) exceso += 1;
+  return exceso;
+}
+export const cumplePescado = (dias) => excesoPescado(dias) === 0;
 export const cumpleVariedad = (dias) => excesoVariedad(dias) === 0;
 const PENALIZACION = 1e7; // COP por repetición de más: domina cualquier diferencia de costo
 
@@ -228,7 +243,7 @@ export function generarConVariedad(semilla) {
   };
   const optimizar = (dias, d, pescado) => {
     const otros = Object.fromEntries(Object.entries(dias).filter(([k]) => k !== d));
-    const pen = (x) => PENALIZACION * excesoVariedad({ ...otros, [d]: x });
+    const pen = (x) => { const w = { ...otros, [d]: x }; return PENALIZACION * (excesoVariedad(w) + excesoPescado(w)); };
     let mejor = null;
     const vistos = new Set();
     for (const i of [dias[d], ...inicios(d)].filter(Boolean)) {
@@ -255,7 +270,7 @@ export function generarConVariedad(semilla) {
       }
       if (!cambio) break;
     }
-    return cumpleVariedad(dias) ? dias : null;
+    return cumpleVariedad(dias) && cumplePescado(dias) ? dias : null;
   };
   let dias = construir(new Set());
   if (process.env.DEBUG) console.error('sin pescado obligatorio:', dias ? notaSemana(dias, H).nota.toFixed(2) : 'null');
@@ -280,7 +295,8 @@ export function serializar(dias, sinVariedad = null) {
     '// Menú inicial «Muy económico»: la semana de menor costo con nota ≥ 97 cada día y en la semana para',
     '// el hogar por defecto (2 H + 2 M), con topes de variedad (TOPES en la herramienta): ninguna comida',
     '// completa ni proteína de almuerzo más de 2 veces; fruta, pan, fruto seco, carbohidrato y verdura del',
-    '// desayuno como mucho 3; cada legumbre como mucho 2; verdura del almuerzo como mucho 4. Costos con precios del hogar',
+    '// desayuno como mucho 3; cada legumbre como mucho 2 y nunca en días seguidos; verdura del almuerzo como',
+    '// mucho 4; pescado graso (sardinas, trucha o salmón) 2 días o más, con arveja o garbanzos. Costos con precios del hogar',
     '// (dic-2026) y algunas estimaciones.',
     `// Notas lun→dom: ${notas} · semana ${notaSemana(dias, H).nota.toFixed(2)}`,
     `// Costo estimado de la semana (hogar por defecto, sin suplementos): ${mil(costoSemana(dias))}`
