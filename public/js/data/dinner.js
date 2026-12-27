@@ -1,6 +1,8 @@
 // Cena (§5.2, §5.3). Cantidades base: H = 1.900 kcal, M = 1.230 kcal.
 // La opción por defecto reproduce exactamente el PDF.
 
+import { VERDURAS_COMUNES, itemsVerdura } from './verduras.js';
+
 const g = (H, M = H) => ({ H: { g: H }, M: { g: M } });
 const it = (food, q) => ({ food, ...q });
 const opt = (id, nombre, ...items) => ({ id, nombre, items });
@@ -67,14 +69,20 @@ export const CENA = {
         opt('pera', 'Pera', it('pera', g(185, 125))),
         opt('arandanos', 'Arándanos', it('arandanos', g(185, 125))),
         opt('mora', 'Mora', it('mora', g(250, 165))),
+        // Frutas que antes eran solo del desayuno (mismas kcal: H ≈ 107 · M ≈ 71)
+        opt('guayaba', 'Guayaba', it('guayaba', g(155, 105))),
+        opt('naranja', 'Naranja', it('naranja', g(230, 150))),
+        opt('mandarina', 'Mandarina', it('mandarina', g(200, 135))),
+        opt('pina', 'Piña', it('pina', g(215, 140))),
       ],
     },
     {
       id: 'verdura', etiqueta: 'Verdura', porDefecto: 'ninguna', editable: true,
-      criterio: 'porción fija (opcional)',
+      criterio: 'porción fija (opcional): 150 g H · 100 g M',
       opciones: [
         { id: 'ninguna', nombre: 'Ninguna', vacia: true, items: [] },
-        opt('ahuyama', 'Crema de ahuyama', it('ahuyama', g(150, 100))),
+        // Lista común con desayuno y almuerzo (verduras.js)
+        ...VERDURAS_COMUNES.map((v) => ({ id: v.id, nombre: v.nombre, items: itemsVerdura(v, 150, 100) })),
       ],
     },
   ],

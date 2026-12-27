@@ -55,6 +55,14 @@ export function factores(items, genero, K, T) {
 
 const ROUND = (x, step) => Math.round(x / step) * step;
 
+// Peso en crudo de una porción de un alimento que se cocina: el mismo factor que usa la lista de
+// compras (arroz, pasta y legumbres en seco; carnes crudas; el pernil, con hueso). Las mezclas de
+// verduras cocidas pesan casi lo mismo crudas y limpias.
+export function gramosCrudos(food, g) {
+  const c = food.compra;
+  return food.forma === 'cocido' && !c.partes && c.factor ? g * c.factor : g;
+}
+
 // Porciones de una comida para una persona.
 // Devuelve [{ food, g, q }] con g en gramos sin redondear y q la cantidad mostrada.
 // escala: { [foodId]: k } de envases.js (latas enteras para el hogar), opcional.

@@ -4,6 +4,8 @@
 //   verduras y hojas → mismos gramos · fruta, pan, frutos secos → mismas kcal ·
 //   proteínas → mismos gramos de proteína.
 
+import { VERDURAS_COMUNES, itemsVerdura } from './verduras.js';
+
 const g = (H, M = H) => ({ H: { g: H }, M: { g: M } });
 const u = (H, M = H) => ({ H: { u: H }, M: { u: M } });
 const it = (food, q) => ({ food, ...q });
@@ -16,17 +18,9 @@ export const DESAYUNO = {
     {
       id: 'verdura', etiqueta: 'Verdura', porDefecto: 'tomate_calabacin', editable: true,
       criterio: 'mismos gramos (140 g)',
-      opciones: [
-        opt('tomate_calabacin', 'Tomate y calabacín', it('tomate', g(80)), it('calabacin', g(60))),
-        opt('tomate', 'Tomate', it('tomate', g(140))),
-        opt('tomate_cebollin', 'Tomate y cebollín', it('tomate', g(110)), it('cebollin', g(30))),
-        opt('tomate_puerro', 'Tomate y puerro', it('tomate', g(110)), it('puerro', g(30))),
-        opt('champinon', 'Champiñón', it('champinon', g(140))),
-        opt('champinon_tomate', 'Champiñón y tomate', it('champinon', g(70)), it('tomate', g(70))),
-        opt('tomate_pimenton', 'Tomate y pimentón', it('tomate', g(80)), it('pimenton', g(60))),
-        opt('calabacin_champinon', 'Calabacín y champiñón', it('calabacin', g(70)), it('champinon', g(70))),
-        opt('brocoli_tomate', 'Brócoli y tomate', it('brocoli', g(60)), it('tomate', g(80))),
-      ],
+      // Lista común con almuerzo y cena (verduras.js); las hojas tienen su propia ranura.
+      opciones: VERDURAS_COMUNES.filter((v) => !v.soloAlmuerzoCena)
+        .map((v) => ({ id: v.id, nombre: v.nombre, items: itemsVerdura(v, 140, 140) })),
     },
     {
       id: 'hoja', etiqueta: 'Hoja verde', porDefecto: 'espinaca', editable: true,
@@ -81,6 +75,11 @@ export const DESAYUNO = {
         opt('mango', 'Mango', it('mango', g(115))),
         opt('pina', 'Piña', it('pina', g(135))),
         opt('mora', 'Mora', it('mora', g(160))),
+        // Frutas que antes eran solo de la cena (mismas kcal ≈ 68)
+        opt('banano', 'Banano', { food: 'banano', H: { u: 1, tam: 'pequeno' }, M: { u: 1, tam: 'pequeno' } }),
+        opt('manzana', 'Manzana', it('manzana', g(130))),
+        opt('pera', 'Pera', it('pera', g(120))),
+        opt('arandanos', 'Arándanos', it('arandanos', g(120))),
       ],
     },
     {

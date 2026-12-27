@@ -8,7 +8,7 @@ import {
 import { diaValido, almuerzosCompatibles, solucionesDia, toca } from '../core/compat.js';
 import { valorNotaDia, notaSemana, mostrar } from '../core/score.js';
 import { candidatosDia, seleccionarPanel, optimizarDia } from '../core/recommend.js';
-import { porcionesComida } from '../core/portions.js';
+import { porcionesComida, gramosCrudos } from '../core/portions.js';
 import { escalasEnvase } from '../core/envases.js';
 import { FOOD } from '../data/foods.js';
 import { etiquetaSemana, diaActual } from '../core/week.js';
@@ -341,12 +341,27 @@ function optimizar(app, dia, opener) {
   }, { titulo: `Optimizar ${DIA_NOMBRE[dia].toLowerCase()}`, opener });
 }
 
+function fmtCrudo(food, g) {
+  const step = food.gran === 0.5 ? 5 : food.gran;
+  return `${Math.max(step, Math.round(gramosCrudos(food, g) / step) * step)} g`;
+}
+
 function abrirPorciones(app, dia) {
   abrirHoja((cuerpo) => {
     const day = app.dias()[dia];
     const hogar = app.hogar();
     let hayCocido = false;
     const esc = escalasEnvase(day, dia, hogar);
+    // Peso de los alimentos que se cocinan: en crudo (para preparar, como la lista de compras) o
+    // cocido (servido). Se recuerda en las preferencias.
+    const modo = app.state.prefs.pesoPorciones === 'cocido' ? 'cocido' : 'crudo';
+    const opcion = (m, texto) => h('button', {
+      type: 'button', class: 'segmento', 'aria-pressed': String(modo === m), 'data-fk': `peso-${m}`,
+      'data-autofocus': modo === m ? '' : undefined,
+      onclick: () => { if (modo !== m) app.commitPrefs('pesoPorciones', m); },
+    }, texto);
+    cuerpo.append(h('div', { class: 'segmentado porciones-peso', role: 'group', 'aria-label': 'Peso de lo que se cocina' },
+      opcion('crudo', 'Crudo (para preparar)'), opcion('cocido', 'Cocido (servido)')));
     const tabla = h('table', { class: 'tabla-porciones' });
     tabla.append(h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: 'Alimento' }), hogar.map((p, i) => h('th', { scope: 'col', class: 'col-persona' },
       h('span', { class: 'persona-nombre', text: p.nombre || `Persona ${i + 1}` }),
@@ -362,12 +377,20 @@ function abrirPorciones(app, dia) {
         const [, base, detalle] = food.nombre.match(/^(.*?)(?:\s*(\(.*\)))?$/);
         tb.append(h('tr', {}, h('th', { scope: 'row' }, `${base}${food.forma === 'cocido' ? '\u00a0*' : ''}`,
           detalle ? h('span', { class: 'alimento-detalle', text: ` ${detalle}` }) : null),
-          porPersona.map((lst) => { const x = lst.find((y) => y.food === f); return h('td', { class: 'cant', text: x ? fmtQ(food, x.q) : '—' }); })));
+          porPersona.map((lst) => {
+            const x = lst.find((y) => y.food === f);
+            if (!x) return h('td', { class: 'cant', text: '—' });
+            const crudo = modo === 'crudo' && food.forma === 'cocido' && x.q.g !== undefined;
+            return h('td', { class: 'cant', text: crudo ? fmtCrudo(food, x.g) : fmtQ(food, x.q) });
+          })));
       }
     }
     tabla.append(tb);
-    cuerpo.append(h('div', { class: 'tabla-scroll', tabindex: '0', role: 'region', 'aria-label': 'Porciones por persona', 'data-autofocus': '' }, tabla));
-    cuerpo.append(h('p', { class: 'leyenda', text: `${hayCocido ? '* peso listo para servir · ' : ''}ud. = unidad · med. = mediano · peq. = pequeño · kcal por persona` }));
+    cuerpo.append(h('div', { class: 'tabla-scroll', tabindex: '0', role: 'region', 'aria-label': 'Porciones por persona' }, tabla));
+    const nota = !hayCocido ? '' : modo === 'crudo'
+      ? '* se cocina: peso en crudo, igual que en la lista de compras (arroz, pasta y legumbres en seco; carnes crudas; pernil con hueso; las verduras cocidas pesan casi lo mismo crudas) · '
+      : '* se cocina: peso cocido, listo para servir · ';
+    cuerpo.append(h('p', { class: 'leyenda', text: `${nota}ud. = unidad · med. = mediano · peq. = pequeño · kcal por persona` }));
   }, { titulo: `${DIA_NOMBRE[dia]}: porciones`, clase: 'hoja-ancha' });
 }
 

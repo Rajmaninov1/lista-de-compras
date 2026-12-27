@@ -8,6 +8,7 @@
 //   legumbre, verdura → mismos gramos · acompañamiento → porciones fijas del PDF.
 
 import { FOOD, gramos } from './foods.js';
+import { VERDURAS_COMUNES, itemsVerdura } from './verduras.js';
 
 const g = (H, M = H) => ({ H: { g: H }, M: { g: M } });
 const u = (H, M = H) => ({ H: { u: H }, M: { u: M } });
@@ -49,11 +50,8 @@ const LEGUMBRES = [
   { id: 'garbanzos', nombre: 'Garbanzos', food: 'garbanzos' },
   { id: 'arveja', nombre: 'Arveja seca', food: 'arveja' },
 ];
-const VERDURAS = [
-  { id: 'ensalada', nombre: 'Ensalada (lechuga, pepino, tomate, zanahoria)', food: 'ensalada' },
-  { id: 'verduras_cocidas', nombre: 'Verduras (zanahoria, brócoli, habichuela)', food: 'verduras_cocidas' },
-  { id: 'ahuyama', nombre: 'Ahuyama', food: 'ahuyama' },
-];
+// Verduras: lista común con desayuno y cena (verduras.js), con los gramos de verdura del plato.
+const VERDURAS = VERDURAS_COMUNES;
 const ACOMPANAMIENTOS = [
   { id: 'ninguno', nombre: 'Ninguno', vacia: true },
   { id: 'salsa_tomate', nombre: 'Salsa de tomate', items: [it('salsa_tomate', g(100))] },
@@ -186,7 +184,7 @@ function construirPlato(p) {
     const gr = { H: defItems[0].H.g, M: defItems[0].M.g };
     const opciones = VERDURAS.map((o) => (o.id === defId
       ? { id: o.id, nombre: o.nombre, items: defItems }
-      : { id: o.id, nombre: o.nombre, items: [it(o.food, g(gr.H, gr.M))] }));
+      : { id: o.id, nombre: o.nombre, items: itemsVerdura(o, gr.H, gr.M) }));
     ranuras.push({ id: 'verdura', porDefecto: defId, opciones });
   }
   // acompañamiento

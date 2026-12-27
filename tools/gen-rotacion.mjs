@@ -17,6 +17,7 @@ import { HOGAR_POR_DEFECTO, personaPorDefecto } from '../public/js/core/househol
 import { K0 } from '../public/js/core/portions.js';
 
 export const TOPE_ITEMS_EXTRA = 10;
+export const NOTA_OBJETIVO = 97;
 const PLANTILLA = { desayuno: DESAYUNO, cena: CENA };
 
 // Hogares de prueba: el hogar por defecto y una persona sola en cada combinación.
@@ -76,11 +77,13 @@ export function generarRotacion() {
       const prueba = { ...rot, [comida]: { ...rot[comida], [ranura]: cand } };
       const r = evaluar(prueba);
       if (!r) return;
-      const x = { cand, nuevos: r.items - itemsBase, min: r.min, media: r.media, idx };
-      if (!mejor || x.nuevos < mejor.nuevos
+      // Primero, que todos los días queden ≥ 97 (NOTA_OBJETIVO); luego, menos ítems nuevos en la
+      // lista; luego, mejor nota mínima y media.
+      const x = { cand, ok97: r.min >= NOTA_OBJETIVO, nuevos: r.items - itemsBase, min: r.min, media: r.media, idx };
+      if (!mejor || (x.ok97 && !mejor.ok97) || (x.ok97 === mejor.ok97 && (x.nuevos < mejor.nuevos
         || (x.nuevos === mejor.nuevos && (x.min > mejor.min + 1e-12
           || (Math.abs(x.min - mejor.min) <= 1e-12 && (x.media > mejor.media + 1e-12
-            || (Math.abs(x.media - mejor.media) <= 1e-12 && x.idx < mejor.idx)))))) mejor = x;
+            || (Math.abs(x.media - mejor.media) <= 1e-12 && x.idx < mejor.idx)))))))) mejor = x;
     });
     base = null;
     return mejor ? mejor.cand : null;
@@ -102,8 +105,12 @@ export function generarRotacion() {
     if (!rot[c][r]) continue;
     const [op0, alts] = alternativas(c, r);
     const a = rot[c][r][1];
+    const antes = evaluar(rot);
     const cand = elegir(c, r, alts.filter((b) => b !== a).map((b) => [op0, a, b]));
-    if (cand) rot[c][r] = cand;
+    if (!cand) continue;
+    // Ampliar solo si no baja de 97 un día que ya estaba en 97 o más.
+    const despues = evaluar({ ...rot, [c]: { ...rot[c], [r]: cand } });
+    if (despues && (despues.min >= NOTA_OBJETIVO || !antes || antes.min < NOTA_OBJETIVO)) rot[c][r] = cand;
   }
   const final = evaluar(rot);
   return { rot, resumen: { itemsPDF, items: final.items, notas: final.notas, notasPDF: DIAS.map((d) => notaPDF[d]) } };

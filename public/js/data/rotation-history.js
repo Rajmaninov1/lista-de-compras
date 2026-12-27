@@ -22,6 +22,16 @@ export const ROTACIONES_ANTERIORES = [
       cereal: ['avena_granola', 'avena'], semilla: ['chia', 'linaza'],
     },
   },
+  { // con ahuyama en la cena (db746b0)
+    desayuno: {
+      fruta: ['guayaba', 'mora', 'naranja'], verdura: ['tomate_calabacin', 'brocoli_tomate', 'tomate'], hoja: ['espinaca', 'acelga'],
+      proteina: ['huevos', 'huevos_queso'], pan: ['pan_integral', 'tortilla_integral'], fruto_seco: ['almendras', 'semillas_girasol'],
+    },
+    cena: {
+      fruta: ['banano', 'fresa', 'mora'], base: ['leche', 'yogur_griego'], proteina: ['proteina_chocolate', 'proteina_vainilla'],
+      cereal: ['avena_granola', 'avena'], semilla: ['chia', 'linaza'], verdura: ['ninguna', 'ahuyama'],
+    },
+  },
   { // catálogo reducido (ab4d8cd)
     desayuno: {
       fruta: ['guayaba', 'mora', 'naranja'], verdura: ['tomate_calabacin', 'tomate', 'champinon'], hoja: ['espinaca', 'acelga'],

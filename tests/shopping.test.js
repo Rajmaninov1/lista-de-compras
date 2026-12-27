@@ -201,3 +201,26 @@ test('huevos: se priorizan las cubetas de 30', async () => {
   assert.equal(txt(62), '2×30'); // faltan 2 (≤ 10 %)
   assert.equal(presentar(ITEM.huevos, { uso: 0, unidades: 48, tamanos: {} }).texto, '48 unidades: 2 cubetas de 30');
 });
+
+test('porciones en crudo: suman lo mismo que la lista de compras', async () => {
+  const { FOOD } = await import('../public/js/data/foods.js');
+  const { gramosCrudos, porcionesComida } = await import('../public/js/core/portions.js');
+  const { DIAS: D, COMIDAS } = await import('../public/js/core/menu.js');
+  assert.ok(Math.abs(gramosCrudos(FOOD.arroz_blanco, 100) - 37) < 1e-9); // arroz en seco
+  assert.ok(Math.abs(gramosCrudos(FOOD.pernil, 100) - 190) < 1e-9); // con hueso, crudo
+  assert.equal(gramosCrudos(FOOD.huevo, 52), 52); // no se cocina: igual
+  // Para alimentos con un solo ítem de compra, Σ gramos crudos de las porciones = uso de la lista.
+  const dias = defaultWeek();
+  const suma = {};
+  for (const d of D) for (const c of COMIDAS) for (const p of H) {
+    for (const x of porcionesComida(c, dias[d], d, p)) {
+      const f = FOOD[x.food];
+      if (f.forma !== 'cocido' || f.compra.partes) continue;
+      suma[f.compra.item] = (suma[f.compra.item] || 0) + gramosCrudos(f, x.g);
+    }
+  }
+  const acc = agregar(dias, H);
+  for (const id of ['arroz_integral', 'arroz_blanco', 'pasta_integral', 'lentejas', 'pechuga', 'pernil']) {
+    assert.ok(Math.abs(acc[id].uso - suma[id]) < 1e-6, `${id}: ${acc[id].uso} vs ${suma[id]}`);
+  }
+});
