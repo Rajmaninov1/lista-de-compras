@@ -120,3 +120,66 @@ test('lo marcado en la lista de la próxima semana pasa a la semana nueva', () =
   assert.deepEqual(S.restablecerSemana(st).semana.comprasProxima, st.semana.comprasProxima);
   assert.equal(S.desmarcarTodoProxima(st).semana.comprasProxima, null);
 });
+
+test('platos: cada comida tiene al menos un plato y usa o sirve al lado todos sus ingredientes', async () => {
+  const { platosSemana } = await import('../public/js/core/platos.js');
+  const { ROL } = await import('../public/js/data/platos.js');
+  const { COMIDAS } = await import('../public/js/core/menu.js');
+  for (const modo of ['variado', 'economico', 'muy_economico']) {
+    const ps = platosSemana(semanaInicial(modo), H);
+    assert.equal(ps.length, DIAS.length * COMIDAS.length, modo);
+    for (const x of ps) {
+      for (const i of x.items) assert.ok(ROL[i.item], `${modo} ${i.item} sin rol`);
+      const cubiertos = new Set([...x.elegido.usados, ...x.elegido.alLado, 'aceite']);
+      for (const i of x.items) assert.ok(cubiertos.has(i.item), `${modo} ${x.dia} ${x.comida} ${i.item}`);
+    }
+  }
+});
+
+test('platos: ejemplos de la vida real y variedad en la semana', async () => {
+  const { opcionesPlato, platosSemana } = await import('../public/js/core/platos.js');
+  const ids = (items) => opcionesPlato('desayuno', items).map((o) => o.plato.id);
+  // Huevos, avena y repollo → crepes, tortitas de repollo o revueltos con kimchi
+  const d = ids({ huevos: 500, avena: 200, repollo: 300 });
+  for (const id of ['crepes_avena', 'okonomiyaki', 'revueltos_kimchi']) assert.ok(d.includes(id), id);
+  assert.ok(!ids({ huevos: 500, arepa_maiz: 200 }).includes('crepes_avena'));   // sin avena no hay crepes
+  // El sugerido no se repite dos días seguidos cuando hay alternativa
+  const ps = platosSemana(semanaInicial('muy_economico'), H);
+  for (const c of ['desayuno', 'almuerzo']) {
+    const xs = ps.filter((x) => x.comida === c);
+    for (let i = 1; i < xs.length; i++) {
+      if (xs[i].opciones.length > 1) assert.notEqual(xs[i].elegido.plato.id, xs[i - 1].elegido.plato.id, `${c} ${xs[i].dia}`);
+    }
+  }
+});
+
+test('platos elegidos: cambian el lote del desayuno y una elección imposible se ignora', () => {
+  const dias = semanaInicial('muy_economico');
+  const base = planPreparacion(dias, H);
+  const jue = base.platos.find((x) => x.dia === 'jue' && x.comida === 'desayuno');
+  const otro = jue.opciones.find((o) => o.plato.id === 'muffins_huevo');
+  assert.ok(otro);
+  const p = planPreparacion(dias, H, { 'jue.desayuno': 'muffins_huevo', 'lun.desayuno': 'pasta_salsa' });
+  assert.equal(p.platos.find((x) => x.dia === 'jue' && x.comida === 'desayuno').elegido.plato.id, 'muffins_huevo');
+  assert.equal(p.platos.find((x) => x.dia === 'lun' && x.comida === 'desayuno').elegido.plato.id,
+    base.platos.find((x) => x.dia === 'lun' && x.comida === 'desayuno').elegido.plato.id);
+  const lote = p.lotes.find((l) => l.clave === 'tortilla:jue');
+  assert.equal(lote.R.nombre, 'Muffins de huevo y verduras');
+  assert.equal(lote.R.equipo, 'airfryer');
+  assert.ok(p.plan.tareas.some((t) => t.clave === 'tortilla:jue' && t.equipo === 'airfryer'));
+  // Un desayuno al momento sale del plan del domingo y de los recipientes
+  const q = planPreparacion(dias, H, { 'jue.desayuno': 'revueltos_kimchi' });
+  assert.ok(!q.plan.tareas.some((t) => t.clave === 'tortilla:jue'));
+  const partesJue = q.recipientes.filter((r) => r.dia === 'jue' && r.comida === 'desayuno').flatMap((r) => r.personas.flatMap((x) => x.partes));
+  assert.ok(partesJue.every((pt) => !/revueltos/i.test(pt.nombre)));               // queda solo la compota
+  assert.ok(q.agenda.find((a) => a.dia === 'jue').mismoDia.some((t) => /revueltos/i.test(t)));
+});
+
+test('platos elegidos: se guardan por semana', async () => {
+  const { cargarPlatos, guardarPlatos } = await import('../public/js/core/storage.js');
+  const m = new Map();
+  const store = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, v) };
+  guardarPlatos(store, '2026-12-28', { 'lun.desayuno': 'crepes_avena', x: 5 }, ['2026-12-28']);
+  assert.deepEqual(cargarPlatos(store, '2026-12-28'), { 'lun.desayuno': 'crepes_avena' });
+  assert.deepEqual(cargarPlatos(store, '2027-01-04'), {});
+});

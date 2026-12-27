@@ -11,23 +11,31 @@ export const K_CONFIG = 'lc:config';
 export const K_SEMANA = 'lc:semana';
 export const K_PREFS = 'lc:prefs';
 export const K_PREP = 'lc:prep';
+export const K_PLATOS = 'lc:platos';
 
-// Pasos marcados como hechos en Preparar, por semana: { [weekId]: { [id]: true } }. Solo se guardan
-// las semanas pedidas (la actual y la próxima); las demás se descartan.
-export function cargarHechos(store, wid) {
-  const v = leerJSON(store, K_PREP).valor;
-  const h = v && typeof v === 'object' ? v[wid] : null;
-  return h && typeof h === 'object' ? Object.fromEntries(Object.entries(h).filter(([, x]) => x === true)) : {};
+// Datos de Preparar por semana: { [weekId]: { [clave]: valor } }. Solo se guardan las semanas
+// pedidas (la actual y la próxima); las demás se descartan.
+function cargarPorSemana(store, clave, wid, valido) {
+  const v = leerJSON(store, clave).valor;
+  const x = v && typeof v === 'object' ? v[wid] : null;
+  return x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).filter(([, y]) => valido(y))) : {};
 }
 
-export function guardarHechos(store, wid, hechos, conservar = []) {
-  const v = leerJSON(store, K_PREP).valor;
+function guardarPorSemana(store, clave, wid, datos, conservar) {
+  const v = leerJSON(store, clave).valor;
   const todo = v && typeof v === 'object' ? v : {};
   const out = {};
   for (const w of conservar) if (w !== wid && todo[w]) out[w] = todo[w];
-  if (Object.keys(hechos).length) out[wid] = hechos;
-  return escribirJSON(store, K_PREP, out);
+  if (Object.keys(datos).length) out[wid] = datos;
+  return escribirJSON(store, clave, out);
 }
+
+// Pasos hechos: { [id]: true }.
+export const cargarHechos = (store, wid) => cargarPorSemana(store, K_PREP, wid, (x) => x === true);
+export const guardarHechos = (store, wid, hechos, conservar = []) => guardarPorSemana(store, K_PREP, wid, hechos, conservar);
+// Platos elegidos: { 'lun.desayuno': platoId }.
+export const cargarPlatos = (store, wid) => cargarPorSemana(store, K_PLATOS, wid, (x) => typeof x === 'string' && x.length < 40);
+export const guardarPlatos = (store, wid, platos, conservar = []) => guardarPorSemana(store, K_PLATOS, wid, platos, conservar);
 export const VERSION = 1;
 
 // Migraciones vN → vN+1. La v0 (sin campo version) es la forma previa de prueba.

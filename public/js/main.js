@@ -3,7 +3,7 @@
 import { DIAS, setModoInicial, ROTACION_ID } from './core/menu.js';
 import * as S from './core/state.js';
 import {
-  cargarConfig, cargarPrefs, cargarSemana, escribirJSON, semanaNueva, semanaSiguiente, heredarFijadas, contarFijadas, cargarHechos, guardarHechos, K_CONFIG, K_SEMANA, K_PREFS,
+  cargarConfig, cargarPrefs, cargarSemana, escribirJSON, semanaNueva, semanaSiguiente, heredarFijadas, contarFijadas, cargarHechos, guardarHechos, cargarPlatos, guardarPlatos, K_CONFIG, K_SEMANA, K_PREFS,
 } from './core/storage.js';
 import { weekId, diaActual, proximoReinicio } from './core/week.js';
 import { generarLista, reconciliar } from './core/shopping.js';
@@ -75,10 +75,19 @@ app.semanaElegida = function semanaElegida() {
 
 // Pasos hechos de Preparar para una semana (la actual o la próxima).
 app.hechosPrep = (wid) => cargarHechos(store, wid);
+const semanasPrep = () => [app.state.semana.weekId, weekId(proximoReinicio(app.now()))];
 app.marcarPrep = function marcarPrep(wid, id, hecho) {
   const h = cargarHechos(store, wid);
   if (hecho) h[id] = true; else delete h[id];
-  guardarHechos(store, wid, h, [this.state.semana.weekId, weekId(proximoReinicio(this.now()))]);
+  guardarHechos(store, wid, h, semanasPrep());
+  render();
+};
+// Platos elegidos en Preparar ({ 'lun.desayuno': platoId }); null vuelve al sugerido.
+app.platosPrep = (wid) => cargarPlatos(store, wid);
+app.elegirPlato = function elegirPlato(wid, clave, id) {
+  const p = cargarPlatos(store, wid);
+  if (id) p[clave] = id; else delete p[clave];
+  guardarPlatos(store, wid, p, semanasPrep());
   render();
 };
 

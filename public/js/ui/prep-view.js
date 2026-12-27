@@ -10,8 +10,8 @@ import { EQUIPOS } from '../data/recetas.js';
 import { cabeceraSemana } from './semana-selector.js';
 
 let cache = null;
-let parte = 'domingo';
-const PARTES = [['domingo', 'Domingo'], ['recetas', 'Recetas'], ['recipientes', 'Recipientes'], ['semana', 'Semana']];
+let parte = 'platos';
+const PARTES = [['platos', 'Platos'], ['domingo', 'Domingo'], ['recetas', 'Recetas'], ['recipientes', 'Recipientes'], ['semana', 'Semana']];
 const COMIDA_NOMBRE = { desayuno: 'Desayuno', almuerzo: 'Almuerzo', cena: 'Cena' };
 
 const peso = (g, liquido = false) => textoUso(g, liquido);
@@ -34,8 +34,8 @@ function casilla(app, wid, hechos, id, contenido, cls = '') {
 const seccion = (titulo, ayuda, ...hijos) => h('section', { class: 'prep-seccion' },
   h('h2', { text: titulo }), ayuda ? h('p', { class: 'ayuda', text: ayuda }) : null, ...hijos);
 
-const cantidadesLote = (l) => l.items
-  .map((i) => `${i.nombre}: ${i.item === 'huevos' ? `${Math.round(i.total / 52)} huevos` : peso(i.total, i.liquido)}`).join(' · ');
+const cantidadItem = (i, g) => (i.item === 'huevos' ? `${Math.round(g / 52)} huevos` : peso(g, i.liquido));
+const cantidadesLote = (l) => l.items.map((i) => `${i.nombre}: ${cantidadItem(i, i.total)}`).join(' · ');
 
 function guardaLote(l) {
   if (l.R.cuando !== 'domingo') return '';
@@ -48,6 +48,39 @@ function guardaLote(l) {
   return `${p.join(' · ')}. Dura ${l.R.nevera} días en la nevera${l.R.congela ? '; congelado, 2–3 meses' : ''}.`;
 }
 
+// ── Platos ──────────────────────────────────────────────────────────────
+function tarjetaPlato(app, wid, x) {
+  const { plato, usados, alLado } = x.elegido;
+  const clave = `${x.dia}.${x.comida}`;
+  const ing = (ids) => x.items.filter((i) => ids.includes(i.item))
+    .map((i) => (i.item === 'huevos' ? cantidadItem(i, i.g) : `${i.nombre.replace(/ \(.*\)$/, '')} ${cantidadItem(i, i.g)}`)).join(' · ');
+  const selector = x.opciones.length > 1 ? h('label', { class: 'prep-elegir no-imprimir' }, 'Otra opción: ',
+    h('select', { 'data-fk': `plato-${clave}`, onchange: (e) => app.elegirPlato(wid, clave, e.target.value === x.sugerido ? null : e.target.value) },
+      x.opciones.map((o) => h('option', { value: o.plato.id, selected: o === x.elegido },
+        `${o.plato.nombre}${o.plato.id === x.sugerido ? ' (sugerido)' : ''}`)))) : null;
+  return h('details', { class: 'prep-plato' },
+    h('summary', {}, h('span', { class: 'prep-comida', text: `${COMIDA_NOMBRE[x.comida]}: ` }), h('strong', { text: plato.nombre }),
+      x.propio ? h('span', { class: 'prep-dias', text: ' · elegido por ti' }) : null),
+    selector,
+    h('p', { class: 'prep-cant', text: `Para el hogar: ${ing(usados) || '—'}` }),
+    alLado.length ? h('p', { class: 'prep-guarda', text: `Al lado: ${ing(alLado)}` }) : null,
+    plato.domingo ? [
+      h('p', { class: 'prep-subtitulo', text: x.comida === 'desayuno' ? 'El domingo (va en el plan del domingo):' : 'Si lo eliges, adelántalo el domingo:' }),
+      h('ol', { class: 'prep-receta-pasos' }, plato.domingo.map((t) => h('li', { text: t }))),
+      plato.servir ? h('p', { class: 'prep-como', text: `Al servir: ${plato.servir}` }) : null,
+    ] : h('ol', { class: 'prep-receta-pasos' }, plato.pasos.map((t) => h('li', { text: t }))),
+    plato.digestion ? h('p', { class: 'prep-digestion', text: plato.digestion }) : null);
+}
+
+function vistaPlatos(app, p, wid) {
+  const porDia = new Map();
+  for (const x of p.platos) porDia.set(x.dia, [...(porDia.get(x.dia) ?? []), x]);
+  return [
+    h('p', { class: 'ayuda', text: 'Platos reales armados con los ingredientes de cada comida. Son flexibles: abre una comida y elige otra opción si te provoca; los desayunos que se adelantan pasan al plan del domingo. Lo que el plato no usa se sirve al lado.' }),
+    [...porDia.entries()].map(([d, xs]) => seccion(DIA_NOMBRE[d], null, xs.map((x) => tarjetaPlato(app, wid, x)))),
+  ];
+}
+
 // ── Domingo ─────────────────────────────────────────────────────────────
 function vistaDomingo(app, p, wid, hechos) {
   const extras = new Map();
@@ -57,7 +90,10 @@ function vistaDomingo(app, p, wid, hechos) {
       extras.set(k, { ...e, cantidad: (extras.get(k)?.cantidad ?? 0) + e.cantidad });
     }
   }
+  const anticipos = [...new Set(p.platos.map((x) => x.elegido.plato.anticipo).filter(Boolean))];
   return [
+    anticipos.length ? seccion('Con anticipación', null, h('ul', { class: 'prep-pasos' },
+      anticipos.map((t, i) => casilla(app, wid, hechos, `anticipo:${i}`, t)))) : null,
     p.remojos.length ? seccion('Sábado en la noche: remojo', null,
       h('ul', { class: 'prep-pasos' }, p.remojos.map((l) => casilla(app, wid, hechos, `remojo:${l.clave}`,
         [h('strong', { text: `${l.nombre}: ${cantidadesLote(l)}` }), h('br'), l.R.remojo])))) : null,
@@ -108,11 +144,11 @@ function vistaRecetas(p) {
   const grupos = { domingo: [], dia: [] };
   const vistos = new Set();
   for (const l of p.lotes) {
-    if (vistos.has(l.receta)) continue;
     let t;
     if (l.R.tandas === 'dia') {
-      vistos.add(l.receta);
-      t = tarjetaPorDias(p.lotes.filter((x) => x.receta === l.receta));
+      if (vistos.has(l.R.nombre)) continue;
+      vistos.add(l.R.nombre);
+      t = tarjetaPorDias(p.lotes.filter((x) => x.receta === l.receta && x.R.nombre === l.R.nombre));
     } else {
       t = tarjeta(l.nombre, l, [h('p', { class: 'prep-cant', text: cantidadesLote(l) }),
         l.receta === 'mezcla_cena' ? mezclasPorPersona(p.mezclas) : null]);
@@ -155,12 +191,16 @@ function vistaSemana(app, p, wid, hechos) {
       a.noche ? casilla(app, wid, hechos, `ag:${a.dia}:noche`, [h('strong', { text: 'La noche anterior: ' }), a.noche], 'prep-noche') : null)));
 }
 
-const VISTAS = { domingo: vistaDomingo, recetas: (app, p) => vistaRecetas(p), recipientes: vistaRecipientes, semana: vistaSemana };
+const VISTAS = { platos: vistaPlatos, domingo: vistaDomingo, recetas: (app, p) => vistaRecetas(p), recipientes: vistaRecipientes, semana: vistaSemana };
 
 export function renderPreparar(app, root) {
   const sem = app.semanaElegida();
   const hogar = app.hogar();
-  if (!cache || cache.dias !== sem.dias || cache.hogar !== hogar) cache = { dias: sem.dias, hogar, plan: planPreparacion(sem.dias, hogar) };
+  const elecciones = app.platosPrep(sem.weekId);
+  const clave = JSON.stringify(elecciones);
+  if (!cache || cache.dias !== sem.dias || cache.hogar !== hogar || cache.clave !== clave) {
+    cache = { dias: sem.dias, hogar, clave, plan: planPreparacion(sem.dias, hogar, elecciones) };
+  }
   const hechos = app.hechosPrep(sem.weekId);
 
   root.append(...cabeceraSemana(app, sem, { titulo: 'Preparar la semana' }));
@@ -171,6 +211,6 @@ export function renderPreparar(app, root) {
         type: 'button', class: 'segmento', 'aria-pressed': String(parte === id), 'data-fk': `prep-parte-${id}`,
         onclick: () => { parte = id; app.render(); },
       }, nombre))),
-    btn('Imprimir', { icon: 'print', onClick: () => window.print(), attrs: { 'data-fk': 'imprimir-prep' } })));
+    btn('Imprimir', { icon: 'print', onClick: () => { root.querySelectorAll('details').forEach((d) => { d.open = true; }); window.print(); }, attrs: { 'data-fk': 'imprimir-prep' } })));
   root.append(...[VISTAS[parte](app, cache.plan, sem.weekId, hechos)].flat(Infinity).filter(Boolean));
 }
