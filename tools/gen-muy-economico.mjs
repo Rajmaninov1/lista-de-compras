@@ -176,7 +176,8 @@ export function generar() {
 // ── Variedad (§14.7): topes de repetición por semana ────────────────────────────────────────────
 // Ninguna comida completa ni ninguna proteína de almuerzo más de 2 veces; ni la misma fruta, pan,
 // fruto seco, carbohidrato o verdura del desayuno más de 3 veces; ni la misma legumbre más de 2
-// (rotan lentejas, fríjoles, garbanzos y arveja) ni la misma verdura del almuerzo más de 4.
+// (rotan lentejas, fríjoles, garbanzos y arveja) ni la misma verdura del almuerzo más de 4; y
+// ninguna legumbre en días seguidos.
 export const TOPES = { comida: 2, proteina: 2, detalle: 3, legumbre: 2, verduraAlmuerzo: 4 };
 const composicionAlmuerzo = (day) => ['carbohidrato', 'proteina', 'legumbre', 'verdura', 'acompanamiento']
   .map((r) => day.almuerzo.ranuras[r] ?? '-').join('|');
@@ -203,6 +204,12 @@ export function excesoVariedad(dias) {
       n.set(k, v);
     }
   }
+  // Ninguna legumbre en días seguidos (tampoco de domingo al lunes siguiente).
+  DIAS.forEach((d, i) => {
+    const sig = DIAS[(i + 1) % DIAS.length];
+    const l = dias[d]?.almuerzo.ranuras.legumbre;
+    if (l && l !== 'sin_legumbre' && dias[sig] && dias[sig].almuerzo.ranuras.legumbre === l) exceso += 1;
+  });
   return exceso;
 }
 export const cumpleVariedad = (dias) => excesoVariedad(dias) === 0;
