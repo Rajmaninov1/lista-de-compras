@@ -142,7 +142,8 @@ for (const f of FOODS) {
     const por100 = {};
     const estimados = [];
     for (const k of KEYS) {
-      if (DECLARADOS.includes(k)) continue;
+      // Declarado en la etiqueta (los 11 básicos o los que añada un producto fortificado): lo pone la app.
+      if (DECLARADOS.includes(k) || et[k] !== undefined) continue;
       estimados.push(k);
       // Polvos y granola de marca: sin EPA/DHA (vegetales); vitamina D y B12 solo si se fortifican.
       if (SOLO_FORTIFICACION.includes(k) || k === 'omega3') { por100[k] = 0; continue; }

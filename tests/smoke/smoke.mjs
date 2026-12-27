@@ -62,15 +62,12 @@ try {
   assert.ok(frutas.size >= 2, `frutas: ${[...frutas]}`);
   paso(`menú inicial variado: frutas distintas en días distintos (${[...frutas].join(', ')})`);
 
-  // Panel: el menú variado de partida da la tarjeta verificada (sábado, proteína → trucha)
+  // Panel: el menú variado de partida ya no tiene mejoras de ≥ 2 puntos
   await page.locator('[data-fk="panel-toggle"]').click();
   await page.clock.runFor(1500);
-  await page.locator('.mejora').first().waitFor({ timeout: 10000 });
-  assert.match(await page.locator('.mejora').first().textContent(), /Sábado.*Proteína.*Trucha/);
-  await page.locator('.mejora button', { hasText: 'Aplicar' }).first().click();
-  await page.locator('.aviso', { hasText: 'Nota del día' }).waitFor();
-  paso('panel «Mejora tu semana» aplica la tarjeta verificada');
+  await page.locator('.panel-rotulo', { hasText: 'Sin mejoras ahora' }).waitFor({ timeout: 10000 });
   await page.locator('[data-fk="panel-toggle"]').click();
+  paso('panel «Mejora tu semana»: el menú variado de partida no tiene mejoras pendientes');
 
   // Optimizar dos días no repite la composición del almuerzo
   const almuerzoDe = async (corto) => {
@@ -98,6 +95,15 @@ try {
   await page.locator('[data-fk="nav-menu"]').click();
   for (const d of ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sa', 'Do']) assert.match(await textoDesayuno(d), /Huevos y queso campesino/, d);
   paso('«Económico» y «Restablecer semana» dejan huevos con queso los 7 días (sin «Plan original»)');
+  // Panel con el menú económico: tarjeta verificada (miércoles, complemento → bebida proteica)
+  await page.locator('[data-fk="panel-toggle"]').click();
+  await page.clock.runFor(1500);
+  await page.locator('.mejora').first().waitFor({ timeout: 10000 });
+  assert.match(await page.locator('.mejora').first().textContent(), /Miércoles.*Complemento.*Bebida proteica/);
+  await page.locator('.mejora button', { hasText: 'Aplicar' }).first().click();
+  await page.locator('.aviso', { hasText: 'Nota del día' }).waitFor();
+  await page.locator('[data-fk="panel-toggle"]').click();
+  paso('panel «Mejora tu semana» aplica la tarjeta verificada');
   // Vuelta al menú variado para el resto de flujos (el martes desayuna guayaba)
   await page.locator('[data-fk="nav-ajustes"]').click();
   await page.locator('[data-fk="modo-variado"]').click();

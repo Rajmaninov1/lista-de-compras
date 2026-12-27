@@ -154,6 +154,16 @@ export const FOODS = [
         azucares: 5.4, sodio: 98, vitA: 141, vitC: 12, hierro: 3.3, calcio: 653 },
       analogoFdc: 170567, analogoDesc: 'Nuts, almonds', analogoEscala: 'grasa',
     } },
+  // Bebida en polvo con proteína de suero, crema de coco y colágeno (contiene leche y pescado),
+  // fortificada. Etiqueta por porción de 30 g (1 ½ cucharadas dosificadoras); sin azúcares añadidos.
+  { id: 'bebida_proteica', nombre: 'Bebida proteica en polvo (suero, coco y colágeno)', rol: 'energetico', forma: 'seco', gran: 5,
+    compra: { item: 'bebida_proteica' },
+    fuente: {
+      etiqueta: { porcion: 30, kcal: 92, prot: 14, carb: 5.2, grasa: 1.8, grasaSat: 0.8, fibra: 0,
+        azucares: 2.5, sodio: 26, vitA: 680, vitC: 72, hierro: 7.9, calcio: 645,
+        vitD: 15, vitE: 7.5, b1: 0.79, b2: 0.96, b3: 12, b6: 1.1, b12: 2.1, magnesio: 56, zinc: 7.2, selenio: 40 },
+      analogoFdc: 173177, analogoDesc: 'Beverages, Whey protein powder isolate', analogoEscala: 'prot',
+    } },
   { id: 'granola', nombre: 'Granola', rol: 'energetico', forma: 'seco', gran: 5,
     compra: { item: 'granola' },
     fuente: {

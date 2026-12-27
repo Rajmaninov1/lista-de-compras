@@ -103,6 +103,8 @@ export const ITEMS = [
   { id: 'proteina_chocolate', nombre: 'Proteína vegetal de chocolate', cat: 'polvos', modo: 'paquete', pres: P(250, 'bolsa de 250 g', 'bolsas de 250 g') },
   { id: 'proteina_vainilla', nombre: 'Proteína vegetal de vainilla', cat: 'polvos', modo: 'paquete', pres: P(250, 'bolsa de 250 g', 'bolsas de 250 g') },
   { id: 'bebida_almendras', nombre: 'Bebida de almendras en polvo', cat: 'polvos', modo: 'paquete', pres: P(200, 'paquete de 200 g', 'paquetes de 200 g') },
+  { id: 'bebida_proteica', nombre: 'Bebida proteica en polvo (suero, coco y colágeno)', cat: 'polvos', modo: 'paquete',
+    presentaciones: PS('bolsa', 'bolsas', 'g', 510), venta: '≈ 17 porciones de 30 g' },
   { id: 'cacao', nombre: 'Cacao en polvo sin azúcar', cat: 'polvos', modo: 'peso' },
   { id: 'vitamina_c', nombre: 'Vitamina C en polvo', cat: 'polvos', modo: 'largo', pres: P(100, 'frasco de 100 g', 'frascos de 100 g') },
   { id: 'creatina', nombre: 'Creatina', cat: 'polvos', modo: 'largo', pres: P(300, 'frasco de 300 g', 'frascos de 300 g') },

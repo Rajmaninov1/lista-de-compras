@@ -57,7 +57,9 @@ export const PRECIOS = {
   semillas_girasol: [21.5, 'u'], aceite: [8.5, 'u'], semillas_calabaza: [50, 'e'],
   // Añadidos dic-2026, sin precio del hogar todavía (estimaciones):
   cacao: [45, 'e'], platano: [3, 'e'], yuca: [2.5, 'e'], mazorca: [5, 'e'], ahuyama: [3, 'e'],
-  bebida_almendras: [63.5, 'u'], proteina_chocolate: [32, 'u'], proteina_vainilla: [32.5, 'e'], // sin precio: desempata a favor de la de chocolate
+  bebida_almendras: [63.5, 'u'],
+  proteina_chocolate: [32, 'u'], proteina_vainilla: [32.5, 'e'], // sin precio: desempata a favor de la de chocolate
+  bebida_proteica: [1059 / 30, 'u'], // $1.059 por porción de 30 g
 };
 
 const H = HOGAR_POR_DEFECTO;

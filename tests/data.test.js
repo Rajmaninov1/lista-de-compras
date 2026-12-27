@@ -134,14 +134,18 @@ test('origen de los datos: fuente, análogos y estimados (§5.5)', () => {
 test('productos de marca reproducen su etiqueta en los nutrientes declarados', () => {
   for (const b of BASE.filter((x) => x.fuente.etiqueta)) {
     const et = b.fuente.etiqueta;
-    for (const k of DECLARADOS_ETIQUETA) {
+    // Todo lo que trae la etiqueta (los 11 básicos y lo que añada un producto fortificado) manda.
+    const declarados = NUTRIENT_KEYS.filter((k) => et[k] !== undefined);
+    for (const k of DECLARADOS_ETIQUETA) assert.ok(declarados.includes(k), `${b.id}: falta ${k} en la etiqueta`);
+    for (const k of declarados) {
       const porPorcion = (FOOD[b.id].por100[k] * et.porcion) / 100;
       const tol = Math.max(1e-9, Math.abs(et[k]) * 1e-9);
       assert.ok(Math.abs(porPorcion - et[k]) <= tol, `${b.id}.${k}: ${porPorcion} ≠ ${et[k]}`);
     }
     assert.equal(FOOD[b.id].por100.azLibre, 0);
-    assert.equal(FOOD[b.id].por100.vitD, 0);
-    assert.equal(FOOD[b.id].por100.b12, 0);
+    // Vitamina D y B12 solo si la etiqueta las declara (fortificación); si no, 0.
+    if (et.vitD === undefined) assert.equal(FOOD[b.id].por100.vitD, 0);
+    if (et.b12 === undefined) assert.equal(FOOD[b.id].por100.b12, 0);
   }
 });
 
@@ -160,8 +164,10 @@ test('coherencia energética (±15 %) salvo excepciones anotadas', () => {
 
 test('rangos plausibles por nutriente (detecta errores de unidad)', () => {
   const MAX = { vitC: 300, hierro: 30, calcio: 2500, sodio: 2000, vitA: 2000, kcal: 900, prot: 100, folato: 700 };
+  // Productos fortificados: la etiqueta declara más de lo habitual en un alimento.
+  const EXCEPCIONES = { 'bebida_proteica.vitA': 2300 }; // 680 µg de vitamina A por porción de 30 g
   for (const f of FOODS) {
-    for (const [k, m] of Object.entries(MAX)) assert.ok(f.por100[k] <= m, `${f.id}.${k} = ${f.por100[k]}`);
+    for (const [k, m] of Object.entries(MAX)) assert.ok(f.por100[k] <= (EXCEPCIONES[`${f.id}.${k}`] ?? m), `${f.id}.${k} = ${f.por100[k]}`);
   }
 });
 

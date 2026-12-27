@@ -20,8 +20,9 @@ function build(base) {
   const por100 = {};
   const et = base.fuente.etiqueta;
   if (et) {
-    for (const k of DECLARADOS_ETIQUETA) por100[k] = (et[k] / et.porcion) * 100;
     for (const [k, v] of Object.entries(gen.por100)) por100[k] = v;
+    // Lo declarado en la etiqueta manda: los 11 básicos y cualquier otro nutriente que traiga.
+    for (const k of NUTRIENT_KEYS) if (et[k] !== undefined) por100[k] = (et[k] / et.porcion) * 100;
     // El usuario confirmó que los azúcares de estas etiquetas no son añadidos.
     por100.azLibre = 0;
   } else {

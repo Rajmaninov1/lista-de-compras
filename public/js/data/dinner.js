@@ -34,6 +34,7 @@ export const CENA = {
       opciones: [
         opt('bebida_almendras', 'Bebida de almendras en polvo', it('bebida_almendras', g(28, 18))),
         opt('almendras_molidas', 'Almendras molidas', it('almendras', g(19, 12))),
+        opt('bebida_proteica', 'Bebida proteica en polvo', it('bebida_proteica', g(35, 25))),
       ],
     },
     {

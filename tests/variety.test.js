@@ -126,14 +126,19 @@ test('T19: recuento neto y composición del almuerzo', () => {
   assert.ok(esRepetitivo(sinGuayaba, 'lun', dias.lun));
 });
 
-test('T19: en «Plan original» el panel no propone el salmón del miércoles y muestra el aviso de límites', () => {
-  const p = panelSemana(salmonEnViernes(), H);
+test('T19: el panel no propone una opción que ya está en su tope semanal y muestra el aviso de límites', () => {
+  // Bebida proteica ya 3 días (tope de una misma opción de desayuno o cena): el panel no la vuelve a
+  // proponer aunque sea el mejor cambio de otros días, y avisa de los límites.
+  const dias = salmonEnViernes();
+  for (const d of ['mar', 'jue', 'vie']) dias[d] = aplicarCambio(dias[d], { comida: 'cena', ranura: 'complemento', opcion: 'bebida_proteica' });
+  const p = panelSemana(dias, H);
+  assert.ok(!p.tarjetas.some((t) => t.cambio.opcion === 'bebida_proteica'), 'la bebida proteica ya está en su tope');
   assert.ok(!p.tarjetas.some((t) => t.cambio.opcion === 'salmon'), 'el salmón ya está en su límite');
   assert.equal(p.avisoLimites, true);
 });
 
 test('T19: selección iterativa con ≥ 2 tarjetas, ninguna repetitiva, ni sola ni junto a las anteriores', () => {
-  const dias = semanaInicial('variado');
+  const dias = semanaInicial('economico');
   dias.mar = aplicarCambio(dias.mar, { comida: 'desayuno', ranura: 'proteina', opcion: 'queso_campesino' });
   dias.vie = aplicarCambio(dias.vie, { comida: 'almuerzo', ranura: 'plato', opcion: 'arepa_pernil' });
   const { tarjetas } = panelSemana(dias, H);
@@ -150,12 +155,14 @@ test('T19: selección iterativa con ≥ 2 tarjetas, ninguna repetitiva, ni sola 
   for (const [k, n] of recuentos(aplicada)) if (n > (antes.get(k) || 0)) assert.ok(n <= LIMITES[k[0]], k);
 });
 
-test('T19: el menú variado de partida da una tarjeta verificada (escenario de la prueba de humo)', () => {
-  const p = panelSemana(semanaInicial('variado'), H);
+test('T19: el menú económico de partida da una tarjeta verificada (escenario de la prueba de humo)', () => {
+  const p = panelSemana(semanaInicial('economico'), H);
   assert.ok(p.tarjetas.length >= 1);
-  assert.equal(p.tarjetas[0].dia, 'sab');
-  assert.deepEqual(p.tarjetas[0].cambio, { comida: 'almuerzo', ranura: 'proteina', opcion: 'trucha' });
+  assert.equal(p.tarjetas[0].dia, 'mie');
+  assert.deepEqual(p.tarjetas[0].cambio, { comida: 'cena', ranura: 'complemento', opcion: 'bebida_proteica' });
   assert.ok(p.tarjetas[0].ganancia >= 2);
+  // El variado de partida ya no tiene mejoras de ≥ 2 puntos.
+  assert.equal(panelSemana(semanaInicial('variado'), H).tarjetas.length, 0);
 });
 
 test('T19: optimizar los 7 días seguidos no aumenta recuentos por encima de sus límites', () => {
