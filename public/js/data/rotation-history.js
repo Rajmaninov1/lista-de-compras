@@ -53,6 +53,16 @@ export const ROTACIONES_ANTERIORES = [
       verdura: ['ninguna', 'ensalada', 'tomate'],
     },
   },
+  { // proteína vegetal unificada (09c562d)
+    desayuno: {
+      fruta: ['guayaba', 'mora'], verdura: ['tomate_calabacin', 'verduras_cocidas', 'brocoli'], hoja: ['espinaca', 'acelga'],
+      proteina: ['huevos', 'huevos_queso'], pan: ['pan_integral', 'tortilla_integral'], fruto_seco: ['almendras', 'semillas_girasol', 'mani'],
+    },
+    cena: {
+      fruta: ['banano', 'guayaba'], base: ['leche', 'yogur_griego'], complemento: ['bebida_almendras', 'bebida_proteica'],
+      cereal: ['avena_granola', 'avena', 'mazorca'], semilla: ['chia', 'linaza', 'ajonjoli'], verdura: ['ninguna', 'ensalada', 'tomate'],
+    },
+  },
   { // catálogo reducido (ab4d8cd)
     desayuno: {
       fruta: ['guayaba', 'mora', 'naranja'], verdura: ['tomate_calabacin', 'tomate', 'champinon'], hoja: ['espinaca', 'acelga'],

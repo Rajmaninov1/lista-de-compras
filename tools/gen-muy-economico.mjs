@@ -37,7 +37,7 @@ export const PRECIOS = {
   tomate: [4.8, 'u'], tomate_salsa: [4.8, 'u'], zanahoria: [3.3, 'u'], brocoli: [7.79, 'u'], habichuela: [5.95, 'u'],
   lechuga: [16.61, 'u'], pepino: [1008 / 300, 'u'], papa: [3.96, 'u'], espinaca: [19.95, 'u'], cebollin: [5.98, 'u'],
   puerro: [3168 / 250, 'u'], // unidad de ~250 g (peso típico)
-  calabacin: [18.76, 'u'], acelga: [2.8, 'u'], champinon: [24.86, 'u'],
+  calabacin: [18.76, 'u'], acelga: [2.8, 'u'], champinon: [24.86, 'u'], repollo: [2, 'e'],
   pimenton: [1680 / 180, 'u'], // unidad de ~180 g (peso típico)
   // Huevos y lácteos (yogur griego casero: 1 kg con ~2,5 L de leche)
   huevos: [15490 / 30 / 52, 'u'], leche: [3.61, 'u'], yogur_griego: [9.03, 'u'], queso_campesino: [27.11, 'u'],

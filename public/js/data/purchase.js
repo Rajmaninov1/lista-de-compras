@@ -48,6 +48,7 @@ export const ITEMS = [
   { id: 'brocoli', nombre: 'Brócoli', cat: 'verduras', modo: 'peso', venta: 'por peso' },
   { id: 'espinaca', nombre: 'Espinaca', cat: 'verduras', modo: 'paquete', presentaciones: PS('bolsa', 'bolsas', 'g', 300, 200), perecedero: true },
   { id: 'acelga', nombre: 'Acelga', cat: 'verduras', modo: 'paquete', presentaciones: PS('paquete', 'paquetes', 'g', 500), perecedero: true },
+  { id: 'repollo', nombre: 'Repollo', cat: 'verduras', modo: 'peso', venta: 'se vende por unidad' },
   { id: 'papa', nombre: 'Papa', cat: 'verduras', modo: 'peso' },
   { id: 'lechuga', nombre: 'Lechuga', cat: 'verduras', modo: 'peso', perecedero: true, venta: 'Batavia por unidad o por peso' },
   { id: 'pepino', nombre: 'Pepino (cohombro)', cat: 'verduras', modo: 'peso', venta: 'se vende por unidad' },

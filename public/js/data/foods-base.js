@@ -35,6 +35,9 @@ export const FOODS = [
     compra: { item: 'espinaca' }, fuente: RAW(168462, 'Spinach, raw') },
   { id: 'acelga', nombre: 'Acelga', rol: 'fijo', forma: 'crudo', gran: 5,
     compra: { item: 'acelga' }, fuente: RAW(169991, 'Chard, swiss, raw') },
+  // Repollo: hoja verde barata y fácil de conseguir; la compra suma hojas externas y corazón.
+  { id: 'repollo', nombre: 'Repollo', rol: 'fijo', forma: 'crudo', gran: 5,
+    compra: { item: 'repollo', factor: 1.15 }, fuente: RAW(169975, 'Cabbage, raw') },
   // ── Proteínas del desayuno ─────────────────────────────────────────────
   { id: 'huevo', nombre: 'Huevo', rol: 'proteico', forma: 'crudo', gran: 0.5, gPorUnidad: 52,
     compra: { item: 'huevos' }, fuente: RAW(171287, 'Egg, whole, raw, fresh') },

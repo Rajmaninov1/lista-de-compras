@@ -20,6 +20,7 @@ export const VERDURAS_COMUNES = [
   { id: 'verduras_cocidas', nombre: 'Verduras (zanahoria, brócoli, habichuela)', partes: [['verduras_cocidas', 1]] },
   { id: 'espinaca', nombre: 'Espinaca', partes: [['espinaca', 1]], soloAlmuerzoCena: true },
   { id: 'acelga', nombre: 'Acelga', partes: [['acelga', 1]], soloAlmuerzoCena: true },
+  { id: 'repollo', nombre: 'Repollo', partes: [['repollo', 1]], soloAlmuerzoCena: true },
 ];
 
 const r5 = (x) => Math.max(5, Math.round(x / 5) * 5);

@@ -28,6 +28,7 @@ export const DESAYUNO = {
       opciones: [
         opt('espinaca', 'Espinaca', it('espinaca', g(54, 80))),
         opt('acelga', 'Acelga', it('acelga', g(54, 80))),
+        opt('repollo', 'Repollo', it('repollo', g(54, 80))),
       ],
     },
     {
