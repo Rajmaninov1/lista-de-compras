@@ -3,18 +3,18 @@
 // el hogar por defecto (2 H + 2 M), con topes de variedad (TOPES en la herramienta): ninguna comida
 // completa ni proteína de almuerzo más de 2 veces; fruta, pan, fruto seco, carbohidrato y verdura del
 // desayuno como mucho 3; cada legumbre como mucho 2 y nunca en días seguidos; verdura del almuerzo como
-// mucho 4; pescado graso (sardinas, trucha o salmón) 2 días o más, con arveja o garbanzos. Costos: precios mayoristas
+// mucho 4; pescado graso (sardinas, trucha o salmón) 2 días o más, con arveja o garbanzos; verduras cocidas, sin ensalada cruda. Costos: precios mayoristas
 // del SIPSA del DANE (Bucaramanga, 19 al 24 de diciembre de 2026) × 1.23; lo que el SIPSA no cubre, con precios del hogar (dic-2026).
-// Notas lun→dom: 99.64 / 99.29 / 99.66 / 99.74 / 100.00 / 99.86 / 99.17 · semana 99.58
-// Costo estimado de la semana (hogar por defecto, sin suplementos): $261 mil · sin topes de variedad $225 mil · económico $360 mil
+// Notas lun→dom: 99.64 / 99.29 / 99.66 / 99.79 / 100.00 / 99.82 / 99.17 · semana 99.58
+// Costo estimado de la semana (hogar por defecto, sin suplementos): $263 mil · sin topes de variedad $225 mil · económico $360 mil
 export const MUY_ECONOMICO = {
   desayuno: {
     lun: { verdura: 'calabacin', hoja: 'repollo', proteina: 'huevos', pan: 'arepa_maiz', fruto_seco: 'mani', fruta: 'banano' },
     mar: { verdura: 'calabacin', hoja: 'repollo', proteina: 'huevos', pan: 'arepa_maiz', fruto_seco: 'mani', fruta: 'banano' },
     mie: { verdura: 'calabacin', hoja: 'repollo', proteina: 'huevos', pan: 'arepa_maiz', fruto_seco: 'semillas_girasol', fruta: 'banano' },
-    jue: { verdura: 'ensalada', hoja: 'repollo', proteina: 'huevos', pan: 'avena', fruto_seco: 'mani', fruta: 'mango' },
-    vie: { verdura: 'ensalada', hoja: 'repollo', proteina: 'huevos', pan: 'avena', fruto_seco: 'semillas_girasol', fruta: 'mango' },
-    sab: { verdura: 'ensalada', hoja: 'repollo', proteina: 'huevos', pan: 'avena', fruto_seco: 'semillas_girasol', fruta: 'mango' },
+    jue: { verdura: 'tomate_calabacin', hoja: 'repollo', proteina: 'huevos', pan: 'avena', fruto_seco: 'mani', fruta: 'mango' },
+    vie: { verdura: 'tomate_calabacin', hoja: 'repollo', proteina: 'huevos', pan: 'avena', fruto_seco: 'semillas_girasol', fruta: 'mango' },
+    sab: { verdura: 'tomate_calabacin', hoja: 'repollo', proteina: 'huevos', pan: 'avena', fruto_seco: 'semillas_girasol', fruta: 'mango' },
     dom: { verdura: 'ahuyama', hoja: 'repollo', proteina: 'huevos', pan: 'tortilla_integral', fruto_seco: 'semillas_calabaza', fruta: 'guayaba' },
   },
   cena: {

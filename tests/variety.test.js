@@ -379,3 +379,11 @@ test('los menús fijos no heredan la rotación del variado (verdura de la cena: 
   const muy = si('muy_economico');
   for (const d of D) assert.equal(muy[d].cena.verdura, MUY_ECONOMICO.cena[d].verdura ?? 'ninguna', `muy_economico ${d}`);
 });
+
+test('muy económico: verduras cocidas, sin ensalada cruda en ninguna comida', async () => {
+  const { semanaInicial: si, DIAS: D } = await import('../public/js/core/menu.js');
+  const dias = si('muy_economico');
+  for (const d of D) {
+    for (const v of [dias[d].desayuno.verdura, dias[d].almuerzo.ranuras.verdura, dias[d].cena.verdura]) assert.notEqual(v, 'ensalada', d);
+  }
+});
