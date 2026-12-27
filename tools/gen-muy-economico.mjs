@@ -3,9 +3,12 @@
 // Para cada día busca la combinación de desayuno, almuerzo y cena de menor costo con la que el día
 // queda ≥ 97 (y válido) para el hogar por defecto; después comprueba que la semana quede ≥ 97.
 // Nada más importa (ni variedad ni preferencias). Los precios viven solo aquí: la app no muestra precios.
-//   node tools/gen-muy-economico.mjs              → imprime la propuesta (no toca la app)
-//   node tools/gen-muy-economico.mjs --escribir   → la escribe en muy-economico.js, reemplazando el
-//                                                    menú actual (hoy ajustado a mano por el hogar)
+//   node tools/gen-muy-economico.mjs                    → imprime la propuesta (no toca la app)
+//   node tools/gen-muy-economico.mjs --escribir         → la escribe en muy-economico.js
+//   node tools/gen-muy-economico.mjs --escribir --si-ahorra 3
+//        → solo la escribe si cuesta al menos un 3 % menos que el menú actual con los precios de esta
+//          semana (la tarea semanal la usa así para que el menú no cambie por poco).
+// Precios: los del hogar, ajustados cada semana con el SIPSA del DANE (tools/sipsa.py, §14.8).
 // Tarda unos minutos: primero la semana más barata sin topes y, desde ella, la semana con variedad.
 
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -63,10 +66,51 @@ export const PRECIOS = {
 };
 
 const H = HOGAR_POR_DEFECTO;
+
+// ── Precios de la semana con el SIPSA (DANE) ─────────────────────────────────────────────────────
+// Si hay boletín (tools/precios/sipsa-actual.json) y semana de referencia (sipsa-base.json):
+//   - ítem con precio del hogar: precio del hogar × (SIPSA de esta semana ÷ SIPSA de la referencia),
+//     comparando la misma variedad y el mismo mercado (Bucaramanga si lo reporta en ambas; si no,
+//     la mediana nacional);
+//   - ítem sin precio del hogar: precio mayorista de esta semana × MARGEN_TIENDA (relación
+//     tienda/mayorista típica de las compras del hogar, dic-2026);
+//   - ítem que el SIPSA no cubre: el precio de la tabla.
+// Fuente: DANE, SIPSA — Boletín semanal de precios mayoristas (www.dane.gov.co).
+export const MARGEN_TIENDA = 1.23;
+const DIR_PRECIOS = join(dirname(fileURLToPath(import.meta.url)), 'precios');
+function leerSipsa(nombre) {
+  try { return JSON.parse(readFileSync(join(DIR_PRECIOS, nombre), 'utf8')); } catch { return null; }
+}
+export const SIPSA_ACTUAL = leerSipsa('sipsa-actual.json');
+export const SIPSA_BASE = leerSipsa('sipsa-base.json');
+const G_POR_HUEVO = 52;
+
+export function precioVigente(item, actual = SIPSA_ACTUAL, base = SIPSA_BASE) {
+  const tabla = PRECIOS[item];
+  const act = actual?.productos?.[item];
+  const ref = base?.productos?.[item];
+  if (tabla && tabla[1] === 'u' && act && ref) {
+    for (const campo of ['bucaramanga', 'nacional']) {
+      for (const vr of ref.variantes) {
+        const va = act.variantes.find((x) => x.producto === vr.producto);
+        if (va?.[campo] && vr[campo]) return tabla[0] * (va[campo] / vr[campo]);
+      }
+    }
+  }
+  if ((!tabla || tabla[1] === 'e') && act) {
+    const v = act.variantes.find((x) => x.bucaramanga) || act.variantes[0];
+    const mayorista = v.bucaramanga ?? v.nacional;
+    const porGramo = act.unidad === 'unidad' ? mayorista / G_POR_HUEVO : mayorista / 1000;
+    return porGramo * MARGEN_TIENDA;
+  }
+  if (!tabla) throw new Error(`Sin precio para «${item}»`);
+  return tabla[0];
+}
+
+const cachePrecio = new Map();
 const precio = (item) => {
-  const p = PRECIOS[item];
-  if (!p) throw new Error(`Sin precio para «${item}»`);
-  return p[0];
+  if (!cachePrecio.has(item)) cachePrecio.set(item, precioVigente(item));
+  return cachePrecio.get(item);
 };
 
 // Costo de un día para el hogar: gramos de compra × precio, con las latas ajustadas (envases.js).
@@ -297,7 +341,7 @@ export function serializar(dias, sinVariedad = null) {
     '// completa ni proteína de almuerzo más de 2 veces; fruta, pan, fruto seco, carbohidrato y verdura del',
     '// desayuno como mucho 3; cada legumbre como mucho 2 y nunca en días seguidos; verdura del almuerzo como',
     '// mucho 4; pescado graso (sardinas, trucha o salmón) 2 días o más, con arveja o garbanzos. Costos con precios del hogar',
-    '// (dic-2026) y algunas estimaciones.',
+    `// (dic-2026) ajustados con el SIPSA del DANE${SIPSA_ACTUAL ? ` (${SIPSA_ACTUAL.ciudad}, ${SIPSA_ACTUAL.semana})` : ''} y algunas estimaciones.`,
     `// Notas lun→dom: ${notas} · semana ${notaSemana(dias, H).nota.toFixed(2)}`,
     `// Costo estimado de la semana (hogar por defecto, sin suplementos): ${mil(costoSemana(dias))}`
       + (sinVariedad ? ` · sin topes de variedad ${mil(costoSemana(sinVariedad))}` : '') + ` · económico ${mil(costoSemana(ref))}`,
@@ -314,10 +358,31 @@ export function serializar(dias, sinVariedad = null) {
   return L.join('\n');
 }
 
+// Datos de precios que muestra la app (Ajustes): semana del boletín y ciudad.
+export function textoPreciosInfo() {
+  const info = SIPSA_ACTUAL
+    ? { fuente: 'DANE, SIPSA', semana: SIPSA_ACTUAL.semana, ciudad: SIPSA_ACTUAL.ciudad }
+    : { fuente: null, semana: null, ciudad: null };
+  return '// GENERADO por tools/gen-muy-economico.mjs: semana de precios del SIPSA usada por el menú muy económico.\n'
+    + `export const PRECIOS_INFO = ${JSON.stringify(info)};\n`;
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const out = join(dirname(fileURLToPath(import.meta.url)), '../public/js/data/muy-economico.js');
+  const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
+  const out = join(raiz, 'public/js/data/muy-economico.js');
+  const i = process.argv.indexOf('--si-ahorra');
+  const umbral = i > 0 ? Number(process.argv[i + 1]) / 100 : null;
   const barato = generar();
-  const texto = serializar(generarConVariedad(barato), barato);
-  if (process.argv.includes('--escribir')) writeFileSync(out, texto);
+  const nuevo = generarConVariedad(barato);
+  const texto = serializar(nuevo, barato);
+  let escribir = process.argv.includes('--escribir');
+  if (escribir && umbral !== null) {
+    const actual = Object.fromEntries(DIAS.map((d) => [d, diaInicial(d, 'muy_economico')]));
+    const cA = costoSemana(actual); const cN = costoSemana(nuevo);
+    escribir = cN <= cA * (1 - umbral);
+    console.error(`Menú actual ${mil(cA)} · propuesta ${mil(cN)} (${(100 * (cN / cA - 1)).toFixed(1)} %): ${escribir ? 'se reemplaza' : 'se mantiene el actual'}`);
+  }
+  if (escribir) writeFileSync(out, texto);
+  if (process.argv.includes('--escribir')) writeFileSync(join(raiz, 'public/js/data/precios-info.js'), textoPreciosInfo());
   console.log(texto);
 }

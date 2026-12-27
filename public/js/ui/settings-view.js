@@ -9,6 +9,7 @@ import { num } from '../core/shopping.js';
 import * as S from '../core/state.js';
 import { abrirHoja, cerrarHoja } from './sheet.js';
 import { TEXTO_INFO } from './score-view.js';
+import { PRECIOS_INFO } from '../data/precios-info.js';
 
 const mensajes = new Map(); // id persona → mensaje en línea de kcal
 const stepper = new Map(); // id persona → { timer, base, entryId }
@@ -154,7 +155,8 @@ function seccionMenuInicial(app) {
     h('div', { class: 'segmentado', role: 'group', 'aria-labelledby': 'menu-inicial-titulo' }, opcion('variado'), opcion('economico'), opcion('muy_economico')),
     h('p', { class: 'ayuda', text: 'Se usa en las semanas nuevas, al restaurar un día y al restablecer la semana. Lo que fijes (📌) se conserva al empezar cada semana nueva; restaurar o restablecer lo quita.' }),
     actual === 'muy_economico'
-      ? h('p', { class: 'ayuda', text: 'Muy económico: lo más barato con nota ≥ 97 cada día y en la semana, con algo de variedad (ninguna comida igual más de 2 veces; almuerzos con lentejas o fríjoles y pollo, cerdo o sardinas).' })
+      ? h('p', { class: 'ayuda', text: 'Muy económico: lo más barato con nota ≥ 97 cada día y en la semana, con algo de variedad (ninguna comida igual más de 2 veces; pescado 2 días; legumbres sin repetir en días seguidos). Se revisa cada semana con los precios mayoristas.'
+        + (PRECIOS_INFO.fuente ? ` Precios estimados con datos de ${PRECIOS_INFO.fuente} (${PRECIOS_INFO.ciudad}, ${PRECIOS_INFO.semana}). Fuente: Departamento Administrativo Nacional de Estadística: www.dane.gov.co.` : '') })
       : null,
     actual === 'economico'
       ? h('p', { class: 'ayuda', text: 'Económico: tu semana del 7 al 13 de dic. (desayunos con huevos y queso, almuerzos con pollo 4 días, pescado 2 y cerdo 1, cenas con leche). Cada semana nueva empieza así.' })

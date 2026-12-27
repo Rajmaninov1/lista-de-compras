@@ -1,0 +1,65 @@
+# Menú «Muy económico» semanal con precios del SIPSA (DANE), §14.8.
+# Cada sábado descarga el boletín semanal de precios mayoristas, ajusta los precios y, si un menú nuevo
+# cuesta al menos un 3 % menos que el actual (con las mismas reglas de nota y variedad), lo publica.
+# Fuente: DANE, SIPSA — Boletín semanal de precios mayoristas (www.dane.gov.co).
+name: Menú semanal (precios SIPSA)
+
+on:
+  schedule:
+    - cron: '17 14 * * 6' # sábados, 09:17 en Colombia
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: menu-semanal
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Dependencias para leer el anexo
+        run: pip install openpyxl==3.1.5
+
+      - name: Precios de la semana (SIPSA)
+        id: sipsa
+        run: |
+          python3 tools/sipsa.py
+          if git diff --quiet -- tools/precios/sipsa-actual.json; then
+            echo "nuevo=no" >> "$GITHUB_OUTPUT"
+            echo "Sin boletín nuevo: no se cambia nada."
+          else
+            echo "nuevo=si" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Regenerar el menú muy económico (si ahorra ≥ 3 %)
+        if: steps.sipsa.outputs.nuevo == 'si'
+        run: node tools/gen-muy-economico.mjs --escribir --si-ahorra 3 > /dev/null
+
+      - name: Pruebas
+        if: steps.sipsa.outputs.nuevo == 'si'
+        run: npm test
+
+      - name: Publicar
+        if: steps.sipsa.outputs.nuevo == 'si'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/precios/sipsa-actual.json public/js/data/precios-info.js public/js/data/muy-economico.js
+          if git diff --cached --quiet; then echo "Nada que publicar."; exit 0; fi
+          SEMANA=$(python3 -c "import json; print(json.load(open('tools/precios/sipsa-actual.json'))['semana'])")
+          git commit -m "Precios SIPSA: ${SEMANA}" -m "Fuente: DANE, SIPSA — Boletín semanal de precios mayoristas (www.dane.gov.co)."
+          git push
