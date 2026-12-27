@@ -78,21 +78,6 @@
     }
    ]
   },
-  "arveja": {
-   "unidad": "kg",
-   "variantes": [
-    {
-     "bucaramanga": 3413.0,
-     "nacional": 4023.0,
-     "producto": "Arveja verde seca importada"
-    },
-    {
-     "bucaramanga": null,
-     "nacional": 3665.0,
-     "producto": "Arveja amarilla seca importada"
-    }
-   ]
-  },
   "atun": {
    "unidad": "kg",
    "variantes": [

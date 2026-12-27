@@ -53,8 +53,9 @@ export const PRECIOS = {
   arepa_maiz: [3.98, 'u'], arroz_blanco: [6.36, 'u'], arroz_integral: [4.5, 'u'], avena: [4.7, 'u'],
   pasta_integral: [13.86, 'u'], tortillas: [4050 / 8 / 40, 'u'], tostadas_integrales: [30.29, 'u'],
   frijoles: [5.98, 'u'], lentejas: [3.18, 'u'],
-  // Garbanzos y arveja: «muy similar a las demás legumbres» (hogar) → media de lentejas y fríjoles.
-  garbanzos: [(3.18 + 5.98) / 2, 'u'], arveja: [(3.18 + 5.98) / 2, 'u'],
+  // Garbanzos: «muy similar a las demás legumbres» (hogar) → media de lentejas y fríjoles.
+  garbanzos: [(3.18 + 5.98) / 2, 'u'],
+  arveja: [14, 'e'], // arveja verde congelada (no está en el SIPSA): ~$7.000 la bolsa de 500 g, estimación
   pan_integral: [14, 'e'], granola: [32, 'e'], quinua: [30, 'e'],
   // Frutos secos, semillas, aceite y polvos
   chia: [38.67, 'u'], ajonjoli: [38.67, 'u'], almendras: [60, 'u'], linaza: [28.16, 'u'], mani: [20.5, 'u'],

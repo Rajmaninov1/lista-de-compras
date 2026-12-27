@@ -80,7 +80,6 @@ MAPA = {
     'arroz_blanco': ['Arroz de primera', 'Arroz excelso'],
     'lentejas': ['Lenteja importada'],
     'garbanzos': ['Garbanzo importado'],
-    'arveja': ['Arveja verde seca importada', 'Arveja amarilla seca importada'],
     'frijoles': ['Fríjol cargamanto rojo', 'Fríjol radical', 'Fríjol nima calima'],
     'avena': ['Avena en hojuelas'],
     'aceite': ['Aceite girasol'],

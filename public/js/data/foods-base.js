@@ -217,9 +217,11 @@ export const FOODS = [
   { id: 'frijoles', nombre: 'Fríjoles', rol: 'proteico', forma: 'cocido', gran: 5,
     compra: { item: 'frijoles', factor: 0.46 },
     fuente: RAW(175194, 'Beans, kidney, red, mature seeds, cooked, boiled, without salt') },
-  { id: 'arveja', nombre: 'Arveja seca', rol: 'proteico', forma: 'cocido', gran: 5,
-    compra: { item: 'arveja', factor: 0.46 },
-    fuente: RAW(172429, 'Peas, split, mature seeds, cooked, boiled, without salt') },
+  // Arveja verde congelada (la que usa el hogar: la seca no ablanda ni en olla a presión). Cocida pesa
+  // lo mismo que congelada.
+  { id: 'arveja', nombre: 'Arveja verde congelada', rol: 'proteico', forma: 'cocido', gran: 5,
+    compra: { item: 'arveja', factor: 1 },
+    fuente: RAW(170017, 'Peas, green, frozen, cooked, boiled, drained, without salt') },
   { id: 'garbanzos', nombre: 'Garbanzos', rol: 'proteico', forma: 'cocido', gran: 5,
     compra: { item: 'garbanzos', factor: 0.46 },
     fuente: RAW(173757, 'Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt') },

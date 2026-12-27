@@ -48,7 +48,7 @@ const LEGUMBRES = [
   { id: 'lentejas', nombre: 'Lentejas', food: 'lentejas' },
   { id: 'frijoles', nombre: 'Fríjoles', food: 'frijoles' },
   { id: 'garbanzos', nombre: 'Garbanzos', food: 'garbanzos' },
-  { id: 'arveja', nombre: 'Arveja seca', food: 'arveja' },
+  { id: 'arveja', nombre: 'Arveja congelada', food: 'arveja' },
 ];
 // Verduras: lista común con desayuno y cena (verduras.js), con los gramos de verdura del plato.
 const VERDURAS = VERDURAS_COMUNES;
