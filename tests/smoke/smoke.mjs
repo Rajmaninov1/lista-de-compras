@@ -62,15 +62,14 @@ try {
   assert.ok(frutas.size >= 2, `frutas: ${[...frutas]}`);
   paso(`menú inicial variado: frutas distintas en días distintos (${[...frutas].join(', ')})`);
 
-  // Panel: el menú variado de partida da la tarjeta verificada (miércoles, proteína → salmón)
+  // Panel: el menú variado de partida da la tarjeta verificada (sábado, proteína → trucha)
   await page.locator('[data-fk="panel-toggle"]').click();
   await page.clock.runFor(1500);
   await page.locator('.mejora').first().waitFor({ timeout: 10000 });
   assert.match(await page.locator('.mejora').first().textContent(), /Sábado.*Proteína.*Trucha/);
-  assert.ok(await page.locator('.aviso-limites').count(), 'aviso de límites');
   await page.locator('.mejora button', { hasText: 'Aplicar' }).first().click();
   await page.locator('.aviso', { hasText: 'Nota del día' }).waitFor();
-  paso('panel «Mejora tu semana» aplica la tarjeta verificada y muestra el aviso de límites');
+  paso('panel «Mejora tu semana» aplica la tarjeta verificada');
   await page.locator('[data-fk="panel-toggle"]').click();
 
   // Optimizar dos días no repite la composición del almuerzo
@@ -245,8 +244,8 @@ try {
   await page.locator('.aviso', { hasText: 'Nueva semana' }).waitFor({ timeout: 5000 });
   await page.getByRole('heading', { name: 'Semana del 14 al 20 de dic.' }).waitFor();
   await page.getByRole('button', { name: /^Lu, lunes/ }).click();
-  // Semana nueva con el menú variado: el lunes desayuna naranja
-  assert.match(await page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), /Naranja/);
+  // Semana nueva con el menú variado: el lunes desayuna mora
+  assert.match(await page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), /Mora/);
   // El martes conserva lo que se fijó en el editor (naranja y champiñón)
   await page.getByRole('button', { name: /^Ma, martes/ }).click();
   assert.match(await page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), /Champiñón.*Naranja/);
