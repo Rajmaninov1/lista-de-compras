@@ -157,6 +157,8 @@ export function semanaNueva(wid, modo = 'variado') {
     descartadas: [],
     compras: {},
     cambiados: [],
+    // Casillas marcadas en la lista de la próxima semana (§15): pasan a `compras` cuando empieza.
+    comprasProxima: null,
   };
 }
 
@@ -182,6 +184,15 @@ export function validarSemana(raw, wid, modo = 'variado') {
       const id = ALIAS_ITEM[id0] ?? id0;
       if (compraValida(id, v)) s.compras[id] = v;
     }
+  }
+  const cp = m.comprasProxima;
+  if (cp && typeof cp === 'object' && typeof cp.weekId === 'string' && cp.weekId > wid && cp.compras && typeof cp.compras === 'object') {
+    const compras = {};
+    for (const [id0, v] of Object.entries(cp.compras)) {
+      const id = ALIAS_ITEM[id0] ?? id0;
+      if (compraValida(id, v)) compras[id] = v;
+    }
+    s.comprasProxima = { weekId: cp.weekId, compras };
   }
   s.cambiados = Array.isArray(m.cambiados)
     ? [...new Set(m.cambiados.filter((id) => typeof id === 'string' && ITEM[id] && s.compras[id] === undefined))]
@@ -222,6 +233,13 @@ export function heredarFijadas(nueva, vieja) {
   return s;
 }
 
+// Lo marcado en la lista de la próxima semana pasa a la semana nueva cuando empieza (§15).
+export function heredarCompras(nueva, vieja) {
+  const cp = vieja?.comprasProxima;
+  if (!cp || cp.weekId !== nueva.weekId || !Object.keys(cp.compras).length) return nueva;
+  return { ...nueva, compras: { ...cp.compras }, cambiados: [] };
+}
+
 export const contarFijadas = (sem) => DIAS.reduce((n, d) => n + (sem.fijadas?.[d]?.length || 0), 0);
 
 export function cargarSemana(store, wid, modo = 'variado') {
@@ -229,6 +247,9 @@ export function cargarSemana(store, wid, modo = 'variado') {
   const s = validarSemana(raw, wid, modo);
   // Semana guardada de otra semana: la nueva hereda sus elementos fijados.
   const m = migrar(raw);
-  if (m && typeof m.weekId === 'string' && m.weekId !== wid) return heredarFijadas(s, validarSemana(raw, m.weekId, modo));
+  if (m && typeof m.weekId === 'string' && m.weekId !== wid) {
+    const vieja = validarSemana(raw, m.weekId, modo);
+    return heredarCompras(heredarFijadas(s, vieja), vieja);
+  }
   return s;
 }

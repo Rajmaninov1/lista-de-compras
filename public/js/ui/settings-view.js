@@ -130,7 +130,7 @@ export function renderAjustes(app, root) {
 }
 
 // ── Menú inicial (§14.3) ────────────────────────────────────────────────
-const NOMBRE_MODO = { variado: 'Variado', economico: 'Económico', muy_economico: 'Muy económico' };
+export const NOMBRE_MODO = { variado: 'Variado', economico: 'Económico', muy_economico: 'Muy económico' };
 
 export function aplicarMenuASemana(app) {
   const { saltados } = S.planMenuInicial(app.state);

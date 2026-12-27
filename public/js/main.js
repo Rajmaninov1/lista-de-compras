@@ -3,9 +3,9 @@
 import { DIAS, setModoInicial, ROTACION_ID } from './core/menu.js';
 import * as S from './core/state.js';
 import {
-  cargarConfig, cargarPrefs, cargarSemana, escribirJSON, semanaNueva, heredarFijadas, contarFijadas, K_CONFIG, K_SEMANA, K_PREFS,
+  cargarConfig, cargarPrefs, cargarSemana, escribirJSON, semanaNueva, heredarFijadas, heredarCompras, contarFijadas, K_CONFIG, K_SEMANA, K_PREFS,
 } from './core/storage.js';
-import { weekId, diaActual } from './core/week.js';
+import { weekId, diaActual, proximoReinicio } from './core/week.js';
 import { generarLista, reconciliar } from './core/shopping.js';
 import { diaValido } from './core/compat.js';
 import { h, clear, icon, claveFoco, restaurarFoco } from './ui/dom.js';
@@ -14,6 +14,7 @@ import { cerrarHoja, hojaAbierta, refrescarHoja, configurarHojas } from './ui/sh
 import { renderMenu, invalidarPanel } from './ui/menu-view.js';
 import { renderLista, salirModoSuper, aplicarWakeLock } from './ui/shopping-view.js';
 import { renderAjustes } from './ui/settings-view.js';
+import { renderPreparar } from './ui/prep-view.js';
 import { renderBienvenida } from './ui/onboarding.js';
 
 // ── Almacenamiento ──────────────────────────────────────────────────────
@@ -45,6 +46,36 @@ const app = {
   now: () => new Date(),
   hogar() { return this.state.config.personas; },
   dias() { return this.state.semana.dias; },
+  // Semana que muestran la lista y la preparación: la vigente o la próxima (§15).
+  semanaVista: 'actual',
+};
+
+// Próxima semana (§15): el menú inicial del hogar con los elementos fijados de esta semana, tal como
+// empezará el lunes. Solo lectura; sus casillas se guardan en semana.comprasProxima.
+let cacheProxima = null;
+app.proxima = function proxima() {
+  const wid = weekId(proximoReinicio(this.now()));
+  const { semana, config } = this.state;
+  if (cacheProxima && cacheProxima.semana === semana && cacheProxima.config === config && cacheProxima.wid === wid) return cacheProxima.datos;
+  const s = heredarFijadas(semanaNueva(wid, config.menuInicial), semana);
+  const lista = generarLista(s.dias, config.personas);
+  const cp = semana.comprasProxima?.weekId === wid ? semana.comprasProxima.compras : {};
+  const r = reconciliar(lista, cp, []);
+  const datos = { weekId: wid, dias: s.dias, lista, compras: r.compras, cambiados: r.cambiados };
+  cacheProxima = { semana, config, wid, datos };
+  return datos;
+};
+
+// Datos de la semana elegida para la lista y la preparación.
+app.semanaElegida = function semanaElegida() {
+  if (this.semanaVista === 'proxima') return { proxima: true, ...this.proxima() };
+  const { weekId: wid, dias, compras, cambiados } = this.state.semana;
+  return { proxima: false, weekId: wid, dias, lista: this.lista, compras, cambiados };
+};
+
+app.elegirSemana = function elegirSemana(v) {
+  this.semanaVista = v === 'proxima' ? 'proxima' : 'actual';
+  render();
 };
 window.__lcApp = app; // solo para depurar desde la consola
 configurarHojas(app);
@@ -68,6 +99,12 @@ function cargarTodo() {
 
 function recalcularLista() {
   app.lista = generarLista(app.state.semana.dias, app.state.config.personas);
+  // Casillas que vienen de la lista de la próxima semana: se comparan con la lista ya calculada.
+  const { compras, cambiados } = app.state.semana;
+  const r = reconciliar(app.lista, compras, cambiados);
+  if (JSON.stringify(r.compras) !== JSON.stringify(compras) || r.cambiados.join() !== cambiados.join()) {
+    app.state = S.setCompras(app.state, r.compras, r.cambiados);
+  }
 }
 
 function persistir() {
@@ -167,7 +204,9 @@ function verificarSemana({ silencioso = false } = {}) {
   const wid = weekId(app.now());
   if (app.state.semana.weekId === wid) return false;
   // La semana nueva conserva los elementos fijados (los restablecimientos no pasan por aquí).
-  app.state = { ...app.state, semana: heredarFijadas(semanaNueva(wid, app.state.config.menuInicial), app.state.semana) };
+  const vieja = app.state.semana;
+  app.state = { ...app.state, semana: heredarCompras(heredarFijadas(semanaNueva(wid, app.state.config.menuInicial), vieja), vieja) };
+  app.semanaVista = 'actual';
   const fijados = contarFijadas(app.state.semana);
   app.historial.vaciar();
   recalcularLista();
@@ -215,6 +254,7 @@ function render() {
   const sec = h('section', { id: `vista-${app.vista}`, class: `vista vista-${app.vista}` });
   if (app.vista === 'menu') renderMenu(app, sec);
   else if (app.vista === 'lista') renderLista(app, sec);
+  else if (app.vista === 'preparar') renderPreparar(app, sec);
   else renderAjustes(app, sec);
   root.append(sec);
   if (hojaAbierta()) refrescarHoja();
@@ -242,7 +282,7 @@ function renderNav(nav) {
     type: 'button', class: 'nav-item', 'data-fk': `nav-${id}`, 'aria-current': app.vista === id ? 'page' : undefined,
     onclick: () => app.irA(id),
   }, icon(ic), h('span', { text: label }));
-  nav.append(item('menu', 'Menú', 'plate'), item('lista', 'Lista', 'list'), item('ajustes', 'Ajustes', 'gear'));
+  nav.append(item('menu', 'Menú', 'plate'), item('lista', 'Lista', 'list'), item('preparar', 'Preparar', 'pot'), item('ajustes', 'Ajustes', 'gear'));
 }
 
 // ── Eventos globales ────────────────────────────────────────────────────
@@ -271,6 +311,8 @@ function onKeydown(e) {
 function iniciar() {
   cargarTodo();
   app.dia = diaActual(app.now());
+  // Sábado y domingo son días de compras y de cocina para la semana que viene.
+  if (app.dia === 'sab' || app.dia === 'dom') app.semanaVista = 'proxima';
   if (app.state.prefs.modoSuper) app.vista = 'lista';
   render();
   if (app.state.prefs.modoSuper) aplicarWakeLock(app);

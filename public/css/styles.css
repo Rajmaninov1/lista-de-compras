@@ -412,3 +412,22 @@ body.modo-super .avisos { bottom: calc(var(--safe-b) + 8px); }
   .categoria-cuenta { display: none; }
   .item-cambio { background: none; padding: 0; }
 }
+
+/* Selector de semana y vista Preparar (§15) */
+.selector-semana { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; margin: 0.25rem 0 0.5rem; }
+.segmento { background: none; border: 0; padding: 0.45rem 0.9rem; font: inherit; color: inherit; cursor: pointer; min-height: 44px; }
+.segmento + .segmento { border-left: 1px solid var(--border); }
+.segmento[aria-pressed="true"] { background: var(--primary); color: var(--primary-text); font-weight: 700; }
+.segmento:focus-visible { outline: 3px solid var(--primary); outline-offset: -3px; }
+.nota-proxima { margin: 0 0 0.75rem; }
+.prep-seccion { margin: 1.25rem 0; }
+.prep-seccion h2 { font-size: 1.1rem; margin: 0 0 0.35rem; }
+.prep-lista { list-style: none; padding: 0; margin: 0.5rem 0 0; }
+.prep-fila { border-top: 1px solid var(--border); padding: 0.6rem 0; }
+.prep-cab { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: baseline; }
+.prep-nombre { font-weight: 700; }
+.prep-cant { font-variant-numeric: tabular-nums; }
+.prep-dias { color: var(--muted); font-size: 0.85rem; }
+.prep-como, .prep-guarda { margin: 0.25rem 0 0; font-size: 0.92rem; }
+.prep-guarda { color: var(--muted); }
+@media print { .vista-preparar .prep-fila { break-inside: avoid; } }

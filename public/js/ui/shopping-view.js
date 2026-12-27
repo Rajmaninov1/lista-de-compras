@@ -7,6 +7,8 @@ import { textoLista } from '../core/share-text.js';
 import * as S from '../core/state.js';
 import { abrirHoja, cerrarHoja } from './sheet.js';
 import { mostrarAviso } from './toast.js';
+import { selectorSemana, notaProxima } from './semana-selector.js';
+import { NOMBRE_MODO } from './settings-view.js';
 
 const plegadas = new Set();
 let wakeLock = null;
@@ -36,7 +38,8 @@ function entrarModoSuper(app) {
 }
 
 async function compartir(app) {
-  const texto = textoLista(app.lista, app.state.semana.compras, etiquetaSemana(app.state.semana.weekId));
+  const sem = app.semanaElegida();
+  const texto = textoLista(sem.lista, sem.compras, etiquetaSemana(sem.weekId));
   if (navigator.share) {
     try { await navigator.share({ title: 'Lista de compras', text: texto }); return; } catch (e) {
       if (e && e.name === 'AbortError') return; // el usuario canceló
@@ -61,7 +64,11 @@ function abrirMenuLista(app, opener) {
     cuerpo.append(h('div', { class: 'lista-acciones' },
       btn('Desmarcar todo', {
         icon: 'undo', attrs: { 'data-autofocus': '' },
-        onClick: () => { cerrarHoja(); app.commit((st) => S.desmarcarTodo(st), 'Desmarcar todo', { aviso: 'Todo desmarcado' }); },
+        onClick: () => {
+          cerrarHoja();
+          if (app.semanaVista === 'proxima') app.commit((st) => S.desmarcarTodoProxima(st), 'Desmarcar todo (próxima semana)', { aviso: 'Todo desmarcado' });
+          else app.commit((st) => S.desmarcarTodo(st), 'Desmarcar todo', { aviso: 'Todo desmarcado' });
+        },
       }),
       btn(app.state.prefs.modoSuper ? 'Salir del modo supermercado' : 'Modo supermercado', {
         icon: 'cart',
@@ -71,9 +78,10 @@ function abrirMenuLista(app, opener) {
 }
 
 export function renderLista(app, root) {
-  const { compras, cambiados } = app.state.semana;
+  const sem = app.semanaElegida();
+  const { compras, cambiados, lista } = sem;
   const ocultar = app.state.prefs.ocultarComprados;
-  const items = app.lista.flatMap((g) => g.items);
+  const items = lista.flatMap((g) => g.items);
   const total = items.length;
   const hechos = items.filter((i) => compras[i.id] !== undefined).length;
   const superM = app.state.prefs.modoSuper;
@@ -92,19 +100,21 @@ export function renderLista(app, root) {
   root.append(franja);
 
   root.append(h('h1', { class: 'lista-titulo', tabindex: '-1', text: 'Lista de compras' }));
-  root.append(h('p', { class: 'lista-semana', text: etiquetaSemana(app.state.semana.weekId) }));
+  root.append(selectorSemana(app));
+  root.append(h('p', { class: 'lista-semana', text: etiquetaSemana(sem.weekId) }));
+  if (sem.proxima) root.append(notaProxima(NOMBRE_MODO[app.state.config.menuInicial] ?? 'Variado'));
   root.append(h('div', { class: 'lista-botones no-imprimir' },
     btn('Compartir', { icon: 'share', onClick: () => compartir(app), attrs: { 'data-fk': 'compartir' } }),
     btn('Imprimir', { icon: 'print', onClick: () => window.print(), attrs: { 'data-fk': 'imprimir' } })));
 
-  const pend = app.pendientes();
+  const pend = sem.proxima ? [] : app.pendientes();
   if (pend.length) {
     root.append(h('div', { class: 'aviso-pendientes', role: 'note' }, icon('alert'), h('span', { text: 'Hay días por revisar: ' }),
       pend.map((d, i) => [i ? ', ' : '', h('button', { type: 'button', class: 'btn-enlace', onclick: () => app.irA('menu', { dia: d }) }, DIA_NOMBRE[d])])));
   }
 
   let visibles = 0;
-  for (const g of app.lista) {
+  for (const g of lista) {
     const vis = g.items.filter((i) => !(ocultar && compras[i.id] !== undefined));
     const bloque = h('section', { class: `categoria ${vis.length ? '' : 'categoria-vacia'}`, 'data-cat': g.cat });
     const plegada = plegadas.has(g.cat);
@@ -145,7 +155,11 @@ function marcarItem(app, it, marcar, input) {
     .map((x) => x.querySelector('input')).find((x) => x && !x.closest('.oculto-pantalla'));
   const fkSig = siguiente?.dataset.fk;
   const cat = input.closest('.categoria')?.dataset.cat;
-  app.commit((st) => (marcar ? S.marcar(st, it.id, it.mostrada) : S.desmarcar(st, it.id)), `${marcar ? 'Marcar' : 'Desmarcar'} ${it.nombre}`, {
+  const prox = app.semanaVista === 'proxima' ? app.proxima().weekId : null;
+  const fn = prox
+    ? (st) => (marcar ? S.marcarProxima(st, prox, it.id, it.mostrada) : S.desmarcarProxima(st, prox, it.id))
+    : (st) => (marcar ? S.marcar(st, it.id, it.mostrada) : S.desmarcar(st, it.id));
+  app.commit(fn, `${marcar ? 'Marcar' : 'Desmarcar'} ${it.nombre}${prox ? ' (próxima semana)' : ''}`, {
     aviso: marcar && ocultar ? 'Marcado como comprado' : undefined,
   });
   if (marcar && ocultar) {

@@ -54,6 +54,7 @@ const PATHS = {
   exit: 'M14 5h5v14h-5M10 8l-4 4 4 4M6 12h10',
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',
+  pot: 'M4 10h16v4a6 6 0 01-6 6h-4a6 6 0 01-6-6zM2 10h20M9 4v3M12 4v3M15 4v3',
 };
 
 export function icon(name, extra = '') {

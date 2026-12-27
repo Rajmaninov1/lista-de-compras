@@ -55,7 +55,7 @@ export const PRECIOS = {
   frijoles: [5.98, 'u'], lentejas: [3.18, 'u'],
   // Garbanzos: «muy similar a las demás legumbres» (hogar) → media de lentejas y fríjoles.
   garbanzos: [(3.18 + 5.98) / 2, 'u'],
-  arveja: [14, 'e'], // arveja verde congelada (no está en el SIPSA): ~$7.000 la bolsa de 500 g, estimación
+  arveja: [14, 'u'], // arveja verde congelada (no está en el SIPSA): $7.000 la bolsa de 500 g (hogar)
   pan_integral: [14, 'e'], granola: [32, 'e'], quinua: [30, 'e'],
   // Frutos secos, semillas, aceite y polvos
   chia: [38.67, 'u'], ajonjoli: [38.67, 'u'], almendras: [60, 'u'], linaza: [28.16, 'u'], mani: [20.5, 'u'],

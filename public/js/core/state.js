@@ -14,6 +14,7 @@ const cloneSemana = (s) => ({
   descartadas: [...s.descartadas],
   compras: { ...s.compras },
   cambiados: [...s.cambiados],
+  comprasProxima: s.comprasProxima ? { weekId: s.comprasProxima.weekId, compras: { ...s.comprasProxima.compras } } : null,
 });
 
 const conSemana = (state, f) => {
@@ -96,12 +97,31 @@ export function desmarcarTodo(state) {
   return conSemana(state, (s) => { s.compras = {}; s.cambiados = []; });
 }
 
+// Lista de la próxima semana (§15): las casillas se guardan aparte, con su semana.
+export function marcarProxima(state, wid, itemId, mostrada) {
+  return conSemana(state, (s) => {
+    if (s.comprasProxima?.weekId !== wid) s.comprasProxima = { weekId: wid, compras: {} };
+    s.comprasProxima.compras[itemId] = mostrada;
+  });
+}
+
+export function desmarcarProxima(state, wid, itemId) {
+  if (state.semana.comprasProxima?.weekId !== wid) return state;
+  return conSemana(state, (s) => { delete s.comprasProxima.compras[itemId]; });
+}
+
+export function desmarcarTodoProxima(state) {
+  if (!state.semana.comprasProxima) return state;
+  return conSemana(state, (s) => { s.comprasProxima = null; });
+}
+
 export function setCompras(state, compras, cambiados) {
   return conSemana(state, (s) => { s.compras = compras; s.cambiados = cambiados; });
 }
 
 export function restablecerSemana(state) {
-  return { ...state, semana: semanaNueva(state.semana.weekId, state.config.menuInicial) };
+  // Las casillas de la lista de la próxima semana no son de esta semana: se conservan.
+  return { ...state, semana: { ...semanaNueva(state.semana.weekId, state.config.menuInicial), comprasProxima: state.semana.comprasProxima } };
 }
 
 // ── Hogar ───────────────────────────────────────────────────────────────
