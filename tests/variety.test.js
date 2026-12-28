@@ -401,3 +401,14 @@ test('repollo en una comida por día como mucho, en todos los menús iniciales',
     for (const d of D) assert.ok(comidasConRepollo(dias[d]) <= 1, `${modo} ${d}: ${comidasConRepollo(dias[d])} comidas con repollo`);
   }
 });
+
+test('muy económico práctico: una proteína en polvo por noche; legumbre y repollo nunca en el mismo almuerzo', async () => {
+  const { semanaInicial: si, DIAS: D } = await import('../public/js/core/menu.js');
+  const { conRepollo } = await import('../tools/gen-muy-economico.mjs');
+  const dias = si('muy_economico');
+  for (const d of D) {
+    const polvos = [dias[d].cena.proteina, dias[d].cena.complemento].filter((x) => ['proteina_vegetal', 'bebida_proteica'].includes(x));
+    assert.ok(polvos.length <= 1, `${d}: ${polvos}`);
+    assert.ok(dias[d].almuerzo.ranuras.legumbre === 'sin_legumbre' || !conRepollo('almuerzo', dias[d]), d);
+  }
+});

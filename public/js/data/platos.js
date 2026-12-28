@@ -327,6 +327,25 @@ export const PLATOS = [
     digestion: 'Garbanzos muy blandos y en parte machacados; si caen pesados, licúa la mitad.',
   },
   {
+    id: 'legumbre_huevo_pochado', comida: 'almuerzo', nombre: 'Legumbre guisada con huevo pochado',
+    requiere: [LEGUMBRE, 'huevo'], usa: ['verdura', 'hoja', 'arroz', 'arepa', 'tuberculo'],
+    pasos: [
+      'Calienta la legumbre cocida con su caldo, un sofrito de tomate y cebolla y la verdura picada, 8 min.',
+      'Haz huecos en la olla, rompe un huevo en cada uno y tapa a fuego bajo 5–6 min, hasta que cuaje la clara.',
+      'Sirve en el plato hondo con el arroz o la arepa al lado.',
+    ],
+    digestion: 'Huevo pochado en el guiso, sin fritura; la legumbre bien blanda.',
+  },
+  {
+    id: 'arroz_huevo_legumbre', comida: 'almuerzo', nombre: 'Arroz amarillo con huevo, legumbre y verduras',
+    requiere: ['arroz', 'huevo'], usa: [...LEGUMBRE, 'verdura', 'hoja'],
+    pasos: [
+      'Saltea el arroz cocido con una pizca de cúrcuma o color, la verdura picada y la legumbre cocida, 5 min.',
+      'Abre un espacio en la sartén, revuelve ahí los huevos batidos y mezcla con el arroz al cuajar.',
+    ],
+    digestion: 'Todo cocido y en un solo plato; la cúrcuma y el comino ayudan con la legumbre.',
+  },
+  {
     id: 'hummus', comida: 'almuerzo', nombre: 'Hummus con arepa o tortilla',
     requiere: ['garbanzos', ['arepa', 'tortilla', 'pan']], usa: [...PROTEINA, 'verdura', 'semilla'],
     pasos: [

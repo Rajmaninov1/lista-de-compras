@@ -50,6 +50,9 @@ test('monotonía: las kcal de cada comida no bajan cuando sube K (pasos de 10)',
       for (const c of COMIDAS) {
         let prev = -Infinity;
         for (let K = 1200; K <= 3000; K += 10) {
+          // Con K = K₀ el almuerzo del PDF se muestra exacto, sin los mínimos servibles (45 g de
+          // arroz para M): ese único punto queda fuera de la serie.
+          if (c === 'almuerzo' && K === K0[g]) continue;
           const k = nutrientesComida(c, defaultDay(d), d, P(g, K)).kcal;
           assert.ok(k >= prev - 1e-9, `${g} ${d} ${c} K=${K}: ${k} < ${prev}`);
           prev = k;
@@ -88,6 +91,28 @@ test('con alternativas el día queda en ±10 % de K', () => {
           const day = aplicarCambio(defaultDay(d), c);
           const v = nutrientesDia(day, d, P(g, K));
           assert.ok(Math.abs(v.kcal - K) <= 0.1 * K, `${g}${K} ${d} ${c.ranura}=${c.opcion}: ${v.kcal.toFixed(0)}`);
+        }
+      }
+    }
+  }
+});
+
+test('almuerzo con mínimos servibles: carbohidrato, carne o pescado y legumbre (familia 1850/2000/1230/1400)', async () => {
+  const { semanaInicial } = await import('../public/js/core/menu.js');
+  const { MINIMOS_ALMUERZO: M } = await import('../public/js/core/portions.js');
+  const { FOOD } = await import('../public/js/data/foods.js');
+  const fam = [P('H', 1850), P('H', 2000), P('M', 1230), P('M', 1400)];
+  const LEG = new Set(['lentejas', 'frijoles', 'garbanzos', 'arveja']);
+  for (const modo of ['variado', 'economico', 'muy_economico']) {
+    const dias = semanaInicial(modo);
+    for (const d of DIAS) {
+      for (const p of fam) {
+        const por = porcionesComida('almuerzo', dias[d], d, p);
+        if (por[0]?.exacto) continue; // almuerzo del PDF con K = K₀: cantidades exactas del plan
+        const carbo = por.filter((x) => FOOD[x.food].rol === 'energetico' && x.food !== 'aceite' && x.food !== 'aguacate');
+        if (carbo.length) assert.ok(carbo.reduce((s, x) => s + (x.g * FOOD[x.food].por100.kcal) / 100, 0) >= M.carboKcal - 1, `${modo} ${d} ${p.kcal} carbo`);
+        for (const x of por.filter((y) => FOOD[y.food].rol === 'proteico' && !LEG.has(y.food) && y.food !== 'huevo')) {
+          assert.ok(x.g >= M.carneG[p.genero] - 1e-6, `${modo} ${d} ${p.kcal} ${x.food} ${x.g}`);
         }
       }
     }

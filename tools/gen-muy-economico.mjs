@@ -126,7 +126,20 @@ function quitarCrudas(day) {
   }
   return x;
 }
-const factible = (day, dia, pescado = false) => (!pescado || conPescado(day)) && sinCrudas(day)
+// Pedidos del hogar para que el día a día sea práctico:
+// - una sola proteína en polvo por noche (la del tazón); el complemento no es otro polvo proteico;
+// - legumbre y repollo nunca en el mismo almuerzo (juntos caen pesados y dan gases).
+const POLVOS = new Set(['proteina_vegetal', 'bebida_proteica']);
+const unPolvo = (day) => [day.cena.proteina, day.cena.complemento].filter((x) => POLVOS.has(x)).length <= 1;
+const legumbreConRepollo = (day) => day.almuerzo.ranuras.legumbre !== 'sin_legumbre' && conRepollo('almuerzo', day);
+const practico = (day) => unPolvo(day) && !legumbreConRepollo(day);
+function hacerPractico(day) {
+  let x = quitarCrudas(day);
+  if (!unPolvo(x)) x = aplicarCambio(x, { comida: 'cena', ranura: 'complemento', opcion: 'bebida_almendras' });
+  if (legumbreConRepollo(x)) x = aplicarCambio(x, { comida: 'almuerzo', ranura: 'verdura', opcion: 'calabacin' });
+  return x;
+}
+const factible = (day, dia, pescado = false) => (!pescado || conPescado(day)) && sinCrudas(day) && practico(day)
   && diaValido(day, dia, H) && valorNotaDia(day, dia, H) >= NOTA_MIN;
 
 // Movimientos de un paso: cada opción de cada ranura editable (y el plato del almuerzo).
@@ -192,7 +205,7 @@ function* vecinos2(day) {
 
 // Mejor día con y sin pescado graso o semigraso (sardinas, atún, trucha, salmón) en el almuerzo.
 function mejorDia(d, pescado) {
-  let inicios = [diaInicial(d, 'economico'), diaInicial(d, 'variado'), defaultDay(d)].map(quitarCrudas);
+  let inicios = [diaInicial(d, 'economico'), diaInicial(d, 'variado'), defaultDay(d)].map(hacerPractico);
   if (pescado) {
     inicios = inicios.flatMap((x) => ['sardinas', 'trucha', 'atun'].map((p) => aplicarCambio(x, { comida: 'almuerzo', ranura: 'proteina', opcion: p })));
   }
@@ -301,7 +314,7 @@ export function generarConVariedad(semilla) {
   const inicios = (d) => {
     const base = [semilla[d], diaInicial(d, 'economico'), diaInicial(d, 'variado'), defaultDay(d)];
     const prot = ['pechuga', 'pernil', 'cerdo', 'sardinas', 'trucha', 'atun', 'huevo'];
-    return base.flatMap((x) => [x, ...prot.map((p) => aplicarCambio(x, { comida: 'almuerzo', ranura: 'proteina', opcion: p }))]);
+    return base.flatMap((x) => [x, ...prot.map((p) => aplicarCambio(x, { comida: 'almuerzo', ranura: 'proteina', opcion: p }))]).map(hacerPractico);
   };
   const optimizar = (dias, d, pescado) => {
     const otros = Object.fromEntries(Object.entries(dias).filter(([k]) => k !== d));
@@ -358,7 +371,7 @@ export function serializar(dias, sinVariedad = null) {
     '// el hogar por defecto (2 H + 2 M), con topes de variedad (TOPES en la herramienta): ninguna comida',
     '// completa ni proteína de almuerzo más de 2 veces; fruta, pan, fruto seco, carbohidrato y verdura del',
     '// desayuno como mucho 3; cada legumbre como mucho 2 y nunca en días seguidos; verdura del almuerzo como',
-    '// mucho 4; pescado graso (sardinas, trucha o salmón) 2 días o más, con arveja o garbanzos; verduras cocidas, sin ensalada cruda; repollo en una comida por día como mucho. Costos: precios mayoristas',
+    '// mucho 4; pescado graso (sardinas, trucha o salmón) 2 días o más, con arveja o garbanzos; verduras cocidas, sin ensalada cruda; repollo en una comida por día como mucho y nunca con legumbre;\n// una sola proteína en polvo por noche; almuerzo con mínimos servibles (core/portions.js). Costos: precios mayoristas',
     `// del SIPSA del DANE${SIPSA_ACTUAL ? ` (${SIPSA_ACTUAL.ciudad}, ${SIPSA_ACTUAL.semana})` : ''} × ${MARGEN_TIENDA}; lo que el SIPSA no cubre, con precios del hogar (dic-2026).`,
     `// Notas lun→dom: ${notas} · semana ${notaSemana(dias, H).nota.toFixed(2)}`,
     `// Costo estimado de la semana (hogar por defecto, sin suplementos): ${mil(costoSemana(dias))}`
