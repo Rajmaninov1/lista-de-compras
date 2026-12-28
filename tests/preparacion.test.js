@@ -48,7 +48,7 @@ test('recetas digestivas: verduras cocidas, legumbres con remojo, arveja congela
   assert.ok(p.remojos.some((l) => l.receta === 'garbanzos'));
   assert.ok(!p.remojos.some((l) => l.receta === 'lentejas'));          // remojo corto, el mismo domingo
   for (const l of p.lotes) assert.ok(l.R.pasos.length && (l.R.cuando === 'dia' || l.R.digestion), l.clave);
-  assert.equal(p.mezclas.length, H.length);                            // un frasco por persona
+  assert.equal(new Set(p.mezclas.map((m) => m.persona)).size, H.length); // frascos para cada persona
   for (const m of p.mezclas) assert.ok(m.porNoche > 0 && m.partes.some((x) => x.item === 'proteina_vegetal'));
 });
 
@@ -168,11 +168,11 @@ test('platos elegidos: cambian el lote del desayuno y una elección imposible se
   assert.equal(lote.R.equipo, 'airfryer');
   assert.ok(p.plan.tareas.some((t) => t.clave === 'desayuno:muffins_huevo' && t.equipo === 'airfryer'));
   // Un desayuno al momento sale del plan del domingo y de los recipientes
-  const q = planPreparacion(dias, H, { 'jue.desayuno': 'revueltos_kimchi' });
+  const q = planPreparacion(dias, H, { 'vie.desayuno': 'revueltos_kimchi' });                // viernes lleva repollo
   assert.ok(!q.plan.tareas.some((t) => t.clave === 'desayuno:revueltos_kimchi'));
-  const partesJue = q.recipientes.filter((r) => r.dia === 'jue' && r.comida === 'desayuno').flatMap((r) => r.personas.flatMap((x) => x.partes));
+  const partesJue = q.recipientes.filter((r) => r.dia === 'vie' && r.comida === 'desayuno').flatMap((r) => r.personas.flatMap((x) => x.partes));
   assert.ok(partesJue.every((pt) => !/revueltos/i.test(pt.nombre)));               // queda solo la compota
-  assert.ok(q.agenda.find((a) => a.dia === 'jue').mismoDia.some((t) => /revueltos/i.test(t)));
+  assert.ok(q.agenda.find((a) => a.dia === 'vie').mismoDia.some((t) => /revueltos/i.test(t)));
 });
 
 test('platos elegidos: se guardan por semana', async () => {

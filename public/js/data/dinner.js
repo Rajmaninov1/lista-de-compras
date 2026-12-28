@@ -1,7 +1,6 @@
 // Cena (§5.2, §5.3). Cantidades base: H = 1.900 kcal, M = 1.230 kcal.
 // La opción por defecto reproduce exactamente el PDF.
 
-import { VERDURAS_COMUNES, itemsVerdura } from './verduras.js';
 import { g, it, opt } from './cantidades.js';
 
 export const CENA = {
@@ -73,14 +72,7 @@ export const CENA = {
         opt('pina', 'Piña', it('pina', g(215, 140))),
       ],
     },
-    {
-      id: 'verdura', etiqueta: 'Verdura', porDefecto: 'ninguna', editable: true,
-      criterio: 'porción fija (opcional): 150 g H · 100 g M',
-      opciones: [
-        { id: 'ninguna', nombre: 'Ninguna', vacia: true, items: [] },
-        // Lista común con desayuno y almuerzo (verduras.js)
-        ...VERDURAS_COMUNES.map((v) => ({ id: v.id, nombre: v.nombre, items: itemsVerdura(v, 150, 100) })),
-      ],
-    },
+    // Sin verdura: la cena es un tazón lácteo con proteína de chocolate o vainilla, y la verdura no
+    // combina (pedido del hogar). Las verduras van en el desayuno y el almuerzo.
   ],
 };

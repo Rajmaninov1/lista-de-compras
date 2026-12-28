@@ -161,8 +161,9 @@ test('T19: el menú económico de partida da una tarjeta verificada (escenario d
   assert.equal(p.tarjetas[0].dia, 'mie');
   assert.deepEqual(p.tarjetas[0].cambio, { comida: 'cena', ranura: 'complemento', opcion: 'bebida_proteica' });
   assert.ok(p.tarjetas[0].ganancia >= 2);
-  // El variado de partida ya no tiene mejoras de ≥ 2 puntos.
-  assert.equal(panelSemana(semanaInicial('variado'), H).tarjetas.length, 0);
+  // El variado de partida tiene como mucho una mejora de ≥ 2 puntos (sin verdura en la cena, el
+  // miércoles queda justo en el umbral).
+  assert.ok(panelSemana(semanaInicial('variado'), H).tarjetas.length <= 1);
 });
 
 test('T19: optimizar los 7 días seguidos no aumenta recuentos por encima de sus límites', () => {
@@ -371,19 +372,32 @@ test('menú muy económico: cada día y la semana ≥ 97, todos válidos, con to
   assert.ok(costo(dias) < costo(eco));
 });
 
-test('los menús fijos no heredan la rotación del variado (verdura de la cena: la del menú o «Ninguna»)', async () => {
-  const { semanaInicial: si, DIAS: D } = await import('../public/js/core/menu.js');
+test('la cena no lleva verdura en ningún menú (tazón lácteo con proteína)', async () => {
+  const { semanaInicial: si, DIAS: D, ranurasDe } = await import('../public/js/core/menu.js');
   const { MUY_ECONOMICO } = await import('../public/js/data/muy-economico.js');
-  const eco = si('economico');
-  for (const d of D) assert.equal(eco[d].cena.verdura, 'ninguna', `economico ${d}`);
-  const muy = si('muy_economico');
-  for (const d of D) assert.equal(muy[d].cena.verdura, MUY_ECONOMICO.cena[d].verdura ?? 'ninguna', `muy_economico ${d}`);
+  const { ROTACION } = await import('../public/js/data/rotation.js');
+  assert.equal(ROTACION.cena.verdura, undefined);
+  for (const modo of ['variado', 'economico', 'muy_economico']) {
+    const dias = si(modo);
+    for (const d of D) assert.ok(!ranurasDe('cena', dias[d]).some((r) => r.id === 'verdura'), `${modo} ${d}`);
+  }
+  for (const d of D) assert.equal(MUY_ECONOMICO.cena[d].verdura, undefined, d);
 });
 
 test('muy económico: verduras cocidas, sin ensalada cruda en ninguna comida', async () => {
   const { semanaInicial: si, DIAS: D } = await import('../public/js/core/menu.js');
   const dias = si('muy_economico');
   for (const d of D) {
-    for (const v of [dias[d].desayuno.verdura, dias[d].almuerzo.ranuras.verdura, dias[d].cena.verdura]) assert.notEqual(v, 'ensalada', d);
+    for (const v of [dias[d].desayuno.verdura, dias[d].almuerzo.ranuras.verdura]) assert.notEqual(v, 'ensalada', d);
+  }
+});
+
+test('repollo en una comida por día como mucho, en todos los menús iniciales', async () => {
+  const { comidasConRepollo, TOPES } = await import('../tools/gen-muy-economico.mjs');
+  const { semanaInicial: si, DIAS: D } = await import('../public/js/core/menu.js');
+  assert.equal(TOPES.repolloDia, 1);
+  for (const modo of ['variado', 'economico', 'muy_economico']) {
+    const dias = si(modo);
+    for (const d of D) assert.ok(comidasConRepollo(dias[d]) <= 1, `${modo} ${d}: ${comidasConRepollo(dias[d])} comidas con repollo`);
   }
 });

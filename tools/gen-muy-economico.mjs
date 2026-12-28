@@ -15,7 +15,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DIAS, COMIDAS, defaultDay, diaInicial, aplicarCambio, ranurasDe } from '../public/js/core/menu.js';
+import { DIAS, COMIDAS, defaultDay, diaInicial, aplicarCambio, ranurasDe, itemsDe, claveComida } from '../public/js/core/menu.js';
+import { FOOD } from '../public/js/data/foods.js';
 import { PLATOS } from '../public/js/data/lunches.js';
 import { recorrerCompras } from '../public/js/core/shopping.js';
 import { composicion } from '../public/js/core/recommend.js';
@@ -115,7 +116,7 @@ const PESCADOS = new Set(['sardinas', 'atun', 'trucha', 'salmon', 'tilapia']);
 const conPescado = (day) => PESCADOS.has(day.almuerzo.ranuras.proteina) && day.almuerzo.ranuras.proteina !== 'tilapia';
 // Preferencia del hogar: verduras cocidas, más fáciles de digerir; nada de ensalada cruda.
 export const VERDURAS_CRUDAS = new Set(['ensalada']);
-const verdurasDe = (day) => [day.desayuno.verdura, day.almuerzo.ranuras.verdura, day.cena.verdura];
+const verdurasDe = (day) => [day.desayuno.verdura, day.almuerzo.ranuras.verdura]; // la cena no lleva verdura
 const sinCrudas = (day) => !verdurasDe(day).some((v) => VERDURAS_CRUDAS.has(v));
 function quitarCrudas(day) {
   let x = day;
@@ -229,8 +230,19 @@ export function generar() {
 // Ninguna comida completa ni ninguna proteína de almuerzo más de 2 veces; ni la misma fruta, pan,
 // fruto seco, carbohidrato o verdura del desayuno más de 3 veces; ni la misma legumbre más de 2
 // (rotan lentejas, fríjoles, garbanzos y arveja) ni la misma verdura del almuerzo más de 4;
-// ninguna legumbre en días seguidos; y pescado graso 2 días o más, con arveja o garbanzos.
-export const TOPES = { comida: 2, proteina: 2, detalle: 3, legumbre: 2, verduraAlmuerzo: 4 };
+// ninguna legumbre en días seguidos; repollo en una sola comida por día (pedido del hogar: que la
+// dieta no se sienta repetitiva); y pescado graso 2 días o más, con arveja o garbanzos.
+export const TOPES = { comida: 2, proteina: 2, detalle: 3, legumbre: 2, verduraAlmuerzo: 4, repolloDia: 1 };
+
+// ¿Lleva repollo la comida? (solo, en una mezcla de verduras o como hoja)
+const tieneRepollo = (food) => FOOD[food].compra.item === 'repollo' || !!FOOD[food].compra.partes?.some((p) => p.item === 'repollo');
+const cacheRepollo = new Map();
+export function conRepollo(comida, day) {
+  const k = `${comida}|${claveComida(comida, day)}`;
+  if (!cacheRepollo.has(k)) cacheRepollo.set(k, itemsDe(comida, day).some((x) => tieneRepollo(x.food)));
+  return cacheRepollo.get(k);
+}
+export const comidasConRepollo = (day) => COMIDAS.filter((c) => conRepollo(c, day)).length;
 // Pescado (hogar): al menos 2 días de pescado graso o semigraso, acompañado de arveja o garbanzos.
 export const MIN_PESCADO = 2;
 export const PESCADO_GRASO = new Set(['sardinas', 'trucha', 'salmon']);
@@ -258,6 +270,8 @@ export function excesoVariedad(dias) {
       n.set(k, v);
     }
   }
+  // Repollo como mucho en TOPES.repolloDia comidas por día.
+  for (const d of Object.keys(dias)) exceso += Math.max(0, comidasConRepollo(dias[d]) - TOPES.repolloDia);
   // Ninguna legumbre en días seguidos (tampoco de domingo al lunes siguiente).
   DIAS.forEach((d, i) => {
     const sig = DIAS[(i + 1) % DIAS.length];
@@ -344,7 +358,7 @@ export function serializar(dias, sinVariedad = null) {
     '// el hogar por defecto (2 H + 2 M), con topes de variedad (TOPES en la herramienta): ninguna comida',
     '// completa ni proteína de almuerzo más de 2 veces; fruta, pan, fruto seco, carbohidrato y verdura del',
     '// desayuno como mucho 3; cada legumbre como mucho 2 y nunca en días seguidos; verdura del almuerzo como',
-    '// mucho 4; pescado graso (sardinas, trucha o salmón) 2 días o más, con arveja o garbanzos; verduras cocidas, sin ensalada cruda. Costos: precios mayoristas',
+    '// mucho 4; pescado graso (sardinas, trucha o salmón) 2 días o más, con arveja o garbanzos; verduras cocidas, sin ensalada cruda; repollo en una comida por día como mucho. Costos: precios mayoristas',
     `// del SIPSA del DANE${SIPSA_ACTUAL ? ` (${SIPSA_ACTUAL.ciudad}, ${SIPSA_ACTUAL.semana})` : ''} × ${MARGEN_TIENDA}; lo que el SIPSA no cubre, con precios del hogar (dic-2026).`,
     `// Notas lun→dom: ${notas} · semana ${notaSemana(dias, H).nota.toFixed(2)}`,
     `// Costo estimado de la semana (hogar por defecto, sin suplementos): ${mil(costoSemana(dias))}`

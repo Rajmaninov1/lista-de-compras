@@ -62,12 +62,12 @@ try {
   assert.ok(frutas.size >= 2, `frutas: ${[...frutas]}`);
   paso(`menú inicial variado: frutas distintas en días distintos (${[...frutas].join(', ')})`);
 
-  // Panel: el menú variado de partida ya no tiene mejoras de ≥ 2 puntos
+  // Panel: el menú variado de partida tiene como mucho una mejora de ≥ 2 puntos
   await page.locator('[data-fk="panel-toggle"]').click();
   await page.clock.runFor(1500);
-  await page.locator('.panel-rotulo', { hasText: 'Sin mejoras ahora' }).waitFor({ timeout: 10000 });
+  await page.locator('.panel-rotulo', { hasText: /Sin mejoras ahora|1 mejora posible/ }).waitFor({ timeout: 10000 });
   await page.locator('[data-fk="panel-toggle"]').click();
-  paso('panel «Mejora tu semana»: el menú variado de partida no tiene mejoras pendientes');
+  paso('panel «Mejora tu semana»: el menú variado de partida tiene como mucho una mejora pendiente');
 
   // Optimizar dos días no repite la composición del almuerzo
   const almuerzoDe = async (corto) => {

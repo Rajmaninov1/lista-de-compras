@@ -662,7 +662,7 @@ export const PLATOS = [
     digestion: 'Componentes cocidos y tibios en lugar de un bowl de verduras crudas.',
   },
 
-  // ── Cena ──────────────────────────────────────────────────────────────
+  // ── Cena (tazón lácteo con proteína: sin verdura) ──────────────────────────────────────────────────────────────
   {
     id: 'avena_cocida', comida: 'cena', nombre: 'Avena cocida con fruta',
     requiere: ['avena', 'leche'], usa: ['polvo', ...FRUTA, 'semilla'],
@@ -698,17 +698,8 @@ export const PLATOS = [
     digestion: 'El yogur aporta bacterias vivas y suele tolerarse mejor que la leche.',
   },
   {
-    id: 'cena_repollo', comida: 'cena', nombre: 'Crema suave de repollo y la avena de la noche',
-    requiere: ['repollo', 'avena'], usa: ['leche', 'polvo', ...FRUTA, 'semilla', 'verdura'],
-    pasos: [
-      'Calienta el repollo guisado con un poco de agua y licúalo: crema suave (con papa si hay).',
-      'Después, la avena cocida o de nevera con la fruta.',
-    ],
-    digestion: 'Licuado, el repollo cae mucho más liviano en la noche; si aún da gases, cámbialo por otra verdura.',
-  },
-  {
     id: 'mazorca_cena', comida: 'cena', nombre: 'Mazorca con queso o yogur y batido',
-    requiere: ['tuberculo'], usa: ['yogur', 'leche', 'polvo', ...FRUTA, 'verdura'],
+    requiere: ['tuberculo'], usa: ['yogur', 'leche', 'polvo', ...FRUTA],
     pasos: ['Mazorca cocida (Instant Pot 5 min) con un poco de sal; al lado, el batido de proteína con la fruta.'],
     digestion: 'Bien cocida y masticada con calma; el grano de maíz entero puede pasar sin digerirse.',
   },
@@ -762,35 +753,16 @@ export const PLATOS = [
     ],
     digestion: 'La fruta asada se digiere mejor que cruda; el yogur aporta bacterias vivas.',
   },
-  {
-    id: 'sopa_ligera', comida: 'cena', nombre: 'Sopa ligera de verduras y la avena de la noche',
-    requiere: ['verdura'], usa: ['cruda', 'hoja', 'repollo', 'tuberculo', 'avena', 'leche', 'polvo', ...FRUTA, 'semilla'],
-    pasos: [
-      'Cocina la verdura picada (también la lechuga y el pepino pelado, que en sopa quedan suaves) con cebolla en poca agua, 10 min; licúa si la quieres en crema.',
-      'Después, la avena cocida o de nevera con la fruta.',
-    ],
-    digestion: 'Las verduras de la ensalada, cocidas en sopa, caen mucho más livianas en la noche.',
-  },
 
   {
     id: 'crema_mazorca', comida: 'cena', nombre: 'Crema de mazorca',
-    requiere: ['mazorca', ['leche', 'yogur']], usa: ['tomate', 'verdura', 'polvo', ...FRUTA, 'semilla'],
+    requiere: ['mazorca', ['leche', 'yogur']], usa: ['polvo', ...FRUTA, 'semilla'],
     pasos: [
       'Desgrana la mazorca cocida y licúala con la leche y una pizca de sal hasta que quede lisa.',
       'Caliéntala 5 min revolviendo; cuélala si la quieres más suave.',
       'La proteína en polvo en un batido aparte con la fruta (o fuera del fuego, en la crema tibia).',
     ],
     digestion: 'El maíz licuado y colado se digiere mucho mejor que el grano entero.',
-  },
-  {
-    id: 'sopa_tomate', comida: 'cena', nombre: 'Sopa de tomate asado',
-    requiere: ['tomate'], usa: ['verdura', 'cruda', 'tuberculo', 'leche', 'yogur', 'polvo', ...FRUTA, 'avena', 'semilla'],
-    pasos: [
-      'Tomate partido con cebolla y ajo en la airfryer 180 °C 12 min.',
-      'Licúa con un poco de agua (y la mazorca o la papa si hay, para espesar); cuélala para quitar piel y semillas.',
-      'Después, el batido o la avena de la noche con la fruta.',
-    ],
-    digestion: 'Asado, pelado y colado, el tomate pierde lo que más irrita.',
   },
   {
     id: 'natilla_avena', comida: 'cena', nombre: 'Pudín caliente de avena y cacao',
@@ -801,6 +773,26 @@ export const PLATOS = [
       'Con canela; la fruta o la compota encima. Tibio o frío.',
     ],
     digestion: 'Licuada y cocida, la avena queda tan suave como una crema.',
+  },
+  {
+    id: 'batido_proteina', comida: 'cena', nombre: 'Batido de proteína con fruta',
+    requiere: [['leche', 'yogur'], 'polvo'], usa: [...FRUTA, 'semilla', 'avena', 'tuberculo'],
+    pasos: [
+      'Licúa la leche (o el yogur con un poco de agua) con la proteína en polvo, la fruta y las semillas.',
+      'Si hay avena en la mezcla, remójala 10 min en la leche antes de licuar, o cocínala 2 min: queda más suave.',
+      'La mazorca, si la hay, al lado.',
+    ],
+    digestion: 'Licuado y sin verduras: liviano para la noche. Bébelo despacio.',
+  },
+  {
+    id: 'arepa_chocolo', comida: 'cena', nombre: 'Arepa de chócolo suave con batido',
+    requiere: ['mazorca'], usa: ['leche', 'yogur', 'polvo', ...FRUTA, 'semilla'],
+    pasos: [
+      'Desgrana la mazorca cocida y licúala con un chorrito de leche y una pizca de sal hasta tener una masa espesa.',
+      'Sartén antiadherente a fuego bajo: arepas delgadas, 3–4 min por lado, tapadas.',
+      'Al lado, el batido de proteína con la fruta.',
+    ],
+    digestion: 'El maíz licuado y cocido se digiere mejor que el grano entero.',
   },
 ];
 
