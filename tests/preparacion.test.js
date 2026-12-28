@@ -157,25 +157,29 @@ test('platos: ejemplos de la vida real y variedad en la semana', async () => {
 });
 
 test('platos elegidos: cambian el lote del desayuno y una elección imposible se ignora', () => {
+  // Los días se eligen según lo que lleva el menú de la semana (se regenera con los precios).
   const dias = semanaInicial('muy_economico');
   const base = planPreparacion(dias, H);
-  const jue = base.platos.find((x) => x.dia === 'jue' && x.comida === 'desayuno');
-  const otro = jue.opciones.find((o) => o.plato.id === 'muffins_huevo');
-  assert.ok(otro);
-  const p = planPreparacion(dias, H, { 'jue.desayuno': 'muffins_huevo', 'lun.desayuno': 'pasta_salsa' });
-  assert.equal(p.platos.find((x) => x.dia === 'jue' && x.comida === 'desayuno').elegido.plato.id, 'muffins_huevo');
-  assert.equal(p.platos.find((x) => x.dia === 'lun' && x.comida === 'desayuno').elegido.plato.id,
-    base.platos.find((x) => x.dia === 'lun' && x.comida === 'desayuno').elegido.plato.id);
+  const des = (pl, d) => pl.platos.find((x) => x.dia === d && x.comida === 'desayuno');
+  const dM = DIAS.find((d) => des(base, d).elegido.plato.id !== 'muffins_huevo' && des(base, d).opciones.some((o) => o.plato.id === 'muffins_huevo'));
+  assert.ok(dM, 'algún desayuno admite muffins de huevo sin tenerlos elegidos');
+  const dOtro = DIAS.find((d) => d !== dM);
+  const p = planPreparacion(dias, H, { [`${dM}.desayuno`]: 'muffins_huevo', [`${dOtro}.desayuno`]: 'pasta_salsa' });
+  assert.equal(des(p, dM).elegido.plato.id, 'muffins_huevo');
+  const soloM = planPreparacion(dias, H, { [`${dM}.desayuno`]: 'muffins_huevo' });
+  assert.equal(des(p, dOtro).elegido.plato.id, des(soloM, dOtro).elegido.plato.id);   // imposible: se ignora
   const lote = p.lotes.find((l) => l.clave === 'desayuno:muffins_huevo');
   assert.equal(lote.R.nombre, 'Muffins de huevo y verduras');
   assert.equal(lote.R.equipo, 'airfryer');
   assert.ok(p.plan.tareas.some((t) => t.clave === 'desayuno:muffins_huevo' && t.equipo === 'airfryer'));
-  // Un desayuno al momento sale del plan del domingo y de los recipientes
-  const q = planPreparacion(dias, H, { 'lun.desayuno': 'revueltos_kimchi' });                // el lunes lleva repollo
+  // Un desayuno al momento (revueltos con repollo) sale del plan del domingo y de los recipientes
+  const dK = DIAS.find((d) => des(base, d).opciones.some((o) => o.plato.id === 'revueltos_kimchi'));
+  assert.ok(dK, 'algún desayuno con repollo admite revueltos');
+  const q = planPreparacion(dias, H, { [`${dK}.desayuno`]: 'revueltos_kimchi' });
   assert.ok(!q.plan.tareas.some((t) => t.clave === 'desayuno:revueltos_kimchi'));
-  const partesJue = q.recipientes.filter((r) => r.dia === 'lun' && r.comida === 'desayuno').flatMap((r) => r.personas.flatMap((x) => x.partes));
-  assert.ok(partesJue.every((pt) => !/revueltos/i.test(pt.nombre)));               // queda solo la compota
-  assert.ok(q.agenda.find((a) => a.dia === 'lun').mismoDia.some((t) => /revueltos/i.test(t)));
+  const partes = q.recipientes.filter((r) => r.dia === dK && r.comida === 'desayuno').flatMap((r) => r.personas.flatMap((x) => x.partes));
+  assert.ok(partes.every((pt) => !/revueltos/i.test(pt.nombre)));
+  assert.ok(q.agenda.find((a) => a.dia === dK).mismoDia.some((t) => /revueltos/i.test(t)));
 });
 
 test('platos elegidos: se guardan por semana', async () => {

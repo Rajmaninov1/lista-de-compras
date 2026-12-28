@@ -23,39 +23,39 @@
     "proteina": "huevos",
     "pan": "mazorca",
     "fruto_seco": "semillas_girasol",
-    "fruta": "naranja"
+    "fruta": "guayaba"
    },
    "jue": {
     "verdura": "tomate_calabacin",
     "hoja": "acelga",
     "proteina": "huevos",
-    "pan": "pan_integral",
-    "fruto_seco": "mani",
+    "pan": "mazorca",
+    "fruto_seco": "almendras",
     "fruta": "guayaba"
    },
    "vie": {
     "verdura": "tomate",
     "hoja": "acelga",
     "proteina": "huevos",
-    "pan": "avena",
-    "fruto_seco": "semillas_calabaza",
-    "fruta": "guayaba"
+    "pan": "pan_integral",
+    "fruto_seco": "mani",
+    "fruta": "pina"
    },
    "sab": {
+    "verdura": "tomate_cebollin",
+    "hoja": "acelga",
+    "proteina": "huevos",
+    "pan": "avena",
+    "fruto_seco": "almendras",
+    "fruta": "papaya"
+   },
+   "dom": {
     "verdura": "tomate",
     "hoja": "acelga",
     "proteina": "huevos",
     "pan": "pan_integral",
-    "fruto_seco": "almendras",
-    "fruta": "naranja"
-   },
-   "dom": {
-    "verdura": "tomate_cebollin",
-    "hoja": "acelga",
-    "proteina": "huevos",
-    "pan": "arepa_maiz",
-    "fruto_seco": "almendras",
-    "fruta": "papaya"
+    "fruto_seco": "semillas_calabaza",
+    "fruta": "pina"
    }
   },
   "cena": {
@@ -63,7 +63,7 @@
     "base": "leche",
     "proteina": "yogur_griego_extra",
     "complemento": "bebida_proteica",
-    "cereal": "hojuelas_maiz",
+    "cereal": "granola",
     "semilla": "linaza",
     "fruta": "banano"
    },
@@ -71,7 +71,7 @@
     "base": "leche",
     "proteina": "yogur_griego_extra",
     "complemento": "bebida_proteica",
-    "cereal": "hojuelas_maiz",
+    "cereal": "granola",
     "semilla": "ajonjoli",
     "fruta": "banano"
    },
@@ -79,15 +79,15 @@
     "base": "leche",
     "proteina": "yogur_griego_extra",
     "complemento": "bebida_proteica",
-    "cereal": "hojuelas_maiz",
-    "semilla": "chia",
-    "fruta": "pera"
+    "cereal": "granola",
+    "semilla": "linaza",
+    "fruta": "papaya"
    },
    "jue": {
     "base": "leche",
-    "proteina": "proteina_vegetal",
-    "complemento": "bebida_almendras",
-    "cereal": "hojuelas_maiz",
+    "proteina": "yogur_griego_extra",
+    "complemento": "bebida_proteica",
+    "cereal": "granola",
     "semilla": "linaza",
     "fruta": "naranja"
    },
@@ -95,7 +95,7 @@
     "base": "leche",
     "proteina": "yogur_griego_extra",
     "complemento": "bebida_proteica",
-    "cereal": "granola",
+    "cereal": "hojuelas_maiz",
     "semilla": "linaza",
     "fruta": "naranja"
    },
@@ -103,17 +103,17 @@
     "base": "leche",
     "proteina": "yogur_griego_extra",
     "complemento": "bebida_proteica",
-    "cereal": "granola",
+    "cereal": "hojuelas_maiz",
     "semilla": "ajonjoli",
     "fruta": "papaya"
    },
    "dom": {
-    "base": "yogur_griego",
+    "base": "leche",
     "proteina": "yogur_griego_extra",
     "complemento": "bebida_proteica",
-    "cereal": "granola",
+    "cereal": "hojuelas_maiz",
     "semilla": "ajonjoli",
-    "fruta": "papaya"
+    "fruta": "guayaba"
    }
   },
   "almuerzo": {
@@ -123,7 +123,7 @@
      "carbohidrato": "arroz_blanco",
      "proteina": "huevo",
      "legumbre": "lentejas",
-     "verdura": "ahuyama",
+     "verdura": "calabacin",
      "acompanamiento": "ninguno"
     }
    },
@@ -138,59 +138,59 @@
     }
    },
    "mie": {
-    "plato": "arroz_lentejas_pernil",
+    "plato": "arepa_pernil",
     "ranuras": {
-     "carbohidrato": "arroz_blanco",
+     "carbohidrato": "arroz_blanco_papa",
      "proteina": "pernil",
-     "legumbre": "lentejas",
+     "legumbre": "sin_legumbre",
      "verdura": "acelga",
      "acompanamiento": "ninguno"
     }
    },
    "jue": {
-    "plato": "arroz_trucha_arveja",
+    "plato": "garbanzos_pechuga",
     "ranuras": {
      "carbohidrato": "arroz_integral",
-     "proteina": "trucha",
-     "legumbre": "garbanzos",
+     "proteina": "pechuga",
+     "legumbre": "sin_legumbre",
      "verdura": "espinaca",
      "acompanamiento": "ninguno"
     }
    },
    "vie": {
-    "plato": "papa_res",
+    "plato": "arroz_frijoles_cerdo",
     "ranuras": {
      "carbohidrato": "papa",
      "proteina": "cerdo",
-     "legumbre": "sin_legumbre",
-     "verdura": "repollo",
+     "legumbre": "lentejas",
+     "verdura": "calabacin",
      "acompanamiento": "ninguno"
     }
    },
    "sab": {
-    "plato": "papa_res",
+    "plato": "pasta_sardinas",
     "ranuras": {
-     "carbohidrato": "papa",
-     "proteina": "res",
-     "legumbre": "sin_legumbre",
-     "verdura": "repollo",
+     "carbohidrato": "yuca",
+     "proteina": "sardinas",
+     "legumbre": "garbanzos",
+     "verdura": "verduras_cocidas",
      "acompanamiento": "ninguno"
     }
    },
    "dom": {
-    "plato": "pasta_sardinas",
+    "plato": "papa_res",
     "ranuras": {
-     "carbohidrato": "arroz_blanco_papa",
-     "proteina": "sardinas",
+     "carbohidrato": "papa",
+     "proteina": "trucha",
      "legumbre": "arveja",
-     "verdura": "ahuyama",
+     "verdura": "verduras_cocidas",
      "acompanamiento": "ninguno"
     }
    }
   }
  },
- "notas": "100.0 / 100.0 / 100.0 / 100.0 / 100.0 / 100.0 / 100.0",
- "notaSemana": "99.99",
- "costo": 349481,
+ "notas": "100.0 / 100.0 / 100.0 / 100.0 / 100.0 / 100.0 / 99.9",
+ "notaSemana": "99.98",
+ "costo": 339407,
  "cumple": true
 }

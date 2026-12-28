@@ -39,7 +39,7 @@ export const PRECIOS = {
   garbanzos: [(3.18 + 5.98) / 2, 'u'],
   arveja: [14, 'u'], // arveja verde congelada (no está en el SIPSA): $7.000 la bolsa de 500 g (hogar)
   pan_integral: [14, 'e'], granola: [32, 'e'], quinua: [30, 'e'],
-  hojuelas_maiz: [24, 'e'], // estimación: ~$12.000 la caja de 500 g (marca propia o Kellogg's en oferta)
+  hojuelas_maiz: [20000 / 500, 'u'], // hojuelas de maíz: $20.000 la caja de 500 g en Éxito (hogar)
   // Frutos secos, semillas, aceite y polvos
   chia: [38.67, 'u'], ajonjoli: [38.67, 'u'], almendras: [60, 'u'], linaza: [28.16, 'u'], mani: [20.5, 'u'],
   semillas_girasol: [21.5, 'u'], aceite: [8.5, 'u'], semillas_calabaza: [50, 'e'],
