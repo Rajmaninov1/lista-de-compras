@@ -174,10 +174,6 @@ export function aplicarCambio(day, cambio) {
   return d;
 }
 
-export function mismoDia(a, b) {
-  return COMIDAS.every((c) => claveComida(c, a) === claveComida(c, b));
-}
-
 export function nombreOpcion(comida, day, ranura, opcionId) {
   if (ranura === 'plato') return PLATO[opcionId]?.nombre ?? opcionId;
   const r = ranurasDe(comida, day).find((x) => x.id === ranura);

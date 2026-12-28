@@ -1,4 +1,4 @@
-// Selector «Esta semana / Próxima semana» de la lista y la preparación (§15).
+// Selector «Esta semana / Próxima semana» de la lista de compras (§15).
 
 import { h } from './dom.js';
 import { etiquetaSemana } from '../core/week.js';
@@ -15,8 +15,7 @@ export function selectorSemana(app) {
     boton('actual', 'Esta semana', actual), boton('proxima', 'Próxima semana', prox));
 }
 
-// Título, selector, semana y (en la próxima) la nota de cómo se arma: cabecera de la lista y de la
-// preparación.
+// Título, selector, semana y (en la próxima) la nota de cómo se arma: cabecera de la lista.
 export function cabeceraSemana(app, sem, { titulo, clsTitulo }) {
   return [
     h('h1', { class: clsTitulo, tabindex: '-1', text: titulo }),

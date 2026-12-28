@@ -54,7 +54,7 @@ export function textoUso(x, liquido) {
 // Llama a visitar(item, g, { dia, comida, persona, por, food, parte, primera }) por cada porción de cada persona,
 // con g en peso de compra (g o ml): factor de compra aplicado y mezclas repartidas en sus ítems
 // (`parte` = true). Las latas, ajustadas a envases enteros (envases.js). Es la cuenta común de la
-// lista de compras, la preparación del domingo y el costo del generador de menús.
+// lista de compras y del costo del generador de menús.
 export function recorrerCompras(dias, hogar, visitar, soloDias = DIAS) {
   for (const dia of soloDias) {
     const esc = escalasEnvase(dias[dia], dia, hogar);

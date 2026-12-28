@@ -306,7 +306,7 @@ function onKeydown(e) {
 function iniciar() {
   cargarTodo();
   app.dia = diaActual(app.now());
-  // Sábado y domingo son días de compras y de cocina para la semana que viene.
+  // Sábado y domingo son días de compras para la semana que viene: la lista muestra la próxima.
   if (app.dia === 'sab' || app.dia === 'dom') app.semanaVista = 'proxima';
   if (app.state.prefs.modoSuper) app.vista = 'lista';
   render();
