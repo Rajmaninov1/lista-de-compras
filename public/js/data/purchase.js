@@ -81,7 +81,7 @@ export const ITEMS = [
   { id: 'tortillas', nombre: 'Tortillas de trigo integral', cat: 'granos', modo: 'unidad' },
   { id: 'avena', nombre: 'Avena en hojuelas', cat: 'granos', modo: 'paquete', pres: P(500, 'paquete de 500 g', 'paquetes de 500 g') },
   { id: 'hojuelas_maiz', nombre: 'Hojuelas de maíz (no azucaradas)', cat: 'granos', modo: 'paquete', pres: P(500, 'caja de 500 g', 'cajas de 500 g') },
-  { id: 'granola', nombre: 'Granola', cat: 'granos', modo: 'paquete', pres: P(500, 'paquete de 500 g', 'paquetes de 500 g') },
+  { id: 'granola', nombre: 'Granola', cat: 'granos', modo: 'paquete', pres: P(1000, 'bolsa de 1 kg', 'bolsas de 1 kg') },
   { id: 'arroz_integral', nombre: 'Arroz integral (seco)', cat: 'granos', modo: 'largo', pres: P(1000, 'paquete de 1 kg', 'paquetes de 1 kg') },
   { id: 'arroz_blanco', nombre: 'Arroz blanco (seco)', cat: 'granos', modo: 'largo', pres: P(1000, 'paquete de 1 kg', 'paquetes de 1 kg') },
   { id: 'pasta_integral', nombre: 'Pasta integral (seca)', cat: 'granos', modo: 'peso' },
