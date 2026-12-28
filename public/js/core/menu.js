@@ -53,15 +53,19 @@ export function modoInicial() { return MODO; }
 export function aplicarMenu(day, dia, def) {
   let d = day;
   if (!def) return d;
+  // Una opción que ya no existe (retirada del catálogo) se ignora: queda la del día de partida.
+  const existe = (comida, x, ranura, opcion) => ranurasDe(comida, x).find((r) => r.id === ranura)?.opciones.some((o) => o.id === opcion);
   for (const comida of ['desayuno', 'cena']) {
-    for (const [ranura, opcion] of Object.entries(def[comida]?.[dia] ?? {})) d = aplicarCambio(d, { comida, ranura, opcion });
+    for (const [ranura, opcion] of Object.entries(def[comida]?.[dia] ?? {})) {
+      if (existe(comida, d, ranura, opcion)) d = aplicarCambio(d, { comida, ranura, opcion });
+    }
   }
   const alm = def.almuerzo?.[dia];
   if (alm) {
     const plato = ALIAS_PLATO[alm.plato] ?? alm.plato;
     if (PLATO[plato] && d.almuerzo.plato !== plato) d = aplicarCambio(d, { comida: 'almuerzo', ranura: 'plato', opcion: plato });
     for (const [ranura, opcion] of Object.entries(alm.ranuras ?? {})) {
-      if (d.almuerzo.ranuras[ranura] !== opcion) d = aplicarCambio(d, { comida: 'almuerzo', ranura, opcion });
+      if (d.almuerzo.ranuras[ranura] !== opcion && existe('almuerzo', d, ranura, opcion)) d = aplicarCambio(d, { comida: 'almuerzo', ranura, opcion });
     }
   }
   return d;

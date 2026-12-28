@@ -15,9 +15,9 @@
 // legumbres, pollo, cremas, compota, mezcla de la cena) o qué cocinar al momento.
 
 export const ROL = {
-  huevos: 'huevo', avena: 'avena', granola: 'semilla',
+  huevos: 'huevo', avena: 'avena', granola: 'granola',
   arroz_blanco: 'arroz', arroz_integral: 'arroz', quinua: 'arroz', pasta_integral: 'pasta',
-  papa: 'tuberculo', yuca: 'tuberculo', platano: 'tuberculo', mazorca: 'tuberculo',
+  papa: 'tuberculo', yuca: 'tuberculo', platano: 'tuberculo', mazorca: 'tuberculo', hojuelas_maiz: 'hojuelas',
   arepa_maiz: 'arepa', tortillas: 'tortilla', pan_integral: 'pan', tostadas_integrales: 'pan',
   lentejas: 'lentejas', frijoles: 'frijoles', garbanzos: 'garbanzos', arveja: 'arveja',
   pechuga: 'pollo', pernil: 'pollo', cerdo: 'carne', res: 'carne',
@@ -684,7 +684,7 @@ export const PLATOS = [
   // ── Cena (tazón lácteo con proteína: sin verdura) ──────────────────────────────────────────────────────────────
   {
     id: 'avena_cocida', comida: 'cena', nombre: 'Avena cocida con fruta',
-    requiere: ['avena', 'leche'], usa: ['polvo', ...FRUTA, 'semilla'],
+    requiere: ['avena', 'leche'], usa: ['polvo', ...FRUTA, 'semilla', 'granola'],
     pasos: [
       'La mezcla seca con la leche: microondas 2 min, revolviendo a la mitad (o 5 min en olla).',
       'Deja enfriar 1 min y añade la proteína en polvo (si hierve, se apelmaza).',
@@ -694,7 +694,7 @@ export const PLATOS = [
   },
   {
     id: 'avena_nevera', comida: 'cena', nombre: 'Avena de nevera (overnight)',
-    requiere: ['avena', ['leche', 'yogur']], usa: ['polvo', ...FRUTA, 'semilla'],
+    requiere: ['avena', ['leche', 'yogur']], usa: ['polvo', ...FRUTA, 'semilla', 'granola'],
     pasos: [
       'La noche anterior: la mezcla seca con la leche o el yogur en un frasco; a la nevera.',
       'Al servir: la fruta o la compota encima.',
@@ -712,17 +712,29 @@ export const PLATOS = [
   },
   {
     id: 'bowl_yogur', comida: 'cena', nombre: 'Bowl de yogur con fruta y granola',
-    requiere: ['yogur'], usa: ['avena', 'polvo', ...FRUTA, 'semilla'],
+    requiere: ['yogur'], usa: ['avena', 'granola', 'hojuelas', 'polvo', ...FRUTA, 'semilla'],
     pasos: ['Yogur con la proteína en polvo mezclada; encima la fruta (o la compota), la avena tostada y las semillas.'],
     digestion: 'El yogur aporta bacterias vivas y suele tolerarse mejor que la leche.',
   },
-  {
-    id: 'mazorca_cena', comida: 'cena', nombre: 'Mazorca con queso o yogur y batido',
-    requiere: ['tuberculo'], usa: ['yogur', 'leche', 'polvo', ...FRUTA],
-    pasos: ['Mazorca cocida (Instant Pot 5 min) con un poco de sal; al lado, el batido de proteína con la fruta.'],
-    digestion: 'Bien cocida y masticada con calma; el grano de maíz entero puede pasar sin digerirse.',
-  },
 
+  {
+    id: 'tazon_cereal', comida: 'cena', nombre: 'Tazón de cereal con fruta',
+    requiere: [['hojuelas', 'granola'], ['leche', 'yogur']], usa: ['polvo', ...FRUTA, 'semilla'],
+    pasos: [
+      'Mezcla la proteína en polvo con la leche fría (o el yogur con un chorrito de leche).',
+      'Las hojuelas o la granola encima justo antes de comer, para que no se ablanden; luego la fruta y las semillas.',
+    ],
+    digestion: 'Cereal tostado y leche: ligero y sin cocción. Si la leche cae pesada, mejor con yogur.',
+  },
+  {
+    id: 'chocolate_proteico', comida: 'cena', nombre: 'Chocolate caliente proteico con cereal',
+    requiere: [['hojuelas', 'granola'], 'leche', 'polvo'], usa: [...FRUTA, 'semilla', 'yogur'],
+    pasos: [
+      'Calienta la leche sin que hierva (2 min en el microondas) y bate la proteína de chocolate o vainilla con un tenedor o batidor.',
+      'El cereal y la fruta en un plato aparte, para ir mojando o comer al lado; las semillas encima.',
+    ],
+    digestion: 'Una bebida tibia por la noche; la proteína se bate fuera del hervor para que no se corte.',
+  },
   {
     id: 'pancakes_proteicos', comida: 'cena', nombre: 'Pancakes proteicos de avena (sin huevo)',
     requiere: ['avena', 'polvo'], usa: ['banano', 'leche', 'semilla', 'fruta', 'yogur'],
@@ -735,7 +747,7 @@ export const PLATOS = [
   },
   {
     id: 'avena_horneada', comida: 'cena', nombre: 'Avena horneada en taza',
-    requiere: ['avena', ['leche', 'yogur']], usa: ['polvo', ...FRUTA, 'semilla'],
+    requiere: ['avena', ['leche', 'yogur']], usa: ['polvo', ...FRUTA, 'semilla', 'granola'],
     pasos: [
       'Mezcla la mezcla seca con la leche hasta tener una pasta espesa; añade banano machacado o fruta picada.',
       'En una taza o un molde: microondas 2–3 min, o airfryer 170 °C 10 min.',
@@ -745,7 +757,7 @@ export const PLATOS = [
   },
   {
     id: 'pudin_chia', comida: 'cena', nombre: 'Pudín de chía y avena',
-    requiere: ['chia', ['leche', 'yogur']], usa: ['avena', 'polvo', ...FRUTA, 'semilla'],
+    requiere: ['chia', ['leche', 'yogur']], usa: ['avena', 'polvo', ...FRUTA, 'semilla', 'granola'],
     pasos: [
       'La noche anterior: la mezcla seca (con la chía) y la leche en un frasco; revuelve a los 10 min para que no se formen grumos.',
       'Al servir: la fruta o la compota encima.',
@@ -764,7 +776,7 @@ export const PLATOS = [
   },
   {
     id: 'fruta_asada_yogur', comida: 'cena', nombre: 'Fruta asada con yogur y avena tostada',
-    requiere: [FRUTA, 'yogur'], usa: ['avena', 'polvo', 'semilla'],
+    requiere: [FRUTA, 'yogur'], usa: ['avena', 'polvo', 'semilla', 'granola'],
     pasos: [
       'Fruta en trozos en la airfryer 180 °C 8 min (banano, mango, piña o guayaba), con canela.',
       'Avena tostada 3 min en la sartén seca.',
@@ -774,18 +786,8 @@ export const PLATOS = [
   },
 
   {
-    id: 'crema_mazorca', comida: 'cena', nombre: 'Crema de mazorca',
-    requiere: ['mazorca', ['leche', 'yogur']], usa: ['polvo', ...FRUTA, 'semilla'],
-    pasos: [
-      'Desgrana la mazorca cocida y licúala con la leche y una pizca de sal hasta que quede lisa.',
-      'Caliéntala 5 min revolviendo; cuélala si la quieres más suave.',
-      'La proteína en polvo en un batido aparte con la fruta (o fuera del fuego, en la crema tibia).',
-    ],
-    digestion: 'El maíz licuado y colado se digiere mucho mejor que el grano entero.',
-  },
-  {
     id: 'natilla_avena', comida: 'cena', nombre: 'Pudín caliente de avena y cacao',
-    requiere: ['avena', 'leche'], usa: ['polvo', 'banano', 'fruta', 'semilla'],
+    requiere: ['avena', 'leche'], usa: ['polvo', 'banano', 'fruta', 'semilla', 'granola'],
     pasos: [
       'Licúa la mezcla seca con la leche.',
       'Cocina a fuego bajo revolviendo 4–5 min hasta que espese como una natilla (o 2 min en el microondas, revolviendo cada 30 s).',
@@ -795,23 +797,12 @@ export const PLATOS = [
   },
   {
     id: 'batido_proteina', comida: 'cena', nombre: 'Batido de proteína con fruta',
-    requiere: [['leche', 'yogur'], 'polvo'], usa: [...FRUTA, 'semilla', 'avena', 'tuberculo'],
+    requiere: [['leche', 'yogur'], 'polvo'], usa: [...FRUTA, 'semilla', 'avena'],
     pasos: [
       'Licúa la leche (o el yogur con un poco de agua) con la proteína en polvo, la fruta y las semillas.',
       'Si hay avena en la mezcla, remójala 10 min en la leche antes de licuar, o cocínala 2 min: queda más suave.',
-      'La mazorca, si la hay, al lado.',
     ],
     digestion: 'Licuado y sin verduras: liviano para la noche. Bébelo despacio.',
-  },
-  {
-    id: 'arepa_chocolo', comida: 'cena', nombre: 'Arepa de chócolo suave con batido',
-    requiere: ['mazorca'], usa: ['leche', 'yogur', 'polvo', ...FRUTA, 'semilla'],
-    pasos: [
-      'Desgrana la mazorca cocida y licúala con un chorrito de leche y una pizca de sal hasta tener una masa espesa.',
-      'Sartén antiadherente a fuego bajo: arepas delgadas, 3–4 min por lado, tapadas.',
-      'Al lado, el batido de proteína con la fruta.',
-    ],
-    digestion: 'El maíz licuado y cocido se digiere mejor que el grano entero.',
   },
 ];
 

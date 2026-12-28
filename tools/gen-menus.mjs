@@ -34,6 +34,7 @@ import { nutrientesDia } from '../public/js/core/nutrition.js';
 import { escalasEnvase } from '../public/js/core/envases.js';
 import { umbrales, fraccionGrasa, fraccionSat, cumpleSemana } from '../public/js/core/thresholds.js';
 import { HOGAR_POR_DEFECTO } from '../public/js/core/household.js';
+import { planPreparacion } from '../public/js/core/preparacion.js';
 import { costoDia, costoSemana, SIPSA_ACTUAL, MARGEN_TIENDA, textoPreciosInfo } from './precios.mjs';
 
 export const NOTA_MIN = 97;
@@ -172,8 +173,13 @@ export function cumpleDia(day, dia, nivel) {
   return faltaSalud(day, dia) === 0 && fallosPractica(day) === 0 && (nivel.preferencias?.(day, dia) ?? 0) === 0;
 }
 
+// Día de cocina (domingo) de 3 a 4 h, con los platos sugeridos de la pestaña Preparar.
+export const DOMINGO_MAX_MIN = 240;
+export const minutosDomingo = (dias) => planPreparacion(dias, H, {}).plan.total;
+
 export function cumpleSemanaNivel(dias, nivel) {
   if (excesoVariedad(dias, nivel.topes) || excesoPescado(dias)) return false;
+  if (minutosDomingo(dias) > DOMINGO_MAX_MIN) return false;
   if (notaSemana(dias, H).nota < NOTA_MIN) return false;
   for (const p of [...H, ...PANEL]) if (!cumpleSemana(DIAS.map((d) => nutrientesDia(dias[d], d, p)))) return false;
   return DIAS.every((d) => cumpleDia(dias[d], d, nivel));
@@ -215,7 +221,10 @@ function* vecinos2(day) {
 // Valor a minimizar de un día con el resto de la semana fijo.
 function valor(nivel, dias, d, x, pescado) {
   const w = { ...dias, [d]: x };
-  const reglas = faltaSalud(x, d) + fallosPractica(x) + (nivel.preferencias?.(x, d) ?? 0)
+  // Una regla de salud incumplida cuenta al menos 1 entera (más lo que falte), para que una décima
+  // de nota nunca compense quedarse corto por poco.
+  const fs = faltaSalud(x, d);
+  const reglas = (fs > 0 ? 1 + fs : 0) + fallosPractica(x) + (nivel.preferencias?.(x, d) ?? 0)
     + excesoVariedad(w, nivel.topes) + excesoPescado(w) + (pescado && !conPescado(x) ? 1 : 0);
   const base = nivel.objetivo === 'nota' ? -1e5 * valorNotaDia(x, d, H) + costoDia(x, d) : costoDia(x, d);
   return PEN * reglas + base;
@@ -246,11 +255,38 @@ function inicios(d, extra = []) {
   return [...new Map(out.map((x) => [JSON.stringify(x), x])).values()];
 }
 
-function optimizarDia(nivel, dias, d, pescado) {
+// Domingo demasiado largo: cambios de una opción que ahorran minutos sin romper ninguna regla, el de
+// menor costo (o pérdida de nota) por minuto ahorrado, hasta caber en DOMINGO_MAX_MIN. Se hace al
+// final porque planificar el domingo es lento para hacerlo en cada vecino de la búsqueda.
+function recortarDomingo(nivel, dias, pescadoEn, log) {
+  let m = minutosDomingo(dias);
+  while (m > DOMINGO_MAX_MIN) {
+    let mejor = null;
+    for (const d of DIAS) {
+      const v0 = valor(nivel, dias, d, dias[d], pescadoEn.has(d));
+      for (const x of vecinos1(dias[d])) {
+        const v = valor(nivel, dias, d, x, pescadoEn.has(d));
+        if (v >= PEN && v0 < PEN) continue;
+        const mx = minutosDomingo({ ...dias, [d]: x });
+        if (mx >= m) continue;
+        const costo = (v - v0) / (m - mx);
+        if (!mejor || costo < mejor.costo) mejor = { d, x, mx, costo };
+      }
+    }
+    if (!mejor) break;
+    dias = { ...dias, [mejor.d]: mejor.x };
+    log(`domingo: ${m} → ${mejor.mx} min (${mejor.d})`);
+    m = mejor.mx;
+  }
+  return dias;
+}
+
+function optimizarDia(nivel, dias, d, pescado, todos = false) {
   let mejor = null;
-  // Descenso completo solo desde los inicios más prometedores (los 4 de menor valor).
+  // Descenso completo solo desde los inicios más prometedores (los 4 de menor valor); para reparar un
+  // día que sigue sin cumplir, desde todos.
   const lista = inicios(d, dias[d] ? [dias[d]] : []).map((x) => ({ x, v: valor(nivel, dias, d, x, pescado) }))
-    .sort((a, b) => a.v - b.v).slice(0, 4);
+    .sort((a, b) => a.v - b.v).slice(0, todos ? Infinity : 4);
   for (const { x } of lista) {
     const r = descenso(nivel, dias, d, x, pescado);
     if (!mejor || r.v < mejor.v) mejor = r;
@@ -275,7 +311,14 @@ export function generarNivel(id, { log = () => {} } = {}) {
       log(`${id} pasada ${pasada + 1}${cambio ? '' : ' (sin cambios)'}`);
       if (!cambio) break;
     }
-    return dias;
+    // Reparación: un día que aún incumple alguna regla se busca desde todos los inicios.
+    for (const d of DIAS) {
+      if (valor(nivel, dias, d, dias[d], pescadoEn.has(d)) < PEN) continue;
+      const r = optimizarDia(nivel, dias, d, pescadoEn.has(d), true);
+      if (r.v < valor(nivel, dias, d, dias[d], pescadoEn.has(d))) dias = { ...dias, [d]: r.day };
+      log(`${id} ${d} reparado${r.v < PEN ? '' : ' (sigue sin cumplir)'}`);
+    }
+    return recortarDomingo(nivel, dias, pescadoEn, log);
   };
   let dias = construir(new Set());
   if (!cumpleSemanaNivel(dias, nivel)) {

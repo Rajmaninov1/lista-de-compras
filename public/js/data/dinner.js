@@ -39,8 +39,9 @@ export const CENA = {
         opt('avena_granola', 'Avena y granola', it('avena', g(18)), it('granola', g(30))),
         opt('avena', 'Avena', it('avena', g(48))),
         opt('avena_cacao', 'Avena con cacao', it('avena', g(45)), it('cacao', g(8))),
-        opt('platano', 'Plátano maduro', it('platano', g(150))),
-        opt('mazorca', 'Mazorca', it('mazorca', g(215))),
+        opt('hojuelas_maiz', 'Hojuelas de maíz', it('hojuelas_maiz', g(51))),
+        opt('granola', 'Granola', it('granola', g(49))),
+        // Sin plátano maduro ni mazorca: no combinan con un tazón de leche o yogur (pedido del hogar).
       ],
     },
     {

@@ -51,7 +51,7 @@ node tools/gen-menus.mjs --escribir
 
 **Salud** (`public/js/data/targets.js`), para el hogar y para un panel de 1.200 a 3.000 kcal: cada día, proteína, fibra, hierro, calcio, vitamina C y folato al 90 % de su meta, grasa entre 20 y 35 % de las kcal, grasa saturada < 10 %, kcal en ±7 % (las porciones mínimas prácticas no dejan menos con 1.200 kcal) y nota ≥ 97; cada semana, omega-3 (EPA + DHA) con media ≥ 250 mg/día y pescado graso al menos 2 días.
 
-**Práctica**: verduras cocidas (sin ensalada cruda), repollo en una comida al día como mucho y nunca con legumbre, una proteína en polvo por noche, ninguna legumbre en días seguidos y topes de repetición por semana según el nivel (`tools/gen-menus.mjs`, `NIVELES`). Precios: SIPSA del DANE de la semana × 1,23; lo que el SIPSA no cubre, precios del hogar (`tools/precios.mjs`).
+**Práctica**: verduras cocidas (sin ensalada cruda), cena de tazón lácteo con cereal de tazón (avena, granola u hojuelas de maíz; sin plátano ni mazorca), repollo en una comida al día como mucho y nunca con legumbre, una proteína en polvo por noche, ninguna legumbre en días seguidos topes de repetición por semana según el nivel (`tools/gen-menus.mjs`, `NIVELES`) y domingo de cocina de 4 h como mucho con los platos sugeridos. Precios: SIPSA del DANE de la semana × 1,23; lo que el SIPSA no cubre, precios del hogar (`tools/precios.mjs`).
 
 ### Prueba de humo
 

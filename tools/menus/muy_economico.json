@@ -13,8 +13,8 @@
     "verdura": "calabacin",
     "hoja": "repollo",
     "proteina": "huevos",
-    "pan": "avena",
-    "fruto_seco": "mani",
+    "pan": "arepa_maiz",
+    "fruto_seco": "semillas_girasol",
     "fruta": "banano"
    },
    "mie": {
@@ -26,7 +26,7 @@
     "fruta": "banano"
    },
    "jue": {
-    "verdura": "ahuyama",
+    "verdura": "tomate_calabacin",
     "hoja": "repollo",
     "proteina": "huevos",
     "pan": "arepa_maiz",
@@ -39,18 +39,18 @@
     "proteina": "huevos",
     "pan": "arepa_maiz",
     "fruto_seco": "semillas_girasol",
-    "fruta": "mango"
+    "fruta": "guayaba"
    },
    "sab": {
     "verdura": "ahuyama",
     "hoja": "repollo",
     "proteina": "huevos",
-    "pan": "arepa_maiz",
-    "fruto_seco": "semillas_girasol",
+    "pan": "avena",
+    "fruto_seco": "mani",
     "fruta": "guayaba"
    },
    "dom": {
-    "verdura": "tomate_calabacin",
+    "verdura": "ahuyama",
     "hoja": "acelga",
     "proteina": "huevos",
     "pan": "tortilla_integral",
@@ -63,23 +63,23 @@
     "base": "yogur_griego",
     "proteina": "yogur_griego_extra",
     "complemento": "bebida_proteica",
-    "cereal": "mazorca",
-    "semilla": "linaza",
+    "cereal": "hojuelas_maiz",
+    "semilla": "ajonjoli",
     "fruta": "banano"
    },
    "mar": {
     "base": "yogur_griego",
     "proteina": "yogur_griego_extra",
     "complemento": "bebida_proteica",
-    "cereal": "mazorca",
-    "semilla": "linaza",
+    "cereal": "hojuelas_maiz",
+    "semilla": "ajonjoli",
     "fruta": "banano"
    },
    "mie": {
     "base": "leche",
     "proteina": "yogur_griego_extra",
     "complemento": "bebida_proteica",
-    "cereal": "mazorca",
+    "cereal": "hojuelas_maiz",
     "semilla": "linaza",
     "fruta": "banano"
    },
@@ -87,40 +87,40 @@
     "base": "leche",
     "proteina": "yogur_griego_extra",
     "complemento": "bebida_proteica",
-    "cereal": "mazorca",
+    "cereal": "hojuelas_maiz",
     "semilla": "linaza",
-    "fruta": "guayaba"
+    "fruta": "mango"
    },
    "vie": {
     "base": "leche",
     "proteina": "yogur_griego_extra",
     "complemento": "bebida_proteica",
-    "cereal": "mazorca",
+    "cereal": "hojuelas_maiz",
     "semilla": "linaza",
     "fruta": "mango"
    },
    "sab": {
-    "base": "yogur_griego",
+    "base": "leche",
     "proteina": "yogur_griego_extra",
     "complemento": "bebida_proteica",
-    "cereal": "platano",
-    "semilla": "ajonjoli",
+    "cereal": "granola",
+    "semilla": "linaza",
     "fruta": "mango"
    },
    "dom": {
     "base": "leche",
     "proteina": "yogur_griego_extra",
     "complemento": "bebida_proteica",
-    "cereal": "platano",
-    "semilla": "ajonjoli",
-    "fruta": "mango"
+    "cereal": "granola",
+    "semilla": "linaza",
+    "fruta": "guayaba"
    }
   },
   "almuerzo": {
    "lun": {
-    "plato": "arroz_papa_pechuga",
+    "plato": "garbanzos_pechuga",
     "ranuras": {
-     "carbohidrato": "arroz_integral_papa",
+     "carbohidrato": "arroz_integral",
      "proteina": "sardinas",
      "legumbre": "arveja",
      "verdura": "calabacin",
@@ -148,11 +148,11 @@
     }
    },
    "jue": {
-    "plato": "quinua_tilapia",
+    "plato": "arroz_lentejas_pernil",
     "ranuras": {
-     "carbohidrato": "arroz_integral",
+     "carbohidrato": "arroz_blanco",
      "proteina": "tilapia",
-     "legumbre": "sin_legumbre",
+     "legumbre": "garbanzos",
      "verdura": "acelga",
      "acompanamiento": "ninguno"
     }
@@ -168,11 +168,11 @@
     }
    },
    "sab": {
-    "plato": "arroz_lentejas_pernil",
+    "plato": "arroz_papa_pechuga",
     "ranuras": {
-     "carbohidrato": "arroz_blanco",
+     "carbohidrato": "arroz_integral_papa",
      "proteina": "sardinas",
-     "legumbre": "garbanzos",
+     "legumbre": "arveja",
      "verdura": "calabacin",
      "acompanamiento": "ninguno"
     }
@@ -189,8 +189,8 @@
    }
   }
  },
- "notas": "99.3 / 98.7 / 98.9 / 99.5 / 99.8 / 99.6 / 99.7",
- "notaSemana": "99.38",
- "costo": 289565,
+ "notas": "98.9 / 98.8 / 98.9 / 99.8 / 99.8 / 99.4 / 99.5",
+ "notaSemana": "99.33",
+ "costo": 296716,
  "cumple": true
 }

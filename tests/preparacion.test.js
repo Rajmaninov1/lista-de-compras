@@ -67,7 +67,7 @@ test('plan del domingo: equipos sin solaparse, tus manos en una tarea a la vez, 
     const ultima = plan.tareas[plan.tareas.length - 1];
     assert.equal(ultima.id, 'porcionar');
     assert.ok(ultima.inicio >= Math.max(...tareas.map((t) => t.fin)));
-    assert.ok(plan.total >= 90 && plan.total <= 300, `${modo} ${plan.total} min`);
+    assert.ok(plan.total >= 90 && plan.total <= 240, `${modo} ${plan.total} min`);
   }
 });
 

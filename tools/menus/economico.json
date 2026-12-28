@@ -2,10 +2,10 @@
  "menu": {
   "desayuno": {
    "lun": {
-    "verdura": "verduras_cocidas",
+    "verdura": "calabacin",
     "hoja": "repollo",
     "proteina": "huevos_queso",
-    "pan": "arepa_maiz",
+    "pan": "avena",
     "fruto_seco": "semillas_girasol",
     "fruta": "banano"
    },
@@ -13,49 +13,49 @@
     "verdura": "calabacin",
     "hoja": "repollo",
     "proteina": "huevos_queso",
-    "pan": "arepa_maiz",
+    "pan": "avena",
     "fruto_seco": "mani",
     "fruta": "banano"
    },
    "mie": {
-    "verdura": "calabacin",
+    "verdura": "ahuyama",
     "hoja": "repollo",
     "proteina": "huevos_queso",
-    "pan": "avena",
-    "fruto_seco": "semillas_girasol",
+    "pan": "arepa_maiz",
+    "fruto_seco": "mani",
     "fruta": "naranja"
    },
    "jue": {
     "verdura": "ahuyama",
-    "hoja": "repollo",
+    "hoja": "acelga",
     "proteina": "huevos_queso",
-    "pan": "avena",
-    "fruto_seco": "mani",
+    "pan": "mazorca",
+    "fruto_seco": "semillas_girasol",
     "fruta": "mango"
    },
    "vie": {
-    "verdura": "ahuyama",
-    "hoja": "repollo",
+    "verdura": "tomate_calabacin",
+    "hoja": "espinaca",
     "proteina": "huevos_queso",
-    "pan": "mazorca",
+    "pan": "arepa_maiz",
     "fruto_seco": "semillas_calabaza",
-    "fruta": "mango"
+    "fruta": "papaya"
    },
    "sab": {
-    "verdura": "tomate_calabacin",
+    "verdura": "verduras_cocidas",
     "hoja": "repollo",
     "proteina": "huevos_queso",
     "pan": "mazorca",
-    "fruto_seco": "semillas_calabaza",
-    "fruta": "guayaba"
+    "fruto_seco": "almendras",
+    "fruta": "mango"
    },
    "dom": {
     "verdura": "tomate_calabacin",
     "hoja": "acelga",
     "proteina": "huevos_queso",
     "pan": "avena_cacao",
-    "fruto_seco": "almendras",
-    "fruta": "guayaba"
+    "fruto_seco": "semillas_calabaza",
+    "fruta": "papaya"
    }
   },
   "cena": {
@@ -63,23 +63,23 @@
     "base": "yogur_griego",
     "proteina": "yogur_griego_extra",
     "complemento": "bebida_proteica",
-    "cereal": "mazorca",
+    "cereal": "hojuelas_maiz",
     "semilla": "linaza",
     "fruta": "banano"
    },
    "mar": {
-    "base": "leche",
+    "base": "yogur_griego",
     "proteina": "yogur_griego_extra",
     "complemento": "bebida_proteica",
-    "cereal": "mazorca",
+    "cereal": "hojuelas_maiz",
     "semilla": "linaza",
     "fruta": "banano"
    },
    "mie": {
-    "base": "yogur_griego",
+    "base": "leche",
     "proteina": "yogur_griego_extra",
     "complemento": "bebida_proteica",
-    "cereal": "mazorca",
+    "cereal": "hojuelas_maiz",
     "semilla": "linaza",
     "fruta": "mango"
    },
@@ -87,51 +87,51 @@
     "base": "yogur_griego",
     "proteina": "proteina_vegetal",
     "complemento": "bebida_almendras",
-    "cereal": "platano",
+    "cereal": "hojuelas_maiz",
     "semilla": "linaza",
-    "fruta": "naranja"
+    "fruta": "mango"
    },
    "vie": {
-    "base": "yogur_griego",
-    "proteina": "yogur_griego_extra",
-    "complemento": "bebida_proteica",
-    "cereal": "mazorca",
-    "semilla": "chia",
-    "fruta": "mango"
+    "base": "leche",
+    "proteina": "proteina_vegetal",
+    "complemento": "bebida_almendras",
+    "cereal": "granola",
+    "semilla": "ajonjoli",
+    "fruta": "papaya"
    },
    "sab": {
     "base": "yogur_griego",
     "proteina": "yogur_griego_extra",
     "complemento": "bebida_proteica",
-    "cereal": "platano",
+    "cereal": "granola",
     "semilla": "ajonjoli",
-    "fruta": "naranja"
+    "fruta": "papaya"
    },
    "dom": {
     "base": "leche",
     "proteina": "yogur_griego_extra",
     "complemento": "bebida_proteica",
-    "cereal": "platano",
-    "semilla": "ajonjoli",
-    "fruta": "guayaba"
+    "cereal": "granola",
+    "semilla": "chia",
+    "fruta": "naranja"
    }
   },
   "almuerzo": {
    "lun": {
-    "plato": "arroz_lentejas_pernil",
+    "plato": "papa_res",
     "ranuras": {
-     "carbohidrato": "arroz_blanco",
+     "carbohidrato": "papa",
      "proteina": "sardinas",
      "legumbre": "arveja",
-     "verdura": "acelga",
+     "verdura": "calabacin",
      "acompanamiento": "ninguno"
     }
    },
    "mar": {
-    "plato": "arroz_lentejas_pernil",
+    "plato": "lentejas_huevo",
     "ranuras": {
-     "carbohidrato": "arroz_blanco",
-     "proteina": "tilapia",
+     "carbohidrato": "arroz_integral",
+     "proteina": "huevo",
      "legumbre": "garbanzos",
      "verdura": "acelga",
      "acompanamiento": "ninguno"
@@ -141,9 +141,9 @@
     "plato": "lentejas_huevo",
     "ranuras": {
      "carbohidrato": "arroz_integral",
-     "proteina": "huevo",
+     "proteina": "tilapia",
      "legumbre": "lentejas",
-     "verdura": "calabacin",
+     "verdura": "acelga",
      "acompanamiento": "ninguno"
     }
    },
@@ -153,24 +153,24 @@
      "carbohidrato": "tortillas",
      "proteina": "cerdo",
      "legumbre": "garbanzos",
-     "verdura": "acelga",
-     "acompanamiento": "ninguno"
-    }
-   },
-   "vie": {
-    "plato": "lentejas_huevo",
-    "ranuras": {
-     "carbohidrato": "arroz_integral",
-     "proteina": "huevo",
-     "legumbre": "lentejas",
      "verdura": "calabacin",
      "acompanamiento": "ninguno"
     }
    },
-   "sab": {
-    "plato": "pasta_sardinas",
+   "vie": {
+    "plato": "arroz_papa_pechuga",
     "ranuras": {
-     "carbohidrato": "arroz_blanco_papa",
+     "carbohidrato": "arroz_integral_papa",
+     "proteina": "tilapia",
+     "legumbre": "sin_legumbre",
+     "verdura": "repollo",
+     "acompanamiento": "ninguno"
+    }
+   },
+   "sab": {
+    "plato": "arroz_papa_pechuga",
+    "ranuras": {
+     "carbohidrato": "arroz_integral_papa",
      "proteina": "sardinas",
      "legumbre": "arveja",
      "verdura": "calabacin",
@@ -180,8 +180,8 @@
    "dom": {
     "plato": "arroz_papa_pechuga",
     "ranuras": {
-     "carbohidrato": "arroz_integral_papa",
-     "proteina": "tilapia",
+     "carbohidrato": "arroz_blanco_papa",
+     "proteina": "pechuga",
      "legumbre": "sin_legumbre",
      "verdura": "repollo",
      "acompanamiento": "ninguno"
@@ -189,8 +189,8 @@
    }
   }
  },
- "notas": "99.8 / 99.6 / 98.9 / 97.0 / 99.1 / 99.6 / 99.8",
- "notaSemana": "99.15",
- "costo": 321510,
+ "notas": "99.5 / 99.8 / 99.7 / 97.0 / 97.5 / 99.7 / 99.7",
+ "notaSemana": "99.04",
+ "costo": 330486,
  "cumple": true
 }

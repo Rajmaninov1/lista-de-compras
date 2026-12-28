@@ -168,6 +168,18 @@ export const FOODS = [
       analogoFdc: 171646, analogoDesc: 'Cereals ready-to-eat, granola, homemade', analogoEscala: 'kcal',
     } },
 
+  // Hojuelas de maíz no azucaradas (tipo corn flakes, no las escarchadas). Etiqueta de Kellogg's Corn
+  // Flakes hecha en Colombia (porción de 30 g: 109 kcal, 2,8 g de azúcares, 89 mg de sodio). Hierro y
+  // calcio sin contar la fortificación (no la declara lo consultado): los de la harina de maíz sin
+  // enriquecer, para no inflar el hierro de la cena.
+  { id: 'hojuelas_maiz', nombre: 'Hojuelas de maíz', rol: 'energetico', forma: 'seco', gran: 5,
+    compra: { item: 'hojuelas_maiz' },
+    fuente: {
+      etiqueta: { porcion: 30, kcal: 109, prot: 2.1, carb: 25, grasa: 0.2, grasaSat: 0.1, fibra: 0.8,
+        azucares: 2.8, sodio: 89, vitA: 0, vitC: 0, hierro: 0.3, calcio: 1 },
+      analogoFdc: 168929, analogoDesc: 'Cornmeal, degermed, unenriched, yellow', analogoEscala: 'kcal',
+    } },
+
   // ── Carbohidratos del almuerzo (peso listo para servir) ────────────────
   { id: 'arroz_integral', nombre: 'Arroz integral', rol: 'energetico', forma: 'cocido', gran: 5,
     compra: { item: 'arroz_integral', factor: 0.39 },
