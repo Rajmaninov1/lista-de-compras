@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { PRECIOS, precioVigente, MARGEN_TIENDA, SIPSA_ACTUAL, GRAMOS_POR_UNIDAD_SIPSA } from '../tools/gen-muy-economico.mjs';
+import { PRECIOS, precioVigente, MARGEN_TIENDA, SIPSA_ACTUAL, GRAMOS_POR_UNIDAD_SIPSA } from '../tools/precios.mjs';
 import { PRECIOS_INFO } from '../public/js/data/precios-info.js';
 
 const sem = (productos) => ({ productos });

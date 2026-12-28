@@ -2,9 +2,8 @@
 
 import { h, icon, sr, btn, restaurarFoco } from './dom.js';
 import {
-  DIAS, DIA_NOMBRE, DIA_CORTO, COMIDAS, COMIDA_NOMBRE, ranurasDe, seleccionDe, nombreOpcion, etiquetaRanura, PLATO,
-  aplicarCambio,
-} from '../core/menu.js';
+  DIAS, DIA_NOMBRE, DIA_CORTO, COMIDAS, COMIDA_NOMBRE, ranurasDe, seleccionDe, nombreOpcion, etiquetaRanura,
+  aplicarCambio, nombreAlmuerzo } from '../core/menu.js';
 import { diaValido, almuerzosCompatibles, solucionesDia, toca } from '../core/compat.js';
 import { valorNotaDia, notaSemana, mostrar } from '../core/score.js';
 import { candidatosDia, seleccionarPanel, optimizarDia } from '../core/recommend.js';
@@ -27,14 +26,14 @@ export function textoNota(n) {
 export function etiquetaCambio(app, dia, cambio, dayAntes) {
   const day = dayAntes || app.dias()[dia];
   const destino = nombreOpcion(cambio.comida, aplicarCambio(day, cambio), cambio.ranura, cambio.opcion);
-  if (cambio.ranura === 'plato') return `${DIA_NOMBRE[dia]} · Almuerzo: ${destino}`;
+  if (cambio.ranura === 'plato') return `${DIA_NOMBRE[dia]} · Almuerzo: ${nombreAlmuerzo(aplicarCambio(day, cambio))}`;
   const origen = nombreOpcion(cambio.comida, day, cambio.ranura, seleccionDe(cambio.comida, day)[cambio.ranura]);
   return `${DIA_NOMBRE[dia]} · ${COMIDA_NOMBRE[cambio.comida]} · ${etiquetaRanura(cambio.comida, day, cambio.ranura)}: ${origen} → ${destino}`;
 }
 
 export function textoSolucion(app, dia, c, day) {
   const d = day || app.dias()[dia];
-  if (c.ranura === 'plato') return `Funciona si cambias el almuerzo a: ${PLATO[c.opcion].nombre}`;
+  if (c.ranura === 'plato') return `Funciona si cambias el almuerzo a: ${nombreAlmuerzo(aplicarCambio(d, c))}`;
   const destino = nombreOpcion(c.comida, d, c.ranura, c.opcion);
   return `Funciona si cambias en ${COMIDA_NOMBRE[c.comida].toLowerCase()}: ${etiquetaRanura(c.comida, d, c.ranura)} → ${destino}`;
 }

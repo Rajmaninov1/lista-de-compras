@@ -1,57 +1,89 @@
-// Porciones por persona (§6).
+// Porciones por persona, por categorías y sin depender de ningún menú de referencia.
+//
+// Cada opción trae una porción de referencia para un adulto de REF_KCAL. Para una persona de K kcal:
+//   1. Objetivo de cada comida: T = K × reparto[comida] (el hogar elige el reparto en Ajustes).
+//   2. Escala por categoría (rol del alimento, data/foods-base.js):
+//      - verduras y hojas («fijo»): misma porción para todos;
+//      - fruta: √(K / REF_KCAL), entre 0,75 y 1,15 (una fruta mediana o pequeña);
+//      - proteicos: (K / REF_KCAL)^0,75, entre 0,7 y 1,6;
+//      - grasas y polvos (frutos secos, semillas, aceite, bebidas en polvo): (K / REF_KCAL)^0,75, entre 0,6 y 1,3;
+//      - energéticos (cereal, pan, arepa, tubérculo): llenan lo que falta hasta T.
+//   3. Reglas prácticas (abajo): pan del desayuno ≥ ½ porción, mínimos servibles del almuerzo, tope de verdura del desayuno,
+//      avena mínima de la cena y equilibrio del día a través del desayuno.
 
 import { FOOD, gramos } from '../data/foods.js';
 import { VERDURAS_COMUNES } from '../data/verduras.js';
-import { itemsDe, defaultDay, esComidaPorDefecto } from './menu.js';
+import { DESAYUNO } from '../data/breakfast.js';
+import { CENA as CENA_DATOS } from '../data/dinner.js';
+import { itemsDe } from './menu.js';
 
+// Kcal por defecto de una persona nueva (se cambian en Ajustes).
 export const K0 = { H: 1900, M: 1230 };
+export const REF_KCAL = 1900;
 export const KCAL_MIN = 1200;
 export const KCAL_MAX = 3000;
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 export const acotarKcal = (K) => clamp(K, KCAL_MIN, KCAL_MAX);
 
+// Reparto de las kcal del día entre comidas (fracciones que suman 1).
+export const REPARTO_DEFECTO = Object.freeze({ desayuno: 0.30, almuerzo: 0.40, cena: 0.30 });
+export const REPARTOS = Object.freeze({
+  equilibrado: REPARTO_DEFECTO,
+  almuerzo_fuerte: Object.freeze({ desayuno: 0.30, almuerzo: 0.45, cena: 0.25 }),
+  desayuno_fuerte: Object.freeze({ desayuno: 0.35, almuerzo: 0.40, cena: 0.25 }),
+});
+let REPARTO = REPARTO_DEFECTO;
+export function validarReparto(r) {
+  const ok = r && typeof r === 'object' && ['desayuno', 'almuerzo', 'cena'].every((c) => typeof r[c] === 'number' && r[c] >= 0.15 && r[c] <= 0.6);
+  if (!ok) return REPARTO_DEFECTO;
+  const t = r.desayuno + r.almuerzo + r.cena;
+  if (Math.abs(t - 1) > 0.011) return REPARTO_DEFECTO;
+  return { desayuno: r.desayuno / t, almuerzo: r.almuerzo / t, cena: r.cena / t };
+}
+export function setReparto(r) { REPARTO = validarReparto(r); }
+export function reparto() { return REPARTO; }
+
 function kcalDe(foodId, g) {
   return (g * FOOD[foodId].por100.kcal) / 100;
 }
 
-export function kcalBase(items, genero) {
-  return items.reduce((s, it) => s + kcalDe(it.food, gramos(FOOD[it.food], it[genero])), 0);
-}
-
-const defaultKcalCache = new Map();
-// Objetivo T de una comida (§6.3): kcal base del menú del PDF de esa comida y ese día × r.
+// Objetivo T de una comida: K × reparto. (dia y genero se mantienen en la firma: el reparto
+// es del hogar, igual para todos los días y personas.)
 export function objetivo(comida, dia, genero, K) {
-  const key = `${comida}|${dia}|${genero}`;
-  if (!defaultKcalCache.has(key)) defaultKcalCache.set(key, kcalBase(itemsDe(comida, defaultDay(dia)), genero));
-  return defaultKcalCache.get(key) * (acotarKcal(K) / K0[genero]);
+  return acotarKcal(K) * REPARTO[comida];
 }
 
-// Factores de escala por rol (§6.4–6.5).
-export function factores(items, genero, K, T) {
-  const r = acotarKcal(K) / K0[genero];
+// Grasas y polvos (frutos secos, semillas, aguacate, aceite, bebidas en polvo): se comen por
+// cucharadas o puñados; suben y bajan poco con las kcal, como los proteicos. Así, con muchas kcal
+// el extra va al cereal o al tubérculo y la grasa del día no pasa del 35 %.
+export const GRASAS_Y_POLVOS = new Set(['almendras', 'mani', 'semillas_girasol', 'semillas_calabaza', 'chia', 'linaza',
+  'ajonjoli', 'aguacate', 'aceite', 'bebida_almendras', 'bebida_proteica', 'nueces', 'maranon']);
+const FRUTAS = new Set([DESAYUNO, CENA_DATOS].flatMap((m) => m.ranuras.filter((r) => r.id === 'fruta')
+  .flatMap((r) => r.opciones.flatMap((o) => o.items.map((x) => x.food)))));
+const rolDe = (food) => (FRUTAS.has(food) ? 'fruta' : GRASAS_Y_POLVOS.has(food) ? 'grasa' : FOOD[food].rol);
+
+// Factores de escala por categoría.
+export function factores(items, K, T) {
+  const r = acotarKcal(K) / REF_KCAL;
+  const fFruta = clamp(Math.sqrt(r), 0.75, 1.15);
+  const fGrasa = clamp(r ** 0.75, 0.6, 1.3);
   let F = 0; let P = 0; let E = 0;
   for (const it of items) {
-    const f = FOOD[it.food];
-    const k = kcalDe(it.food, gramos(f, it[genero]));
-    if (f.rol === 'fijo') F += k; else if (f.rol === 'proteico') P += k; else E += k;
+    const k = kcalDe(it.food, gramos(FOOD[it.food], it.q));
+    const rol = rolDe(it.food);
+    if (rol === 'fruta') F += k * fFruta; else if (rol === 'grasa') F += k * fGrasa;
+    else if (rol === 'fijo') F += k; else if (rol === 'proteico') P += k; else E += k;
   }
-  let fF = 1;
-  let p = clamp(Math.sqrt(r), 0.7, 1.6);
+  let p = clamp(r ** 0.75, 0.7, 1.6);
   let e;
-  let corta = false;
-  if (E > 0) {
-    e = (T - F * fF - P * p) / E;
-    if (e >= 5) { e = 5; corta = true; } else if (e < 0) e = 0;
-  } else { e = 1; corta = true; }
-  if (corta) {
-    const falta = T - (F * fF + P * p + E * e);
-    if (falta > 0 && F > 0) fF = clamp(1 + falta / F, 1, 1.5);
-  } else if (e === 0) {
-    const sobra = F * fF + P * p - T;
-    if (sobra > 0 && P > 0) p = Math.max(0.5, Math.min(p, (T - F * fF) / P));
+  if (E > 0) e = clamp((T - F - P * p) / E, 0, 5);
+  else e = 1;
+  if (e === 0) {
+    const sobra = F + P * p - T;
+    if (sobra > 0 && P > 0) p = Math.max(0.5, Math.min(p, (T - F) / P));
   }
-  return { fijo: fF, proteico: p, energetico: e };
+  return { fijo: 1, fruta: fFruta, grasa: fGrasa, proteico: p, energetico: e };
 }
 
 const ROUND = (x, step) => Math.round(x / step) * step;
@@ -64,7 +96,7 @@ export function gramosCrudos(food, g) {
   return food.forma === 'cocido' && !c.partes && c.factor ? g * c.factor : g;
 }
 
-// Mínimos servibles del almuerzo (pedido del hogar): con kcal bajas, el reparto por roles podía dejar
+// Mínimos servibles del almuerzo (pedido del hogar): con kcal bajas, el reparto por categorías podía dejar
 // 4 g de arepa o 26 g de pechuga. Se sube el carbohidrato y la carne o el pescado hasta un plato que
 // se pueda servir, y se descuenta lo añadido del aceite y luego de la legumbre, sin bajar de sus
 // propios mínimos (la legumbre queda alta: es la fuente de hierro del almuerzo). Lo que no cabe
@@ -146,12 +178,12 @@ function ajusteCena(filas) {
 // del aceite del desayuno, sin bajar de la mitad (aceite: 2 g); huevos, verdura, fruta y frutos
 // secos no se tocan (traen hierro y calcio).
 export const EQUILIBRIO = { fraccionMin: 0.5, aceiteMinG: 2 };
+export const PAN_MIN_FRACCION = 0.5;
 const FRUTOS_SECOS = new Set(['mani', 'almendras', 'semillas_girasol', 'semillas_calabaza', 'nueces', 'maranon']);
 function excesoDia(day, dia, persona) {
   let ex = 0;
   for (const c of ['almuerzo', 'cena']) {
     const por = porcionesComida(c, day, dia, persona);
-    if (por[0]?.exacto) continue;
     ex += por.reduce((s, x) => s + x.g * kcalG(x.food), 0) - objetivo(c, dia, persona.genero, persona.kcal);
   }
   return ex;
@@ -164,7 +196,9 @@ function equilibrarDesayuno(filas, day, dia, persona) {
   for (const x of filas) {
     if (ex <= 0) break;
     if (FOOD[x.food].rol !== 'energetico' || FRUTOS_SECOS.has(x.food)) continue;
-    const min = x.food === 'aceite' ? Math.min(x.g, EQUILIBRIO.aceiteMinG) : x.g * EQUILIBRIO.fraccionMin;
+    // Nunca por debajo de media porción de referencia (pan o arepa servibles) ni de la mitad de lo calculado.
+    const min = x.food === 'aceite' ? Math.min(x.g, EQUILIBRIO.aceiteMinG)
+      : Math.min(x.g, Math.max(x.g * EQUILIBRIO.fraccionMin, PAN_MIN_FRACCION * gramos(FOOD[x.food], x.it.q) * x.k));
     const quita = Math.min(ex, (x.g - min) * kcalG(x.food));
     x.g -= quita / kcalG(x.food); ex -= quita;
   }
@@ -176,37 +210,41 @@ function equilibrarDesayuno(filas, day, dia, persona) {
 export function porcionesComida(comida, day, dia, persona, escala = null) {
   const { genero, kcal: K } = persona;
   const items = itemsDe(comida, day);
-  const exacto = acotarKcal(K) === K0[genero] && esComidaPorDefecto(comida, day, dia);
   const T = objetivo(comida, dia, genero, K);
-  const fac = exacto ? { fijo: 1, proteico: 1, energetico: 1 } : factores(items, genero, K, T);
+  const fac = factores(items, K, T);
   const filas = [];
   for (const it of items) {
     const food = FOOD[it.food];
-    const g0 = gramos(food, it[genero]);
+    const g0 = gramos(food, it.q);
     if (g0 <= 0) continue;
     const k = escala?.[it.food] ?? 1;
-    filas.push({ it, food: it.food, k, g: g0 * fac[food.rol] * k });
+    filas.push({ it, food: it.food, k, g: g0 * fac[rolDe(it.food)] * k });
   }
-  // El menú del PDF con K = K₀ se muestra tal cual (cantidades exactas del plan).
-  if (!exacto) {
-    if (comida === 'almuerzo') minimosAlmuerzo(filas, genero);
-    else if (comida === 'desayuno') { topeVerduraDesayuno(filas); equilibrarDesayuno(filas, day, dia, persona); }
-    else if (comida === 'cena') ajusteCena(filas);
+  // Pan, arepa o avena del desayuno: al menos media porción de referencia (que nunca quede en 0).
+  if (comida === 'desayuno') {
+    for (const f of filas) {
+      if (rolDe(f.food) !== 'energetico') continue;
+      f.g = Math.max(f.g, PAN_MIN_FRACCION * gramos(FOOD[f.food], f.it.q) * f.k);
+    }
   }
+  if (comida === 'almuerzo') minimosAlmuerzo(filas, genero);
+  else if (comida === 'desayuno') { topeVerduraDesayuno(filas); equilibrarDesayuno(filas, day, dia, persona); }
+  else if (comida === 'cena') ajusteCena(filas);
   const out = [];
-  for (const { it, k, g } of filas) {
+  for (const f of filas) {
+    const { it } = f;
+    const g = Math.max(0, f.g); // los ajustes pueden dejar −1e-16 por redondeo
     const food = FOOD[it.food];
-    const base = it[genero];
+    const base = it.q;
     let q;
-    if (exacto && k === 1) q = { ...base };
-    else if (base.u !== undefined) {
+    if (base.u !== undefined) {
       const unidad = base.tam ? food.tamanos[base.tam] : food.gPorUnidad;
-      q = { u: ROUND(g / unidad, 0.5), ...(base.tam ? { tam: base.tam } : {}) };
+      q = { u: Math.max(0.5, ROUND(g / unidad, 0.5)), ...(base.tam ? { tam: base.tam } : {}) };
     } else {
       const step = food.gran === 0.5 ? 5 : food.gran;
       q = { g: Math.max(step, ROUND(g, step)) };
     }
-    out.push({ food: it.food, g, q, exacto });
+    out.push({ food: it.food, g, q });
   }
   return out;
 }

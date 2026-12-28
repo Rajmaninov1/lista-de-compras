@@ -6,49 +6,62 @@ import { semanaNueva } from '../public/js/core/storage.js';
 import { hogarPorDefecto } from '../public/js/core/household.js';
 import { diaValido, solucionesDia, estadoOpcion, CAMBIO, toca } from '../public/js/core/compat.js';
 import { panelSemana, optimizarDia } from '../public/js/core/recommend.js';
-import { defaultDay, aplicarCambio, DIAS } from '../public/js/core/menu.js';
+import { diaInicial, aplicarCambio, DIAS, defaultWeek } from '../public/js/core/menu.js';
+import { cambiosDe } from '../public/js/core/compat.js';
+import { cambioQueRompe, cambioPermitido } from './escenario.mjs';
 
 const W = '2026-12-07';
-// Estas pruebas parten del menú del PDF («Plan original»); las del menú variado están en variety.test.js.
-const nuevo = () => ({ config: { version: 1, personas: hogarPorDefecto(), menuInicial: 'original' }, semana: semanaNueva(W, 'original'), prefs: {} });
+// Estas pruebas parten del menú «Económico»; las de los tres menús están en variety.test.js.
+const nuevo = () => ({ config: { version: 1, personas: hogarPorDefecto(), menuInicial: 'economico' }, semana: semanaNueva(W, 'economico'), prefs: {} });
 const H = (st) => st.config.personas;
 
 test('elegir ✅ y 🟡, aplicar una solución, restaurar', () => {
   let st = nuevo();
-  st = S.elegir(st, 'lun', { comida: 'desayuno', ranura: 'fruta', opcion: 'naranja' });
-  assert.equal(st.semana.dias.lun.desayuno.fruta, 'naranja');
+  const fruta = cambioPermitido(st.semana.dias.lun, 'lun', H(st));
+  st = S.elegir(st, 'lun', fruta);
+  assert.equal(st.semana.dias.lun.desayuno.fruta, fruta.opcion);
   assert.ok(diaValido(st.semana.dias.lun, 'lun', H(st)));
-  const e = estadoOpcion(st.semana.dias.lun, 'lun', H(st), 'cena', 'proteina', 'yogur_griego_extra', { conSoluciones: true });
+  const rompe = cambioQueRompe(st.semana.dias.lun, 'lun', H(st));
+  const e = estadoOpcion(st.semana.dias.lun, 'lun', H(st), rompe.comida, rompe.ranura, rompe.opcion, { conSoluciones: true });
   assert.equal(e.estado, CAMBIO);
-  st = S.elegir(st, 'lun', { comida: 'cena', ranura: 'proteina', opcion: 'yogur_griego_extra' });
+  st = S.elegir(st, 'lun', rompe);
   assert.ok(!diaValido(st.semana.dias.lun, 'lun', H(st)), 'pendiente derivado');
   st = S.elegir(st, 'lun', e.soluciones[0]);
   assert.ok(diaValido(st.semana.dias.lun, 'lun', H(st)));
   st = S.restaurarDia(st, 'lun');
-  assert.deepEqual(st.semana.dias.lun, defaultDay('lun'));
+  assert.deepEqual(st.semana.dias.lun, diaInicial('lun', 'economico'));
   assert.deepEqual(st.semana.fijadas.lun, []);
 });
 
 test('copiar a días con destino válido e inválido', () => {
   let st = nuevo();
-  st = S.elegir(st, 'lun', { comida: 'cena', ranura: 'proteina', opcion: 'yogur_griego_extra' });
-  st = S.elegir(st, 'lun', { comida: 'almuerzo', ranura: 'plato', opcion: 'lentejas_huevo' });
+  const rompe = cambioQueRompe(st.semana.dias.lun, 'lun', H(st));
+  st = S.elegir(st, 'lun', rompe);
+  st = S.elegir(st, 'lun', solucionesDia(st.semana.dias.lun, 'lun', H(st)).find((c) => c.ranura !== rompe.ranura || c.comida !== rompe.comida));
   assert.ok(diaValido(st.semana.dias.lun, 'lun', H(st)));
   st = S.copiarA(st, 'lun', ['mar', 'mie']);
   assert.deepEqual(st.semana.dias.mar, st.semana.dias.lun);
   assert.deepEqual(st.semana.fijadas.mar, st.semana.fijadas.lun, 'copia también los pines');
   // Copiar un día pendiente deja pendiente el destino.
-  let st2 = S.elegir(nuevo(), 'lun', { comida: 'cena', ranura: 'proteina', opcion: 'yogur_griego_extra' });
+  let st2 = S.elegir(nuevo(), 'lun', rompe);
   st2 = S.copiarA(st2, 'lun', ['jue']);
   assert.ok(!diaValido(st2.semana.dias.jue, 'jue', H(st2)));
 });
 
 test('cambiar el hogar invalida días y también puede volverlos válidos', () => {
-  let st = S.elegir(nuevo(), 'mar', { comida: 'desayuno', ranura: 'hoja', opcion: 'acelga' });
+  // Un cambio del martes que lo deja pendiente para el hogar y válido para un hogar solo de hombres.
+  const base = nuevo();
+  const hombres = H(base).filter((p) => p.genero === 'H');
+  const c = cambiosDe(base.semana.dias.mar, { conPlato: false }).find((x) => {
+    const d = aplicarCambio(base.semana.dias.mar, x);
+    return !diaValido(d, 'mar', H(base)) && diaValido(d, 'mar', hombres);
+  });
+  assert.ok(c, 'hay un cambio así');
+  let st = S.elegir(base, 'mar', c);
   const pend = (x) => DIAS.filter((d) => !diaValido(x.semana.dias[d], d, H(x)));
   const antes = pend(st);
   const m = st.config.personas.find((p) => p.genero === 'M');
-  // Una sola persona hombre: el martes con acelga vuelve a ser válido.
+  // Sin las mujeres, el martes vuelve a ser válido.
   let st2 = st;
   for (const p of st.config.personas) if (p.genero === 'M') st2 = S.quitarPersona(st2, p.id);
   assert.ok(antes.includes('mar'));
@@ -66,18 +79,20 @@ test('pila de deshacer: Ajustes, restablecer semana, alcance del editor, optimiz
   assert.equal(st.config.personas.length, 4);
   assert.equal(r.etiqueta, 'Quitar persona');
   // Restablecer semana se puede deshacer y conserva el weekId
-  st = S.elegir(st, 'lun', { comida: 'desayuno', ranura: 'fruta', opcion: 'mora' });
+  const fruta0 = st.semana.dias.lun.desayuno.fruta;
+  const fruta = cambioPermitido(st.semana.dias.lun, 'lun', H(st));
+  st = S.elegir(st, 'lun', fruta);
   h.push(st, 'Restablecer semana'); st = S.restablecerSemana(st);
   assert.equal(st.semana.weekId, W);
-  assert.equal(st.semana.dias.lun.desayuno.fruta, 'guayaba');
+  assert.equal(st.semana.dias.lun.desayuno.fruta, fruta0);
   st = h.deshacer(st).state;
-  assert.equal(st.semana.dias.lun.desayuno.fruta, 'mora');
+  assert.equal(st.semana.dias.lun.desayuno.fruta, fruta.opcion);
   // Alcance del editor: solo lo hecho desde que se abrió
   h.push(st, 'Marcar Huevos'); st = S.marcar(st, 'huevos', 70);
   const marca = h.marca();
   assert.equal(h.puedeDeshacer(marca), false);
   assert.equal(h.deshacer(st, marca), null);
-  h.push(st, 'Lunes · Fruta → Naranja'); st = S.elegir(st, 'lun', { comida: 'desayuno', ranura: 'fruta', opcion: 'naranja' });
+  h.push(st, 'Lunes · Fruta'); st = S.elegir(st, 'lun', cambioPermitido(st.semana.dias.lun, 'lun', H(st), 'desayuno', 'fruta', 1));
   assert.equal(h.puedeDeshacer(marca), true);
   st = h.deshacer(st, marca).state;
   assert.equal(st.semana.compras.huevos, 70, 'la acción previa a abrir el editor sigue');
@@ -96,7 +111,8 @@ test('pila de deshacer: Ajustes, restablecer semana, alcance del editor, optimiz
 test('T15: «Aplicar» y «Ahora no» seguidos de deshacer devuelven el estado idéntico', () => {
   const h = new S.Historial();
   let st = nuevo();
-  for (const d of DIAS) st = S.elegir(st, d, { comida: 'desayuno', ranura: 'fruta', opcion: 'mora' });
+  // Semana neutra (opción por defecto de cada ranura): tiene mejoras que proponer.
+  st = { ...st, semana: { ...st.semana, dias: defaultWeek() } };
   for (const d of DIAS) st = S.alternarPin(st, d, 'desayuno', 'fruta');
   const panel = panelSemana(st.semana.dias, H(st), st.semana.fijadas, st.semana.descartadas).tarjetas;
   assert.ok(panel.length);
@@ -140,37 +156,32 @@ test('T17: fijado', () => {
   st = S.elegir(st, 'jue', { comida: 'cena', ranura: 'fruta', opcion: 'mango' });
   assert.deepEqual(semanaNueva('2026-12-14').fijadas.jue, []);
   // Soluciones que tocan una ranura fijada se reconocen
-  const day = aplicarCambio(defaultDay('lun'), { comida: 'cena', ranura: 'proteina', opcion: 'yogur_griego_extra' });
+  const rompe = cambioQueRompe(diaInicial('lun'), 'lun', H(st));
+  const day = aplicarCambio(diaInicial('lun'), rompe);
   const sols = solucionesDia(day, 'lun', H(st));
-  assert.ok(sols.some((c) => toca(c, ['cena.proteina'])));
+  assert.ok(sols.some((c) => toca(c, [`${rompe.comida}.${rompe.ranura}`])));
   assert.ok(toca({ comida: 'almuerzo', ranura: 'plato', opcion: 'x' }, ['almuerzo.proteina']));
 });
 
-test('migrarRotacion: la semana en curso pasa a la rotación vigente sin tocar cambios ni pines', async () => {
-  const { diaConRotacion, ROTACION_ID, DIAS: D } = await import('../public/js/core/menu.js');
-  const { ROTACIONES_ANTERIORES } = await import('../public/js/data/rotation-history.js');
-  const { diaInicial } = await import('../public/js/core/menu.js');
-  const vieja = ROTACIONES_ANTERIORES.at(-1);
+test('migrarMenus: con menús regenerados la semana en curso no cambia; solo se anota la versión', async () => {
+  const { MENUS_ID } = await import('../public/js/core/menu.js');
   let st = nuevo();
-  st = { ...st, semana: { ...st.semana, menuInicial: 'variado', rotacion: null,
-    dias: Object.fromEntries(D.map((d) => [d, diaConRotacion(d, vieja)])) } };
-  // lunes: el usuario cambió la fruta; martes: fijó la verdura
-  st.semana.dias.lun = { ...st.semana.dias.lun, desayuno: { ...st.semana.dias.lun.desayuno, fruta: 'papaya' } };
-  st.semana.fijadas = { ...st.semana.fijadas, mar: ['desayuno.verdura'] };
-  const { state: s2, cambiados } = S.migrarRotacion(st);
-  assert.equal(s2.semana.rotacion, ROTACION_ID);
-  assert.ok(cambiados > 0);
-  assert.equal(s2.semana.dias.lun.desayuno.fruta, 'papaya', 'conserva el cambio del usuario');
-  assert.equal(s2.semana.dias.mar.desayuno.verdura, st.semana.dias.mar.desayuno.verdura, 'respeta el pin');
-  for (const d of D) assert.deepEqual(s2.semana.dias[d].almuerzo, st.semana.dias[d].almuerzo);
-  const sinCambios = D.filter((d) => d !== 'lun' && d !== 'mar');
-  for (const d of sinCambios) {
-    if (diaValido(s2.semana.dias[d], d, H(s2)) && JSON.stringify(s2.semana.dias[d]) !== JSON.stringify(st.semana.dias[d])) {
-      assert.deepEqual(s2.semana.dias[d].desayuno, diaInicial(d, 'variado').desayuno);
-    }
-  }
-  // Idempotente
-  assert.equal(S.migrarRotacion(s2).cambiados, 0);
+  st = S.elegir(st, 'lun', { comida: 'desayuno', ranura: 'fruta', opcion: 'papaya' });
+  st = { ...st, semana: { ...st.semana, menus: 'viejo' } };
+  const { state: s2, cambiados } = S.migrarMenus(st);
+  assert.equal(cambiados, 0);
+  assert.equal(s2.semana.menus, MENUS_ID);
+  assert.deepEqual(s2.semana.dias, st.semana.dias);
+  assert.deepEqual(s2.semana.fijadas, st.semana.fijadas);
+  assert.equal(S.migrarMenus(s2).state, s2);
+});
+
+test('setReparto guarda un reparto válido en la configuración y descarta uno inválido', () => {
+  let st = nuevo();
+  st = S.setReparto(st, { desayuno: 0.3, almuerzo: 0.45, cena: 0.25 });
+  assert.deepEqual(st.config.reparto, { desayuno: 0.3, almuerzo: 0.45, cena: 0.25 });
+  st = S.setReparto(st, { desayuno: 0.9, almuerzo: 0.05, cena: 0.05 });
+  assert.deepEqual(st.config.reparto, { desayuno: 0.30, almuerzo: 0.40, cena: 0.30 });
 });
 
 test('aplicar un menú fijo a una semana sin tocar la deja igual al menú (plato del almuerzo incluido)', async () => {

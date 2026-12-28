@@ -1,13 +1,14 @@
 // Diagnóstico (§5.4, §7A): imprime márgenes por nutriente, proporción de estados
-// ✅/🟡/🔒 y notas del menú por defecto. Solo imprime; no hace aserciones.
+// ✅/🟡/🔒 y notas de un menú inicial (MODO=variado|economico|muy_economico). Solo imprime; no hace aserciones.
 //   npm run diagnostico [-- --opciones]   (con --opciones lista las cantidades de cada alternativa)
 
-import { DIAS, defaultDay, COMIDAS, ranurasDe, PLATOS } from '../public/js/core/menu.js';
+import { DIAS, diaInicial, COMIDAS, ranurasDe, PLATOS } from '../public/js/core/menu.js';
+const defaultDay = (d) => diaInicial(d, process.env.MODO || 'variado');
 import { nutrientesDia } from '../public/js/core/nutrition.js';
 import { umbrales, fraccionGrasa } from '../public/js/core/thresholds.js';
 import { estadosComida } from '../public/js/core/compat.js';
 import { HOGAR_POR_DEFECTO } from '../public/js/core/household.js';
-import { TOL_META, TOL_REF } from '../public/js/data/targets.js';
+import { TOL_META, GRASA_MAX } from '../public/js/data/targets.js';
 
 let notaDia = null;
 try { ({ notaDia } = await import('../public/js/core/score.js')); } catch { /* score aún no existe */ }
@@ -15,7 +16,7 @@ try { ({ notaDia } = await import('../public/js/core/score.js')); } catch { /* s
 const hogar = HOGAR_POR_DEFECTO;
 const tipos = [...new Map(hogar.map((p) => [`${p.genero}${p.kcal}`, p])).values()];
 
-console.log(`Tolerancias: TOL_META=${TOL_META} TOL_REF=${TOL_REF}\n`);
+console.log(`Mínimos al ${TOL_META * 100} % de la meta; grasa ≤ ${GRASA_MAX * 100} % (MODO=${process.env.MODO || 'variado'})\n`);
 console.log('── Márgenes del menú por defecto (valor / umbral) ──');
 for (const p of tipos) {
   const u = umbrales(p);

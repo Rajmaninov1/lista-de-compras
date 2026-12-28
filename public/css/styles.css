@@ -485,3 +485,6 @@ h1[tabindex="-1"]:focus, h1[tabindex="-1"]:focus-visible { outline: none; }
 @media print { .prep-progreso, .prep-ayuda { display: none; } }
 .prep-partes .segmento { padding: 0.45rem 0.45rem; }
 .franja-lista .interruptor { font-size: 0.92rem; }
+
+.reparto-campos { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: center; margin-top: 0.6rem; }
+.reparto-campo input { width: 4.2rem; }

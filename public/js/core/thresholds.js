@@ -1,10 +1,7 @@
-// Umbrales de bloqueo por persona, relativos a las semanas de referencia (§5.4, §14.1).
-// Se usan las dos semanas (menú del PDF y menú variado), así los umbrales no dependen
-// del ajuste «Menú inicial» y los dos menús iniciales son válidos por construcción.
+// Reglas de salud duras por persona (data/targets.js): mínimos del día, grasa y grasa saturada.
+// El omega-3 se exige sobre la media de la semana (cumpleSemana).
 
-import { BLOQUEO_MINIMOS, GRASA_MAX, TOL_META, TOL_REF, TOL_GRASA } from '../data/targets.js';
-import { DIAS, defaultDay, diaInicial } from './menu.js';
-import { nutrientesDia } from './nutrition.js';
+import { BLOQUEO_MINIMOS, TOL_META, GRASA_MIN, GRASA_MAX, SAT_MAX, OMEGA3_SEMANA_G_DIA } from '../data/targets.js';
 import { acotarKcal } from './portions.js';
 
 const cache = new Map();
@@ -12,36 +9,39 @@ const cache = new Map();
 export const claveP = (p) => `${p.genero}|${acotarKcal(p.kcal)}|${p.suplementos ? 1 : 0}`;
 
 export const fraccionGrasa = (v) => (v.kcal > 0 ? (9 * v.grasa) / v.kcal : 0);
+export const fraccionSat = (v) => (v.kcal > 0 ? (9 * v.grasaSat) / v.kcal : 0);
 
-export const semanaPDF = () => DIAS.map((d) => [d, defaultDay(d)]);
-export const semanaVariada = () => DIAS.map((d) => [d, diaInicial(d, 'variado')]);
-
-// Umbrales a partir de una lista de días de referencia [[dia, day], …].
-export function calcularUmbrales(persona, referencia) {
+export function calcularUmbrales(persona) {
   const K = acotarKcal(persona.kcal);
-  const vs = referencia.map(([d, day]) => nutrientesDia(day, d, persona));
   const min = {};
-  for (const b of BLOQUEO_MINIMOS) {
-    const refMin = Math.min(...vs.map((v) => v[b.clave]));
-    min[b.clave] = Math.min(b.meta[persona.genero](K) * TOL_META, refMin * TOL_REF);
-  }
-  const refMax = Math.max(...vs.map(fraccionGrasa));
-  return { min, grasaMax: Math.max(GRASA_MAX, refMax * TOL_GRASA) };
+  for (const b of BLOQUEO_MINIMOS) min[b.clave] = b.meta[persona.genero](K) * TOL_META;
+  return { min, grasaMin: GRASA_MIN, grasaMax: GRASA_MAX, satMax: SAT_MAX };
 }
 
 export function umbrales(persona) {
   const key = claveP(persona);
-  if (cache.has(key)) return cache.get(key);
-  const u = calcularUmbrales(persona, [...semanaPDF(), ...semanaVariada()]);
-  cache.set(key, u);
-  return u;
+  if (!cache.has(key)) cache.set(key, calcularUmbrales(persona));
+  return cache.get(key);
 }
 
-export function cumpleCon(v, u) {
-  for (const [k, x] of Object.entries(u.min)) if (!(v[k] >= x)) return false;
-  return fraccionGrasa(v) <= u.grasaMax;
+// Qué regla del día falla (o [] si cumple): ['hierro', 'grasa alta', …].
+export function fallos(v, u) {
+  const out = [];
+  for (const [k, x] of Object.entries(u.min)) if (!(v[k] >= x)) out.push(k);
+  const fg = fraccionGrasa(v);
+  if (fg > u.grasaMax) out.push('grasa alta');
+  if (fg < u.grasaMin) out.push('grasa baja');
+  if (fraccionSat(v) > u.satMax) out.push('grasa saturada');
+  return out;
 }
+
+export const cumpleCon = (v, u) => fallos(v, u).length === 0;
 
 export function cumple(v, persona) {
   return cumpleCon(v, umbrales(persona));
+}
+
+// Regla semanal: media diaria de omega-3 (vectores diarios de una persona).
+export function cumpleSemana(vs) {
+  return vs.reduce((s, v) => s + v.omega3, 0) / vs.length >= OMEGA3_SEMANA_G_DIA;
 }

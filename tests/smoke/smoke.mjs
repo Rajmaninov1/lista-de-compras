@@ -9,6 +9,52 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { iniciar } from './serve.mjs';
+import { semanaInicial, aplicarCambio, nombreOpcion, DIA_NOMBRE } from '../../public/js/core/menu.js';
+import { panelSemana, optimizarDia } from '../../public/js/core/recommend.js';
+import { estadosComida, OK } from '../../public/js/core/compat.js';
+import { mostrar, valorNotaDia } from '../../public/js/core/score.js';
+import { HOGAR_POR_DEFECTO } from '../../public/js/core/household.js';
+import { FOOD } from '../../public/js/data/foods.js';
+import { ITEM } from '../../public/js/data/purchase.js';
+
+// Lo esperado se calcula con los mismos módulos, porque los menús por precio se regeneran cada semana.
+const HG = HOGAR_POR_DEFECTO;
+const VAR = semanaInicial('variado');
+const ECO = semanaInicial('economico');
+const nomD = (day, ranura, id) => nombreOpcion('desayuno', day, ranura, id);
+const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// Martes: una fruta y una verdura del desayuno distintas de las del menú que dejan el día válido.
+const okDe = (day, ranura) => Object.entries(estadosComida(day, 'mar', HG, 'desayuno')[ranura]).filter(([, e]) => e === OK).map(([o]) => o);
+const MAR = VAR.mar;
+const FRUTA0 = nomD(MAR, 'fruta', MAR.desayuno.fruta);
+const frutaId = okDe(MAR, 'fruta')[0];
+const MAR1 = aplicarCambio(MAR, { comida: 'desayuno', ranura: 'fruta', opcion: frutaId });
+const verduraId = okDe(MAR1, 'verdura').find((o) => !/\(/.test(nomD(MAR1, 'verdura', o)));
+const FRUTA = nomD(MAR, 'fruta', frutaId);
+const VERDURA = nomD(MAR1, 'verdura', verduraId);
+const ITEM_VERDURA = FOOD[verduraId] && !FOOD[verduraId].compra.partes ? ITEM[FOOD[verduraId].compra.item]?.nombre : null;
+const N_PANEL_VAR = panelSemana(VAR, HG).tarjetas.length;
+const CARTA_ECO = panelSemana(ECO, HG).tarjetas[0] ?? null;
+// Un día y una opción del desayuno peor (queda fijada al elegirla) que «Optimizar» compensa cambiando
+// la nota mostrada. Se evita el martes, que el flujo del editor ya cambió.
+const CORTO = { lun: 'Lu', mar: 'Ma', mie: 'Mi', jue: 'Ju', vie: 'Vi', sab: 'Sa', dom: 'Do' };
+const PEOR = (() => {
+  for (const dia of ['mie', 'jue', 'vie', 'sab', 'dom', 'lun']) {
+    const base = VAR[dia];
+    const est = estadosComida(base, dia, HG, 'desayuno');
+    for (const ranura of ['fruta', 'hoja', 'fruto_seco', 'verdura', 'pan', 'proteina']) {
+      for (const [o, e] of Object.entries(est[ranura] ?? {})) {
+        if (e !== OK || /\(/.test(nomD(base, ranura, o))) continue;
+        const x = aplicarCambio(base, { comida: 'desayuno', ranura, opcion: o });
+        const r = optimizarDia(x, dia, HG, [`desayuno.${ranura}`]);
+        if (r.cambios.length && mostrar(valorNotaDia(r.day, dia, HG)).numero !== mostrar(valorNotaDia(x, dia, HG)).numero) {
+          return { dia, nombre: nomD(base, ranura, o) };
+        }
+      }
+    }
+  }
+  return null;
+})();
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const SHOTS = join(ROOT, 'screenshots');
@@ -62,12 +108,13 @@ try {
   assert.ok(frutas.size >= 2, `frutas: ${[...frutas]}`);
   paso(`menú inicial variado: frutas distintas en días distintos (${[...frutas].join(', ')})`);
 
-  // Panel: el menú variado de partida tiene como mucho una mejora de ≥ 2 puntos
+  // Panel: tantas mejoras de ≥ 2 puntos como calcula recommend.js para el menú variado
   await page.locator('[data-fk="panel-toggle"]').click();
   await page.clock.runFor(1500);
-  await page.locator('.panel-rotulo', { hasText: /Sin mejoras ahora|1 mejora posible/ }).waitFor({ timeout: 10000 });
+  const rotulo = N_PANEL_VAR === 0 ? 'Sin mejoras ahora' : N_PANEL_VAR === 1 ? '1 mejora posible' : `${N_PANEL_VAR} mejoras posibles`;
+  await page.locator('.panel-rotulo', { hasText: rotulo }).waitFor({ timeout: 10000 });
   await page.locator('[data-fk="panel-toggle"]').click();
-  paso('panel «Mejora tu semana»: el menú variado de partida tiene como mucho una mejora pendiente');
+  paso(`panel «Mejora tu semana» con el menú variado: ${rotulo}`);
 
   // Optimizar dos días no repite la composición del almuerzo
   const almuerzoDe = async (corto) => {
@@ -95,16 +142,18 @@ try {
   await page.locator('[data-fk="nav-menu"]').click();
   for (const d of ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sa', 'Do']) assert.match(await textoDesayuno(d), /Huevos y queso campesino/, d);
   paso('«Económico» y «Restablecer semana» dejan huevos con queso los 7 días (sin «Plan original»)');
-  // Panel con el menú económico: tarjeta verificada (miércoles, complemento → bebida proteica)
-  await page.locator('[data-fk="panel-toggle"]').click();
-  await page.clock.runFor(1500);
-  await page.locator('.mejora').first().waitFor({ timeout: 10000 });
-  assert.match(await page.locator('.mejora').first().textContent(), /Miércoles.*Complemento.*Bebida proteica/);
-  await page.locator('.mejora button', { hasText: 'Aplicar' }).first().click();
-  await page.locator('.aviso', { hasText: 'Nota del día' }).waitFor();
-  await page.locator('[data-fk="panel-toggle"]').click();
-  paso('panel «Mejora tu semana» aplica la tarjeta verificada');
-  // Vuelta al menú variado para el resto de flujos (el martes desayuna guayaba)
+  // Panel con el menú económico: la primera tarjeta es la que calcula recommend.js y se aplica
+  if (CARTA_ECO) {
+    await page.locator('[data-fk="panel-toggle"]').click();
+    await page.clock.runFor(1500);
+    await page.locator('.mejora').first().waitFor({ timeout: 10000 });
+    assert.match(await page.locator('.mejora').first().textContent(), new RegExp(`^${DIA_NOMBRE[CARTA_ECO.dia]}`));
+    await page.locator('.mejora button', { hasText: 'Aplicar' }).first().click();
+    await page.locator('.aviso', { hasText: 'Nota del día' }).waitFor();
+    await page.locator('[data-fk="panel-toggle"]').click();
+    paso(`panel «Mejora tu semana» aplica la tarjeta del ${DIA_NOMBRE[CARTA_ECO.dia].toLowerCase()}`);
+  } else paso('panel «Mejora tu semana»: el menú económico no tiene mejoras pendientes');
+  // Vuelta al menú variado para el resto de flujos
   await page.locator('[data-fk="nav-ajustes"]').click();
   await page.locator('[data-fk="modo-variado"]').click();
   await page.locator('[data-fk="rest-semana"]').click();
@@ -115,29 +164,29 @@ try {
   assert.equal(await page.locator('.dia-btn[aria-pressed="true"]').getAttribute('aria-label'), 'Ju, jueves, hoy, nota A');
   await page.screenshot({ path: join(SHOTS, 'menu-390-claro.png') });
 
-  // Flujo T5: martes, desayuno (guayaba) → naranja + champiñón
+  // Flujo T5: martes, desayuno → otra fruta y otra verdura que dejan el día válido
   await page.getByRole('button', { name: /^Ma, martes/ }).click();
   await page.locator('.fila-comida', { hasText: 'Desayuno' }).click();
   await dialogo(page).waitFor();
   const deshacerHoja = page.locator('[role="dialog"] [data-fk="deshacer-hoja"]');
   assert.ok(await deshacerHoja.isDisabled(), 'deshacer del editor deshabilitado al abrir');
-  await chip(page, 'Naranja').click();
+  await chip(page, esc(FRUTA)).click();
   await page.locator('[role="dialog"] .aviso', { hasText: 'Nota del día' }).waitFor();
-  await chip(page, 'Champiñón').click();
-  assert.equal(await chip(page, 'Champiñón').getAttribute('aria-pressed'), 'true');
+  await chip(page, esc(VERDURA)).click();
+  assert.equal(await chip(page, esc(VERDURA)).getAttribute('aria-pressed'), 'true');
   assert.ok(await deshacerHoja.isEnabled());
   await page.screenshot({ path: join(SHOTS, 'editor-desayuno-390.png') });
-  paso('editor: elegir naranja y champiñón, aviso dentro del diálogo');
+  paso(`editor: elegir ${FRUTA.toLowerCase()} y ${VERDURA.toLowerCase()}, aviso dentro del diálogo`);
 
   // Ctrl+Z dentro del editor solo deshace lo hecho desde que se abrió
   await page.keyboard.press('Control+z');
-  assert.equal(await chip(page, 'Champiñón').getAttribute('aria-pressed'), 'false');
+  assert.equal(await chip(page, esc(VERDURA)).getAttribute('aria-pressed'), 'false');
   await page.keyboard.press('Control+z');
   await page.keyboard.press('Control+z'); // no hay más en el alcance del editor
-  assert.equal(await chip(page, 'Guayaba').getAttribute('aria-pressed'), 'true');
+  assert.equal(await chip(page, esc(FRUTA0)).getAttribute('aria-pressed'), 'true');
   assert.ok(await deshacerHoja.isDisabled());
-  await chip(page, 'Naranja').click();
-  await chip(page, 'Champiñón').click();
+  await chip(page, esc(FRUTA)).click();
+  await chip(page, esc(VERDURA)).click();
   paso('Ctrl+Z en el editor respeta su alcance');
 
   // Teclado: las flechas solo mueven el foco
@@ -177,11 +226,17 @@ try {
   await page.keyboard.press('Escape');
   paso('editor del almuerzo: selector plegado y ranuras a la vista');
 
-  // Optimizar día y deshacer
-  await page.getByRole('button', { name: /^Mi, miércoles/ }).click();
+  // Optimizar día y deshacer (antes, una opción peor del desayuno, que queda fijada)
+  assert.ok(PEOR, 'hay una opción del desayuno que «Optimizar» compensa');
+  await page.getByRole('button', { name: new RegExp(`^${CORTO[PEOR.dia]},`) }).click();
+  await page.locator('.fila-comida', { hasText: 'Desayuno' }).click();
+  await dialogo(page).waitFor();
+  await chip(page, esc(PEOR.nombre)).click();
+  await page.keyboard.press('Escape');
+  await dialogo(page).waitFor({ state: 'detached' });
   const notaAntes = await page.locator('[data-fk="insignia-dia"]').textContent();
   await page.locator('[data-fk="optimizar"]').click();
-  await page.getByRole('heading', { name: 'Optimizar miércoles' }).waitFor();
+  await page.getByRole('heading', { name: `Optimizar ${DIA_NOMBRE[PEOR.dia].toLowerCase()}` }).waitFor();
   const notaDespues = await page.locator('[data-fk="insignia-dia"]').textContent();
   assert.notEqual(notaAntes, notaDespues);
   await page.locator('[role="dialog"] button', { hasText: 'Deshacer' }).click();
@@ -190,10 +245,10 @@ try {
   assert.equal(await page.locator('[data-fk="insignia-dia"]').textContent(), notaAntes);
   paso('«Optimizar día» cambia la nota y «Deshacer» la restaura');
 
-  // Lista: champiñón presente; marcar el último ítem tras desplazarse; Deshacer visible
+  // Lista: la verdura elegida está; marcar el último ítem tras desplazarse; Deshacer visible
   await page.locator('[data-fk="nav-lista"]').click();
   await page.getByRole('heading', { name: 'Lista de compras' }).waitFor();
-  assert.ok(await page.locator('.item-nombre', { hasText: 'Champiñón' }).count());
+  if (ITEM_VERDURA) assert.ok(await page.locator('.item-nombre', { hasText: ITEM_VERDURA }).count(), ITEM_VERDURA);
   const ultimo = page.locator('.item input[type="checkbox"]').last();
   await ultimo.scrollIntoViewIfNeeded();
   await ultimo.check();
@@ -232,7 +287,7 @@ try {
   await page.reload();
   await page.locator('[data-fk="nav-menu"]').click();
   await page.getByRole('button', { name: /^Ma, martes/ }).click();
-  assert.match(await page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), /Naranja/);
+  assert.match(await page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), new RegExp(esc(FRUTA)));
   paso('persistencia tras recargar');
 
   // Ajustes: kcal con separador de miles
@@ -243,6 +298,17 @@ try {
   assert.equal(await page.locator('.kcal-input').first().inputValue(), '2.100');
   paso('ajustes: «2.100» se interpreta como 2100');
 
+  // Ajustes: reparto de las comidas (preset y personalizado, con validación de la suma)
+  await page.locator('[data-fk="reparto-almuerzo_fuerte"]').click();
+  await page.locator('.aviso', { hasText: 'Reparto de las comidas: 30 / 45 / 25 %' }).waitFor();
+  assert.equal(await page.locator('[data-fk="reparto-almuerzo_fuerte"]').getAttribute('aria-pressed'), 'true');
+  await page.locator('[data-fk="reparto-desayuno"]').fill('40');
+  await page.locator('[data-fk="reparto-usar"]').click();
+  await page.locator('.reparto .ayuda', { hasText: 'deben sumar 100 %' }).waitFor();
+  await page.locator('[data-fk="reparto-equilibrado"]').click();
+  await page.locator('.aviso', { hasText: 'Reparto de las comidas: 30 / 40 / 30 %' }).waitFor();
+  paso('ajustes: reparto de las comidas (preset, suma inválida avisada, vuelta a 30/40/30)');
+
   // Reinicio del lunes 03:00
   await page.locator('[data-fk="nav-menu"]').click();
   // jueves 12:00 → lunes 11:00; fastForward dispara una vez el intervalo de 60 s ya vencido.
@@ -250,11 +316,11 @@ try {
   await page.locator('.aviso', { hasText: 'Nueva semana' }).waitFor({ timeout: 5000 });
   await page.getByRole('heading', { name: 'Semana del 14 al 20 de dic.' }).waitFor();
   await page.getByRole('button', { name: /^Lu, lunes/ }).click();
-  // Semana nueva con el menú variado: el lunes desayuna mora
-  assert.match(await page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), /Mora/);
-  // El martes conserva lo que se fijó en el editor (naranja y champiñón)
+  // Semana nueva con el menú variado: el lunes desayuna la fruta del menú
+  assert.match(await page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), new RegExp(esc(nomD(VAR.lun, 'fruta', VAR.lun.desayuno.fruta))));
+  // El martes conserva lo que se fijó en el editor (fruta y verdura)
   await page.getByRole('button', { name: /^Ma, martes/ }).click();
-  assert.match(await page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), /Champiñón.*Naranja/);
+  assert.match(await page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), new RegExp(`${esc(VERDURA)}.*${esc(FRUTA)}`));
   assert.equal(await page.locator('.kcal-input').count(), 0);
   paso('el lunes 03:00 reinicia el menú, conserva el hogar y los elementos fijados');
   await ctx.close();

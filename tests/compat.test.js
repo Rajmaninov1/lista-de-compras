@@ -1,11 +1,12 @@
 // T3, T5, T6 (§5.4, §7).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DIAS, defaultDay, aplicarCambio, COMIDAS, ranurasDe, PLATOS } from '../public/js/core/menu.js';
+import { DIAS, diaInicial, aplicarCambio, COMIDAS, ranurasDe, PLATOS } from '../public/js/core/menu.js';
 import {
   diaValido, estadoOpcion, estadosComida, solucionesDia, cambiosDe, almuerzosCompatibles, OK, CAMBIO, BLOQ,
 } from '../public/js/core/compat.js';
 import { HOGAR_POR_DEFECTO } from '../public/js/core/household.js';
+import { cambioQueRompe, cambioPermitido } from './escenario.mjs';
 
 const H = HOGAR_POR_DEFECTO;
 
@@ -14,7 +15,7 @@ function rng(seed) {
   return () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };
 }
 
-test('T3: los 7 días por defecto son válidos (hogar por defecto, aleatorios, extremos, con y sin suplementos)', () => {
+test('T3: los 7 días de los tres menús iniciales son válidos (hogar por defecto, aleatorios, extremos, con y sin suplementos)', () => {
   const hogares = [H];
   const r = rng(42);
   for (let i = 0; i < 25; i++) {
@@ -26,19 +27,22 @@ test('T3: los 7 días por defecto son válidos (hogar por defecto, aleatorios, e
   for (const g of ['H', 'M']) {
     for (const K of [1200, 3000]) for (const sup of [true, false]) hogares.push([{ id: 'e', genero: g, kcal: K, suplementos: sup }]);
   }
-  for (const h of hogares) for (const d of DIAS) assert.ok(diaValido(defaultDay(d), d, h), `${d} inválido para ${JSON.stringify(h)}`);
+  for (const modo of ['variado', 'economico', 'muy_economico']) {
+    for (const h of hogares) for (const d of DIAS) assert.ok(diaValido(diaInicial(d, modo), d, h), `${modo} ${d} inválido para ${JSON.stringify(h)}`);
+  }
 });
 
-test('T3: la opción por defecto nunca está 🔒 en su día por defecto', () => {
+test('T3: volver a la opción del menú inicial nunca está 🔒 (tras cambiar cualquier otra de su ranura)', () => {
   for (const d of DIAS) {
-    const def = defaultDay(d);
+    const def = diaInicial(d);
     for (const c of COMIDAS) {
       for (const r of ranurasDe(c, def)) {
         if (r.editable === false) continue;
+        const propia = c === 'almuerzo' ? def.almuerzo.ranuras[r.id] : def[c][r.id];
         for (const o of r.opciones) {
-          if (o.id === r.porDefecto) continue;
+          if (o.id === propia) continue;
           const otro = aplicarCambio(def, { comida: c, ranura: r.id, opcion: o.id });
-          assert.equal(estadoOpcion(otro, d, H, c, r.id, r.porDefecto).estado, OK, `${d} ${c}.${r.id}`);
+          assert.equal(estadoOpcion(otro, d, H, c, r.id, propia).estado, OK, `${d} ${c}.${r.id}`);
         }
       }
     }
@@ -47,7 +51,7 @@ test('T3: la opción por defecto nunca está 🔒 en su día por defecto', () =>
 
 test('T5: escenario del usuario (naranja + champiñón o calabacín y champiñón)', () => {
   for (const verdura of ['calabacin_champinon', 'champinon']) {
-    let day = aplicarCambio(defaultDay('lun'), { comida: 'desayuno', ranura: 'fruta', opcion: 'naranja' });
+    let day = aplicarCambio(diaInicial('lun'), cambioPermitido(diaInicial('lun'), 'lun', H));
     day = aplicarCambio(day, { comida: 'desayuno', ranura: 'verdura', opcion: verdura });
     const est = estadosComida(day, 'lun', H, 'almuerzo').plato;
     const est2 = estadosComida(day, 'lun', H, 'almuerzo').plato;
@@ -66,7 +70,7 @@ test('T5: escenario del usuario (naranja + champiñón o calabacín y champiñó
 test('T6: propiedades de compatibilidad en toda la semana por defecto', () => {
   let hay = { ok: 0, cambio: 0, bloq: 0 };
   for (const d of DIAS) {
-    const day = defaultDay(d);
+    const day = diaInicial(d);
     for (const c of COMIDAS) {
       for (const [ranura, ops] of Object.entries(estadosComida(day, d, H, c))) {
         for (const [opcion, e] of Object.entries(ops)) {
@@ -94,16 +98,23 @@ test('T6: propiedades de compatibilidad en toda la semana por defecto', () => {
 });
 
 test('T6: bidireccionalidad', () => {
-  // Una opción de la cena cambia de estado según el plato del almuerzo…
-  const lun = defaultDay('lun');
-  const conLentejas = aplicarCambio(lun, { comida: 'almuerzo', ranura: 'plato', opcion: 'lentejas_huevo' });
-  const e1 = estadoOpcion(lun, 'lun', H, 'cena', 'proteina', 'yogur_griego_extra').estado;
-  const e2 = estadoOpcion(conLentejas, 'lun', H, 'cena', 'proteina', 'yogur_griego_extra').estado;
-  assert.notEqual(e1, e2);
+  // Una opción de la cena o del desayuno cambia de estado según el almuerzo…
+  let cambia = false;
+  for (const d of DIAS) {
+    const base = diaInicial(d);
+    const ops = (x) => ['desayuno', 'cena'].map((c) => JSON.stringify(estadosComida(x, d, H, c))).join();
+    const e0 = ops(base);
+    for (const c of cambiosDe(base, { conPlato: false }).filter((x) => x.comida === 'almuerzo').slice(0, 12)) {
+      const x = aplicarCambio(base, c);
+      if (diaValido(x, d, H) && ops(x) !== e0) { cambia = true; break; }
+    }
+    if (cambia) break;
+  }
+  assert.ok(cambia);
   // …y algún plato cambia de estado según el desayuno o la cena.
   let encontrado = false;
   for (const d of DIAS) {
-    const base = defaultDay(d);
+    const base = diaInicial(d);
     const est0 = estadosComida(base, d, H, 'almuerzo').plato;
     for (const c of cambiosDe(base, { conPlato: false }).filter((x) => x.comida !== 'almuerzo')) {
       const est1 = estadosComida(aplicarCambio(base, c), d, H, 'almuerzo').plato;
@@ -115,10 +126,11 @@ test('T6: bidireccionalidad', () => {
 });
 
 test('soluciones del día: incluyen cambios de plato y todas dejan el día válido', () => {
-  const day = aplicarCambio(defaultDay('lun'), { comida: 'cena', ranura: 'proteina', opcion: 'yogur_griego_extra' });
+  const rompe = cambioQueRompe(diaInicial('lun'), 'lun', H);
+  const day = aplicarCambio(diaInicial('lun'), rompe);
   assert.ok(!diaValido(day, 'lun', H));
   const sols = solucionesDia(day, 'lun', H);
   assert.ok(sols.length > 0);
-  assert.ok(sols.some((s) => s.ranura === 'proteina' && s.comida === 'cena'), 'puede deshacer la propia ranura');
+  assert.ok(sols.some((s) => s.ranura === rompe.ranura && s.comida === rompe.comida), 'puede deshacer la propia ranura');
   for (const s of sols) assert.ok(diaValido(aplicarCambio(day, s), 'lun', H));
 });

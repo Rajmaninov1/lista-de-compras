@@ -1,7 +1,8 @@
-// T4 Lista vs PDF, T9 Lista, T12 Texto para compartir (§8).
+// T4 Lista de la semana, T9 Lista, T12 Texto para compartir (§8).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultWeek, DIAS, aplicarCambio } from '../public/js/core/menu.js';
+// Semana neutra (opción por defecto de cada ranura): fija aunque se regeneren los menús por precio.
+import { DIAS, aplicarCambio, semanaInicial, defaultWeek } from '../public/js/core/menu.js';
 import { HOGAR_POR_DEFECTO } from '../public/js/core/household.js';
 import { agregar, generarLista, presentar, redondeoPeso, reconciliar, aumento, conFraccion } from '../public/js/core/shopping.js';
 import { textoLista } from '../public/js/core/share-text.js';
@@ -9,54 +10,18 @@ import { ITEM } from '../public/js/data/purchase.js';
 
 const H = HOGAR_POR_DEFECTO;
 
-// Uso semanal del PDF (anexo A): g, ml o unidades.
-const PDF = {
-  tomate: 2250, calabacin: 1700, espinaca: 1900, pan_integral: 1456, almendras: 500, leche: 4600,
-  proteina_vegetal: 925, bebida_almendras: 645, granola: 420, avena: 460, chia: 280,
-  pechuga: 470, pernil: 500, sardinas: 280, atun: 490, salmon: 470, cerdo: 350, res: 470,
-  arroz_integral: 240, arroz_blanco: 230, pasta_integral: 280, lentejas: 210, frijoles: 210, papa: 620,
-  tomate_salsa: 1000, aceite: 300,
-  // Mezclas del PDF repartidas por partes iguales: ensalada servida 4.600 / 1,2 g (lechuga, pepino,
-  // tomate, zanahoria) y verduras cocidas 1.600 g (zanahoria, brócoli, habichuela), con su factor de limpieza.
-  lechuga: (4600 / 1.2) * 0.25 * 1.1, pepino: (4600 / 1.2) * 0.25 * 1.05,
-  zanahoria: (4600 / 1.2) * 0.25 * 1.12 + (1600 / 3) * 1.12, brocoli: (1600 / 3) * 1.4, habichuela: (1600 / 3) * 1.12,
-};
-PDF.tomate += (4600 / 1.2) * 0.25 * 1.1; // el tomate de la ensalada se suma al del desayuno
-
-test('T4: uso semanal sin redondear dentro de ±10 % del PDF', () => {
-  const acc = agregar(defaultWeek(), H);
-  for (const [id, ref] of Object.entries(PDF)) {
-    assert.ok(acc[id], `falta ${id}`);
-    assert.ok(Math.abs(acc[id].uso - ref) <= 0.1 * ref, `${id}: ${acc[id].uso.toFixed(0)} vs ${ref}`);
+test('T4: la lista cubre el uso de la semana (dentro del margen de envases) y todo ítem tiene texto', () => {
+  for (const modo of ['variado', 'economico', 'muy_economico']) {
+    const semana = semanaInicial(modo);
+    const acc = agregar(semana, H);
+    const lista = generarLista(semana, H).flatMap((g) => g.items);
+    assert.ok(lista.length > 15, modo);
+    for (const i of lista) {
+      assert.ok(i.texto && i.texto.length > 0, `${modo} ${i.id}`);
+      assert.ok(acc[i.id], `${modo} ${i.id} sin uso`);
+    }
+    assert.ok(acc.huevos.unidades > 0, modo);
   }
-  assert.ok(Math.abs(acc.huevos.unidades - 70) < 1e-9);
-  assert.ok(Math.abs(acc.guayaba.unidades - 28) < 1e-9);
-  assert.ok(Math.abs(acc.tortillas.unidades - 6) < 1e-9);
-  assert.ok(Math.abs(acc.aguacate.unidades - 0.8) < 1e-9);
-});
-
-test('T4: presentaciones que el PDF da en presentación', () => {
-  const l = Object.fromEntries(generarLista(defaultWeek(), H).flatMap((g) => g.items).map((i) => [i.id, i]));
-  const esperadas = {
-    huevos: 70, pan_integral: 3, proteina_vegetal: 4, bebida_almendras: 3, granola: 1, // bebida: el 4.º cubriría ~6 % (margen) avena: 1,
-    salmon: 2, tortillas: 6, aguacate: 1, arroz_integral: 1, arroz_blanco: 1, guayaba: 28,
-  };
-  for (const [id, n] of Object.entries(esperadas)) assert.equal(l[id].mostrada, n, id);
-  assert.deepEqual(l.banano.mostrada, { mediano: 14, pequeno: 14 });
-  assert.equal(l.banano.texto, '14 medianos + 14 pequeños');
-  assert.equal(l.huevos.texto, '70 unidades: 2 cubetas de 30 + 1 paquete de 12');
-  // Ítems con varias presentaciones: mostrada es el total comprado.
-  assert.equal(l.sardinas.texto, '1 lata de 280 g (se usan ~280 g)');
-  assert.equal(l.atun.texto, '3 latas de 156 g (se usan ~470 g) · peso escurrido');
-  assert.equal(l.espinaca.mostrada, 1800);
-  // Bolsas de 300 g y 200 g: 6 × 300 g dejan ~80 g por debajo, dentro del margen del 10 % (§8.3).
-  assert.match(l.espinaca.texto, /^6 bolsas de 300 g \(se usan ~1,9 kg; faltan ~\d+ g: usa lo que sobró o sirve un poco menos\) \(mejor en dos compras\)$/);
-  assert.match(l.arroz_integral.texto, /alcanza ~4 semanas/);
-  assert.match(l.leche.texto, /^5 bolsas de 900 ml \(se usan ~4,6 L; faltan ~\d+ ml/);
-  assert.equal(l.calabacin.texto, '4 bandejas de 500 g (se usan ~1,7 kg)');
-  assert.equal(l.trucha, undefined);
-  assert.match(l.cerdo.texto, /^~350 g · bandejas de ~500 g$/);
-  assert.equal(l.tomate.texto, '~3,3 kg'); // desayuno 2,25 kg + tomate de la ensalada
 });
 
 test('T9: redondeo hacia arriba y modos', () => {
@@ -87,21 +52,19 @@ test('T9: redondeo hacia arriba y modos', () => {
   assert.equal(conFraccion(1.5), '1½');
 });
 
-test('T9: suplementos solo con interruptor; la granola solo suma a los hombres', () => {
+test('T9: suplementos solo con interruptor', () => {
   const sinSup = H.map((p) => ({ ...p, suplementos: false }));
   assert.ok(!agregar(defaultWeek(), sinSup).creatina);
   const uno = [{ ...H[0], suplementos: true }];
   assert.ok(Math.abs(agregar(defaultWeek(), uno).creatina.uso - 21) < 1e-9);
-  const mujeres = H.filter((p) => p.genero === 'M');
-  assert.ok(!agregar(defaultWeek(), mujeres).granola);
-  assert.ok(agregar(defaultWeek(), H.filter((p) => p.genero === 'H')).granola.uso > 0);
 });
 
 test('T9: casillas — se desmarcan solo si la cantidad mostrada aumenta; «cambiados»', () => {
   const lista = generarLista(defaultWeek(), H);
-  const compras = { huevos: 70, espinaca: 2000, banano: { mediano: 14, pequeno: 13 }, inexistente: 1 };
+  const items = Object.fromEntries(lista.flatMap((g) => g.items).map((i) => [i.id, i]));
+  const compras = { huevos: items.huevos.mostrada, espinaca: 2000, banano: { mediano: items.banano.mostrada.mediano - 1 }, inexistente: 1 };
   const r = reconciliar(lista, compras, ['otro']);
-  assert.equal(r.compras.huevos, 70);
+  assert.equal(r.compras.huevos, items.huevos.mostrada);
   assert.equal(r.compras.espinaca, 2000, 'si bajó, sigue marcada');
   assert.equal(r.compras.banano, undefined, 'el vector subió en un componente');
   assert.ok(r.cambiados.includes('banano'));
@@ -116,16 +79,18 @@ test('T12: texto para compartir con categorías y ✓', () => {
   const lineas = t.split('\n');
   assert.equal(lineas[0], 'Lista de compras · Semana del 7 al 13 de dic.');
   assert.ok(lineas.includes('Frutas'));
-  assert.ok(lineas.includes('• Huevos: 70 unidades: 2 cubetas de 30 + 1 paquete de 12 ✓'));
-  assert.ok(lineas.includes('• Calabacín: 4 bandejas de 500 g (se usan ~1,7 kg)'));
+  assert.ok(lineas.some((l) => /^• Huevos: \d+ unidades: .* ✓$/.test(l)), 'huevos marcados');
+  assert.ok(lineas.some((l) => /^• Calabacín: \d+ bandejas de 500 g/.test(l)) && !lineas.some((l) => l.startsWith('• Calabacín') && l.endsWith('✓')));
   assert.ok(t.indexOf('Frutas') < t.indexOf('Verduras y hojas'));
 });
 
 test('lista con alternativas: champiñón aparece y calabacín baja', () => {
+  const antes = agregar(defaultWeek(), H).calabacin?.uso ?? 0;
   const dias = defaultWeek();
   for (const d of DIAS) dias[d] = aplicarCambio(dias[d], { comida: 'desayuno', ranura: 'verdura', opcion: 'champinon' });
   const ids = generarLista(dias, H).flatMap((g) => g.items).map((i) => i.id);
-  assert.ok(ids.includes('champinon') && !ids.includes('calabacin'));
+  assert.ok(ids.includes('champinon'));
+  assert.ok((agregar(dias, H).calabacin?.uso ?? 0) < antes);
 });
 
 test('mezclas: el peso servido se reparte en sus ingredientes sin perder ni duplicar', async () => {
@@ -133,6 +98,7 @@ test('mezclas: el peso servido se reparte en sus ingredientes sin perder ni dupl
   const { porcionesComida } = await import('../public/js/core/portions.js');
   const { DIAS, COMIDAS } = await import('../public/js/core/menu.js');
   const dias = defaultWeek();
+  for (const d of ['lun', 'mie', 'vie']) dias[d] = aplicarCambio(dias[d], { comida: 'almuerzo', ranura: 'verdura', opcion: 'ensalada' });
   const servido = { ensalada: 0, verduras_cocidas: 0 };
   for (const d of DIAS) for (const c of COMIDAS) for (const p of H) {
     for (const x of porcionesComida(c, dias[d], d, p)) if (x.food in servido) servido[x.food] += x.g;

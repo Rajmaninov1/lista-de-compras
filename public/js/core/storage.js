@@ -1,7 +1,9 @@
 // Persistencia en localStorage con versión, migración y validación campo por campo (§9).
 // `store` se inyecta (window.localStorage en la app; un doble en las pruebas).
 
-import { DIAS, PLATO, ranurasDe, platoDefaults, diaInicial, aplicarCambio, MODOS, MODOS_SEMANA, ROTACION_ID } from './menu.js';
+import { DIAS, PLATO, ranurasDe, platoDefaults, diaInicial, aplicarCambio, MODOS, MENUS_ID } from './menu.js';
+import { ALIAS_PLATO } from '../data/lunches.js';
+import { validarReparto, REPARTO_DEFECTO } from './portions.js';
 import { validarHogar } from './household.js';
 import { ITEM } from '../data/purchase.js';
 import { DESAYUNO } from '../data/breakfast.js';
@@ -81,14 +83,14 @@ export function escribirJSON(store, clave, valor) {
 // Devuelve { config, existia } (existia: había un lc:config que se pudo parsear y migrar).
 // «Menú inicial» del hogar (§14.3): ausente, inválido o el retirado «Plan original» → 'variado'.
 export const validarModo = (m) => (MODOS.includes(m) ? m : 'variado');
-// Menú con el que se armó una semana: admite además 'original' (semanas antiguas).
-const validarModoSemana = (m) => (MODOS_SEMANA.includes(m) ? m : 'variado');
+// Menú con el que se armó una semana (las semanas antiguas del «Plan original» pasan a 'variado').
+const validarModoSemana = (m) => (MODOS.includes(m) ? m : 'variado');
 
 export function cargarConfig(store) {
   const { valor } = leerJSON(store, K_CONFIG);
   const m = migrar(valor);
-  if (!m) return { config: { version: VERSION, personas: validarHogar(null), menuInicial: 'variado' }, existia: false };
-  return { config: { version: VERSION, personas: validarHogar(m.personas), menuInicial: validarModo(m.menuInicial) }, existia: true };
+  if (!m) return { config: { version: VERSION, personas: validarHogar(null), menuInicial: 'variado', reparto: { ...REPARTO_DEFECTO } }, existia: false };
+  return { config: { version: VERSION, personas: validarHogar(m.personas), menuInicial: validarModo(m.menuInicial), reparto: validarReparto(m.reparto) }, existia: true };
 }
 
 // ── Preferencias ────────────────────────────────────────────────────────
@@ -125,7 +127,7 @@ function validarDia(raw, dia, modo) {
   const d = raw && typeof raw === 'object' ? raw : {};
   const des = validarComida(DESAYUNO.ranuras, d.desayuno, def.desayuno);
   const cen = validarComida(CENA.ranuras, d.cena, def.cena);
-  let plato = d.almuerzo?.plato;
+  let plato = ALIAS_PLATO[d.almuerzo?.plato] ?? d.almuerzo?.plato;
   let alm;
   if (!PLATO[plato]) {
     plato = def.almuerzo.plato;
@@ -189,7 +191,7 @@ export function semanaNueva(wid, modo = 'variado') {
     version: VERSION,
     weekId: wid,
     menuInicial: validarModoSemana(modo),
-    rotacion: ROTACION_ID,
+    menus: MENUS_ID,
     dias: Object.fromEntries(DIAS.map((d) => [d, diaInicial(d, validarModoSemana(modo))])),
     fijadas: Object.fromEntries(DIAS.map((d) => [d, []])),
     descartadas: [],
@@ -206,9 +208,9 @@ export function validarSemana(raw, wid, modo = 'variado') {
   if (!m || m.weekId !== wid) return semanaNueva(wid, modo);
   const s = semanaNueva(wid, modo);
   // Semanas guardadas antes de la v13 no traen el campo: eran del menú del PDF (§14.3).
-  s.menuInicial = m.menuInicial === undefined ? 'original' : validarModoSemana(m.menuInicial);
+  s.menuInicial = validarModoSemana(m.menuInicial);
   // Sin el campo: semana guardada antes de existir; main.js la pasa a la rotación vigente.
-  s.rotacion = typeof m.rotacion === 'string' ? m.rotacion : null;
+  s.menus = typeof m.menus === 'string' ? m.menus : null;
   for (const d of DIAS) {
     const { day, desconocidas } = validarDia(m.dias?.[d], d, modo);
     s.dias[d] = day;

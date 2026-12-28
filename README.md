@@ -1,12 +1,13 @@
 # Menú y lista de compras
 
-Sitio web estático (HTML + CSS + JavaScript con módulos ES, sin paso de compilación) que parte de un plan semanal de alimentación y permite:
+Sitio web estático (HTML + CSS + JavaScript con módulos ES, sin paso de compilación) que arma el menú semanal con reglas por categoría de alimento y permite:
 
 - intercambiar ingredientes del desayuno, el almuerzo y la cena;
 - ver qué alternativas combinan con lo elegido ese día (bloqueos en ambas direcciones);
 - calificar cada día y la semana (A–E) con 28 nutrientes, sin mostrar cifras nutricionales;
 - recibir recomendaciones («Sugerido», «Mejora tu semana», «Optimizar día») que no repiten el mismo almuerzo ni la misma proteína en la semana;
-- empezar cada semana con un menú variado (desayuno y cena rotan entre 2–3 opciones con notas altas), uno económico (ajuste propio de este hogar en `public/js/data/economico.js`) o uno muy económico (generado con `npm run muy-economico -- --escribir`), según el ajuste «Menú inicial». El plan original del PDF ya no se ofrece, pero sigue siendo la referencia interna de los umbrales;
+- empezar cada semana con uno de tres menús por precio (ajuste «Menú inicial»), generados con las mismas reglas de salud y de práctica (`npm run menus`, ver «Reglas»): **Variado** (mejor nota y más variedad; el costo solo desempata), **Económico** (el más barato con las preferencias del hogar) y **Muy económico** (el más barato);
+- elegir cómo se reparten las kcal del día entre desayuno, almuerzo y cena (ajuste «Reparto de las comidas»);
 - generar la lista de compras semanal según el hogar (personas, calorías y género).
 
 Todo se guarda en el navegador (`localStorage`) y el menú y la lista se reinician cada lunes a las 3:00 a. m. (hora del dispositivo).
@@ -29,10 +30,28 @@ Requiere Node ≥ 20. No hay dependencias.
 ```bash
 npm test            # pruebas unitarias (node --test)
 npm run serve       # sirve public/ en http://127.0.0.1:8787 aplicando _headers
-npm run diagnostico # márgenes, estados ✅/🟡/🔒 y notas del menú por defecto
+npm run diagnostico # márgenes, estados ✅/🟡/🔒 y notas de un menú inicial (MODO=economico npm run diagnostico)
 npm run smoke       # prueba de humo en Chromium (ver abajo)
-npm run rotacion    # regenera public/js/data/rotation.js (menú inicial variado)
+npm run menus       # regenera los tres menús por precio (public/js/data/menus.js); tarda varios minutos
 ```
+
+Para ir más rápido, cada nivel se puede calcular por separado y en paralelo, y luego escribir:
+
+```bash
+node tools/gen-menus.mjs --nivel muy_economico
+```
+
+```bash
+node tools/gen-menus.mjs --escribir
+```
+
+### Reglas
+
+**Porciones por categoría** (`public/js/core/portions.js`). Cada opción trae una porción de referencia para un adulto de 1.900 kcal. Para cada persona, el objetivo de una comida es sus kcal × el reparto (30/40/30 por defecto). Verduras y hojas no cambian; la fruta, las proteínas y las grasas o polvos cambian poco con las kcal; el cereal, el pan o el tubérculo llenan lo que falta. Reglas prácticas: pan del desayuno ≥ ½ porción; almuerzo con mínimos servibles (carbohidrato, carne o pescado, huevo, legumbre); verdura del desayuno ≤ 150 g; avena de la cena ≥ 25 g; el desayuno absorbe lo que se pasan el almuerzo y la cena.
+
+**Salud** (`public/js/data/targets.js`), para el hogar y para un panel de 1.200 a 3.000 kcal: cada día, proteína, fibra, hierro, calcio, vitamina C y folato al 90 % de su meta, grasa entre 20 y 35 % de las kcal, grasa saturada < 10 %, kcal en ±7 % (las porciones mínimas prácticas no dejan menos con 1.200 kcal) y nota ≥ 97; cada semana, omega-3 (EPA + DHA) con media ≥ 250 mg/día y pescado graso al menos 2 días.
+
+**Práctica**: verduras cocidas (sin ensalada cruda), repollo en una comida al día como mucho y nunca con legumbre, una proteína en polvo por noche, ninguna legumbre en días seguidos y topes de repetición por semana según el nivel (`tools/gen-menus.mjs`, `NIVELES`). Precios: SIPSA del DANE de la semana × 1,23; lo que el SIPSA no cubre, precios del hogar (`tools/precios.mjs`).
 
 ### Prueba de humo
 
@@ -57,7 +76,7 @@ public/            sitio publicado (Cloudflare Pages)
   js/core/         lógica pura (porciones, compatibilidad, nota, recomendaciones, lista, semana, almacenamiento, estado)
   js/ui/           vistas e interacción
 tests/             pruebas unitarias, diagnóstico y prueba de humo
-tools/             extractor de USDA (solo desarrollo)
+tools/             generador de menús, precios (SIPSA) y extractor de USDA (solo desarrollo)
 ```
 
 Las cantidades y la nota se calculan según el número de personas, las calorías diarias y el género de cada una (adultos). No contempla embarazo ni lactancia.

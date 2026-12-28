@@ -45,9 +45,12 @@ jobs:
             echo "nuevo=si" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Regenerar el menú muy económico (si ahorra ≥ 3 %)
+      - name: Regenerar los tres menús por precio (en paralelo)
         if: steps.sipsa.outputs.nuevo == 'si'
-        run: node tools/gen-muy-economico.mjs --escribir --si-ahorra 3 > /dev/null
+        run: |
+          for n in muy_economico economico variado; do node tools/gen-menus.mjs --nivel $n > /dev/null & done
+          wait
+          node tools/gen-menus.mjs --escribir
 
       - name: Pruebas
         if: steps.sipsa.outputs.nuevo == 'si'
@@ -58,7 +61,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add tools/precios/sipsa-actual.json public/js/data/precios-info.js public/js/data/muy-economico.js
+          git add tools/precios/sipsa-actual.json tools/menus public/js/data/precios-info.js public/js/data/menus.js
           if git diff --cached --quiet; then echo "Nada que publicar."; exit 0; fi
           SEMANA=$(python3 -c "import json; print(json.load(open('tools/precios/sipsa-actual.json'))['semana'])")
           git commit -m "Precios SIPSA: ${SEMANA}" -m "Fuente: DANE, SIPSA — Boletín semanal de precios mayoristas (www.dane.gov.co)."

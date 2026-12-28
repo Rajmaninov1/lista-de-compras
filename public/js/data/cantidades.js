@@ -1,7 +1,9 @@
-// Ayudantes para escribir las cantidades base de los menús (desayuno, almuerzo y cena).
-// g(H, M): gramos para hombre y mujer · u(H, M): unidades · it(food, q): ítem · opt: opción de ranura.
+// Ayudantes para escribir las porciones de referencia de cada opción (desayuno, almuerzo y cena).
+// Cada opción trae UNA porción de referencia para un adulto de REF_KCAL (core/portions.js); las
+// porciones de cada persona salen de escalarla por categoría según sus kcal y el reparto del día.
+// g(x): gramos · u(x, tam?): unidades · it(food, q): ítem · opt: opción de ranura.
 
-export const g = (H, M = H) => ({ H: { g: H }, M: { g: M } });
-export const u = (H, M = H) => ({ H: { u: H }, M: { u: M } });
+export const g = (x) => ({ q: { g: x } });
+export const u = (x, tam) => ({ q: tam ? { u: x, tam } : { u: x } });
 export const it = (food, q) => ({ food, ...q });
 export const opt = (id, nombre, ...items) => ({ id, nombre, items });

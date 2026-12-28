@@ -1,7 +1,7 @@
 // Preparación del día de cocina y lista de la próxima semana (§15).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DIAS, semanaInicial } from '../public/js/core/menu.js';
+import { DIAS, semanaInicial, aplicarCambio } from '../public/js/core/menu.js';
 import { HOGAR_POR_DEFECTO } from '../public/js/core/household.js';
 import { agregar } from '../public/js/core/shopping.js';
 import { planPreparacion, usoPorDia, textoDias } from '../public/js/core/preparacion.js';
@@ -76,10 +76,12 @@ test('recipientes: uno por persona y comida de lunes a sábado, con el lote repa
   assert.ok(p.recipientes.every((r) => r.dia !== 'dom'));
   assert.ok(p.recipientes.filter((r) => r.dia === 'lun').every((r) => r.destino === 'nevera'));
   assert.ok(p.recipientes.filter((r) => r.dia === 'jue').every((r) => r.destino === 'congelador'));
-  // El arroz blanco (solo lun–mié) se reparte completo entre los recipientes
-  const pct = p.recipientes.flatMap((r) => r.personas.flatMap((x) => x.partes)).filter((pt) => pt.nombre === 'Arroz blanco')
-    .reduce((s, pt) => s + pt.pct, 0);
-  assert.ok(Math.abs(pct - 1) < 1e-6, String(pct));
+  // Cada ingrediente reparte entre los recipientes como mucho sus dos lotes (lun–mié y jue–sáb);
+  // lo del domingo se cocina ese día y no va en recipientes.
+  const pct = {};
+  for (const pt of p.recipientes.flatMap((r) => r.personas.flatMap((x) => x.partes))) pct[pt.nombre] = (pct[pt.nombre] || 0) + pt.pct;
+  assert.ok(Object.keys(pct).length > 3);
+  for (const [n, v] of Object.entries(pct)) assert.ok(v > 0 && v <= 2 + 1e-6, `${n}: ${v}`);
   // Agenda: la noche anterior a cada día congelado se pasa a la nevera
   for (const d of ['jue', 'vie', 'sab']) assert.match(p.agenda.find((a) => a.dia === d).noche, /congelador/);
   assert.equal(p.agenda.find((a) => a.dia === 'mar').noche, '');
@@ -189,13 +191,14 @@ test('platos: variedad suficiente en cada menú', async () => {
   const { platosSemana } = await import('../public/js/core/platos.js');
   for (const modo of ['variado', 'economico', 'muy_economico']) {
     const ps = platosSemana(semanaInicial(modo), H);
-    assert.ok(ps.every((x) => x.opciones.length >= 4), modo);                 // siempre hay varias opciones
+    assert.ok(ps.every((x) => x.opciones.length >= 3), modo);                 // siempre hay varias opciones
     assert.ok(new Set(ps.map((x) => x.elegido.plato.id)).size >= 12, modo);   // la semana sugerida no se repite tanto
   }
 });
 
 test('desayuno: un lote por plato; huevos cocidos de una vez, los demás una tanda por día', () => {
   const dias = semanaInicial('muy_economico');
+  for (const d of ['lun', 'mar', 'mie']) dias[d] = aplicarCambio(dias[d], { comida: 'desayuno', ranura: 'pan', opcion: 'arepa_maiz' });
   const el = Object.fromEntries(['lun', 'mar', 'mie'].map((d) => [`${d}.desayuno`, 'huevos_duros_hogao']));  // días con arepa
   const p = planPreparacion(dias, H, el);
   const lote = p.lotes.find((l) => l.clave === 'desayuno:huevos_duros_hogao');

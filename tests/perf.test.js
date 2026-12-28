@@ -1,7 +1,7 @@
 // T10 Rendimiento: editor completo de desayuno con 12 personas (estados + «Sugerido»).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultDay } from '../public/js/core/menu.js';
+import { diaInicial } from '../public/js/core/menu.js';
 import { estadosComida } from '../public/js/core/compat.js';
 import { sugeridos } from '../public/js/core/recommend.js';
 import { limpiarCache } from '../public/js/core/nutrition.js';
@@ -16,7 +16,7 @@ function editor(day) {
 }
 
 test('T10: editor de desayuno, 12 personas, mediana de 5 < 250 ms', { concurrency: false }, () => {
-  const day = defaultDay('mie');
+  const day = diaInicial('mie');
   editor(day); // calentamiento
   const tiempos = [];
   for (let i = 0; i < 5; i++) {

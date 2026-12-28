@@ -1,7 +1,7 @@
-// Cena (§5.2, §5.3). Cantidades base: H = 1.900 kcal, M = 1.230 kcal.
-// La opción por defecto reproduce exactamente el PDF.
+// Cena: tazón lácteo con proteína, cereal, semilla y fruta (sin verdura).
+// Cada opción trae la porción de referencia para un adulto de REF_KCAL (core/portions.js).
 
-import { g, it, opt } from './cantidades.js';
+import { g, u, it, opt } from './cantidades.js';
 
 export const CENA = {
   id: 'cena',
@@ -9,15 +9,15 @@ export const CENA = {
   ranuras: [
     {
       id: 'base', etiqueta: 'Base', porDefecto: 'leche', editable: true,
-      criterio: 'mismos gramos de proteína (H ≈ 6,6 g · M ≈ 4,3 g)',
+      criterio: 'mismos gramos de proteína',
       opciones: [
-        opt('leche', 'Leche semidescremada deslactosada', it('leche', g(200, 130))),
-        opt('yogur_griego', 'Yogur griego natural', it('yogur_griego', g(65, 45))),
+        opt('leche', 'Leche semidescremada deslactosada', it('leche', g(200))),
+        opt('yogur_griego', 'Yogur griego natural', it('yogur_griego', g(65))),
       ],
     },
     {
       id: 'proteina', etiqueta: 'Proteína', porDefecto: 'proteina_vegetal', editable: true,
-      criterio: 'mismos gramos de proteína (15 g)',
+      criterio: 'mismos gramos de proteína',
       opciones: [
         opt('proteina_vegetal', 'Proteína vegetal', it('proteina_vegetal', g(33))),
         opt('yogur_griego_extra', 'Yogur griego (porción adicional)', it('yogur_griego', g(150))),
@@ -25,27 +25,27 @@ export const CENA = {
     },
     {
       id: 'complemento', etiqueta: 'Complemento', porDefecto: 'bebida_almendras', editable: true,
-      criterio: 'mismas kcal (H ≈ 109 · M ≈ 70)',
+      criterio: 'mismas kcal',
       opciones: [
-        opt('bebida_almendras', 'Bebida de almendras en polvo', it('bebida_almendras', g(28, 18))),
-        opt('almendras_molidas', 'Almendras molidas', it('almendras', g(19, 12))),
-        opt('bebida_proteica', 'Bebida proteica en polvo', it('bebida_proteica', g(35, 25))),
+        opt('bebida_almendras', 'Bebida de almendras en polvo', it('bebida_almendras', g(28))),
+        opt('almendras_molidas', 'Almendras molidas', it('almendras', g(19))),
+        opt('bebida_proteica', 'Bebida proteica en polvo', it('bebida_proteica', g(35))),
       ],
     },
     {
       id: 'cereal', etiqueta: 'Cereal', porDefecto: 'avena_granola', editable: true,
-      criterio: 'mismas kcal (H ≈ 183 · M ≈ 57); la granola es solo para hombres',
+      criterio: 'mismas kcal',
       opciones: [
-        opt('avena_granola', 'Avena y granola', it('avena', g(18, 15)), it('granola', g(30, 0))),
-        opt('avena', 'Avena', it('avena', g(48, 15))),
-        opt('avena_cacao', 'Avena con cacao', it('avena', g(45, 15)), it('cacao', g(8, 3))),
-        opt('platano', 'Plátano maduro', it('platano', g(150, 45))),
-        opt('mazorca', 'Mazorca', it('mazorca', g(215, 65))),
+        opt('avena_granola', 'Avena y granola', it('avena', g(18)), it('granola', g(30))),
+        opt('avena', 'Avena', it('avena', g(48))),
+        opt('avena_cacao', 'Avena con cacao', it('avena', g(45)), it('cacao', g(8))),
+        opt('platano', 'Plátano maduro', it('platano', g(150))),
+        opt('mazorca', 'Mazorca', it('mazorca', g(215))),
       ],
     },
     {
       id: 'semilla', etiqueta: 'Semilla', porDefecto: 'chia', editable: true,
-      criterio: 'mismas kcal (≈ 49)',
+      criterio: 'mismas kcal',
       opciones: [
         opt('chia', 'Chía', it('chia', g(10))),
         opt('linaza', 'Linaza molida', it('linaza', g(9))),
@@ -55,21 +55,21 @@ export const CENA = {
     },
     {
       id: 'fruta', etiqueta: 'Fruta', porDefecto: 'banano', editable: true,
-      criterio: 'mismas kcal (H ≈ 107 · M ≈ 71)',
+      criterio: 'mismas kcal',
       opciones: [
-        opt('banano', 'Banano', { food: 'banano', H: { u: 1, tam: 'mediano' }, M: { u: 1, tam: 'pequeno' } }),
-        opt('fresa', 'Fresa', it('fresa', g(335, 225))),
-        opt('mango', 'Mango', it('mango', g(180, 120))),
-        opt('papaya', 'Papaya', it('papaya', g(250, 165))),
-        opt('manzana', 'Manzana', it('manzana', g(205, 135))),
-        opt('pera', 'Pera', it('pera', g(185, 125))),
-        opt('arandanos', 'Arándanos', it('arandanos', g(185, 125))),
-        opt('mora', 'Mora', it('mora', g(250, 165))),
+        opt('banano', 'Banano', it('banano', u(1, 'mediano'))),
+        opt('fresa', 'Fresa', it('fresa', g(335))),
+        opt('mango', 'Mango', it('mango', g(180))),
+        opt('papaya', 'Papaya', it('papaya', g(250))),
+        opt('manzana', 'Manzana', it('manzana', g(205))),
+        opt('pera', 'Pera', it('pera', g(185))),
+        opt('arandanos', 'Arándanos', it('arandanos', g(185))),
+        opt('mora', 'Mora', it('mora', g(250))),
         // Frutas que antes eran solo del desayuno (mismas kcal: H ≈ 107 · M ≈ 71)
-        opt('guayaba', 'Guayaba', it('guayaba', g(155, 105))),
-        opt('naranja', 'Naranja', it('naranja', g(230, 150))),
-        opt('mandarina', 'Mandarina', it('mandarina', g(200, 135))),
-        opt('pina', 'Piña', it('pina', g(215, 140))),
+        opt('guayaba', 'Guayaba', it('guayaba', g(155))),
+        opt('naranja', 'Naranja', it('naranja', g(230))),
+        opt('mandarina', 'Mandarina', it('mandarina', g(200))),
+        opt('pina', 'Piña', it('pina', g(215))),
       ],
     },
     // Sin verdura: la cena es un tazón lácteo con proteína de chocolate o vainilla, y la verdura no

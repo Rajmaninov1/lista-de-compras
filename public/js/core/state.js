@@ -1,8 +1,8 @@
 // Estado de la app y reductores puros (§7, §9, S9). Cada reductor devuelve un estado nuevo.
 // state = { config: { version, personas }, semana: {...lc:semana}, prefs: {...lc:prefs} }
 
-import { DIAS, aplicarCambio, cloneDay, ranurasDe, diaInicial, diaConRotacion, aplicarEconomico, ROTACION_ID } from './menu.js';
-import { ROTACIONES_ANTERIORES } from '../data/rotation-history.js';
+import { DIAS, aplicarCambio, cloneDay, ranurasDe, diaInicial, MENUS_ID } from './menu.js';
+import { validarReparto } from './portions.js';
 import { diaValido } from './compat.js';
 import { MAX_PERSONAS, nuevoId } from './household.js';
 import { semanaNueva } from './storage.js';
@@ -157,6 +157,11 @@ export function setMenuInicial(state, modo) {
   return { ...state, config: { ...state.config, menuInicial: modo } };
 }
 
+// Reparto de las kcal del día entre desayuno, almuerzo y cena (fracciones que suman 1).
+export function setReparto(state, reparto) {
+  return { ...state, config: { ...state.config, reparto: validarReparto(reparto) } };
+}
+
 // ¿Hay algo que aplicar a esta semana? (botón permanente y botón del aviso)
 export const puedeAplicarMenu = (state) => state.semana.menuInicial !== state.config.menuInicial;
 
@@ -216,31 +221,11 @@ export function aplicarMenuInicial(state) {
   return conSemana(state, (s) => { s.dias = dias; s.menuInicial = state.config.menuInicial; });
 }
 
-// Pasa la semana en curso a la rotación vigente (menú variado). Solo cambia ranuras del
-// desayuno y la cena sin fijar que conservan el valor de una rotación anterior para ese día;
-// un día que quedaría descuadrado se deja como estaba. Devuelve { state, cambiados }.
-export function migrarRotacion(state) {
-  const sem = state.semana;
-  if (sem.rotacion === ROTACION_ID) return { state, cambiados: 0 };
-  // Los menús fijos (original, económico, muy económico) no dependen de la rotación.
-  if (sem.menuInicial !== 'variado') return { state: conSemana(state, (s) => { s.rotacion = ROTACION_ID; }), cambiados: 0 };
-  const modo = sem.menuInicial;
-  const hogar = state.config.personas;
-  let cambiados = 0;
-  const next = conSemana(state, (s) => {
-    s.rotacion = ROTACION_ID;
-    for (const d of DIAS) {
-      const actual = s.dias[d];
-      const nuevo = diaInicial(d, modo);
-      const viejos = ROTACIONES_ANTERIORES.map((r) => (modo === 'economico' ? aplicarEconomico(diaConRotacion(d, r), d) : diaConRotacion(d, r)));
-      const pines = s.fijadas[d] || [];
-      const cand = cloneDay(actual);
-      const cambia = renovarDesayunoCena(cand, actual, nuevo, pines,
-        (c, r) => viejos.some((v) => v[c][r] === actual[c][r] && v[c][r] !== undefined));
-      if (cambia && diaValido(cand, d, hogar)) { s.dias[d] = cand; cambiados += 1; }
-    }
-  });
-  return { state: next, cambiados };
+// Menús regenerados (nuevos precios o reglas): la semana en curso se deja como está, para no
+// cambiar lo que el hogar ya compró o cocinó; los menús nuevos llegan con la próxima semana.
+export function migrarMenus(state) {
+  if (state.semana.menus === MENUS_ID) return { state, cambiados: 0 };
+  return { state: conSemana(state, (s) => { s.menus = MENUS_ID; }), cambiados: 0 };
 }
 
 export function setPref(state, k, v) {

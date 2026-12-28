@@ -12,7 +12,6 @@
     "smoke": "node tests/smoke/smoke.mjs",
     "diagnostico": "node tests/diagnostico.mjs",
     "usda": "node tools/usda-extract.mjs",
-    "rotacion": "node tools/gen-rotacion.mjs",
-    "muy-economico": "node tools/gen-muy-economico.mjs"
+    "menus": "node tools/gen-menus.mjs --todos --escribir"
   }
 }

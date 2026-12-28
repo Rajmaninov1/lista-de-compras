@@ -10,6 +10,7 @@ import * as S from '../core/state.js';
 import { abrirHoja, cerrarHoja } from './sheet.js';
 import { TEXTO_INFO } from './score-view.js';
 import { PRECIOS_INFO } from '../data/precios-info.js';
+import { REPARTOS, REPARTO_DEFECTO } from '../core/portions.js';
 
 const mensajes = new Map(); // id persona → mensaje en línea de kcal
 const stepper = new Map(); // id persona → { timer, base, entryId }
@@ -123,6 +124,7 @@ export function renderAjustes(app, root) {
       h('button', { type: 'button', class: 'btn-enlace', onclick: () => app.irA('menu', { dia: pend[0] }) }, `Ir al ${DIA_NOMBRE[pend[0]].toLowerCase()}`)));
   }
   root.append(seccionMenuInicial(app));
+  root.append(seccionReparto(app));
   root.append(h('p', { class: 'texto-info', text: TEXTO_INFO }));
   root.append(h('div', { class: 'ajustes-restablecer' },
     btn('Restablecer semana', { onClick: () => app.commit((st) => S.restablecerSemana(st), 'Restablecer semana', { aviso: 'Semana restablecida' }), attrs: { 'data-fk': 'rest-semana' } }),
@@ -136,6 +138,12 @@ export function aplicarMenuASemana(app) {
   const extra = saltados ? ` · ${saltados} ${saltados === 1 ? 'día se dejó como estaba' : 'días se dejaron como estaban'} para no descuadrarlos` : '';
   app.commit((st) => S.aplicarMenuInicial(st), 'Aplicar menú inicial a esta semana', { aviso: `Menú inicial aplicado a esta semana${extra}` });
 }
+
+const AYUDA_MODO = {
+  variado: 'Variado: la semana con mejor nota y más variedad (ninguna comida ni proteína repetida); el costo solo desempata.',
+  economico: 'Económico: la semana más barata con huevos y queso al desayuno, fajitas el jueves, sin atún, res o cerdo una vez y algo más de variedad.',
+  muy_economico: 'Muy económico: la semana más barata que cumple todas las reglas.',
+};
 
 function seccionMenuInicial(app) {
   const actual = app.state.config.menuInicial;
@@ -153,16 +161,46 @@ function seccionMenuInicial(app) {
     h('h2', { class: 'ajustes-sub', id: 'menu-inicial-titulo', text: 'Menú inicial' }),
     h('div', { class: 'segmentado', role: 'group', 'aria-labelledby': 'menu-inicial-titulo' }, opcion('variado'), opcion('economico'), opcion('muy_economico')),
     h('p', { class: 'ayuda', text: 'Se usa en las semanas nuevas, al restaurar un día y al restablecer la semana. Lo que fijes (📌) se conserva al empezar cada semana nueva; restaurar o restablecer lo quita.' }),
-    actual === 'muy_economico'
-      ? h('p', { class: 'ayuda', text: 'Muy económico: lo más barato con nota ≥ 97 cada día y en la semana, con algo de variedad (ninguna comida igual más de 2 veces; pescado 2 días; legumbres sin repetir en días seguidos). Se revisa cada semana con los precios mayoristas.'
-        + (PRECIOS_INFO.fuente ? ` Precios estimados con datos de ${PRECIOS_INFO.fuente} (${PRECIOS_INFO.ciudad}, ${PRECIOS_INFO.semana}). Fuente: Departamento Administrativo Nacional de Estadística: www.dane.gov.co.` : '') })
-      : null,
-    actual === 'economico'
-      ? h('p', { class: 'ayuda', text: 'Económico: tu semana del 7 al 13 de dic. (desayunos con huevos y queso, almuerzos con pollo 4 días, pescado 2 y cerdo 1, cenas con leche). Cada semana nueva empieza así.' })
-      : null,
+    h('p', { class: 'ayuda', text: `${AYUDA_MODO[actual]} Los tres cumplen las mismas reglas de salud cada día (proteína, fibra, hierro, calcio, vitamina C y folato; grasa ≤ 35 %; nota ≥ 97) y en la semana (omega-3: pescado graso 2 días).`
+      + (PRECIOS_INFO.fuente ? ` Precios estimados con datos de ${PRECIOS_INFO.fuente} (${PRECIOS_INFO.ciudad}, ${PRECIOS_INFO.semana}). Fuente: Departamento Administrativo Nacional de Estadística: www.dane.gov.co.` : '') }),
     S.puedeAplicarMenu(app.state)
       ? btn('Aplicar a esta semana', { onClick: () => aplicarMenuASemana(app), attrs: { 'data-fk': 'aplicar-menu' } })
       : null);
+}
+
+// ── Reparto de las kcal entre comidas ──────────────────────────────────
+const REPARTO_NOMBRE = { equilibrado: 'Equilibrado', almuerzo_fuerte: 'Almuerzo fuerte', desayuno_fuerte: 'Desayuno fuerte' };
+const pctTexto = (r) => `${Math.round(r.desayuno * 100)} / ${Math.round(r.almuerzo * 100)} / ${Math.round(r.cena * 100)}`;
+const igual = (a, b) => ['desayuno', 'almuerzo', 'cena'].every((c) => Math.abs(a[c] - b[c]) < 0.005);
+
+function seccionReparto(app) {
+  const actual = app.state.config.reparto ?? REPARTO_DEFECTO;
+  const aplicar = (r, nombre) => app.commit((st) => S.setReparto(st, r), `Reparto: ${nombre}`, { aviso: `Reparto de las comidas: ${pctTexto(r)} %` });
+  const opcion = (id) => h('button', {
+    type: 'button', class: 'segmento', 'aria-pressed': String(igual(actual, REPARTOS[id])), 'data-fk': `reparto-${id}`,
+    onclick: () => { if (!igual(actual, REPARTOS[id])) aplicar(REPARTOS[id], REPARTO_NOMBRE[id]); },
+  }, REPARTO_NOMBRE[id]);
+  const entradas = {};
+  const campo = (c, etiqueta) => {
+    entradas[c] = h('input', { type: 'number', min: '15', max: '60', step: '5', inputmode: 'numeric', value: String(Math.round(actual[c] * 100)), 'data-fk': `reparto-${c}`, 'aria-label': `${etiqueta} (%)` });
+    return h('label', { class: 'reparto-campo' }, `${etiqueta} `, entradas[c], ' %');
+  };
+  const aviso = h('p', { class: 'ayuda', 'aria-live': 'polite' });
+  const guardar = () => {
+    const r = Object.fromEntries(Object.entries(entradas).map(([c, el]) => [c, Number(el.value) / 100]));
+    const total = Math.round((r.desayuno + r.almuerzo + r.cena) * 100);
+    if (total !== 100) { aviso.textContent = `Suman ${total} %: deben sumar 100 %.`; return; }
+    if (Object.values(r).some((x) => !(x >= 0.15 && x <= 0.6))) { aviso.textContent = 'Cada comida entre 15 y 60 %.'; return; }
+    aviso.textContent = '';
+    if (!igual(actual, r)) aplicar(r, 'personalizado');
+  };
+  return h('section', { class: 'reparto' },
+    h('h2', { class: 'ajustes-sub', id: 'reparto-titulo', text: 'Reparto de las comidas' }),
+    h('div', { class: 'segmentado', role: 'group', 'aria-labelledby': 'reparto-titulo' }, ...Object.keys(REPARTOS).map(opcion)),
+    h('div', { class: 'reparto-campos' }, campo('desayuno', 'Desayuno'), campo('almuerzo', 'Almuerzo'), campo('cena', 'Cena'),
+      btn('Usar', { onClick: guardar, attrs: { 'data-fk': 'reparto-usar' } })),
+    aviso,
+    h('p', { class: 'ayuda', text: `Qué parte de las kcal del día va en cada comida (desayuno / almuerzo / cena): ahora ${pctTexto(actual)} %. Las porciones de cada persona se calculan con este reparto.` }));
 }
 
 function confirmarTodo(app, opener) {

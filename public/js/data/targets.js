@@ -1,5 +1,10 @@
-// Metas absolutas de bloqueo (§5.4). Hierro, vitamina C, fibra, calcio y folato son DRI.
-// La proteína al 15 % de K y la grasa máxima del 40 % son umbrales elegidos a propósito.
+// Reglas de salud (duras) de cada día y de cada semana, por persona. Metas de adultos de 19 a
+// 50 años (las mismas de data/nutrients.js); no dependen de ningún menú de referencia.
+//
+// Día: cada mínimo al menos al 90 % de su meta (TOL_META); grasa total entre el 20 y el 35 % de
+//   las kcal; grasa saturada por debajo del 10 % de las kcal.
+// Semana: omega-3 (EPA + DHA) con media de al menos 250 mg/día (≈ 2 comidas de pescado graso);
+//   los suplementos cuentan.
 
 export const BLOQUEO_MINIMOS = [
   { clave: 'prot', meta: { H: (K) => Math.max(56, (0.15 * K) / 4), M: (K) => Math.max(46, (0.15 * K) / 4) } },
@@ -10,10 +15,8 @@ export const BLOQUEO_MINIMOS = [
   { clave: 'folato', meta: { H: () => 400, M: () => 400 } },
 ];
 
-export const GRASA_MAX = 0.40;
-
-// Tolerancias (§5.4). Ajustables solo dentro de los rangos documentados:
-//   TOL_META ∈ [0,80; 1,00], TOL_REF ∈ [0,85; 1,00] (nunca > 1), TOL_GRASA = 1,05.
 export const TOL_META = 0.90;
-export const TOL_REF = 0.95;
-export const TOL_GRASA = 1.05;
+export const GRASA_MIN = 0.20;
+export const GRASA_MAX = 0.35;
+export const SAT_MAX = 0.10;
+export const OMEGA3_SEMANA_G_DIA = 0.25;

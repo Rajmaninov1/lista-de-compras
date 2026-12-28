@@ -50,20 +50,20 @@ test('alimentos: rol, forma, granularidad e ítem de compra válidos', () => {
   }
 });
 
+const SEMILLAS = new Set(['bebida_almendras', 'almendras', 'mani', 'semillas_girasol', 'semillas_calabaza', 'chia', 'linaza', 'ajonjoli']);
 test('regla única de granularidad (§6.7)', () => {
   const usos = new Map();
   for (const { o } of todasLasOpciones) {
     for (const it of o.items) {
       const u = usos.get(it.food) || { unidades: false, min: Infinity };
-      for (const s of ['H', 'M']) {
-        if (it[s].u !== undefined) u.unidades = true;
-        else if (it[s].g > 0) u.min = Math.min(u.min, it[s].g);
-      }
+      if (it.q.u !== undefined) u.unidades = true;
+      else if (it.q.g > 0) u.min = Math.min(u.min, it.q.g);
       usos.set(it.food, u);
     }
   }
   for (const [id, u] of usos) {
-    const esperado = u.unidades ? 0.5 : (id === 'aceite' || u.min < 20) ? 1 : 5;
+    // Frutos secos, semillas y la bebida de almendras en polvo se pesan de a gramo (cucharadas o puñados).
+    const esperado = u.unidades ? 0.5 : (id === 'aceite' || SEMILLAS.has(id) || u.min < 20) ? 1 : 5;
     assert.equal(FOOD[id].gran, esperado, `${id}: gran ${FOOD[id].gran}, esperado ${esperado}`);
   }
 });
@@ -71,17 +71,16 @@ test('regla única de granularidad (§6.7)', () => {
 test('toda comida tiene algún ingrediente energético en cualquier selección (E > 0)', () => {
   for (const [c, rs] of COMIDAS) {
     const siempre = rs.some((r) => r.opciones.every((o) => !o.vacia && o.items.some((it) => FOOD[it.food].rol === 'energetico'
-      && ['H', 'M'].every((s) => gramos(FOOD[it.food], it[s]) > 0 || o.items.some((x) => FOOD[x.food].rol === 'energetico' && gramos(FOOD[x.food], x[s]) > 0)))));
+      && (gramos(FOOD[it.food], it.q) > 0 || o.items.some((x) => FOOD[x.food].rol === 'energetico' && gramos(FOOD[x.food], x.q) > 0)))));
     assert.ok(siempre, `${c}: alguna selección queda sin energéticos`);
   }
 });
 
-test('opciones no vacías dan cantidad > 0 a H y a M; las vacías no tienen ítems', () => {
+test('opciones no vacías tienen una porción de referencia > 0; las vacías no tienen ítems', () => {
   for (const { c, r, o } of todasLasOpciones) {
     if (o.vacia) { assert.equal(o.items.length, 0); continue; }
-    for (const s of ['H', 'M']) {
-      assert.ok(o.items.some((it) => gramos(FOOD[it.food], it[s]) > 0), `${c}.${r.id}.${o.id} sin cantidad para ${s}`);
-    }
+    assert.ok(o.items.some((it) => gramos(FOOD[it.food], it.q) > 0), `${c}.${r.id}.${o.id} sin cantidad`);
+    for (const it of o.items) assert.ok(it.q && !('H' in it) && !('M' in it), `${c}.${r.id}.${o.id}: porción única`);
   }
   for (const [c, rs] of COMIDAS) {
     for (const r of rs) if (r.editable !== false) assert.ok(r.opciones.some((o) => !o.vacia), `${c}.${r.id}`);

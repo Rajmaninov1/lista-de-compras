@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { NUTRIENTS } from '../public/js/data/nutrients.js';
 import { subpuntaje, notaPersona, listas, mostrar, notaDia, notaSemana } from '../public/js/core/score.js';
 import { vacio, aporteSuplementos } from '../public/js/core/nutrition.js';
-import { DIAS, defaultWeek } from '../public/js/core/menu.js';
+import { DIAS, semanaInicial } from '../public/js/core/menu.js';
 import { HOGAR_POR_DEFECTO } from '../public/js/core/household.js';
 
 const N = Object.fromEntries(NUTRIENTS.map((n) => [n.id, n]));
@@ -64,7 +64,7 @@ test('el suplemento de vitamina C suma; la creatina no suma', () => {
 });
 
 test('semana por persona = media de sus notas diarias combinada con el omega-3 semanal', () => {
-  const sem = notaSemana(defaultWeek(), HOGAR_POR_DEFECTO);
+  const sem = notaSemana(semanaInicial('variado'), HOGAR_POR_DEFECTO);
   const p0 = sem.notasDia.reduce((s, x) => s + x.personas[0].nota, 0) / 7;
   const o3 = sem.personas[0].subs.find((x) => x.id === 'omega3');
   const esperado = ((p0 / 100) * 39.5 + o3.peso * o3.s) / (39.5 + o3.peso) * 100;
@@ -72,47 +72,47 @@ test('semana por persona = media de sus notas diarias combinada con el omega-3 s
   const media = sem.personas.reduce((s, x) => s + x.nota, 0) / sem.personas.length;
   assert.ok(Math.abs(sem.nota - media) < 1e-9);
   assert.ok(sem.bajo.length <= 3);
-  for (const d of DIAS) assert.ok(notaDia(defaultWeek()[d], d, HOGAR_POR_DEFECTO).nota >= 70);
+  for (const d of DIAS) assert.ok(notaDia(semanaInicial('variado')[d], d, HOGAR_POR_DEFECTO).nota >= 70);
 });
 
 test('omega-3: no cuenta en el día y sí en la semana (media semanal ≥ 250 mg/día)', async () => {
-  const { semanaInicial, aplicarCambio: ap, DIAS: D } = await import('../public/js/core/menu.js');
+  const { aplicarCambio: ap, DIAS: D } = await import('../public/js/core/menu.js');
   const { notaSemana, valorNotaDia } = await import('../public/js/core/score.js');
   const { hogarPorDefecto } = await import('../public/js/core/household.js');
   const H = hogarPorDefecto();
   const conPescado = semanaInicial('economico');
-  // Misma semana sin pescado: las sardinas y la trucha pasan a pollo.
+  // Misma semana sin pescado graso: sardinas, trucha y salmón pasan a pollo.
   const sinPescado = Object.fromEntries(D.map((d) => {
     const p = conPescado[d].almuerzo.ranuras.proteina;
-    return [d, ['sardinas', 'trucha'].includes(p) ? ap(conPescado[d], { comida: 'almuerzo', ranura: 'proteina', opcion: 'pechuga' }) : conPescado[d]];
+    return [d, ['sardinas', 'trucha', 'salmon'].includes(p) ? ap(conPescado[d], { comida: 'almuerzo', ranura: 'proteina', opcion: 'pechuga' }) : conPescado[d]];
   }));
   const a = notaSemana(conPescado, H); const b = notaSemana(sinPescado, H);
   assert.ok(a.nota > b.nota + 1, `${a.nota} vs ${b.nota}`);
   assert.ok(b.bajo.includes('omega-3 (EPA y DHA)'));
   assert.ok(!a.bajo.includes('omega-3 (EPA y DHA)'));
-  // La nota del día no depende del omega-3 (el lunes no cambia).
-  assert.equal(valorNotaDia(conPescado.lun, 'lun', H), valorNotaDia(sinPescado.lun, 'lun', H));
+  // La nota del día no depende del omega-3 (un día sin pescado no cambia).
+  const igual = D.find((d) => conPescado[d] === sinPescado[d]);
+  assert.equal(valorNotaDia(conPescado[igual], igual, H), valorNotaDia(sinPescado[igual], igual, H));
 });
 
 test('detalle de «Bajo en / Alto en»: desviación porcentual respecto a la meta o al límite', async () => {
-  const { semanaInicial } = await import('../public/js/core/menu.js');
   const { notaDia } = await import('../public/js/core/score.js');
-  const r = notaDia(semanaInicial('original').dom, 'dom', HOGAR_POR_DEFECTO);
+  const { defaultDay } = await import('../public/js/core/menu.js');
+  const N = Object.fromEntries((await import('../public/js/data/nutrients.js')).NUTRIENTS.map((n) => [n.id, n]));
+  const r = notaDia(defaultDay('dom'), 'dom', HOGAR_POR_DEFECTO);
   assert.deepEqual(r.bajoDet.map((x) => x.nombre), r.bajo);
   for (const x of r.bajoDet) assert.ok(x.desv < 0 && x.desv >= -1, `${x.nombre} ${x.desv}`);
   // En un nutriente con mínimo, la desviación es lo que falta de la meta: s − 1 (43 % → −57 %).
-  const m = r.personas.find((p) => p.genero === 'M');
-  const d = m.bajoDet.find((x) => x.nombre === 'vitamina D');
-  const sub = m.subs.find((x) => x.id === 'vitD');
-  assert.ok(d && Math.abs(d.desv - (sub.s - 1)) < 1e-9, `${d?.desv} vs ${sub.s - 1}`);
+  const m = r.personas.find((p) => p.bajoDet.length);
+  const d = m.bajoDet[0];
+  const sub = m.subs.find((x) => N[x.id]?.nombre === d.nombre);
+  assert.ok(sub && Math.abs(d.desv - (sub.s - 1)) < 1e-9, `${d.nombre}: ${d.desv} vs ${sub?.s - 1}`);
   // Un máximo superado da desviación positiva
-  const N = Object.fromEntries((await import('../public/js/data/nutrients.js')).NUTRIENTS.map((n) => [n.id, n]));
   const { subpuntaje } = await import('../public/js/core/score.js');
   assert.ok(Math.abs(subpuntaje(N.sodio, { sodio: 2760, kcal: 2000 }, 'H', 2000).desv - 0.2) < 1e-9);
 });
 
 test('todo lo que sale en «Bajo en / Alto en» del hogar aparece en alguna persona', async () => {
-  const { semanaInicial } = await import('../public/js/core/menu.js');
   for (const modo of ['variado', 'economico', 'muy_economico']) {
     const w = semanaInicial(modo);
     const revisar = (r, donde) => {

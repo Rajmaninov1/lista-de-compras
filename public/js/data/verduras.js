@@ -1,6 +1,6 @@
 // Verduras comunes a desayuno, almuerzo y cena (§5.3): una sola lista para poder intercambiarlas y
 // repetirlas entre comidas. partes: [alimento, fracción de los gramos de la ranura]. Cada comida pone
-// sus gramos (desayuno 140 g; almuerzo, los del plato; cena 150 g H · 100 g M).
+// sus gramos (desayuno 100 g más 50 g de hoja; almuerzo 200 g).
 // soloAlmuerzoCena: hojas que en el desayuno ya tienen su propia ranura («Hoja verde»).
 
 export const VERDURAS_COMUNES = [
@@ -25,7 +25,7 @@ export const VERDURAS_COMUNES = [
 
 const r5 = (x) => Math.max(5, Math.round(x / 5) * 5);
 
-// Ítems de una verdura para H y M gramos en total.
-export function itemsVerdura(v, gH, gM) {
-  return v.partes.map(([food, frac]) => ({ food, H: { g: r5(gH * frac) }, M: { g: r5(gM * frac) } }));
+// Ítems de una verdura para una porción de `gr` gramos en total.
+export function itemsVerdura(v, gr) {
+  return v.partes.map(([food, frac]) => ({ food, q: { g: r5(gr * frac) } }));
 }

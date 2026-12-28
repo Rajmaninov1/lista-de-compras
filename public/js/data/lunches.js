@@ -1,15 +1,13 @@
-// Almuerzo (§5.2, §5.3): platos del catálogo con ranuras intercambiables.
-// Pesos listos para servir, como en el PDF. Base: H = 1.900 kcal, M = 1.230 kcal.
-//
-// La opción por defecto de cada ranura de cada plato se escribe con sus cantidades
-// exactas. Las alternativas se derivan de ese plato con una regla fija y
-// determinista (comprobable con «npm run diagnostico»):
-//   carbohidrato → mismas kcal · proteína → mismos gramos de proteína ·
-//   legumbre, verdura → mismos gramos · acompañamiento → porciones fijas del PDF.
+// Almuerzo: carbohidrato, proteína, legumbre, verdura, acompañamiento y aceite. Todas las
+// combinaciones comparten las mismas ranuras y porciones de referencia por categoría (para un
+// adulto de REF_KCAL, core/portions.js); un «plato» es solo una combinación con nombre que fija
+// las opciones de partida. Pesos listos para servir. Porciones de referencia por categoría:
+//   carbohidrato → 200 kcal · proteína → 25 g de proteína · legumbre → 100 g ·
+//   verdura → 200 g · acompañamiento → porción fija · aceite → 10 g.
 
-import { FOOD, gramos } from './foods.js';
+import { FOOD } from './foods.js';
 import { VERDURAS_COMUNES, itemsVerdura } from './verduras.js';
-import { g, u, it } from './cantidades.js';
+import { g, it } from './cantidades.js';
 
 export const RANURAS_ALMUERZO = [
   { id: 'carbohidrato', etiqueta: 'Carbohidrato', editable: true, criterio: 'mismas kcal' },
@@ -54,153 +52,64 @@ const ACOMPANAMIENTOS = [
   { id: 'salsa_tomate', nombre: 'Salsa de tomate', items: [it('salsa_tomate', g(100))] },
   { id: 'aguacate', nombre: 'Aguacate', items: [it('aguacate', g(30))] },
 ];
-const LEGUMBRE_ESTANDAR = { H: 100, M: 130 }; // gramos del PDF cuando el plato no trae legumbre
 
-// ── Platos: cantidades por defecto ──────────────────────────────────────
-// def[ranura] = [idOpcion, items?]; aceite = [H, M] gramos.
-export const PLATOS_DEF = [
-  { id: 'pdf_lun', nombre: 'Arroz integral, papa y pechuga', def: {
-    carbohidrato: ['arroz_integral_papa', [it('arroz_integral', g(130, 45)), it('papa', g(100, 35))]],
-    proteina: ['pechuga', [it('pechuga', g(100, 75))]], legumbre: ['sin_legumbre'],
-    verdura: ['verduras_cocidas', [it('verduras_cocidas', g(200))]], acompanamiento: ['ninguno'], aceite: [10, 4] } },
-  { id: 'pdf_mar', nombre: 'Pasta integral con sardinas', def: {
-    carbohidrato: ['pasta_integral', [it('pasta_integral', g(130, 45))]],
-    proteina: ['sardinas', [it('sardinas', g(80, 60))]], legumbre: ['sin_legumbre'],
-    verdura: ['ensalada', [it('ensalada', g(200))]], acompanamiento: ['salsa_tomate'], aceite: [10, 4] } },
-  { id: 'pdf_mie', nombre: 'Arroz blanco, lentejas y pernil', def: {
-    carbohidrato: ['arroz_blanco', [it('arroz_blanco', g(130, 45))]],
-    proteina: ['pernil', [it('pernil', g(75, 55))]], legumbre: ['lentejas', [it('lentejas', g(100, 130))]],
-    verdura: ['ensalada', [it('ensalada', g(200))]], acompanamiento: ['ninguno'], aceite: [10, 4] } },
-  { id: 'pdf_jue', nombre: 'Tortillas integrales con atún', def: {
-    carbohidrato: ['tortillas', [it('tortilla_integral', u(2, 1))]],
-    proteina: ['atun', [it('atun', g(140, 105))]], legumbre: ['sin_legumbre'],
-    verdura: ['ensalada', [it('ensalada', g(150))]], acompanamiento: ['aguacate'], aceite: [5, 2] } },
-  { id: 'pdf_vie', nombre: 'Arroz integral, papa y salmón', def: {
-    carbohidrato: ['arroz_integral_papa', [it('arroz_integral', g(100, 35)), it('papa', g(130, 45))]],
-    proteina: ['salmon', [it('salmon', g(100, 75))]], legumbre: ['sin_legumbre'],
-    verdura: ['verduras_cocidas', [it('verduras_cocidas', g(200))]], acompanamiento: ['ninguno'], aceite: [5, 2] } },
-  { id: 'pdf_sab', nombre: 'Arroz blanco, fríjoles y lomo de cerdo', def: {
-    carbohidrato: ['arroz_blanco', [it('arroz_blanco', g(100, 35))]],
-    proteina: ['cerdo', [it('cerdo', g(75, 55))]], legumbre: ['frijoles', [it('frijoles', g(100, 130))]],
-    verdura: ['ensalada', [it('ensalada', g(200))]], acompanamiento: ['ninguno'], aceite: [10, 4] } },
-  { id: 'pdf_dom', nombre: 'Pasta integral con res magra', def: {
-    carbohidrato: ['pasta_integral', [it('pasta_integral', g(130, 45))]],
-    proteina: ['res', [it('res', g(100, 75))]], legumbre: ['sin_legumbre'],
-    verdura: ['ensalada', [it('ensalada', g(200))]], acompanamiento: ['salsa_tomate'], aceite: [5, 2] } },
-  // Platos adicionales
-  { id: 'garbanzos_pechuga', nombre: 'Arroz integral, garbanzos y pechuga', def: {
-    carbohidrato: ['arroz_integral', [it('arroz_integral', g(130, 45))]],
-    proteina: ['pechuga', [it('pechuga', g(75, 55))]], legumbre: ['garbanzos', [it('garbanzos', g(100, 130))]],
-    verdura: ['ensalada', [it('ensalada', g(200))]], acompanamiento: ['ninguno'], aceite: [10, 4] } },
-  { id: 'quinua_tilapia', nombre: 'Quinua con tilapia', def: {
-    carbohidrato: ['quinua', [it('quinua', g(130, 45))]],
-    proteina: ['tilapia', [it('tilapia', g(100, 75))]], legumbre: ['sin_legumbre'],
-    verdura: ['verduras_cocidas', [it('verduras_cocidas', g(200))]], acompanamiento: ['ninguno'], aceite: [10, 4] } },
-  { id: 'frijoles_pechuga', nombre: 'Arroz blanco, fríjoles y pechuga', def: {
-    carbohidrato: ['arroz_blanco', [it('arroz_blanco', g(130, 45))]],
-    proteina: ['pechuga', [it('pechuga', g(75, 55))]], legumbre: ['frijoles', [it('frijoles', g(100, 130))]],
-    verdura: ['ensalada', [it('ensalada', g(200))]], acompanamiento: ['ninguno'], aceite: [10, 4] } },
-  { id: 'papa_res', nombre: 'Papa con res magra', def: {
-    carbohidrato: ['papa', [it('papa', g(250, 85))]],
-    proteina: ['res', [it('res', g(100, 75))]], legumbre: ['sin_legumbre'],
-    verdura: ['ensalada', [it('ensalada', g(200))]], acompanamiento: ['ninguno'], aceite: [10, 4] } },
-  { id: 'pasta_atun', nombre: 'Pasta integral con atún', def: {
-    carbohidrato: ['pasta_integral', [it('pasta_integral', g(130, 45))]],
-    proteina: ['atun', [it('atun', g(140, 105))]], legumbre: ['sin_legumbre'],
-    verdura: ['verduras_cocidas', [it('verduras_cocidas', g(200))]], acompanamiento: ['ninguno'], aceite: [10, 4] } },
-  { id: 'tortillas_pechuga', nombre: 'Tortillas integrales con pechuga', def: {
-    carbohidrato: ['tortillas', [it('tortilla_integral', u(2, 1))]],
-    proteina: ['pechuga', [it('pechuga', g(100, 75))]], legumbre: ['sin_legumbre'],
-    verdura: ['ensalada', [it('ensalada', g(150))]], acompanamiento: ['aguacate'], aceite: [5, 2] } },
-  { id: 'lentejas_huevo', nombre: 'Arroz integral, lentejas y huevo', def: {
-    carbohidrato: ['arroz_integral', [it('arroz_integral', g(130, 45))]],
-    proteina: ['huevo', [it('huevo', u(2, 1.5))]], legumbre: ['lentejas', [it('lentejas', g(100, 130))]],
-    verdura: ['ensalada', [it('ensalada', g(200))]], acompanamiento: ['ninguno'], aceite: [10, 4] } },
-  { id: 'arepa_pernil', nombre: 'Arepa con pernil', def: {
-    carbohidrato: ['arepa_maiz', [it('arepa_maiz', g(150, 50))]],
-    proteina: ['pernil', [it('pernil', g(100, 75))]], legumbre: ['sin_legumbre'],
-    verdura: ['ensalada', [it('ensalada', g(200))]], acompanamiento: ['ninguno'], aceite: [10, 4] } },
-];
-
-export const DIA_PLATO = { lun: 'pdf_lun', mar: 'pdf_mar', mie: 'pdf_mie', jue: 'pdf_jue', vie: 'pdf_vie', sab: 'pdf_sab', dom: 'pdf_dom' };
-
-// ── Derivación de alternativas ──────────────────────────────────────────
-const sumPor = (items, sexo, clave) => items.reduce((s, x) => {
-  const f = FOOD[x.food];
-  return s + (gramos(f, x[sexo]) * f.por100[clave]) / 100;
-}, 0);
+// ── Porciones de referencia por categoría ───────────────────────────────
+export const REF_ALMUERZO = { carboKcal: 200, protG: 25, legumbreG: 100, verduraG: 200, aceiteG: 10 };
 const round5 = (x) => Math.max(5, Math.round(x / 5) * 5);
 const roundHalf = (x) => Math.max(0.5, Math.round(x * 2) / 2);
 
-// Cantidad de un alimento que aporta `valor` de `clave`.
+// Cantidad de un alimento que aporta `valor` de `clave` (unidades si se cuenta por unidad).
 function cantidadPara(foodId, valor, clave) {
   const f = FOOD[foodId];
-  const porG = f.por100[clave] / 100;
-  const gr = valor / porG;
-  if (f.gran === 0.5) return { u: roundHalf(gr / f.gPorUnidad) };
-  return { g: round5(gr) };
+  const gr = valor / (f.por100[clave] / 100);
+  if (f.gran === 0.5) return { q: { u: roundHalf(gr / f.gPorUnidad) } };
+  return { q: { g: round5(gr) } };
 }
 
-function construirPlato(p) {
-  const d = p.def;
-  const ranuras = [];
-  const sexos = ['H', 'M'];
-  // carbohidrato
-  {
-    const [defId, defItems] = d.carbohidrato;
-    const kcal = Object.fromEntries(sexos.map((s) => [s, sumPor(defItems, s, 'kcal')]));
-    const opciones = CARBOS.map((c) => (c.id === defId
-      ? { id: c.id, nombre: c.nombre, items: defItems }
-      : { id: c.id, nombre: c.nombre, items: c.partes.map(([food, frac]) => ({
-        food, H: cantidadPara(food, kcal.H * frac, 'kcal'), M: cantidadPara(food, kcal.M * frac, 'kcal') })) }));
-    ranuras.push({ id: 'carbohidrato', porDefecto: defId, opciones });
-  }
-  // proteína
-  {
-    const [defId, defItems] = d.proteina;
-    const prot = Object.fromEntries(sexos.map((s) => [s, sumPor(defItems, s, 'prot')]));
-    const opciones = PROTEINAS.map((o) => (o.id === defId
-      ? { id: o.id, nombre: o.nombre, items: defItems }
-      : { id: o.id, nombre: o.nombre, items: [{ food: o.food, H: cantidadPara(o.food, prot.H, 'prot'), M: cantidadPara(o.food, prot.M, 'prot') }] }));
-    ranuras.push({ id: 'proteina', porDefecto: defId, opciones });
-  }
-  // legumbre
-  {
-    const [defId, defItems] = d.legumbre;
-    const gr = defItems ? { H: defItems[0].H.g, M: defItems[0].M.g } : LEGUMBRE_ESTANDAR;
-    const opciones = LEGUMBRES.map((o) => {
-      if (o.vacia) return { id: o.id, nombre: o.nombre, vacia: true, items: [] };
-      if (o.id === defId) return { id: o.id, nombre: o.nombre, items: defItems };
-      return { id: o.id, nombre: o.nombre, items: [it(o.food, g(gr.H, gr.M))] };
-    });
-    ranuras.push({ id: 'legumbre', porDefecto: defId, opciones });
-  }
-  // verdura
-  {
-    const [defId, defItems] = d.verdura;
-    const gr = { H: defItems[0].H.g, M: defItems[0].M.g };
-    const opciones = VERDURAS.map((o) => (o.id === defId
-      ? { id: o.id, nombre: o.nombre, items: defItems }
-      : { id: o.id, nombre: o.nombre, items: itemsVerdura(o, gr.H, gr.M) }));
-    ranuras.push({ id: 'verdura', porDefecto: defId, opciones });
-  }
-  // acompañamiento
-  {
-    const [defId] = d.acompanamiento;
-    const opciones = ACOMPANAMIENTOS.map((o) => ({ id: o.id, nombre: o.nombre, vacia: !!o.vacia, items: o.items || [] }));
-    ranuras.push({ id: 'acompanamiento', porDefecto: defId, opciones });
-  }
-  // aceite (fijo)
-  ranuras.push({ id: 'aceite', porDefecto: 'aceite', opciones: [
-    { id: 'aceite', nombre: 'Aceite de girasol', items: [it('aceite', g(d.aceite[0], d.aceite[1]))] }] });
+const R = REF_ALMUERZO;
+const RANURAS = [
+  { id: 'carbohidrato', porDefecto: 'arroz_integral', opciones: CARBOS.map((c) => ({ id: c.id, nombre: c.nombre,
+    items: c.partes.map(([food, frac]) => ({ food, ...cantidadPara(food, R.carboKcal * frac, 'kcal') })) })) },
+  { id: 'proteina', porDefecto: 'pechuga', opciones: PROTEINAS.map((o) => ({ id: o.id, nombre: o.nombre,
+    // Huevo: 2 unidades de referencia (25 g de proteína serían 4 huevos).
+    items: [{ food: o.food, ...(o.food === 'huevo' ? { q: { u: 2 } } : cantidadPara(o.food, R.protG, 'prot')) }] })) },
+  { id: 'legumbre', porDefecto: 'sin_legumbre', opciones: LEGUMBRES.map((o) => (o.vacia
+    ? { id: o.id, nombre: o.nombre, vacia: true, items: [] }
+    : { id: o.id, nombre: o.nombre, items: [it(o.food, g(R.legumbreG))] })) },
+  { id: 'verdura', porDefecto: 'verduras_cocidas', opciones: VERDURAS.map((o) => ({ id: o.id, nombre: o.nombre, items: itemsVerdura(o, R.verduraG) })) },
+  { id: 'acompanamiento', porDefecto: 'ninguno', opciones: ACOMPANAMIENTOS.map((o) => ({ id: o.id, nombre: o.nombre, vacia: !!o.vacia, items: o.items || [] })) },
+  { id: 'aceite', porDefecto: 'aceite', opciones: [{ id: 'aceite', nombre: 'Aceite de girasol', items: [it('aceite', g(R.aceiteG))] }] },
+].map((r) => ({ ...RANURAS_ALMUERZO.find((x) => x.id === r.id), ...r }));
 
-  const meta = Object.fromEntries(RANURAS_ALMUERZO.map((r) => [r.id, r]));
-  return {
-    id: p.id,
-    nombre: p.nombre,
-    ranuras: ranuras.map((r) => ({ ...meta[r.id], ...r })),
-  };
-}
+// ── Platos: combinaciones con nombre (carbohidrato, proteína, legumbre, verdura, acompañamiento) ──
+const C = (id, nombre, carbohidrato, proteina, legumbre, verdura, acompanamiento = 'ninguno') => ({
+  id, nombre, def: { carbohidrato, proteina, legumbre, verdura, acompanamiento, aceite: 'aceite' } });
+export const PLATOS_DEF = [
+  C('arroz_papa_pechuga', 'Arroz integral, papa y pechuga', 'arroz_integral_papa', 'pechuga', 'sin_legumbre', 'verduras_cocidas'),
+  C('pasta_sardinas', 'Pasta integral con sardinas', 'pasta_integral', 'sardinas', 'sin_legumbre', 'verduras_cocidas', 'salsa_tomate'),
+  C('arroz_lentejas_pernil', 'Arroz blanco, lentejas y pernil', 'arroz_blanco', 'pernil', 'lentejas', 'calabacin'),
+  C('tortillas_atun', 'Tortillas integrales con atún', 'tortillas', 'atun', 'sin_legumbre', 'tomate_pimenton', 'aguacate'),
+  C('arroz_papa_salmon', 'Arroz integral, papa y salmón', 'arroz_integral_papa', 'salmon', 'sin_legumbre', 'verduras_cocidas'),
+  C('arroz_frijoles_cerdo', 'Arroz blanco, fríjoles y lomo de cerdo', 'arroz_blanco', 'cerdo', 'frijoles', 'ahuyama'),
+  C('pasta_res', 'Pasta integral con res magra', 'pasta_integral', 'res', 'sin_legumbre', 'brocoli_tomate', 'salsa_tomate'),
+  C('garbanzos_pechuga', 'Arroz integral, garbanzos y pechuga', 'arroz_integral', 'pechuga', 'garbanzos', 'calabacin'),
+  C('quinua_tilapia', 'Quinua con tilapia', 'quinua', 'tilapia', 'sin_legumbre', 'verduras_cocidas'),
+  C('frijoles_pechuga', 'Arroz blanco, fríjoles y pechuga', 'arroz_blanco', 'pechuga', 'frijoles', 'ahuyama'),
+  C('papa_res', 'Papa con res magra', 'papa', 'res', 'sin_legumbre', 'verduras_cocidas'),
+  C('pasta_atun', 'Pasta integral con atún', 'pasta_integral', 'atun', 'sin_legumbre', 'verduras_cocidas'),
+  C('tortillas_pechuga', 'Tortillas integrales con pechuga (fajitas)', 'tortillas', 'pechuga', 'sin_legumbre', 'tomate_pimenton', 'aguacate'),
+  C('lentejas_huevo', 'Arroz integral, lentejas y huevo', 'arroz_integral', 'huevo', 'lentejas', 'calabacin'),
+  C('arepa_pernil', 'Arepa con pernil', 'arepa_maiz', 'pernil', 'sin_legumbre', 'verduras_cocidas'),
+  C('arroz_trucha_arveja', 'Arroz integral, trucha y arveja', 'arroz_integral', 'trucha', 'arveja', 'ahuyama'),
+];
 
-export const PLATOS = PLATOS_DEF.map(construirPlato);
+// Plato de partida de cada día cuando no hay otro (semanas nuevas sin menú generado).
+export const DIA_PLATO = { lun: 'arroz_papa_pechuga', mar: 'pasta_sardinas', mie: 'arroz_lentejas_pernil', jue: 'tortillas_pechuga', vie: 'arroz_papa_salmon', sab: 'arroz_frijoles_cerdo', dom: 'pasta_res' };
+// Ids antiguos (semanas guardadas): plato equivalente.
+export const ALIAS_PLATO = { pdf_lun: 'arroz_papa_pechuga', pdf_mar: 'pasta_sardinas', pdf_mie: 'arroz_lentejas_pernil', pdf_jue: 'tortillas_atun', pdf_vie: 'arroz_papa_salmon', pdf_sab: 'arroz_frijoles_cerdo', pdf_dom: 'pasta_res' };
+
+export const PLATOS = PLATOS_DEF.map((p) => ({
+  id: p.id, nombre: p.nombre, def: p.def,
+  ranuras: RANURAS.map((r) => ({ ...r, porDefecto: p.def[r.id] ?? r.porDefecto })),
+}));
 export const PLATO = Object.freeze(Object.fromEntries(PLATOS.map((p) => [p.id, p])));

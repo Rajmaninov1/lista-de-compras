@@ -64,7 +64,7 @@ export const FOODS = [
   { id: 'cacao', nombre: 'Cacao en polvo sin azúcar', rol: 'fijo', forma: 'seco', gran: 1,
     compra: { item: 'cacao' }, fuente: RAW(169593, 'Cocoa, dry powder, unsweetened') },
   // Plátano, yuca, mazorca y ahuyama: peso crudo comestible; la compra suma cáscara, tusa o semillas.
-  { id: 'platano', nombre: 'Plátano maduro', rol: 'energetico', forma: 'crudo', gran: 1,
+  { id: 'platano', nombre: 'Plátano maduro', rol: 'energetico', forma: 'crudo', gran: 5,
     compra: { item: 'platano', factor: 1.5 }, fuente: RAW(169130, 'Plantains, yellow, raw') },
   { id: 'yuca', nombre: 'Yuca', rol: 'energetico', forma: 'crudo', gran: 5,
     compra: { item: 'yuca', factor: 1.25 }, fuente: RAW(169985, 'Cassava, raw') },
@@ -180,7 +180,7 @@ export const FOODS = [
     fuente: RAW(168910, "Pasta, whole-wheat, cooked (Includes foods for USDA's Food Distribution Program)") },
   { id: 'quinua', nombre: 'Quinua', rol: 'energetico', forma: 'cocido', gran: 5,
     compra: { item: 'quinua', factor: 0.35 }, fuente: RAW(168917, 'Quinoa, cooked') },
-  { id: 'papa', nombre: 'Papa', rol: 'energetico', forma: 'cocido', gran: 1,
+  { id: 'papa', nombre: 'Papa', rol: 'energetico', forma: 'cocido', gran: 5,
     compra: { item: 'papa' }, fuente: RAW(170093, 'Potatoes, baked, flesh and skin, without salt') },
 
   // ── Proteínas del almuerzo ─────────────────────────────────────────────

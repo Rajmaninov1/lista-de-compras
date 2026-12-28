@@ -3,7 +3,7 @@
 
 import { h, icon, sr, rovingGroup, setRovingTabindex, uid } from './dom.js';
 import {
-  DIA_NOMBRE, COMIDA_NOMBRE, ranurasDe, seleccionDe, PLATOS, PLATO,
+  DIA_NOMBRE, COMIDA_NOMBRE, ranurasDe, seleccionDe, PLATOS, PLATO, nombreAlmuerzo,
 } from '../core/menu.js';
 import { estadosComida, estadoOpcion, diaValido, solucionesDia, OK, CAMBIO, BLOQ } from '../core/compat.js';
 import { sugeridos } from '../core/recommend.js';
@@ -93,10 +93,9 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
     // ── Selector de plato (almuerzo) ──────────────────────────────────
     if (comida === 'almuerzo') {
       const est = estados.plato;
-      const plato = PLATO[day.almuerzo.plato];
       const selId = uid('plato-sel');
       cuerpo.append(h('div', { class: 'plato-actual' },
-        h('div', { class: 'plato-actual-info' }, h('span', { class: 'plato-label', text: 'Plato' }), h('strong', { text: plato.nombre })),
+        h('div', { class: 'plato-actual-info' }, h('span', { class: 'plato-label', text: 'Plato' }), h('strong', { text: nombreAlmuerzo(day) })),
         pinBtn('plato', 'Plato'),
         h('button', {
           type: 'button', class: 'btn', 'aria-expanded': String(ed.platoAbierto), 'aria-controls': selId, 'data-fk': 'cambiar-plato',

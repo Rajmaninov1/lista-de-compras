@@ -4,10 +4,8 @@
 
 import { DESAYUNO } from '../data/breakfast.js';
 import { CENA } from '../data/dinner.js';
-import { PLATOS, PLATO, DIA_PLATO } from '../data/lunches.js';
-import { ROTACION } from '../data/rotation.js';
-import { ECONOMICO } from '../data/economico.js';
-import { MUY_ECONOMICO } from '../data/muy-economico.js';
+import { PLATOS, PLATO, DIA_PLATO, ALIAS_PLATO } from '../data/lunches.js';
+import { MENUS } from '../data/menus.js';
 
 export const DIAS = ['lun', 'mar', 'mie', 'jue', 'vie', 'sab', 'dom'];
 export const DIA_NOMBRE = { lun: 'Lunes', mar: 'Martes', mie: 'Miércoles', jue: 'Jueves', vie: 'Viernes', sab: 'Sábado', dom: 'Domingo' };
@@ -26,6 +24,7 @@ export function platoDefaults(platoId) {
   return defaultsOf(PLATO[platoId].ranuras);
 }
 
+// Día de partida neutro: la opción por defecto de cada ranura y un plato por día de la semana.
 export function defaultDay(dia) {
   const plato = DIA_PLATO[dia];
   return {
@@ -39,75 +38,74 @@ export function defaultWeek() {
   return Object.fromEntries(DIAS.map((d) => [d, defaultDay(d)]));
 }
 
-// ── Menú inicial (§14) ──────────────────────────────────────────────────
-// Índice de rotación por día: lunes–sábado 0–5 y domingo 7 (repite el martes, §14.2).
-export const INDICE_ROTACION = { lun: 0, mar: 1, mie: 2, jue: 3, vie: 4, sab: 5, dom: 7 };
-// Menús iniciales que el hogar puede elegir. 'original' (el plan del PDF) ya no se ofrece, pero se
-// conserva por dentro: es la referencia de los umbrales y el menú de semanas guardadas antiguas.
+// ── Menús iniciales por precio ──────────────────────────────────────────
+// Tres menús generados por reglas (tools/gen-menus.mjs → data/menus.js): Variado (más variedad y
+// mejor nota; el costo solo desempata), Económico (el más barato con las preferencias del hogar)
+// y Muy económico (el más barato). Todos cumplen las mismas reglas de salud.
 export const MODOS = ['variado', 'economico', 'muy_economico'];
-export const MODOS_SEMANA = [...MODOS, 'original'];
+export const MODOS_SEMANA = MODOS;
 export const MODO_NOMBRE = { variado: 'Variado', economico: 'Económico', muy_economico: 'Muy económico' };
 let MODO = 'variado';
-export function setModoInicial(m) { MODO = MODOS_SEMANA.includes(m) ? m : 'variado'; }
+export function setModoInicial(m) { MODO = MODOS.includes(m) ? m : 'variado'; }
 export function modoInicial() { return MODO; }
 
-// Opción de la rotación para una ranura y un día (o undefined si no rota).
-export function opcionRotada(rotacion, comida, ranura, dia) {
-  const rot = rotacion[comida]?.[ranura];
-  if (!rot || rot.length < 2) return undefined;
-  const desfase = TEMPLATE[comida].ranuras.findIndex((r) => r.id === ranura);
-  return rot[(INDICE_ROTACION[dia] + desfase) % rot.length];
-}
-
-// Día con una rotación dada (la generación prueba rotaciones candidatas).
-export function diaConRotacion(dia, rotacion) {
-  const d = defaultDay(dia);
+// Menú fijo por día ({ desayuno, cena, almuerzo: { plato, ranuras } } por día) sobre un día cualquiera.
+export function aplicarMenu(day, dia, def) {
+  let d = day;
+  if (!def) return d;
   for (const comida of ['desayuno', 'cena']) {
-    for (const r of TEMPLATE[comida].ranuras) {
-      const o = opcionRotada(rotacion, comida, r.id, dia);
-      if (o) d[comida][r.id] = o;
+    for (const [ranura, opcion] of Object.entries(def[comida]?.[dia] ?? {})) d = aplicarCambio(d, { comida, ranura, opcion });
+  }
+  const alm = def.almuerzo?.[dia];
+  if (alm) {
+    const plato = ALIAS_PLATO[alm.plato] ?? alm.plato;
+    if (PLATO[plato] && d.almuerzo.plato !== plato) d = aplicarCambio(d, { comida: 'almuerzo', ranura: 'plato', opcion: plato });
+    for (const [ranura, opcion] of Object.entries(alm.ranuras ?? {})) {
+      if (d.almuerzo.ranuras[ranura] !== opcion) d = aplicarCambio(d, { comida: 'almuerzo', ranura, opcion });
     }
   }
   return d;
 }
 
-// Menú fijo por día (económico o muy económico) sobre un día cualquiera.
-export function aplicarEconomico(day, dia, def = ECONOMICO) {
-  let d = day;
-  for (const comida of ['desayuno', 'cena']) {
-    for (const [ranura, opcion] of Object.entries(def[comida][dia])) d = aplicarCambio(d, { comida, ranura, opcion });
+// Nombre del almuerzo según lo que lleva de verdad (no según el preset): «Arroz integral con
+// tilapia y lentejas». El preset solo es el punto de partida al cambiar de plato.
+export function nombreAlmuerzo(day) {
+  const rs = PLATO[day.almuerzo.plato].ranuras;
+  const nom = (id) => rs.find((r) => r.id === id)?.opciones.find((o) => o.id === day.almuerzo.ranuras[id])?.nombre;
+  const minus = (t) => (t ? t.charAt(0).toLowerCase() + t.slice(1) : t);
+  const leg = day.almuerzo.ranuras.legumbre;
+  const base = `${nom('carbohidrato')} con ${minus(nom('proteina'))}`;
+  return leg && leg !== 'sin_legumbre' ? `${base} y ${minus(nom('legumbre'))}` : base;
+}
+
+// Preset de almuerzo que mejor nombra unas ranuras: el que coincide en más ranuras, pesando más
+// carbohidrato y proteína (los que dan nombre al plato); a igualdad, el primero del catálogo.
+export function platoCercano(ranuras) {
+  const peso = { carbohidrato: 3, proteina: 3, legumbre: 1, verdura: 1, acompanamiento: 1 };
+  let mejor = null;
+  for (const p of PLATOS) {
+    const def = platoDefaults(p.id);
+    const v = Object.entries(peso).reduce((s, [k, w]) => s + (def[k] === ranuras[k] ? w : 0), 0);
+    if (!mejor || v > mejor.v) mejor = { id: p.id, v };
   }
-  const { plato, ranuras } = def.almuerzo[dia];
-  if (d.almuerzo.plato !== plato) d = aplicarCambio(d, { comida: 'almuerzo', ranura: 'plato', opcion: plato });
-  for (const [ranura, opcion] of Object.entries(ranuras)) {
-    if (d.almuerzo.ranuras[ranura] !== opcion) d = aplicarCambio(d, { comida: 'almuerzo', ranura, opcion });
-  }
-  return d;
+  return mejor.id;
 }
 
 export function diaInicial(dia, modo = MODO) {
-  if (modo === 'original') return defaultDay(dia);
-  // Los menús fijos parten del día base (no del rotado): lo que no fijan queda con su valor por
-  // defecto (p. ej. la verdura opcional de la cena en «Ninguna»), sin heredar la rotación.
-  if (modo === 'economico') return aplicarEconomico(defaultDay(dia), dia, ECONOMICO);
-  if (modo === 'muy_economico') return aplicarEconomico(defaultDay(dia), dia, MUY_ECONOMICO);
-  return diaConRotacion(dia, ROTACION);
+  return aplicarMenu(defaultDay(dia), dia, MENUS[modo]);
 }
 
 export function semanaInicial(modo = MODO) {
   return Object.fromEntries(DIAS.map((d) => [d, diaInicial(d, modo)]));
 }
 
-// Identificador de la rotación vigente: cambia cuando se regenera rotation.js.
-export const ROTACION_ID = (() => {
-  const t = JSON.stringify(ROTACION);
+// Identificador de los menús vigentes: cambia cuando se regeneran.
+export const MENUS_ID = (() => {
+  const t = JSON.stringify(MENUS);
   let x = 0;
   for (let i = 0; i < t.length; i += 1) x = (Math.imul(x, 31) + t.charCodeAt(i)) | 0;
   return (x >>> 0).toString(36);
 })();
-
-export const diaPDF = defaultDay;
-export { ROTACION };
 
 // Ranuras de una comida (para el almuerzo dependen del plato elegido).
 export function ranurasDe(comida, day) {
@@ -144,10 +142,6 @@ export function claveComida(comida, day) {
   }
   const s = day[comida];
   return Object.keys(s).sort().map((k) => `${k}=${s[k]}`).join(',');
-}
-
-export function esComidaPorDefecto(comida, day, dia) {
-  return claveComida(comida, day) === claveComida(comida, defaultDay(dia));
 }
 
 export function nombreSeleccion(comida, day) {

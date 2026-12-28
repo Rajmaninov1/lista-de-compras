@@ -1,6 +1,7 @@
 // Arranque y controlador de la app: estado, persistencia, deshacer, semana y vistas.
 
-import { DIAS, setModoInicial, ROTACION_ID } from './core/menu.js';
+import { DIAS, setModoInicial, MENUS_ID } from './core/menu.js';
+import { setReparto } from './core/portions.js';
 import * as S from './core/state.js';
 import {
   cargarConfig, cargarPrefs, cargarSemana, escribirJSON, semanaNueva, semanaSiguiente, heredarFijadas, contarFijadas, cargarHechos, guardarHechos, cargarPlatos, guardarPlatos, leerJSON, K_UI, K_CONFIG, K_SEMANA, K_PREFS,
@@ -117,11 +118,12 @@ function cargarTodo() {
   const prefs = cargarPrefs(store);
   const wid = weekId(app.now());
   setModoInicial(config.menuInicial);
+  setReparto(config.reparto);
   const semana = cargarSemana(store, wid, config.menuInicial);
   if (existia && !prefs.bienvenidaVista) prefs.bienvenidaVista = true;
   app.state = { config, semana, prefs };
-  if (semana.rotacion !== ROTACION_ID) {
-    const r = S.migrarRotacion(app.state);
+  if (semana.menus !== MENUS_ID) {
+    const r = S.migrarMenus(app.state);
     app.state = r.state;
     escribirJSON(store, K_SEMANA, app.state.semana);
   }
@@ -130,6 +132,7 @@ function cargarTodo() {
 }
 
 function recalcularLista() {
+  setReparto(app.state.config.reparto);
   app.lista = generarLista(app.state.semana.dias, app.state.config.personas);
   // Casillas que vienen de la lista de la próxima semana: se comparan con la lista ya calculada.
   app.state = S.conciliarCompras(app.state, app.lista);
@@ -253,6 +256,7 @@ app.verificarSemana = verificarSemana;
 // ── Render ──────────────────────────────────────────────────────────────
 function render() {
   setModoInicial(app.state.config.menuInicial);
+  setReparto(app.state.config.reparto);
   const fk = claveFoco();
   const root = document.getElementById('app');
   const nav = document.getElementById('nav');

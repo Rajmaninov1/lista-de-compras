@@ -1,0 +1,196 @@
+{
+ "menu": {
+  "desayuno": {
+   "lun": {
+    "verdura": "calabacin",
+    "hoja": "repollo",
+    "proteina": "huevos",
+    "pan": "avena",
+    "fruto_seco": "mani",
+    "fruta": "banano"
+   },
+   "mar": {
+    "verdura": "calabacin",
+    "hoja": "repollo",
+    "proteina": "huevos",
+    "pan": "avena",
+    "fruto_seco": "mani",
+    "fruta": "banano"
+   },
+   "mie": {
+    "verdura": "calabacin",
+    "hoja": "repollo",
+    "proteina": "huevos",
+    "pan": "avena",
+    "fruto_seco": "semillas_girasol",
+    "fruta": "banano"
+   },
+   "jue": {
+    "verdura": "ahuyama",
+    "hoja": "repollo",
+    "proteina": "huevos",
+    "pan": "arepa_maiz",
+    "fruto_seco": "mani",
+    "fruta": "guayaba"
+   },
+   "vie": {
+    "verdura": "tomate_calabacin",
+    "hoja": "acelga",
+    "proteina": "huevos",
+    "pan": "arepa_maiz",
+    "fruto_seco": "semillas_girasol",
+    "fruta": "mango"
+   },
+   "sab": {
+    "verdura": "ahuyama",
+    "hoja": "repollo",
+    "proteina": "huevos",
+    "pan": "arepa_maiz",
+    "fruto_seco": "semillas_girasol",
+    "fruta": "guayaba"
+   },
+   "dom": {
+    "verdura": "tomate_calabacin",
+    "hoja": "acelga",
+    "proteina": "huevos",
+    "pan": "tortilla_integral",
+    "fruto_seco": "semillas_calabaza",
+    "fruta": "mango"
+   }
+  },
+  "cena": {
+   "lun": {
+    "base": "yogur_griego",
+    "proteina": "yogur_griego_extra",
+    "complemento": "bebida_proteica",
+    "cereal": "mazorca",
+    "semilla": "linaza",
+    "fruta": "banano"
+   },
+   "mar": {
+    "base": "yogur_griego",
+    "proteina": "yogur_griego_extra",
+    "complemento": "bebida_proteica",
+    "cereal": "mazorca",
+    "semilla": "linaza",
+    "fruta": "banano"
+   },
+   "mie": {
+    "base": "leche",
+    "proteina": "yogur_griego_extra",
+    "complemento": "bebida_proteica",
+    "cereal": "mazorca",
+    "semilla": "linaza",
+    "fruta": "banano"
+   },
+   "jue": {
+    "base": "leche",
+    "proteina": "yogur_griego_extra",
+    "complemento": "bebida_proteica",
+    "cereal": "mazorca",
+    "semilla": "linaza",
+    "fruta": "guayaba"
+   },
+   "vie": {
+    "base": "leche",
+    "proteina": "yogur_griego_extra",
+    "complemento": "bebida_proteica",
+    "cereal": "mazorca",
+    "semilla": "linaza",
+    "fruta": "mango"
+   },
+   "sab": {
+    "base": "yogur_griego",
+    "proteina": "yogur_griego_extra",
+    "complemento": "bebida_proteica",
+    "cereal": "platano",
+    "semilla": "ajonjoli",
+    "fruta": "mango"
+   },
+   "dom": {
+    "base": "leche",
+    "proteina": "yogur_griego_extra",
+    "complemento": "bebida_proteica",
+    "cereal": "platano",
+    "semilla": "ajonjoli",
+    "fruta": "mango"
+   }
+  },
+  "almuerzo": {
+   "lun": {
+    "plato": "arroz_papa_pechuga",
+    "ranuras": {
+     "carbohidrato": "arroz_integral_papa",
+     "proteina": "sardinas",
+     "legumbre": "arveja",
+     "verdura": "calabacin",
+     "acompanamiento": "ninguno"
+    }
+   },
+   "mar": {
+    "plato": "lentejas_huevo",
+    "ranuras": {
+     "carbohidrato": "arroz_integral",
+     "proteina": "huevo",
+     "legumbre": "garbanzos",
+     "verdura": "calabacin",
+     "acompanamiento": "ninguno"
+    }
+   },
+   "mie": {
+    "plato": "lentejas_huevo",
+    "ranuras": {
+     "carbohidrato": "arroz_integral",
+     "proteina": "huevo",
+     "legumbre": "lentejas",
+     "verdura": "calabacin",
+     "acompanamiento": "ninguno"
+    }
+   },
+   "jue": {
+    "plato": "quinua_tilapia",
+    "ranuras": {
+     "carbohidrato": "arroz_integral",
+     "proteina": "tilapia",
+     "legumbre": "sin_legumbre",
+     "verdura": "acelga",
+     "acompanamiento": "ninguno"
+    }
+   },
+   "vie": {
+    "plato": "papa_res",
+    "ranuras": {
+     "carbohidrato": "papa",
+     "proteina": "pernil",
+     "legumbre": "sin_legumbre",
+     "verdura": "repollo",
+     "acompanamiento": "ninguno"
+    }
+   },
+   "sab": {
+    "plato": "arroz_lentejas_pernil",
+    "ranuras": {
+     "carbohidrato": "arroz_blanco",
+     "proteina": "sardinas",
+     "legumbre": "garbanzos",
+     "verdura": "calabacin",
+     "acompanamiento": "ninguno"
+    }
+   },
+   "dom": {
+    "plato": "arroz_papa_pechuga",
+    "ranuras": {
+     "carbohidrato": "arroz_integral_papa",
+     "proteina": "tilapia",
+     "legumbre": "sin_legumbre",
+     "verdura": "repollo",
+     "acompanamiento": "ninguno"
+    }
+   }
+  }
+ },
+ "notas": "99.3 / 98.7 / 98.9 / 99.5 / 99.8 / 99.6 / 99.7",
+ "notaSemana": "99.38",
+ "costo": 289565,
+ "cumple": true
+}

@@ -1,5 +1,6 @@
 // T8 Almacenamiento (§9).
 import { test } from 'node:test';
+import { diaInicial } from '../public/js/core/menu.js';
 import assert from 'node:assert/strict';
 import {
   cargarConfig, cargarPrefs, cargarSemana, validarSemana, escribirJSON, migrar, semanaNueva, K_CONFIG, K_SEMANA, K_PREFS,
@@ -52,24 +53,25 @@ test('entrada de kcal con separadores', () => {
 });
 
 test('semana: ids desconocidos, pines, descartadas, compras y cambiados inválidos', () => {
-  const s = semanaNueva(W, 'original');
+  const s = semanaNueva(W, 'economico');
   s.dias.lun.desayuno.fruta = 'durian';
   s.dias.mar.almuerzo = { plato: 'no_existe', ranuras: {} };
   s.dias.mie.almuerzo.ranuras.proteina = 'res';
+  s.dias.lun.desayuno.pan = 'arepa_maiz';
   s.fijadas.lun = ['desayuno.fruta', 'desayuno.pan', 'cena.inventada', 5];
   s.fijadas.mie = ['almuerzo.proteina', 'almuerzo.tortillas'];
   s.fijadas.mar = ['almuerzo.proteina'];
-  s.descartadas = ['lun|cena.fruta|fresa', 'mal', 'lun|almuerzo.pdf_lun.proteina|res', 'mar|almuerzo.plato|papa_res', 'lun|cena.fruta|durian'];
+  s.descartadas = ['lun|cena.fruta|fresa', 'mal', 'lun|almuerzo.arroz_papa_pechuga.proteina|res', 'mar|almuerzo.plato|papa_res', 'lun|cena.fruta|durian'];
   s.compras = { huevos: 70, banano: { mediano: 3 }, espinaca: -1, nada: 2, tomate: 'x' };
   s.cambiados = ['calabacin', 'huevos', 'nada'];
-  const v = validarSemana(JSON.parse(JSON.stringify(s)), W, 'original');
-  assert.equal(v.dias.lun.desayuno.fruta, 'guayaba');
-  assert.equal(v.dias.mar.almuerzo.plato, 'pdf_mar');
+  const v = validarSemana(JSON.parse(JSON.stringify(s)), W, 'economico');
+  assert.equal(v.dias.lun.desayuno.fruta, diaInicial('lun', 'economico').desayuno.fruta);
+  assert.equal(v.dias.mar.almuerzo.plato, diaInicial('mar', 'economico').almuerzo.plato);
   assert.equal(v.dias.mie.almuerzo.ranuras.proteina, 'res');
   assert.deepEqual(v.fijadas.lun, ['desayuno.pan'], 'pin de opción desconocida y claves inexistentes fuera');
   assert.deepEqual(v.fijadas.mie, ['almuerzo.proteina']);
   assert.deepEqual(v.fijadas.mar, [], 'plato desconocido: sin pines de sus ranuras');
-  assert.deepEqual(v.descartadas, ['lun|cena.fruta|fresa', 'lun|almuerzo.pdf_lun.proteina|res', 'mar|almuerzo.plato|papa_res']);
+  assert.deepEqual(v.descartadas, ['lun|cena.fruta|fresa', 'lun|almuerzo.arroz_papa_pechuga.proteina|res', 'mar|almuerzo.plato|papa_res']);
   assert.deepEqual(v.compras, { huevos: 70, banano: { mediano: 3 } });
   assert.deepEqual(v.cambiados, ['calabacin']);
   // Otra semana: se descarta todo
@@ -92,10 +94,10 @@ test('setItem que lanza y getItem que lanza', () => {
 
 test('alias: «arepa» guardada se conserva como «arepa_maiz»', async () => {
   const { semanaInicial } = await import('../public/js/core/menu.js');
-  const dias = semanaInicial('original');
+  const dias = semanaInicial('economico');
   dias.lun = { ...dias.lun, desayuno: { ...dias.lun.desayuno, pan: 'arepa' } };
-  const raw = { weekId: 'W', menuInicial: 'original', dias, fijadas: {}, descartadas: {}, compras: {}, cambiados: {} };
-  const r = validarSemana(raw, 'W', 'original');
+  const raw = { weekId: 'W', menuInicial: 'economico', dias, fijadas: {}, descartadas: {}, compras: {}, cambiados: {} };
+  const r = validarSemana(raw, 'W', 'economico');
   const sem = r.semana ?? r;
   assert.equal(sem.dias.lun.desayuno.pan, 'arepa_maiz');
 });
