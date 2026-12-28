@@ -35,20 +35,26 @@ const VERDURA = nomD(MAR1, 'verdura', verduraId);
 const ITEM_VERDURA = FOOD[verduraId] && !FOOD[verduraId].compra.partes ? ITEM[FOOD[verduraId].compra.item]?.nombre : null;
 const N_PANEL_VAR = panelSemana(VAR, HG).tarjetas.length;
 const CARTA_ECO = panelSemana(ECO, HG).tarjetas[0] ?? null;
-// Un día y una opción del desayuno peor (queda fijada al elegirla) que «Optimizar» compensa cambiando
+// Un día y una opción peor (queda fijada al elegirla) que «Optimizar» compensa cambiando
 // la nota mostrada. Se evita el martes, que el flujo del editor ya cambió.
 const CORTO = { lun: 'Lu', mar: 'Ma', mie: 'Mi', jue: 'Ju', vie: 'Vi', sab: 'Sa', dom: 'Do' };
+// La semana en ese momento: la variada con el martes ya cambiado (fruta y verdura del flujo del editor).
+const SEMANA_PEOR = { ...VAR, mar: aplicarCambio(MAR1, { comida: 'desayuno', ranura: 'verdura', opcion: verduraId }) };
 const PEOR = (() => {
   for (const dia of ['mie', 'jue', 'vie', 'sab', 'dom', 'lun']) {
     const base = VAR[dia];
-    const est = estadosComida(base, dia, HG, 'desayuno');
-    for (const ranura of ['fruta', 'hoja', 'fruto_seco', 'verdura', 'pan', 'proteina']) {
-      for (const [o, e] of Object.entries(est[ranura] ?? {})) {
-        if (e !== OK || /\(/.test(nomD(base, ranura, o))) continue;
-        const x = aplicarCambio(base, { comida: 'desayuno', ranura, opcion: o });
-        const r = optimizarDia(x, dia, HG, [`desayuno.${ranura}`]);
-        if (r.cambios.length && mostrar(valorNotaDia(r.day, dia, HG)).numero !== mostrar(valorNotaDia(x, dia, HG)).numero) {
-          return { dia, nombre: nomD(base, ranura, o) };
+    for (const comida of ['desayuno', 'cena', 'almuerzo']) {
+      const est = estadosComida(base, dia, HG, comida);
+      for (const [ranura, ops] of Object.entries(est)) {
+        if (ranura === 'plato') continue;
+        for (const [o, e] of Object.entries(ops)) {
+          const nombre = nombreOpcion(comida, base, ranura, o);
+          if (e !== OK || /\(/.test(nombre)) continue;
+          const x = aplicarCambio(base, { comida, ranura, opcion: o });
+          const r = optimizarDia(x, dia, HG, [`${comida}.${ranura}`], { ...SEMANA_PEOR, [dia]: x });
+          if (r.cambios.length && mostrar(valorNotaDia(r.day, dia, HG)).numero !== mostrar(valorNotaDia(x, dia, HG)).numero) {
+            return { dia, comida, nombre };
+          }
         }
       }
     }
@@ -131,7 +137,7 @@ try {
   assert.equal(new Set(almuerzos).size, 4, `almuerzos repetidos: ${almuerzos.join(' | ')}`);
   paso('optimizar dos días no repite el almuerzo de otros días');
 
-  // «Económico» + «Restablecer semana» dejan huevos con queso los 7 días; «Plan original» ya no está
+  // «Económico» + «Restablecer semana» dejan la fruta del desayuno del menú económico; «Plan original» ya no está
   await page.locator('[data-fk="nav-ajustes"]').click();
   assert.equal(await page.locator('[data-fk="modo-original"]').count(), 0, 'sin «Plan original»');
   await page.locator('[data-fk="modo-economico"]').click();
@@ -140,8 +146,10 @@ try {
   assert.ok(await page.locator('[data-fk="aplicar-menu"]').isVisible(), 'botón permanente');
   await page.locator('[data-fk="rest-semana"]').click();
   await page.locator('[data-fk="nav-menu"]').click();
-  for (const d of ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sa', 'Do']) assert.match(await textoDesayuno(d), /Huevos y queso campesino/, d);
-  paso('«Económico» y «Restablecer semana» dejan huevos con queso los 7 días (sin «Plan original»)');
+  for (const [d, dia] of [['Lu', 'lun'], ['Ma', 'mar'], ['Mi', 'mie'], ['Ju', 'jue'], ['Vi', 'vie'], ['Sa', 'sab'], ['Do', 'dom']]) {
+    assert.match(await textoDesayuno(d), new RegExp(esc(nomD(ECO[dia], 'fruta', ECO[dia].desayuno.fruta))), d);
+  }
+  paso('«Económico» y «Restablecer semana» dejan el menú económico los 7 días (sin «Plan original»)');
   // Panel con el menú económico: la primera tarjeta es la que calcula recommend.js y se aplica
   if (CARTA_ECO) {
     await page.locator('[data-fk="panel-toggle"]').click();
@@ -226,10 +234,10 @@ try {
   await page.keyboard.press('Escape');
   paso('editor del almuerzo: selector plegado y ranuras a la vista');
 
-  // Optimizar día y deshacer (antes, una opción peor del desayuno, que queda fijada)
-  assert.ok(PEOR, 'hay una opción del desayuno que «Optimizar» compensa');
+  // Optimizar día y deshacer (antes, una opción peor, que queda fijada)
+  assert.ok(PEOR, 'hay una opción que «Optimizar» compensa');
   await page.getByRole('button', { name: new RegExp(`^${CORTO[PEOR.dia]},`) }).click();
-  await page.locator('.fila-comida', { hasText: 'Desayuno' }).click();
+  await page.locator('.fila-comida', { hasText: { desayuno: 'Desayuno', almuerzo: 'Almuerzo', cena: 'Cena' }[PEOR.comida] }).click();
   await dialogo(page).waitFor();
   await chip(page, esc(PEOR.nombre)).click();
   await page.keyboard.press('Escape');

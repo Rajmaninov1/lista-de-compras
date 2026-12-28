@@ -6,11 +6,21 @@
 // Semana: omega-3 (EPA + DHA) con media de al menos 250 mg/día (≈ 2 comidas de pescado graso);
 //   los suplementos cuentan.
 
+// Proteína: 28 % de las kcal en hombres y 29 % en mujeres (cota baja de las metas del hogar: 90 g con
+//   1.230 kcal, 100 g con 1.400, 130 g con 1.850, 140 g con 2.000), con tope de 150 g y 115 g.
+// Fibra: 16 g por 1.000 kcal, entre 25 y 38 g (25 g con 1.230–1.400 kcal, 30 g con 1.850–2.000).
+// ALA (omega-3 vegetal): ingesta adecuada de 1,6 g (H) y 1,1 g (M): una cucharada de chía o linaza.
+// Son las metas de la nota. Como regla dura (nivel intermedio, elegido por el hogar): proteína ≥ 25 %
+// de las kcal (PROT_MIN) y fibra y el resto al 90 % de su meta.
+export const META_PROT = { H: (K) => Math.max(56, Math.min(150, (0.28 * K) / 4)), M: (K) => Math.max(46, Math.min(115, (0.29 * K) / 4)) };
+export const PROT_MIN = { H: (K) => Math.max(56, Math.min(135, (0.25 * K) / 4)), M: (K) => Math.max(46, Math.min(100, (0.25 * K) / 4)) };
+export const META_FIBRA = (K) => Math.min(38, Math.max(25, (16 * K) / 1000));
 export const BLOQUEO_MINIMOS = [
-  { clave: 'prot', meta: { H: (K) => Math.max(56, (0.15 * K) / 4), M: (K) => Math.max(46, (0.15 * K) / 4) } },
+  { clave: 'prot', meta: PROT_MIN, tol: 1 },
   { clave: 'hierro', meta: { H: () => 8, M: () => 18 } },
   { clave: 'vitC', meta: { H: () => 90, M: () => 75 } },
-  { clave: 'fibra', meta: { H: (K) => (14 * K) / 1000, M: (K) => (14 * K) / 1000 } },
+  { clave: 'fibra', meta: { H: META_FIBRA, M: META_FIBRA } },
+  { clave: 'ala', meta: { H: () => 1.6, M: () => 1.1 } },
   { clave: 'calcio', meta: { H: () => 1000, M: () => 1000 } },
   { clave: 'folato', meta: { H: () => 400, M: () => 400 } },
 ];

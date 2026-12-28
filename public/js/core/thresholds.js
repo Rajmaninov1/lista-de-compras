@@ -14,7 +14,7 @@ export const fraccionSat = (v) => (v.kcal > 0 ? (9 * v.grasaSat) / v.kcal : 0);
 export function calcularUmbrales(persona) {
   const K = acotarKcal(persona.kcal);
   const min = {};
-  for (const b of BLOQUEO_MINIMOS) min[b.clave] = b.meta[persona.genero](K) * TOL_META;
+  for (const b of BLOQUEO_MINIMOS) min[b.clave] = b.meta[persona.genero](K) * (b.tol ?? TOL_META);
   return { min, grasaMin: GRASA_MIN, grasaMax: GRASA_MAX, satMax: SAT_MAX };
 }
 

@@ -4,15 +4,17 @@
 // semanal: se califica sobre la media de la semana y no en cada día (omega-3: basta con pescado
 //   graso 2–3 veces por semana; un día sin pescado no es un día peor).
 
+import { META_PROT, META_FIBRA } from './targets.js';
+
 export const NUTRIENTS = [
   { id: 'kcal', clave: 'kcal', nombre: 'energía', tipo: 'objetivo', peso: 3 },
   { id: 'prot_min', clave: 'prot', nombre: 'proteína', tipo: 'minimo', peso: 3,
-    meta: { H: (K) => Math.max(56, (0.10 * K) / 4), M: (K) => Math.max(46, (0.10 * K) / 4) } },
+    meta: META_PROT },
   { id: 'prot_rango', clave: 'prot', nombre: 'proteína', tipo: 'rango', factor: 4, rango: [10, 35], peso: 1 },
-  { id: 'carb_rango', clave: 'carb', nombre: 'carbohidratos', tipo: 'rango', factor: 4, rango: [45, 65], peso: 1 },
-  { id: 'grasa_rango', clave: 'grasa', nombre: 'grasa', tipo: 'rango', factor: 9, rango: [20, 35], peso: 1 },
+  { id: 'carb_rango', clave: 'carb', nombre: 'carbohidratos', tipo: 'rango', factor: 4, rango: [38, 55], peso: 1 },
+  { id: 'grasa_rango', clave: 'grasa', nombre: 'grasa', tipo: 'rango', factor: 9, rango: [25, 33], peso: 1 },
   { id: 'fibra', clave: 'fibra', nombre: 'fibra', tipo: 'minimo', peso: 2,
-    meta: { H: (K) => (14 * K) / 1000, M: (K) => (14 * K) / 1000 } },
+    meta: { H: META_FIBRA, M: META_FIBRA } },
   { id: 'grasaSat', clave: 'grasaSat', nombre: 'grasa saturada', tipo: 'maximo', factor: 9, maxPct: 10, peso: 1.5 },
   { id: 'azLibre', clave: 'azLibre', nombre: 'azúcares libres', tipo: 'maximo', factor: 4, maxPct: 10, peso: 1.5 },
   { id: 'sodio', clave: 'sodio', nombre: 'sodio', tipo: 'maximo', max: 2300, peso: 1.5 },
@@ -37,6 +39,7 @@ export const NUTRIENTS = [
   { id: 'selenio', clave: 'selenio', nombre: 'selenio', tipo: 'minimo', meta: { H: 55, M: 55 }, ul: 400, peso: 1 },
   { id: 'cobre', clave: 'cobre', nombre: 'cobre', tipo: 'minimo', meta: { H: 0.9, M: 0.9 }, ul: 10, peso: 1 },
   // EPA + DHA: 250 mg/día de media (EFSA; FAO/OMS), ≈ 2 raciones de pescado graso por semana.
+  { id: 'ala', clave: 'ala', nombre: 'omega-3 vegetal (ALA)', tipo: 'minimo', meta: { H: 1.6, M: 1.1 }, ul: null, peso: 1 },
   { id: 'omega3', clave: 'omega3', nombre: 'omega-3 (EPA y DHA)', tipo: 'minimo', meta: { H: 0.25, M: 0.25 }, ul: null, peso: 1.5, semanal: true },
 ];
 

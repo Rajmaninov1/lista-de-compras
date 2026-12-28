@@ -50,40 +50,34 @@ test('reglas de salud absolutas para cualquier hogar del panel (1.200 a 3.000 kc
   }
 });
 
-test('umbrales absolutos: mínimos al 90 % de la meta, grasa 20–35 %, saturada < 10 %', () => {
+test('umbrales absolutos: proteína ≥ 25 % de las kcal, el resto al 90 % de la meta, grasa 20–35 %, saturada < 10 %', () => {
   const m = umbrales({ genero: 'M', kcal: 1230 });
   assert.ok(Math.abs(m.min.hierro - 16.2) < 1e-9);
   assert.ok(Math.abs(m.min.calcio - 900) < 1e-9);
   assert.ok(Math.abs(m.min.vitC - 67.5) < 1e-9);
+  assert.ok(Math.abs(m.min.prot - (0.25 * 1230) / 4) < 1e-9);                   // proteína ≥ 25 % de las kcal
+  assert.ok(Math.abs(m.min.fibra - 22.5) < 1e-9);                                // 90 % de 25 g
+  assert.ok(Math.abs(m.min.ala - 0.99) < 1e-9);                                  // 90 % de 1,1 g
   assert.ok(Math.abs(umbrales({ genero: 'H', kcal: 1900 }).min.hierro - 7.2) < 1e-9);
   assert.equal(m.grasaMax, 0.35);
   assert.equal(m.grasaMin, 0.20);
   assert.equal(m.satMax, 0.10);
-  assert.deepEqual(fallos({ prot: 999, hierro: 99, vitC: 999, fibra: 99, calcio: 9999, folato: 999, kcal: 1000, grasa: 45, grasaSat: 5 }, m), ['grasa alta']);
-  assert.deepEqual(fallos({ prot: 999, hierro: 99, vitC: 999, fibra: 99, calcio: 9999, folato: 999, kcal: 1000, grasa: 30, grasaSat: 12 }, m), ['grasa saturada']);
+  assert.deepEqual(fallos({ prot: 999, hierro: 99, vitC: 999, fibra: 99, calcio: 9999, folato: 999, ala: 9, kcal: 1000, grasa: 45, grasaSat: 5 }, m), ['grasa alta']);
+  assert.deepEqual(fallos({ prot: 999, hierro: 99, vitC: 999, fibra: 99, calcio: 9999, folato: 999, ala: 9, kcal: 1000, grasa: 30, grasaSat: 12 }, m), ['grasa saturada']);
 });
 
 test('Muy económico es el más barato de los tres (precios de la semana del repositorio)', () => {
-  // Económico y Variado no tienen un orden fijo: las preferencias del hogar (queso todos los días,
-  // fajitas el jueves) pueden costar más que la variedad.
+  // Económico y Variado no tienen un orden fijo garantizado: Variado optimiza la nota, no el costo.
   const c = Object.fromEntries(MODOS.map((id) => [id, costoSemana(semanaInicial(id))]));
   assert.ok(c.muy_economico <= c.economico, JSON.stringify(c));
   assert.ok(c.muy_economico <= c.variado, JSON.stringify(c));
 });
 
-test('Económico: preferencias del hogar (huevos con queso, fajitas el jueves, sin atún, res o cerdo una vez, proteína ≤ 2)', () => {
+test('Económico: ninguna proteína del almuerzo más de 2 veces por semana', () => {
   const dias = semanaInicial('economico');
   const cuenta = {};
-  for (const d of DIAS) {
-    assert.equal(dias[d].desayuno.proteina, 'huevos_queso', d);
-    const p = dias[d].almuerzo.ranuras.proteina;
-    cuenta[p] = (cuenta[p] || 0) + 1;
-  }
+  for (const d of DIAS) { const p = dias[d].almuerzo.ranuras.proteina; cuenta[p] = (cuenta[p] || 0) + 1; }
   for (const [p, n] of Object.entries(cuenta)) assert.ok(n <= 2, `${p} ${n} veces`);
-  assert.ok(!cuenta.atun);
-  assert.ok((cuenta.res || 0) + (cuenta.cerdo || 0) + (cuenta.pernil || 0) <= 1);
-  assert.equal(dias.jue.almuerzo.ranuras.carbohidrato, 'tortillas');
-  assert.ok(['pechuga', 'cerdo'].includes(dias.jue.almuerzo.ranuras.proteina));
 });
 
 test('Variado: ninguna comida completa ni proteína del almuerzo se repite en la semana', () => {

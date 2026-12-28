@@ -141,7 +141,7 @@ export function aplicarMenuASemana(app) {
 
 const AYUDA_MODO = {
   variado: 'Variado: la semana con mejor nota y más variedad (ninguna comida ni proteína repetida); el costo solo desempata.',
-  economico: 'Económico: la semana más barata con huevos y queso al desayuno, fajitas el jueves, sin atún, res o cerdo una vez y algo más de variedad.',
+  economico: 'Económico: la semana más barata con algo más de variedad que Muy económico.',
   muy_economico: 'Muy económico: la semana más barata que cumple todas las reglas.',
 };
 

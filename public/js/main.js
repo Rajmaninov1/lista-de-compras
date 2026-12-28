@@ -4,7 +4,7 @@ import { DIAS, setModoInicial, MENUS_ID } from './core/menu.js';
 import { setReparto } from './core/portions.js';
 import * as S from './core/state.js';
 import {
-  cargarConfig, cargarPrefs, cargarSemana, escribirJSON, semanaNueva, semanaSiguiente, heredarFijadas, contarFijadas, cargarHechos, guardarHechos, cargarPlatos, guardarPlatos, leerJSON, K_UI, K_CONFIG, K_SEMANA, K_PREFS,
+  cargarConfig, cargarPrefs, cargarSemana, escribirJSON, semanaNueva, semanaSiguiente, heredarFijadas, contarFijadas, K_OBSOLETAS, K_CONFIG, K_SEMANA, K_PREFS,
 } from './core/storage.js';
 import { weekId, diaActual, proximoReinicio } from './core/week.js';
 import { generarLista, reconciliar } from './core/shopping.js';
@@ -15,7 +15,6 @@ import { cerrarHoja, hojaAbierta, refrescarHoja, configurarHojas } from './ui/sh
 import { renderMenu, invalidarPanel } from './ui/menu-view.js';
 import { renderLista, salirModoSuper, aplicarWakeLock } from './ui/shopping-view.js';
 import { renderAjustes } from './ui/settings-view.js';
-import { renderPreparar } from './ui/prep-view.js';
 import { renderBienvenida } from './ui/onboarding.js';
 
 // ── Almacenamiento ──────────────────────────────────────────────────────
@@ -47,7 +46,7 @@ const app = {
   now: () => new Date(),
   hogar() { return this.state.config.personas; },
   dias() { return this.state.semana.dias; },
-  // Semana que muestran la lista y la preparación: la vigente o la próxima (§15).
+  // Semana que muestra la lista: la vigente o la próxima (§15).
   semanaVista: 'actual',
 };
 
@@ -67,43 +66,11 @@ app.proxima = function proxima() {
   return datos;
 };
 
-// Datos de la semana elegida para la lista y la preparación.
+// Datos de la semana elegida para la lista.
 app.semanaElegida = function semanaElegida() {
   if (this.semanaVista === 'proxima') return { proxima: true, ...this.proxima() };
   const { weekId: wid, dias, compras, cambiados } = this.state.semana;
   return { proxima: false, weekId: wid, dias, lista: this.lista, compras, cambiados };
-};
-
-// Pasos hechos de Preparar para una semana (la actual o la próxima).
-app.hechosPrep = (wid) => cargarHechos(store, wid);
-const semanasPrep = () => [app.state.semana.weekId, weekId(proximoReinicio(app.now()))];
-app.marcarPrep = function marcarPrep(wid, id, hecho) {
-  const h = cargarHechos(store, wid);
-  if (hecho) h[id] = true; else delete h[id];
-  guardarHechos(store, wid, h, semanasPrep());
-  render();
-};
-app.desmarcarPrep = function desmarcarPrep(wid, ids) {
-  const h = cargarHechos(store, wid);
-  for (const id of ids) delete h[id];
-  guardarHechos(store, wid, h, semanasPrep());
-  render();
-};
-// Recuerdos de la interfaz que no son preferencias (qué parte de Preparar estaba abierta).
-let ui = null;
-app.uiGet = (k) => (ui ??= (leerJSON(store, K_UI).valor || {}))[k];
-app.uiSet = function uiSet(k, v) {
-  ui = { ...(ui ?? leerJSON(store, K_UI).valor ?? {}), [k]: v };
-  escribirJSON(store, K_UI, ui);
-  render();
-};
-// Platos elegidos en Preparar ({ 'lun.desayuno': platoId }); null vuelve al sugerido.
-app.platosPrep = (wid) => cargarPlatos(store, wid);
-app.elegirPlato = function elegirPlato(wid, clave, id) {
-  const p = cargarPlatos(store, wid);
-  if (id) p[clave] = id; else delete p[clave];
-  guardarPlatos(store, wid, p, semanasPrep());
-  render();
 };
 
 app.elegirSemana = function elegirSemana(v) {
@@ -114,6 +81,7 @@ window.__lcApp = app; // solo para depurar desde la consola
 configurarHojas(app);
 
 function cargarTodo() {
+  for (const k of K_OBSOLETAS) { try { store.removeItem(k); } catch { /* almacenamiento no disponible */ } }
   const { config, existia } = cargarConfig(store);
   const prefs = cargarPrefs(store);
   const wid = weekId(app.now());
@@ -282,7 +250,6 @@ function render() {
   const sec = h('section', { id: `vista-${app.vista}`, class: `vista vista-${app.vista}` });
   if (app.vista === 'menu') renderMenu(app, sec);
   else if (app.vista === 'lista') renderLista(app, sec);
-  else if (app.vista === 'preparar') renderPreparar(app, sec);
   else renderAjustes(app, sec);
   root.append(sec);
   if (hojaAbierta()) refrescarHoja();
@@ -310,7 +277,7 @@ function renderNav(nav) {
     type: 'button', class: 'nav-item', 'data-fk': `nav-${id}`, 'aria-current': app.vista === id ? 'page' : undefined,
     onclick: () => app.irA(id),
   }, icon(ic), h('span', { text: label }));
-  nav.append(item('menu', 'Menú', 'plate'), item('lista', 'Lista', 'list'), item('preparar', 'Preparar', 'pot'), item('ajustes', 'Ajustes', 'gear'));
+  nav.append(item('menu', 'Menú', 'plate'), item('lista', 'Lista', 'list'), item('ajustes', 'Ajustes', 'gear'));
 }
 
 // ── Eventos globales ────────────────────────────────────────────────────

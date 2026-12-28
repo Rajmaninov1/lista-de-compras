@@ -25,7 +25,10 @@ export const NUTRIENT_IDS = {
 // Omega-3 de cadena larga (EPA + DHA, g): suma de dos registros. USDA solo los informa cuando
 // el alimento los tiene, así que su ausencia vale 0 (vegetales, lácteos, cereales…).
 const OMEGA3_IDS = { 1278: 'EPA', 1272: 'DHA' };
-const KEYS = [...Object.keys(NUTRIENT_IDS), 'omega3'];
+// ALA (omega-3 vegetal, g): 18:3 n-3 c,c,c (1404) o, si el registro no lo separa, 18:3 sin
+// diferenciar (1270), que en vegetales es casi todo ALA. Sin registro vale 0.
+const ALA_IDS = { 1404: 'ala', 1270: 'ala1270' };
+const KEYS = [...Object.keys(NUTRIENT_IDS), 'omega3', 'ala'];
 const BY_ID = Object.fromEntries(Object.entries(NUTRIENT_IDS).map(([k, v]) => [String(v), k]));
 // Nutrientes declarados en las etiquetas de marca (§5.5).
 const DECLARADOS = ['kcal', 'prot', 'carb', 'grasa', 'grasaSat', 'fibra', 'sodio', 'vitA', 'vitC', 'hierro', 'calcio'];
@@ -89,10 +92,20 @@ for (const r of csvRows(join(SR, 'food_nutrient.csv'))) {
     n.omega3 = (n.omega3 || 0) + Number(r.amount);
     continue;
   }
+  if (ALA_IDS[r.nutrient_id]) {
+    if (!nutr.has(r.fdc_id)) nutr.set(r.fdc_id, {});
+    nutr.get(r.fdc_id)[ALA_IDS[r.nutrient_id]] = Number(r.amount);
+    continue;
+  }
   const k = BY_ID[r.nutrient_id];
   if (!k) continue;
   if (!nutr.has(r.fdc_id)) nutr.set(r.fdc_id, {});
   nutr.get(r.fdc_id)[k] = Number(r.amount);
+}
+
+for (const n of nutr.values()) {
+  if (n.ala === undefined && n.ala1270 !== undefined) n.ala = n.ala1270;
+  delete n.ala1270;
 }
 
 function checkDesc(fdc, expected, ctx) {
@@ -109,7 +122,7 @@ function resolveRef(ref, ctx) {
   const estimados = [];
   for (const k of KEYS) {
     if (base[k] !== undefined) { out[k] = base[k]; continue; }
-    if (k === 'omega3') { out[k] = 0; continue; }
+    if (k === 'omega3' || k === 'ala') { out[k] = 0; continue; }
     const c = ref.completar?.[k];
     if (!c) fail(`${ctx}: al registro ${ref.fdc} le falta «${k}» y no tiene entrada en completar`);
     checkDesc(c.fdc, c.desc, `${ctx} (completar ${k})`);
@@ -147,7 +160,7 @@ for (const f of FOODS) {
       estimados.push(k);
       // Polvos y granola de marca: sin EPA/DHA (vegetales); vitamina D y B12 solo si se fortifican.
       if (SOLO_FORTIFICACION.includes(k) || k === 'omega3') { por100[k] = 0; continue; }
-      const v = an[k];
+      const v = k === 'ala' ? (an[k] ?? 0) : an[k];
       if (v === undefined) fail(`${ctx}: el análogo no trae «${k}»`);
       // valor por porción = v * masa / 100 → por 100 g de producto:
       por100[k] = round(((v * masa) / 100) * (100 / et.porcion));

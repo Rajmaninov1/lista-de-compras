@@ -18,11 +18,12 @@ test('subpuntajes en sus bordes', () => {
   const ul = subpuntaje(N.hierro, v({ hierro: 45 + 4.5 }), 'M', 1230);
   assert.ok(Math.abs(ul.s - 0.9) < 1e-9 && ul.dir === 'alto');
   assert.equal(subpuntaje(N.hierro, v({ hierro: 45 }), 'M', 1230).s, 1);
-  // rango ± 1 punto porcentual (grasa 20–35 % con 2.000 kcal → 9·g/2000)
+  // rango ± 1 punto porcentual (grasa ideal 25–33 % con 2.000 kcal → 9·g/2000)
   const g = (pctx) => (pctx / 100) * 2000 / 9;
-  assert.equal(subpuntaje(N.grasa_rango, v({ grasa: g(35) }), 'H', 2000).s, 1);
-  assert.ok(Math.abs(subpuntaje(N.grasa_rango, v({ grasa: g(36) }), 'H', 2000).s - (1 - 1 / 15)) < 1e-9);
-  assert.ok(Math.abs(subpuntaje(N.grasa_rango, v({ grasa: g(19) }), 'H', 2000).s - (1 - 1 / 15)) < 1e-9);
+  assert.equal(subpuntaje(N.grasa_rango, v({ grasa: g(33) }), 'H', 2000).s, 1);
+  assert.equal(subpuntaje(N.grasa_rango, v({ grasa: g(25) }), 'H', 2000).s, 1);
+  assert.ok(Math.abs(subpuntaje(N.grasa_rango, v({ grasa: g(34) }), 'H', 2000).s - (1 - 1 / 15)) < 1e-9);
+  assert.ok(Math.abs(subpuntaje(N.grasa_rango, v({ grasa: g(24) }), 'H', 2000).s - (1 - 1 / 15)) < 1e-9);
   // kcal al 5 % y al 25 %
   assert.equal(subpuntaje(N.kcal, v({ kcal: 1900 }), 'H', 2000).s, 1);
   assert.ok(Math.abs(subpuntaje(N.kcal, v({ kcal: 1500 }), 'H', 2000).s) < 1e-9);
@@ -67,7 +68,7 @@ test('semana por persona = media de sus notas diarias combinada con el omega-3 s
   const sem = notaSemana(semanaInicial('variado'), HOGAR_POR_DEFECTO);
   const p0 = sem.notasDia.reduce((s, x) => s + x.personas[0].nota, 0) / 7;
   const o3 = sem.personas[0].subs.find((x) => x.id === 'omega3');
-  const esperado = ((p0 / 100) * 39.5 + o3.peso * o3.s) / (39.5 + o3.peso) * 100;
+  const esperado = ((p0 / 100) * 40.5 + o3.peso * o3.s) / (40.5 + o3.peso) * 100;
   assert.ok(Math.abs(sem.personas[0].nota - esperado) < 1e-9);
   const media = sem.personas.reduce((s, x) => s + x.nota, 0) / sem.personas.length;
   assert.ok(Math.abs(sem.nota - media) < 1e-9);

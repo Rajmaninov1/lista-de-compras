@@ -16,9 +16,9 @@ test('porciones por categoría: a REF_KCAL la verdura, la hoja y el huevo quedan
     if (FOOD[x.food].rol === 'fijo' && x.food !== 'tomate') assert.deepEqual(x.q, ref[x.food], x.food);
   }
   assert.deepEqual(des.find((x) => x.food === 'huevo').q, ref.huevo);
-  // Las proteínas cambian con √(K/REF) (redondeo a ½ huevo): 2 huevos a 1.230, 3 a 1.900 y 4 a 3.000.
+  // Las proteínas cambian con √(K/REF) (redondeo a ½ huevo): 2½ huevos a 1.230, 3 a 1.900 y 4 a 3.000.
   const huevos = (K) => porcionesComida('desayuno', day, 'lun', P('H', K)).find((x) => x.food === 'huevo').q.u;
-  assert.deepEqual([huevos(1230), huevos(1900), huevos(3000)], [2, 3, 4]);
+  assert.deepEqual([huevos(1230), huevos(1900), huevos(3000)], [2.5, 3, 4]);
 });
 
 test('reparto de las comidas: el objetivo de cada comida es K × reparto y se puede cambiar', () => {

@@ -2,12 +2,13 @@
 // Solo desarrollo: genera los tres menús iniciales por precio (public/js/data/menus.js) con reglas
 // por categoría, sin menú de referencia:
 //   Muy económico → la semana más barata que cumple todas las reglas de salud y de práctica.
-//   Económico     → la más barata con las preferencias del hogar y más variedad que Muy económico.
+//   Económico     → la más barata con algo más de variedad que Muy económico.
 //   Variado       → la de mejor nota y más variedad; el costo solo desempata.
 //
 // Reglas comunes (todas duras):
-//   salud, cada día, para el hogar por defecto y un panel de 1.200 a 3.000 kcal (core/thresholds.js): mínimos de proteína, fibra, hierro, calcio,
-//     vitamina C y folato al 90 % de su meta; grasa entre 20 y 35 % de las kcal (con 1 punto de
+//   salud, cada día, para el hogar por defecto y un panel de 1.200 a 3.000 kcal (core/thresholds.js):
+//     proteína ≥ 25 % de las kcal; fibra (25–38 g), hierro, calcio, vitamina C, folato y omega-3
+//     vegetal (ALA) al 90 % de su meta; grasa entre 20 y 35 % de las kcal (con 1 punto de
 //     margen); saturada < 10 % (con ½ punto); kcal del día en ±7 % de las de cada persona (con
 //     1.200 kcal las porciones mínimas prácticas no dejan bajar de ~+6 %); nota del
 //     día ≥ 97 para el hogar por defecto;
@@ -34,7 +35,6 @@ import { nutrientesDia } from '../public/js/core/nutrition.js';
 import { escalasEnvase } from '../public/js/core/envases.js';
 import { umbrales, fraccionGrasa, fraccionSat, cumpleSemana } from '../public/js/core/thresholds.js';
 import { HOGAR_POR_DEFECTO } from '../public/js/core/household.js';
-import { planPreparacion } from '../public/js/core/preparacion.js';
 import { costoDia, costoSemana, SIPSA_ACTUAL, MARGEN_TIENDA, textoPreciosInfo } from './precios.mjs';
 
 export const NOTA_MIN = 97;
@@ -43,11 +43,11 @@ const H = HOGAR_POR_DEFECTO;
 // el menú sirva a cualquier hogar (de 1.200 a 3.000 kcal); la nota y el costo, con el hogar por defecto.
 // Margen bajo los límites de grasa (fracción de las kcal), para que los hogares con kcal entre
 // los puntos del panel también los cumplan pese al redondeo de las porciones.
-export const MARGEN = { grasa: 0.01, sat: 0.005 };
+export const MARGEN = { grasa: 0.01, sat: 0.005, prot: 0.02 };
 export const TOL_KCAL = 0.07;
 export const PANEL = [
   { genero: 'M', kcal: 1200, suplementos: false }, { genero: 'M', kcal: 1600, suplementos: false },
-  { genero: 'H', kcal: 1200, suplementos: false }, { genero: 'H', kcal: 2200, suplementos: false },
+  { genero: 'H', kcal: 1200, suplementos: false }, { genero: 'H', kcal: 1400, suplementos: false }, { genero: 'H', kcal: 2200, suplementos: false },
   { genero: 'H', kcal: 3000, suplementos: false },
 ];
 
@@ -86,13 +86,8 @@ export const NIVELES = {
   },
   economico: {
     nombre: 'Económico', objetivo: 'costo',
-    topes: { comida: 2, proteina: 2, detalle: 2, legumbre: 2, verduraAlmuerzo: 3, rojo: 1 },
-    // Preferencias del hogar: huevos con queso al desayuno; jueves de fajitas (tortillas con pollo o
-    // cerdo); sin atún; res o cerdo (pernil incluido) una vez por semana.
-    preferencias: (day, d) => (day.desayuno.proteina === 'huevos_queso' ? 0 : 1)
-      + (day.almuerzo.ranuras.proteina === 'atun' ? 1 : 0)
-      + (d === 'jue' && !(day.almuerzo.ranuras.carbohidrato === 'tortillas' && ['pechuga', 'cerdo'].includes(day.almuerzo.ranuras.proteina)) ? 1 : 0),
-    texto: 'la más barata con huevos y queso al desayuno, fajitas el jueves, sin atún, res o cerdo una vez y más variedad',
+    topes: { comida: 2, proteina: 2, detalle: 2, legumbre: 2, verduraAlmuerzo: 3 },
+    texto: 'la más barata con algo más de variedad que Muy económico',
   },
   variado: {
     nombre: 'Variado', objetivo: 'nota',
@@ -113,7 +108,6 @@ export function rasgos(day, topes) {
     [`verdura-a:${al.ranuras.verdura}`, topes.verduraAlmuerzo],
   ];
   if (al.ranuras.legumbre !== 'sin_legumbre') out.push([`legumbre:${al.ranuras.legumbre}`, topes.legumbre]);
-  if (topes.rojo && ['res', 'cerdo', 'pernil'].includes(p)) out.push(['rojo', topes.rojo]);
   return out;
 }
 
@@ -156,7 +150,7 @@ export function faltaSalud(day, dia, hogar = H) {
   for (const p of [...hogar, ...PANEL]) {
     const v = nutrientesDia(day, dia, p, hogar.includes(p) ? esc : null);
     const u = umbrales(p);
-    for (const [key, x] of Object.entries(u.min)) f += Math.max(0, 1 - v[key] / x);
+    for (const [key, x] of Object.entries(u.min)) f += Math.max(0, 1 - v[key] / (key === 'prot' ? x * (1 + MARGEN.prot) : x));
     const fg = fraccionGrasa(v);
     f += 10 * (Math.max(0, fg - (u.grasaMax - MARGEN.grasa)) + Math.max(0, u.grasaMin + MARGEN.grasa - fg)
       + Math.max(0, fraccionSat(v) - (u.satMax - MARGEN.sat)));
@@ -170,16 +164,11 @@ export function faltaSalud(day, dia, hogar = H) {
 }
 
 export function cumpleDia(day, dia, nivel) {
-  return faltaSalud(day, dia) === 0 && fallosPractica(day) === 0 && (nivel.preferencias?.(day, dia) ?? 0) === 0;
+  return faltaSalud(day, dia) === 0 && fallosPractica(day) === 0;
 }
-
-// Día de cocina (domingo) de 3 a 4 h, con los platos sugeridos de la pestaña Preparar.
-export const DOMINGO_MAX_MIN = 240;
-export const minutosDomingo = (dias) => planPreparacion(dias, H, {}).plan.total;
 
 export function cumpleSemanaNivel(dias, nivel) {
   if (excesoVariedad(dias, nivel.topes) || excesoPescado(dias)) return false;
-  if (minutosDomingo(dias) > DOMINGO_MAX_MIN) return false;
   if (notaSemana(dias, H).nota < NOTA_MIN) return false;
   for (const p of [...H, ...PANEL]) if (!cumpleSemana(DIAS.map((d) => nutrientesDia(dias[d], d, p)))) return false;
   return DIAS.every((d) => cumpleDia(dias[d], d, nivel));
@@ -219,13 +208,17 @@ function* vecinos2(day) {
 }
 
 // Valor a minimizar de un día con el resto de la semana fijo.
-function valor(nivel, dias, d, x, pescado) {
+// Reglas incumplidas (0 = cumple). Una regla de salud incumplida cuenta al menos 1 entera (más lo
+// que falte), para que una décima de nota nunca compense quedarse corto por poco.
+function reglasDia(nivel, dias, d, x, pescado) {
   const w = { ...dias, [d]: x };
-  // Una regla de salud incumplida cuenta al menos 1 entera (más lo que falte), para que una décima
-  // de nota nunca compense quedarse corto por poco.
   const fs = faltaSalud(x, d);
-  const reglas = (fs > 0 ? 1 + fs : 0) + fallosPractica(x) + (nivel.preferencias?.(x, d) ?? 0)
+  return (fs > 0 ? 1 + fs : 0) + fallosPractica(x)
     + excesoVariedad(w, nivel.topes) + excesoPescado(w) + (pescado && !conPescado(x) ? 1 : 0);
+}
+
+function valor(nivel, dias, d, x, pescado) {
+  const reglas = reglasDia(nivel, dias, d, x, pescado);
   const base = nivel.objetivo === 'nota' ? -1e5 * valorNotaDia(x, d, H) + costoDia(x, d) : costoDia(x, d);
   return PEN * reglas + base;
 }
@@ -255,28 +248,28 @@ function inicios(d, extra = []) {
   return [...new Map(out.map((x) => [JSON.stringify(x), x])).values()];
 }
 
-// Domingo demasiado largo: cambios de una opción que ahorran minutos sin romper ninguna regla, el de
-// menor costo (o pérdida de nota) por minuto ahorrado, hasta caber en DOMINGO_MAX_MIN. Se hace al
-// final porque planificar el domingo es lento para hacerlo en cada vecino de la búsqueda.
-function recortarDomingo(nivel, dias, pescadoEn, log) {
-  let m = minutosDomingo(dias);
-  while (m > DOMINGO_MAX_MIN) {
-    let mejor = null;
-    for (const d of DIAS) {
-      const v0 = valor(nivel, dias, d, dias[d], pescadoEn.has(d));
-      for (const x of vecinos1(dias[d])) {
-        const v = valor(nivel, dias, d, x, pescadoEn.has(d));
-        if (v >= PEN && v0 < PEN) continue;
-        const mx = minutosDomingo({ ...dias, [d]: x });
-        if (mx >= m) continue;
-        const costo = (v - v0) / (m - mx);
-        if (!mejor || costo < mejor.costo) mejor = { d, x, mx, costo };
+// Reglas de la semana que un día solo no arregla (pescado con arveja o garbanzos, topes, legumbre
+// en días seguidos): se prueba intercambiar entre dos días el almuerzo entero o solo la legumbre.
+function intercambiar(nivel, dias, log) {
+  const total = (w) => DIAS.reduce((s, d) => s + valor(nivel, w, d, w[d], false), 0);
+  let v = total(dias);
+  for (let mejora = true; mejora;) {
+    mejora = false;
+    for (let i = 0; i < DIAS.length; i++) {
+      for (let j = i + 1; j < DIAS.length; j++) {
+        const [di, dj] = [DIAS[i], DIAS[j]];
+        const a = dias[di]; const b = dias[dj];
+        const leg = (x, l) => aplicarCambio(x, { comida: 'almuerzo', ranura: 'legumbre', opcion: l });
+        for (const [xa, xb, que] of [
+          [{ ...a, almuerzo: b.almuerzo }, { ...b, almuerzo: a.almuerzo }, 'almuerzo'],
+          [leg(a, b.almuerzo.ranuras.legumbre), leg(b, a.almuerzo.ranuras.legumbre), 'legumbre'],
+        ]) {
+          const w = { ...dias, [di]: xa, [dj]: xb };
+          const vw = total(w);
+          if (vw < v - 1e-6) { dias = w; v = vw; mejora = true; log(`intercambio de ${que}: ${di} ↔ ${dj}`); break; }
+        }
       }
     }
-    if (!mejor) break;
-    dias = { ...dias, [mejor.d]: mejor.x };
-    log(`domingo: ${m} → ${mejor.mx} min (${mejor.d})`);
-    m = mejor.mx;
   }
   return dias;
 }
@@ -311,14 +304,20 @@ export function generarNivel(id, { log = () => {} } = {}) {
       log(`${id} pasada ${pasada + 1}${cambio ? '' : ' (sin cambios)'}`);
       if (!cambio) break;
     }
-    // Reparación: un día que aún incumple alguna regla se busca desde todos los inicios.
-    for (const d of DIAS) {
-      if (valor(nivel, dias, d, dias[d], pescadoEn.has(d)) < PEN) continue;
-      const r = optimizarDia(nivel, dias, d, pescadoEn.has(d), true);
-      if (r.v < valor(nivel, dias, d, dias[d], pescadoEn.has(d))) dias = { ...dias, [d]: r.day };
-      log(`${id} ${d} reparado${r.v < PEN ? '' : ' (sigue sin cumplir)'}`);
-    }
-    return recortarDomingo(nivel, dias, pescadoEn, log);
+    // Reparación: un día que aún incumple alguna regla se busca desde todos los inicios; si la semana
+    // sigue sin cumplir, se intercambian almuerzos o legumbres entre días y se repara otra vez.
+    const reparar = () => {
+      for (const d of DIAS) {
+        // Solo los días que incumplen una regla propia (salud o práctica); las de la semana las arregla intercambiar.
+        if (faltaSalud(dias[d], d) === 0 && fallosPractica(dias[d]) === 0) continue;
+        const r = optimizarDia(nivel, dias, d, pescadoEn.has(d), true);
+        if (r.v < valor(nivel, dias, d, dias[d], pescadoEn.has(d))) dias = { ...dias, [d]: r.day };
+        log(`${id} ${d} reparado${faltaSalud(dias[d], d) === 0 && fallosPractica(dias[d]) === 0 ? '' : ' (sigue sin cumplir)'}`);
+      }
+    };
+    reparar();
+    for (let i = 0; i < 2 && !cumpleSemanaNivel(dias, nivel); i++) { dias = intercambiar(nivel, dias, log); reparar(); }
+    return dias;
   };
   let dias = construir(new Set());
   if (!cumpleSemanaNivel(dias, nivel)) {

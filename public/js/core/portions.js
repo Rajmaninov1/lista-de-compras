@@ -75,7 +75,8 @@ export function factores(items, K, T) {
     if (rol === 'fruta') F += k * fFruta; else if (rol === 'grasa') F += k * fGrasa;
     else if (rol === 'fijo') F += k; else if (rol === 'proteico') P += k; else E += k;
   }
-  let p = clamp(r ** 0.75, 0.7, 1.6);
+  // Proteicos: base parecida para todos (√r); con pocas kcal pesan más en el plato.
+  let p = clamp(Math.sqrt(r), 0.75, 1.4);
   let e;
   if (E > 0) e = clamp((T - F - P * p) / E, 0, 5);
   else e = 1;
@@ -101,7 +102,9 @@ export function gramosCrudos(food, g) {
 // se pueda servir, y se descuenta lo añadido del aceite y luego de la legumbre, sin bajar de sus
 // propios mínimos (la legumbre queda alta: es la fuente de hierro del almuerzo). Lo que no cabe
 // sube un poco las kcal del día.
-export const MINIMOS_ALMUERZO = { carboKcal: 110, carneG: { H: 90, M: 60 }, huevoU: 1, legumbreG: 110, aceiteG: 3 };
+// Carne: 120 g para hombres desde 1.600 kcal (30 g más que la base); 90 g para el resto. Pescado: 120 g para todos.
+export const MINIMOS_ALMUERZO = { carboKcal: 110, carneG: { H: 120, M: 90 }, carneKcalH: 1600, pescadoG: 120, huevoU: 1, legumbreG: 110, aceiteG: 3 };
+const PESCADOS = new Set(['tilapia', 'trucha', 'salmon', 'sardinas', 'atun']);
 const LEGUMBRES = new Set(['lentejas', 'frijoles', 'garbanzos', 'arveja']);
 const ACOMPANAMIENTOS = new Set(['aguacate', 'salsa_tomate']);
 const kcalG = (id) => FOOD[id].por100.kcal / 100;
@@ -114,7 +117,7 @@ const tipoAlmuerzo = (id) => {
 };
 
 // Devuelve true si cambió algo.
-function minimosAlmuerzo(filas, genero) {
+function minimosAlmuerzo(filas, genero, K) {
   const M = MINIMOS_ALMUERZO;
   const antes = filas.map((x) => x.g);
   const de = (t) => filas.filter((x) => tipoAlmuerzo(x.food) === t);
@@ -130,8 +133,11 @@ function minimosAlmuerzo(filas, genero) {
     }
   }
   for (const x of de('carne')) {
-    const min = x.food === 'huevo' ? M.huevoU * FOOD.huevo.gPorUnidad : M.carneG[genero];
-    if (x.g < min) { extra += (min - x.g) * kcalG(x.food); x.g = min; }
+    const min = x.food === 'huevo' ? M.huevoU * FOOD.huevo.gPorUnidad : PESCADOS.has(x.food) ? M.pescadoG
+      : M.carneG[genero === 'H' && acotarKcal(K) >= M.carneKcalH ? 'H' : 'M'];
+    // Con el ajuste a latas (k), el mínimo se ajusta igual, para que el total siga siendo latas enteras.
+    const m = min * x.k;
+    if (x.g < m) { extra += (m - x.g) * kcalG(x.food); x.g = m; }
   }
   for (const [t, min] of [['aceite', M.aceiteG], ['legumbre', M.legumbreG]]) {
     for (const x of de(t)) {
@@ -227,7 +233,7 @@ export function porcionesComida(comida, day, dia, persona, escala = null) {
       f.g = Math.max(f.g, PAN_MIN_FRACCION * gramos(FOOD[f.food], f.it.q) * f.k);
     }
   }
-  if (comida === 'almuerzo') minimosAlmuerzo(filas, genero);
+  if (comida === 'almuerzo') minimosAlmuerzo(filas, genero, K);
   else if (comida === 'desayuno') { topeVerduraDesayuno(filas); equilibrarDesayuno(filas, day, dia, persona); }
   else if (comida === 'cena') ajusteCena(filas);
   const out = [];

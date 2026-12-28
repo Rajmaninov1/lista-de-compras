@@ -6,7 +6,7 @@ Sitio web estático (HTML + CSS + JavaScript con módulos ES, sin paso de compil
 - ver qué alternativas combinan con lo elegido ese día (bloqueos en ambas direcciones);
 - calificar cada día y la semana (A–E) con 28 nutrientes, sin mostrar cifras nutricionales;
 - recibir recomendaciones («Sugerido», «Mejora tu semana», «Optimizar día») que no repiten el mismo almuerzo ni la misma proteína en la semana;
-- empezar cada semana con uno de tres menús por precio (ajuste «Menú inicial»), generados con las mismas reglas de salud y de práctica (`npm run menus`, ver «Reglas»): **Variado** (mejor nota y más variedad; el costo solo desempata), **Económico** (el más barato con las preferencias del hogar) y **Muy económico** (el más barato);
+- empezar cada semana con uno de tres menús por precio (ajuste «Menú inicial»), generados con las mismas reglas de salud y de práctica (`npm run menus`, ver «Reglas»): **Variado** (mejor nota y más variedad; el costo solo desempata), **Económico** (el más barato con algo más de variedad) y **Muy económico** (el más barato);
 - elegir cómo se reparten las kcal del día entre desayuno, almuerzo y cena (ajuste «Reparto de las comidas»);
 - generar la lista de compras semanal según el hogar (personas, calorías y género).
 
@@ -47,11 +47,11 @@ node tools/gen-menus.mjs --escribir
 
 ### Reglas
 
-**Porciones por categoría** (`public/js/core/portions.js`). Cada opción trae una porción de referencia para un adulto de 1.900 kcal. Para cada persona, el objetivo de una comida es sus kcal × el reparto (30/40/30 por defecto). Verduras y hojas no cambian; la fruta, las proteínas y las grasas o polvos cambian poco con las kcal; el cereal, el pan o el tubérculo llenan lo que falta. Reglas prácticas: pan del desayuno ≥ ½ porción; almuerzo con mínimos servibles (carbohidrato, carne o pescado, huevo, legumbre); verdura del desayuno ≤ 150 g; avena de la cena ≥ 25 g; el desayuno absorbe lo que se pasan el almuerzo y la cena.
+**Porciones por categoría** (`public/js/core/portions.js`). Cada opción trae una porción de referencia para un adulto de 1.900 kcal. Para cada persona, el objetivo de una comida es sus kcal × el reparto (30/40/30 por defecto). Verduras y hojas no cambian; la fruta y las proteínas cambian con √(kcal), las grasas o polvos poco más; el cereal, el pan o el tubérculo llenan lo que falta. Reglas prácticas: pan del desayuno ≥ ½ porción; almuerzo con mínimos servibles (carbohidrato, pescado de 120 g, carne de 120 g para hombres desde 1.600 kcal y 90 g para el resto, huevo, legumbre); verdura del desayuno ≤ 150 g; avena de la cena ≥ 25 g; el desayuno absorbe lo que se pasan el almuerzo y la cena.
 
-**Salud** (`public/js/data/targets.js`), para el hogar y para un panel de 1.200 a 3.000 kcal: cada día, proteína, fibra, hierro, calcio, vitamina C y folato al 90 % de su meta, grasa entre 20 y 35 % de las kcal, grasa saturada < 10 %, kcal en ±7 % (las porciones mínimas prácticas no dejan menos con 1.200 kcal) y nota ≥ 97; cada semana, omega-3 (EPA + DHA) con media ≥ 250 mg/día y pescado graso al menos 2 días.
+**Salud** (`public/js/data/targets.js`), para el hogar y para un panel de 1.200 a 3.000 kcal: cada día, proteína ≥ 25 % de las kcal (la nota empuja hacia 28–29 %), fibra (16 g por 1.000 kcal, entre 25 y 38 g), hierro, calcio, vitamina C, folato y omega-3 vegetal (ALA: 1,6 g H / 1,1 g M) al 90 % de su meta, grasa entre 20 y 35 % de las kcal (ideal de la nota 25–33 %; carbohidratos 38–55 %), grasa saturada < 10 %, kcal en ±7 % (las porciones mínimas prácticas no dejan menos con 1.200 kcal) y nota ≥ 97; cada semana, omega-3 (EPA + DHA) con media ≥ 250 mg/día y pescado graso al menos 2 días.
 
-**Práctica**: verduras cocidas (sin ensalada cruda), cena de tazón lácteo con cereal de tazón (avena, granola u hojuelas de maíz; sin plátano ni mazorca), repollo en una comida al día como mucho y nunca con legumbre, una proteína en polvo por noche, ninguna legumbre en días seguidos topes de repetición por semana según el nivel (`tools/gen-menus.mjs`, `NIVELES`) y domingo de cocina de 4 h como mucho con los platos sugeridos. Precios: SIPSA del DANE de la semana × 1,23; lo que el SIPSA no cubre, precios del hogar (`tools/precios.mjs`).
+**Práctica**: verduras cocidas (sin ensalada cruda), cena de tazón lácteo con cereal de tazón (avena, granola u hojuelas de maíz; sin plátano ni mazorca), repollo en una comida al día como mucho y nunca con legumbre, una proteína en polvo por noche, ninguna legumbre en días seguidos y topes de repetición por semana según el nivel (`tools/gen-menus.mjs`, `NIVELES`). Precios: SIPSA del DANE de la semana × 1,23; lo que el SIPSA no cubre, precios del hogar (`tools/precios.mjs`).
 
 ### Prueba de humo
 

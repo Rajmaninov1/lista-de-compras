@@ -12,8 +12,11 @@ const H = HOGAR_POR_DEFECTO;
 
 test('T14: «Sugerido» marca ✅ que suben ≥ 1 punto, las 2 mejores, ignorando pines; determinista', async () => {
   let probadas = 0;
-  for (const d of ['lun', 'mar', 'jue']) {
-    const day = await empeorar(diaInicial(d), d, H);
+  // Se empeoran más ranuras y todos los días: con reglas de salud estrictas quedan pocas opciones peores.
+  const RANURAS_PEORES = [['desayuno', 'fruta'], ['desayuno', 'hoja'], ['desayuno', 'fruto_seco'], ['desayuno', 'verdura'],
+    ['desayuno', 'pan'], ['almuerzo', 'verdura'], ['almuerzo', 'carbohidrato'], ['cena', 'fruta'], ['cena', 'semilla'], ['cena', 'cereal']];
+  for (const d of DIAS) {
+    const day = await empeorar(diaInicial(d), d, H, RANURAS_PEORES);
     const base = valorNotaDia(day, d, H);
     for (const c of COMIDAS) {
       const est = estadosComida(day, d, H, c);

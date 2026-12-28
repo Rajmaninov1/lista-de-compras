@@ -54,7 +54,7 @@ const ACOMPANAMIENTOS = [
 ];
 
 // ── Porciones de referencia por categoría ───────────────────────────────
-export const REF_ALMUERZO = { carboKcal: 200, protG: 25, legumbreG: 100, verduraG: 200, aceiteG: 10 };
+export const REF_ALMUERZO = { carboKcal: 200, protG: 30, legumbreG: 100, verduraG: 200, aceiteG: 10 };
 const round5 = (x) => Math.max(5, Math.round(x / 5) * 5);
 const roundHalf = (x) => Math.max(0.5, Math.round(x * 2) / 2);
 
