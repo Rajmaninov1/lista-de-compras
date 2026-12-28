@@ -138,14 +138,20 @@ export function itemsDe(comida, day) {
   return out;
 }
 
-// Clave estable de la selección de una comida (para cachés).
+// Clave estable de la selección de una comida (para cachés). Se memoriza por objeto: los días no se
+// modifican después de armarlos (aplicarCambio clona; cloneDay da objetos nuevos).
+const cacheClave = new WeakMap();
 export function claveComida(comida, day) {
-  if (comida === 'almuerzo') {
-    const r = day.almuerzo.ranuras;
-    return `${day.almuerzo.plato}:${Object.keys(r).sort().map((k) => `${k}=${r[k]}`).join(',')}`;
-  }
   const s = day[comida];
-  return Object.keys(s).sort().map((k) => `${k}=${s[k]}`).join(',');
+  let k = cacheClave.get(s);
+  if (k === undefined) {
+    if (comida === 'almuerzo') {
+      const r = s.ranuras;
+      k = `${s.plato}:${Object.keys(r).sort().map((x) => `${x}=${r[x]}`).join(',')}`;
+    } else k = Object.keys(s).sort().map((x) => `${x}=${s[x]}`).join(',');
+    cacheClave.set(s, k);
+  }
+  return k;
 }
 
 export function nombreSeleccion(comida, day) {

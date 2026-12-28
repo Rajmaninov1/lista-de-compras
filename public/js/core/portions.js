@@ -8,14 +8,13 @@
 //      - proteicos: (K / REF_KCAL)^0,75, entre 0,7 y 1,6;
 //      - grasas y polvos (frutos secos, semillas, aceite, bebidas en polvo): (K / REF_KCAL)^0,75, entre 0,6 y 1,3;
 //      - energéticos (cereal, pan, arepa, tubérculo): llenan lo que falta hasta T.
-//   3. Reglas prácticas (abajo): pan del desayuno ≥ ½ porción, mínimos servibles del almuerzo, tope de verdura del desayuno,
+//   3. Reglas prácticas (abajo): pan del desayuno ≥ ½ porción, mínimos servibles del almuerzo,
 //      avena mínima de la cena y equilibrio del día a través del desayuno.
 
 import { FOOD, gramos } from '../data/foods.js';
-import { VERDURAS_COMUNES } from '../data/verduras.js';
 import { DESAYUNO } from '../data/breakfast.js';
 import { CENA as CENA_DATOS } from '../data/dinner.js';
-import { itemsDe } from './menu.js';
+import { itemsDe, claveComida, COMIDAS } from './menu.js';
 
 // Kcal por defecto de una persona nueva (se cambian en Ajustes).
 export const K0 = { H: 1900, M: 1230 };
@@ -149,21 +148,6 @@ function minimosAlmuerzo(filas, genero, K) {
   return filas.some((x, i) => Math.abs(x.g - antes[i]) > 1e-9);
 }
 
-// Desayuno: como mucho 150 g de verdura y hoja juntas (pedido del hogar: menos que picar y saltear
-// por la mañana). Se recorta la verdura y se deja la hoja verde, que trae el hierro y el calcio.
-export const MAX_VERDURA_DESAYUNO = 150;
-const HOJAS = new Set(['espinaca', 'acelga', 'repollo']);
-const VERDURA_FOODS = new Set(VERDURAS_COMUNES.flatMap((v) => v.partes.map(([f]) => f)));
-function topeVerduraDesayuno(filas) {
-  const ver = filas.filter((x) => VERDURA_FOODS.has(x.food));
-  const hoja = ver.filter((x) => HOJAS.has(x.food) && x.it.esHoja !== false);
-  const resto = ver.filter((x) => !hoja.includes(x));
-  const gHoja = Math.min(hoja.reduce((s, x) => s + x.g, 0), MAX_VERDURA_DESAYUNO);
-  const gResto = resto.reduce((s, x) => s + x.g, 0);
-  const cabe = MAX_VERDURA_DESAYUNO - gHoja;
-  if (gResto > cabe) for (const x of resto) x.g *= Math.max(0, cabe) / gResto;
-}
-
 // Cena: al menos 25 g de avena para que el tazón llene (pedido del hogar: la mujer de 1.230 kcal
 // tenía 14 g). Lo que suma se descuenta de la granola si la hay; no de semillas, bebidas,
 // almendras ni polvo, que traen el calcio y el hierro (sin granola suma como mucho ≈ 40 kcal).
@@ -210,10 +194,30 @@ function equilibrarDesayuno(filas, day, dia, persona) {
   }
 }
 
+// Caché de porciones: el resultado depende solo de la comida elegida (el desayuno, de las tres, por el
+// equilibrio del día), del género, las kcal, el reparto y la escala de latas. Se devuelve congelado
+// (compartido entre llamadas): quien lo use no puede modificarlo.
+const cachePorciones = new Map();
+const MAX_CACHE_PORCIONES = 100000;
+const claveEscala = (e) => (e ? Object.keys(e).sort().map((f) => `${f}:${e[f]}`).join(',') : '');
+
 // Porciones de una comida para una persona.
 // Devuelve [{ food, g, q }] con g en gramos sin redondear y q la cantidad mostrada.
 // escala: { [foodId]: k } de envases.js (latas enteras para el hogar), opcional.
 export function porcionesComida(comida, day, dia, persona, escala = null) {
+  const sel = comida === 'desayuno' ? COMIDAS.map((c) => claveComida(c, day)).join('/') : claveComida(comida, day);
+  const r = REPARTO;
+  const key = `${comida}|${persona.genero}|${persona.kcal}|${r.desayuno},${r.almuerzo},${r.cena}|${sel}|${claveEscala(escala)}`;
+  let out = cachePorciones.get(key);
+  if (!out) {
+    out = Object.freeze(calcularPorciones(comida, day, dia, persona, escala).map((x) => Object.freeze(x)));
+    if (cachePorciones.size > MAX_CACHE_PORCIONES) cachePorciones.clear();
+    cachePorciones.set(key, out);
+  }
+  return out;
+}
+
+function calcularPorciones(comida, day, dia, persona, escala) {
   const { genero, kcal: K } = persona;
   const items = itemsDe(comida, day);
   const T = objetivo(comida, dia, genero, K);
@@ -234,7 +238,7 @@ export function porcionesComida(comida, day, dia, persona, escala = null) {
     }
   }
   if (comida === 'almuerzo') minimosAlmuerzo(filas, genero, K);
-  else if (comida === 'desayuno') { topeVerduraDesayuno(filas); equilibrarDesayuno(filas, day, dia, persona); }
+  else if (comida === 'desayuno') equilibrarDesayuno(filas, day, dia, persona);
   else if (comida === 'cena') ajusteCena(filas);
   const out = [];
   for (const f of filas) {

@@ -18,7 +18,7 @@ import { HOGAR_POR_DEFECTO, hogarPorDefecto } from '../public/js/core/household.
 import { semanaNueva, validarSemana, cargarConfig, K_CONFIG } from '../public/js/core/storage.js';
 import * as S from '../public/js/core/state.js';
 import {
-  NIVELES, PANEL, cumpleSemanaNivel, excesoVariedad, excesoPescado, fallosPractica, comidasConRepollo, conRepollo, NOTA_MIN,
+  NIVELES, PANEL, cumpleSemanaNivel, excesoVariedad, excesoPescado, fallosPractica, NOTA_MIN,
 } from '../tools/gen-menus.mjs';
 import { costoSemana } from '../tools/precios.mjs';
 
@@ -87,14 +87,11 @@ test('Variado: ninguna comida completa ni proteína del almuerzo se repite en la
   assert.equal(new Set(DIAS.map((d) => dias[d].almuerzo.ranuras.proteina)).size, 7);
 });
 
-test('práctica en todos los menús: sin verdura en la cena, sin ensalada cruda, repollo ≤ 1 comida al día y nunca con legumbre, un polvo por noche', () => {
+test('práctica en todos los menús: sin verdura en la cena, un polvo por noche', () => {
   for (const id of MODOS) {
     const dias = semanaInicial(id);
     for (const d of DIAS) {
       assert.ok(!ranurasDe('cena', dias[d]).some((r) => r.id === 'verdura'), `${id} ${d}`);
-      for (const v of [dias[d].desayuno.verdura, dias[d].almuerzo.ranuras.verdura]) assert.notEqual(v, 'ensalada', `${id} ${d}`);
-      assert.ok(comidasConRepollo(dias[d]) <= 1, `${id} ${d}`);
-      assert.ok(dias[d].almuerzo.ranuras.legumbre === 'sin_legumbre' || !conRepollo('almuerzo', dias[d]), `${id} ${d}`);
       const polvos = [dias[d].cena.proteina, dias[d].cena.complemento].filter((x) => ['proteina_vegetal', 'bebida_proteica'].includes(x));
       assert.ok(polvos.length <= 1, `${id} ${d}: ${polvos}`);
     }

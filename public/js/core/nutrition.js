@@ -57,8 +57,11 @@ export function aporteSuplementos(persona) {
 // Nutrientes del día para una persona (tres comidas + suplementos).
 // escalas: { [comida]: { [foodId]: k } } de envases.js, opcional.
 export function nutrientesDia(day, dia, persona, escalas = null) {
-  let v = aporteSuplementos(persona);
-  for (const c of COMIDAS) v = sumar(v, nutrientesComida(c, day, dia, persona, escalas?.[c] ?? null));
+  const v = aporteSuplementos(persona); // objeto nuevo: se suma en él (las comidas vienen de la caché)
+  for (const c of COMIDAS) {
+    const n = nutrientesComida(c, day, dia, persona, escalas?.[c] ?? null);
+    for (const k of NUTRIENT_KEYS) v[k] += n[k];
+  }
   return v;
 }
 

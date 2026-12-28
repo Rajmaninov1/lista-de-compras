@@ -13,10 +13,9 @@
 //     1.200 kcal las porciones mínimas prácticas no dejan bajar de ~+6 %); nota del
 //     día ≥ 97 para el hogar por defecto;
 //   salud, semana: nota ≥ 97; omega-3 con media ≥ 250 mg/día para cada persona; pescado graso
-//     (sardinas, trucha o salmón) al menos 2 días, con arveja o garbanzos;
-//   práctica: verduras cocidas (sin ensalada cruda); repollo en una comida por día como mucho y
-//     nunca con legumbre; una sola proteína en polvo por noche; ninguna legumbre en días seguidos;
-//     topes de repetición por semana según el nivel (NIVELES).
+//     (sardinas, trucha o salmón) al menos 2 días;
+//   práctica: una sola proteína en polvo por noche; topes de repetición por semana según el nivel
+//     (NIVELES).
 //
 //   node tools/gen-menus.mjs --nivel muy_economico            → calcula un nivel (tools/menus/<nivel>.json)
 //   node tools/gen-menus.mjs --escribir                       → escribe menus.js con los tres .json
@@ -26,8 +25,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DIAS, COMIDAS, defaultDay, diaInicial, aplicarCambio, ranurasDe, itemsDe, claveComida, MODOS, platoCercano } from '../public/js/core/menu.js';
-import { FOOD } from '../public/js/data/foods.js';
+import { DIAS, COMIDAS, defaultDay, diaInicial, aplicarCambio, ranurasDe, MODOS, platoCercano } from '../public/js/core/menu.js';
 import { PLATOS } from '../public/js/data/lunches.js';
 import { composicion } from '../public/js/core/recommend.js';
 import { valorNotaDia, notaSemana } from '../public/js/core/score.js';
@@ -52,26 +50,14 @@ export const PANEL = [
 ];
 
 // ── Reglas de práctica (comunes) ─────────────────────────────────────────────────────────────────
-export const VERDURAS_CRUDAS = new Set(['ensalada']);
+// Una cena es un tazón: dos proteínas en polvo juntas no son una comida.
 const POLVOS = new Set(['proteina_vegetal', 'bebida_proteica']);
-const tieneRepollo = (food) => FOOD[food].compra.item === 'repollo' || !!FOOD[food].compra.partes?.some((p) => p.item === 'repollo');
-const cacheRepollo = new Map();
-export function conRepollo(comida, day) {
-  const k = `${comida}|${claveComida(comida, day)}`;
-  if (!cacheRepollo.has(k)) cacheRepollo.set(k, itemsDe(comida, day).some((x) => tieneRepollo(x.food)));
-  return cacheRepollo.get(k);
-}
-export const comidasConRepollo = (day) => COMIDAS.filter((c) => conRepollo(c, day)).length;
 export const unPolvo = (day) => [day.cena.proteina, day.cena.complemento].filter((x) => POLVOS.has(x)).length <= 1;
-export const legumbreConRepollo = (day) => day.almuerzo.ranuras.legumbre !== 'sin_legumbre' && conRepollo('almuerzo', day);
-export const sinCrudas = (day) => ![day.desayuno.verdura, day.almuerzo.ranuras.verdura].some((v) => VERDURAS_CRUDAS.has(v));
 // Reglas de práctica de un día que no se cumplen (0 = cumple).
-export const fallosPractica = (day) => (sinCrudas(day) ? 0 : 1) + (unPolvo(day) ? 0 : 1)
-  + (legumbreConRepollo(day) ? 1 : 0) + Math.max(0, comidasConRepollo(day) - 1);
+export const fallosPractica = (day) => (unPolvo(day) ? 0 : 1);
 
 export const MIN_PESCADO = 2;
 export const PESCADO_GRASO = new Set(['sardinas', 'trucha', 'salmon']);
-export const LEGUMBRE_CON_PESCADO = new Set(['arveja', 'garbanzos']);
 const conPescado = (day) => PESCADO_GRASO.has(day.almuerzo.ranuras.proteina);
 
 // ── Niveles ──────────────────────────────────────────────────────────────────────────────────────
@@ -111,7 +97,7 @@ export function rasgos(day, topes) {
   return out;
 }
 
-// Repeticiones de más en la semana (0 = cumple), con la regla de legumbres en días seguidos.
+// Repeticiones de más en la semana (0 = cumple).
 export function excesoVariedad(dias, topes) {
   const n = new Map();
   let exceso = 0;
@@ -122,22 +108,15 @@ export function excesoVariedad(dias, topes) {
       n.set(k, v);
     }
   }
-  DIAS.forEach((d, i) => {
-    const sig = DIAS[(i + 1) % DIAS.length];
-    const l = dias[d]?.almuerzo.ranuras.legumbre;
-    if (l && l !== 'sin_legumbre' && dias[sig] && dias[sig].almuerzo.ranuras.legumbre === l) exceso += 1;
-  });
   return exceso;
 }
 
-// Pescado graso al menos MIN_PESCADO días (con arveja o garbanzos); en una semana a medio armar solo
-// cuenta lo que ya no cabe en los días que faltan.
+// Pescado graso al menos MIN_PESCADO días; en una semana a medio armar solo cuenta lo que ya no cabe
+// en los días que faltan.
 export function excesoPescado(dias) {
   const dec = DIAS.filter((d) => dias[d]);
-  const conPez = dec.filter((d) => conPescado(dias[d]));
-  let exceso = Math.max(0, MIN_PESCADO - conPez.length - (DIAS.length - dec.length));
-  for (const d of conPez) if (!LEGUMBRE_CON_PESCADO.has(dias[d].almuerzo.ranuras.legumbre)) exceso += 1;
-  return exceso;
+  const conPez = dec.filter((d) => conPescado(dias[d])).length;
+  return Math.max(0, MIN_PESCADO - conPez - (DIAS.length - dec.length));
 }
 
 // ── Salud de un día: cuánto falta para cumplir (0 = cumple) ─────────────────────────────────────
@@ -185,7 +164,7 @@ function movimientos(day) {
       if (r.editable === false || r.id === 'aceite') continue;
       const actual = comida === 'almuerzo' ? day.almuerzo.ranuras[r.id] : day[comida][r.id];
       for (const o of r.opciones) {
-        if (o.id !== actual && !(r.id === 'verdura' && VERDURAS_CRUDAS.has(o.id))) out.push({ comida, ranura: r.id, opcion: o.id });
+        if (o.id !== actual) out.push({ comida, ranura: r.id, opcion: o.id });
       }
     }
   }
@@ -248,8 +227,8 @@ function inicios(d, extra = []) {
   return [...new Map(out.map((x) => [JSON.stringify(x), x])).values()];
 }
 
-// Reglas de la semana que un día solo no arregla (pescado con arveja o garbanzos, topes, legumbre
-// en días seguidos): se prueba intercambiar entre dos días el almuerzo entero o solo la legumbre.
+// Reglas de la semana que un día solo no arregla (topes de repetición): se prueba intercambiar entre
+// dos días el almuerzo entero o solo la legumbre.
 function intercambiar(nivel, dias, log) {
   const total = (w) => DIAS.reduce((s, d) => s + valor(nivel, w, d, w[d], false), 0);
   let v = total(dias);

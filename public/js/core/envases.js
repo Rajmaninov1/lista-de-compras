@@ -4,8 +4,8 @@
 
 import { FOOD } from '../data/foods.js';
 import { ITEM } from '../data/purchase.js';
-import { COMIDAS } from './menu.js';
-import { porcionesComida } from './portions.js';
+import { COMIDAS, claveComida } from './menu.js';
+import { porcionesComida, reparto } from './portions.js';
 import { nutrientesDia } from './nutrition.js';
 import { cumple } from './thresholds.js';
 import { presentaciones, combosCercanos } from './combos.js';
@@ -41,7 +41,21 @@ export function candidatosEnvase(total, lista) {
 
 const valido = (day, dia, hogar, esc) => hogar.every((p) => cumple(nutrientesDia(day, dia, p, esc), p));
 
+// Caché: el resultado depende de las tres comidas, del hogar y del reparto (vía las porciones).
+const cacheEscalas = new Map();
 export function escalasEnvase(day, dia, hogar) {
+  const r = reparto();
+  const key = `${dia}|${COMIDAS.map((c) => claveComida(c, day)).join('/')}|${hogar.map((p) => `${p.genero}${p.kcal}${p.suplementos ? 's' : ''}`).join(',')}|${r.desayuno},${r.almuerzo},${r.cena}`;
+  let esc = cacheEscalas.get(key);
+  if (!esc) {
+    esc = calcularEscalas(day, dia, hogar);
+    if (cacheEscalas.size > 50000) cacheEscalas.clear();
+    cacheEscalas.set(key, esc);
+  }
+  return esc;
+}
+
+function calcularEscalas(day, dia, hogar) {
   let esc = SIN_ESCALAS;
   for (const c of COMIDAS) {
     for (const [food, total] of Object.entries(usosComida(c, day, dia, hogar))) {
