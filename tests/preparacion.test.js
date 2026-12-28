@@ -206,3 +206,15 @@ test('desayuno: un lote por plato; huevos cocidos de una vez, los demás una tan
   assert.equal(tortilla.plan.tareas.filter((t) => t.clave === 'desayuno:tortilla_horno').length, 2);
   for (const d of lote.dias) assert.ok(lote.porDiaItems[d].some((i) => i.item === 'huevos'));
 });
+
+test('sazones: rotan por día sin repetir el de ayer y dejan una lista de despensa', async () => {
+  const { platosSemana, despensaSazones } = await import('../public/js/core/platos.js');
+  const ps = platosSemana(semanaInicial('muy_economico'), H);
+  for (const comida of ['desayuno', 'almuerzo', 'cena']) {
+    const xs = ps.filter((x) => x.comida === comida);
+    assert.ok(xs.every((x) => x.sazon?.nombre && x.sazon.como), comida);
+    for (let i = 1; i < xs.length; i++) assert.notEqual(xs[i].sazon.id, xs[i - 1].sazon.id, `${comida} ${xs[i].dia}`);
+  }
+  const despensa = despensaSazones(ps);
+  assert.ok(despensa.includes('comino') && despensa.length >= 8);
+});

@@ -95,11 +95,11 @@ try {
   await page.locator('[data-fk="nav-menu"]').click();
   for (const d of ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sa', 'Do']) assert.match(await textoDesayuno(d), /Huevos y queso campesino/, d);
   paso('«Económico» y «Restablecer semana» dejan huevos con queso los 7 días (sin «Plan original»)');
-  // Panel con el menú económico: tarjeta verificada (miércoles, complemento → bebida proteica)
+  // Panel con el menú económico: tarjeta verificada (sábado, complemento → bebida proteica)
   await page.locator('[data-fk="panel-toggle"]').click();
   await page.clock.runFor(1500);
   await page.locator('.mejora').first().waitFor({ timeout: 10000 });
-  assert.match(await page.locator('.mejora').first().textContent(), /Miércoles.*Complemento.*Bebida proteica/);
+  assert.match(await page.locator('.mejora').first().textContent(), /Sábado.*Complemento.*Bebida proteica/);
   await page.locator('.mejora button', { hasText: 'Aplicar' }).first().click();
   await page.locator('.aviso', { hasText: 'Nota del día' }).waitFor();
   await page.locator('[data-fk="panel-toggle"]').click();

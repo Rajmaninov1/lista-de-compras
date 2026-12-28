@@ -2,6 +2,7 @@
 // de la comida (data/platos.js), cuál se sugiere y qué queda al lado. Función pura.
 
 import { DIAS, COMIDAS } from './menu.js';
+import { sazonDe, SAZONES } from '../data/sazones.js';
 import { ITEM } from '../data/purchase.js';
 import { PLATOS, PLATO, ROL } from '../data/platos.js';
 import { recorrerCompras } from './shopping.js';
@@ -67,6 +68,7 @@ export function platosSemana(dias, hogar, elecciones = {}, registros = null) {
       previos.push(elegido.plato.id);
       out.push({
         dia, comida, opciones, elegido, sugerido: sugerido.plato.id, propio: elegido !== sugerido,
+        sazon: sazonDe(comida, DIAS.indexOf(dia)),
         items: Object.entries(items).filter(([, g]) => g > 0.5)
           .map(([item, g]) => ({ item, nombre: ITEM[item].nombre, g, liquido: !!ITEM[item].liquido })),
       });
@@ -75,4 +77,9 @@ export function platosSemana(dias, hogar, elecciones = {}, registros = null) {
   return out.sort((a, b) => DIAS.indexOf(a.dia) - DIAS.indexOf(b.dia) || COMIDAS.indexOf(a.comida) - COMIDAS.indexOf(b.comida));
 }
 
-export { PLATO };
+// Lo que hay que tener a mano para los sazones de la semana (sin repetir).
+export function despensaSazones(platos) {
+  return [...new Set(platos.flatMap((x) => x.sazon?.compra ?? []))];
+}
+
+export { PLATO, SAZONES };

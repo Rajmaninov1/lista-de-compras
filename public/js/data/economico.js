@@ -6,7 +6,8 @@
 //   - cena: leche como base (yogur casero el domingo), avena sin granola, frutas baratas;
 //   - almuerzo: ninguna proteína más de 2 veces, res o cerdo una vez (cerdo, sábado), sin atún, el
 //     jueves (fajitas) con pollo; pescado graso o semigraso 2 días (sardinas y trucha);
-//   - cada día ≥ 97 para el hogar por defecto (2 H + 2 M).
+//   - cada día ≥ 97 para el hogar por defecto (2 H + 2 M). Único cambio sobre la semana guardada:
+//     chía en vez de linaza la cena del miércoles, para seguir en 97 con la avena mínima de la cena.
 // almuerzo[dia] = { plato, ranuras }: el plato fija las cantidades base; las ranuras, las opciones.
 export const ECONOMICO = {
   desayuno: {
@@ -21,7 +22,7 @@ export const ECONOMICO = {
   cena: {
     lun: { base: 'leche', proteina: 'proteina_vegetal', complemento: 'bebida_almendras', cereal: 'avena', semilla: 'chia', fruta: 'banano' },
     mar: { base: 'leche', proteina: 'proteina_vegetal', complemento: 'bebida_almendras', cereal: 'avena', semilla: 'linaza', fruta: 'banano' },
-    mie: { base: 'leche', proteina: 'proteina_vegetal', complemento: 'almendras_molidas', cereal: 'avena', semilla: 'linaza', fruta: 'banano' },
+    mie: { base: 'leche', proteina: 'proteina_vegetal', complemento: 'almendras_molidas', cereal: 'avena', semilla: 'chia', fruta: 'banano' },
     jue: { base: 'leche', proteina: 'proteina_vegetal', complemento: 'bebida_almendras', cereal: 'avena', semilla: 'linaza', fruta: 'papaya' },
     vie: { base: 'leche', proteina: 'proteina_vegetal', complemento: 'almendras_molidas', cereal: 'avena', semilla: 'ajonjoli', fruta: 'papaya' },
     sab: { base: 'leche', proteina: 'proteina_vegetal', complemento: 'almendras_molidas', cereal: 'avena', semilla: 'ajonjoli', fruta: 'papaya' },

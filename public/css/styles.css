@@ -450,6 +450,9 @@ body.modo-super .avisos { bottom: calc(var(--safe-b) + 8px); }
 .prep-sublista { list-style: none; padding: 0; margin: 0.3rem 0 0; font-size: 0.92rem; }
 .prep-sublista li { margin: 0.2rem 0; }
 .prep-digestion { margin: 0.4rem 0 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--primary); background: var(--surface); font-size: 0.92rem; }
+.prep-sazon { margin: 0.4rem 0 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--accent, var(--primary)); font-size: 0.92rem; }
+.prep-despensa { margin: 0 0 0.75rem; font-size: 0.95rem; }
+.prep-despensa summary { cursor: pointer; font-weight: 600; }
 @media print {
   .vista-preparar .prep-receta, .vista-preparar .prep-paso { break-inside: avoid; }
   .prep-paso input { display: none; }

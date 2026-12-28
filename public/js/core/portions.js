@@ -1,6 +1,7 @@
 // Porciones por persona (§6).
 
 import { FOOD, gramos } from '../data/foods.js';
+import { VERDURAS_COMUNES } from '../data/verduras.js';
 import { itemsDe, defaultDay, esComidaPorDefecto } from './menu.js';
 
 export const K0 = { H: 1900, M: 1230 };
@@ -110,6 +111,36 @@ function minimosAlmuerzo(filas, genero) {
   return filas.some((x, i) => Math.abs(x.g - antes[i]) > 1e-9);
 }
 
+// Desayuno: como mucho 150 g de verdura y hoja juntas (pedido del hogar: menos que picar y saltear
+// por la mañana). Se recorta la verdura y se deja la hoja verde, que trae el hierro y el calcio.
+export const MAX_VERDURA_DESAYUNO = 150;
+const HOJAS = new Set(['espinaca', 'acelga', 'repollo']);
+const VERDURA_FOODS = new Set(VERDURAS_COMUNES.flatMap((v) => v.partes.map(([f]) => f)));
+function topeVerduraDesayuno(filas) {
+  const ver = filas.filter((x) => VERDURA_FOODS.has(x.food));
+  const hoja = ver.filter((x) => HOJAS.has(x.food) && x.it.esHoja !== false);
+  const resto = ver.filter((x) => !hoja.includes(x));
+  const gHoja = Math.min(hoja.reduce((s, x) => s + x.g, 0), MAX_VERDURA_DESAYUNO);
+  const gResto = resto.reduce((s, x) => s + x.g, 0);
+  const cabe = MAX_VERDURA_DESAYUNO - gHoja;
+  if (gResto > cabe) for (const x of resto) x.g *= Math.max(0, cabe) / gResto;
+}
+
+// Cena: al menos 25 g de avena para que el tazón llene (pedido del hogar: la mujer de 1.230 kcal
+// tenía 14 g). Lo que suma se descuenta de la granola si la hay; no de semillas, bebidas,
+// almendras ni polvo, que traen el calcio y el hierro (sin granola suma como mucho ≈ 40 kcal).
+export const CENA = { avenaMinG: 25 };
+function ajusteCena(filas) {
+  const avena = filas.find((x) => x.food === 'avena');
+  if (!avena || avena.g >= CENA.avenaMinG) return;
+  let extra = (CENA.avenaMinG - avena.g) * kcalG('avena');
+  avena.g = CENA.avenaMinG;
+  for (const x of filas.filter((y) => y.food === 'granola')) {
+    const quita = Math.min(extra, x.g * kcalG(x.food));
+    x.g -= quita / kcalG(x.food); extra -= quita;
+  }
+}
+
 // Porciones de una comida para una persona.
 // Devuelve [{ food, g, q }] con g en gramos sin redondear y q la cantidad mostrada.
 // escala: { [foodId]: k } de envases.js (latas enteras para el hogar), opcional.
@@ -128,7 +159,11 @@ export function porcionesComida(comida, day, dia, persona, escala = null) {
     filas.push({ it, food: it.food, k, g: g0 * fac[food.rol] * k });
   }
   // El menú del PDF con K = K₀ se muestra tal cual (cantidades exactas del plan).
-  if (comida === 'almuerzo' && !exacto) minimosAlmuerzo(filas, genero);
+  if (!exacto) {
+    if (comida === 'almuerzo') minimosAlmuerzo(filas, genero);
+    else if (comida === 'desayuno') topeVerduraDesayuno(filas);
+    else if (comida === 'cena') ajusteCena(filas);
+  }
   const out = [];
   for (const { it, k, g } of filas) {
     const food = FOOD[it.food];

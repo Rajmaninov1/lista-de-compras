@@ -9,6 +9,7 @@ import { DIA_NOMBRE } from '../core/menu.js';
 import { planPreparacion, textoDias, NEVERA, CONGELADOR } from '../core/preparacion.js';
 import { EQUIPOS } from '../data/recetas.js';
 import { cabeceraSemana } from './semana-selector.js';
+import { despensaSazones } from '../core/platos.js';
 
 let cache = null;
 const abiertos = new Set();       // tarjetas de plato desplegadas ('2026-12-28.lun.desayuno')
@@ -76,10 +77,12 @@ function tarjetaPlato(app, wid, x) {
       h('ol', { class: 'prep-receta-pasos' }, plato.domingo.map((t) => h('li', { text: t }))),
       plato.servir ? h('p', { class: 'prep-como', text: `Al servir: ${plato.servir}` }) : null,
     ] : h('ol', { class: 'prep-receta-pasos' }, plato.pasos.map((t) => h('li', { text: t }))),
-    plato.digestion ? h('p', { class: 'prep-digestion', text: plato.digestion }) : null);
+    plato.digestion ? h('p', { class: 'prep-digestion', text: plato.digestion }) : null,
+    x.sazon ? h('p', { class: 'prep-sazon', text: `Sazón de hoy · ${x.sazon.nombre}: ${x.sazon.como}` }) : null);
 }
 
 function vistaPlatos(app, p, wid, hechos, hoy) {
+  const despensa = despensaSazones(p.platos);
   const porDia = new Map();
   for (const x of p.platos) porDia.set(x.dia, [...(porDia.get(x.dia) ?? []), x]);
   // La primera vez que se ve la semana, las comidas de hoy aparecen desplegadas
@@ -88,7 +91,9 @@ function vistaPlatos(app, p, wid, hechos, hoy) {
     for (const x of porDia.get(hoy) ?? []) abiertos.add(`${wid}.${hoy}.${x.comida}`);
   }
   return [
-    h('p', { class: 'ayuda', text: 'Toca una comida para ver la receta o elegir otro plato con los mismos ingredientes.' }),
+    h('p', { class: 'ayuda', text: 'Toca una comida para ver la receta o elegir otro plato con los mismos ingredientes. Cada comida trae un sazón distinto por día para que la misma base no sepa igual.' }),
+    despensa.length ? h('details', { class: 'prep-despensa' }, h('summary', { text: 'Para los sazones de la semana' }),
+      h('p', { text: `Ten a mano: ${despensa.join(', ')}.` })) : null,
     [...porDia.entries()].map(([d, xs]) => h('section', { class: `prep-seccion${d === hoy ? ' prep-hoy' : ''}` },
       h('h2', { text: d === hoy ? `Hoy · ${DIA_NOMBRE[d]}` : DIA_NOMBRE[d] }), xs.map((x) => tarjetaPlato(app, wid, x)))),
   ];
