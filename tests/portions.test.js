@@ -121,3 +121,27 @@ test('almuerzo con mínimos servibles: carbohidrato, carne o pescado y legumbre 
     }
   }
 });
+
+test('equilibrio del día: el desayuno absorbe lo que pasan almuerzo y cena (mujer de 1.230 kcal, media semanal ±3 %)', async () => {
+  const { semanaInicial } = await import('../public/js/core/menu.js');
+  const fam = [P('H', 1850), P('H', 2000), P('M', 1230), P('M', 1400)].map((p, i) => ({ ...p, id: `p${i}` }));
+  for (const modo of ['economico', 'muy_economico']) {
+    const dias = semanaInicial(modo);
+    for (const p of fam.filter((x) => x.genero === 'M')) {
+      const media = DIAS.reduce((s, d) => s + nutrientesDia(dias[d], d, p).kcal, 0) / DIAS.length;
+      assert.ok(Math.abs(media - p.kcal) <= 0.03 * p.kcal, `${modo} ${p.genero}${p.kcal}: ${media.toFixed(0)}`);
+    }
+  }
+});
+
+test('caché: las kcal del desayuno cambian si cambia el almuerzo del mismo día', async () => {
+  const { semanaInicial } = await import('../public/js/core/menu.js');
+  const day = semanaInicial('muy_economico').lun;
+  const otro = aplicarCambio(day, { comida: 'almuerzo', ranura: 'legumbre', opcion: 'sin_legumbre' });
+  const p = P('M', 1230);
+  const a = nutrientesComida('desayuno', day, 'lun', p).kcal;
+  const b = nutrientesComida('desayuno', otro, 'lun', p).kcal;
+  limpiarCache();
+  assert.equal(nutrientesComida('desayuno', otro, 'lun', p).kcal, b);
+  assert.notEqual(a, b);
+});

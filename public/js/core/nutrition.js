@@ -34,7 +34,9 @@ export function nutrientesComida(comida, day, dia, persona, escala = null) {
   const K = acotarKcal(persona.kcal);
   const T = objetivo(comida, dia, persona.genero, K);
   const ek = escala ? Object.entries(escala).map(([f, k]) => `${f}:${k.toFixed(6)}`).join(',') : '';
-  const key = `${comida}|${persona.genero}|${K}|${T.toFixed(6)}|${dia}|${claveComida(comida, day)}|${ek}`;
+  // El desayuno depende también del almuerzo y la cena (equilibrio del día en portions.js).
+  const sel = comida === 'desayuno' ? COMIDAS.map((c) => claveComida(c, day)).join('/') : claveComida(comida, day);
+  const key = `${comida}|${persona.genero}|${K}|${T.toFixed(6)}|${dia}|${sel}|${ek}`;
   let v = cache.get(key);
   if (!v) {
     v = nutrientesDeItems(porcionesComida(comida, day, dia, persona, escala));

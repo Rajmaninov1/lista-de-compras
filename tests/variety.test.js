@@ -158,7 +158,7 @@ test('T19: selección iterativa con ≥ 2 tarjetas, ninguna repetitiva, ni sola 
 test('T19: el menú económico de partida da una tarjeta verificada (escenario de la prueba de humo)', () => {
   const p = panelSemana(semanaInicial('economico'), H);
   assert.ok(p.tarjetas.length >= 1);
-  assert.equal(p.tarjetas[0].dia, 'sab');
+  assert.equal(p.tarjetas[0].dia, 'mie');
   assert.deepEqual(p.tarjetas[0].cambio, { comida: 'cena', ranura: 'complemento', opcion: 'bebida_proteica' });
   assert.ok(p.tarjetas[0].ganancia >= 2);
   // El variado de partida tiene como mucho una mejora de ≥ 2 puntos (sin verdura en la cena, el

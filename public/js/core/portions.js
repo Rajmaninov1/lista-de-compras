@@ -141,6 +141,35 @@ function ajusteCena(filas) {
   }
 }
 
+// Equilibrio del día: los mínimos del almuerzo y la avena de la cena pueden pasar sus objetivos (sobre
+// todo con kcal bajas, p. ej. una mujer de 1.230 kcal). Lo que sobra se descuenta del pan o cereal y
+// del aceite del desayuno, sin bajar de la mitad (aceite: 2 g); huevos, verdura, fruta y frutos
+// secos no se tocan (traen hierro y calcio).
+export const EQUILIBRIO = { fraccionMin: 0.5, aceiteMinG: 2 };
+const FRUTOS_SECOS = new Set(['mani', 'almendras', 'semillas_girasol', 'semillas_calabaza', 'nueces', 'maranon']);
+function excesoDia(day, dia, persona) {
+  let ex = 0;
+  for (const c of ['almuerzo', 'cena']) {
+    const por = porcionesComida(c, day, dia, persona);
+    if (por[0]?.exacto) continue;
+    ex += por.reduce((s, x) => s + x.g * kcalG(x.food), 0) - objetivo(c, dia, persona.genero, persona.kcal);
+  }
+  return ex;
+}
+function equilibrarDesayuno(filas, day, dia, persona) {
+  // Cuenta también lo que el desayuno ya queda por debajo de su objetivo.
+  let ex = excesoDia(day, dia, persona) + filas.reduce((s, x) => s + x.g * kcalG(x.food), 0)
+    - objetivo('desayuno', dia, persona.genero, persona.kcal);
+  if (ex <= 0) return;
+  for (const x of filas) {
+    if (ex <= 0) break;
+    if (FOOD[x.food].rol !== 'energetico' || FRUTOS_SECOS.has(x.food)) continue;
+    const min = x.food === 'aceite' ? Math.min(x.g, EQUILIBRIO.aceiteMinG) : x.g * EQUILIBRIO.fraccionMin;
+    const quita = Math.min(ex, (x.g - min) * kcalG(x.food));
+    x.g -= quita / kcalG(x.food); ex -= quita;
+  }
+}
+
 // Porciones de una comida para una persona.
 // Devuelve [{ food, g, q }] con g en gramos sin redondear y q la cantidad mostrada.
 // escala: { [foodId]: k } de envases.js (latas enteras para el hogar), opcional.
@@ -161,7 +190,7 @@ export function porcionesComida(comida, day, dia, persona, escala = null) {
   // El menú del PDF con K = K₀ se muestra tal cual (cantidades exactas del plan).
   if (!exacto) {
     if (comida === 'almuerzo') minimosAlmuerzo(filas, genero);
-    else if (comida === 'desayuno') topeVerduraDesayuno(filas);
+    else if (comida === 'desayuno') { topeVerduraDesayuno(filas); equilibrarDesayuno(filas, day, dia, persona); }
     else if (comida === 'cena') ajusteCena(filas);
   }
   const out = [];
