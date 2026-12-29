@@ -13,7 +13,6 @@
   --warn-bg: #fff4d6;
   --warn-text: #6b4a00;
   --danger: #b3261e;
-  --ok: #1f7a4d;
   --nota-A: #1f7a4d; --nota-B: #4f7d14; --nota-C: #8a6a00; --nota-D: #b35400; --nota-E: #b3261e;
   --radius: 12px;
   --shadow: 0 2px 10px rgb(0 0 0 / 8%);
@@ -229,7 +228,6 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .chip.estado-bloq, .chip[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
 .chip-icono { width: 1em; height: 1em; flex: none; }
 .chip-nombre { flex: 1 1 auto; min-width: 0; }
-.chip.estado-ok .chip-icono { color: var(--ok); }
 .chip.estado-cambio .chip-icono { color: var(--warn-text); }
 .chip-sugerido { flex: none; font-size: 0.75rem; font-weight: 700; color: var(--primary); }
 .chip[aria-pressed="true"] .chip-sugerido, .chip[aria-pressed="true"] .chip-icono { color: inherit; }
