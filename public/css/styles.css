@@ -275,6 +275,10 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
   .tabla-porciones td.cant { font-size: 0.8rem; }
 }
 .fila-seccion th { background: var(--surface-2); font-weight: 700; }
+/* Energía y macronutrientes (informativo) */
+.fila-energia th[scope="row"], .fila-total th[scope="row"] { color: var(--muted); font-weight: 600; }
+.energia-kcal { display: block; font-weight: 600; }
+.energia-macros { display: block; font-size: 0.75rem; color: var(--muted); }
 .leyenda { font-size: 0.85rem; color: var(--muted); }
 .porciones-peso { margin-bottom: 0.75rem; }
 .chips-dias { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0 1rem; }

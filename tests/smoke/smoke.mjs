@@ -14,6 +14,8 @@ import { panelSemana, optimizarDia } from '../../public/js/core/recommend.js';
 import { estadosComida, OK } from '../../public/js/core/compat.js';
 import { mostrar, valorNotaDia } from '../../public/js/core/score.js';
 import { HOGAR_POR_DEFECTO } from '../../public/js/core/household.js';
+import { nutrientesDia } from '../../public/js/core/nutrition.js';
+import { escalasEnvase } from '../../public/js/core/envases.js';
 import { FOOD } from '../../public/js/data/foods.js';
 import { ITEM } from '../../public/js/data/purchase.js';
 
@@ -103,6 +105,21 @@ try {
   await page.getByRole('heading', { name: 'Semana del 7 al 13 de dic.' }).waitFor();
   assert.equal(await page.getByRole('heading', { name: '¿Quiénes comen en casa?' }).count(), 0);
   paso('bienvenida aparece solo la primera vez');
+
+  // Porciones: energía por comida y total del día, con la misma cuenta del motor
+  await page.getByRole('button', { name: /^Lu,/ }).click();
+  await page.locator('[data-fk="acciones-dia"]').click();
+  await page.getByRole('button', { name: 'Ver porciones' }).click();
+  await dialogo(page).getByRole('rowheader', { name: 'Total del día' }).waitFor();
+  assert.equal(await dialogo(page).locator('.fila-energia').count(), 3);
+  const kcalLun = Math.round(nutrientesDia(VAR.lun, 'lun', HG[0], escalasEnvase(VAR.lun, 'lun', HG)).kcal).toLocaleString('es-CO');
+  const celdaTotal = await dialogo(page).locator('.fila-total').first().locator('td').first().textContent();
+  assert.ok(celdaTotal.startsWith(`${kcalLun} kcal`), `total del día: ${celdaTotal} (esperado ${kcalLun} kcal)`);
+  await dialogo(page).locator('.fila-total').last().scrollIntoViewIfNeeded();
+  await page.screenshot({ path: join(SHOTS, 'porciones-energia-390.png') });
+  await page.keyboard.press('Escape');
+  await dialogo(page).waitFor({ state: 'hidden' });
+  paso(`porciones: energía de cada comida y total del día (${kcalLun} kcal para la persona 1 el lunes)`);
 
   // ── Menú inicial variado (§14) ──────────────────────────────────────
   const textoDesayuno = async (corto) => {

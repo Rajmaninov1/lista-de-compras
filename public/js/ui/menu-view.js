@@ -9,6 +9,7 @@ import { valorNotaDia, notaSemana, mostrar } from '../core/score.js';
 import { candidatosDia, seleccionarPanel, optimizarDia } from '../core/recommend.js';
 import { porcionesComida, gramosCrudos } from '../core/portions.js';
 import { escalasEnvase } from '../core/envases.js';
+import { nutrientesComida, nutrientesDia } from '../core/nutrition.js';
 import { FOOD } from '../data/foods.js';
 import { etiquetaSemana, diaActual } from '../core/week.js';
 import * as S from '../core/state.js';
@@ -383,15 +384,38 @@ function abrirPorciones(app, dia) {
             return h('td', { class: 'cant', text: crudo ? fmtCrudo(food, x.g) : fmtQ(food, x.q) });
           })));
       }
+      // Energía de la comida (informativa): la misma cuenta que usa el motor para las reglas.
+      tb.append(h('tr', { class: 'fila-energia' }, h('th', { scope: 'row', text: 'Energía' }), hogar.map((p) => {
+        const v = nutrientesComida(c, day, dia, p, esc[c] ?? null);
+        return h('td', { class: 'cant' }, h('span', { class: 'energia-kcal', text: `${num(v.kcal)} kcal` }),
+          h('span', { class: 'energia-macros', text: `P ${num(v.prot)} · C ${num(v.carb)} · G ${num(v.grasa)} g` }));
+      })));
+    }
+    // Total del día: kcal frente a la meta de cada persona y cada macronutriente en g, kcal y % de las kcal.
+    const totales = hogar.map((p) => nutrientesDia(day, dia, p, esc));
+    tb.append(h('tr', { class: 'fila-seccion' }, h('th', { scope: 'rowgroup', colspan: String(hogar.length + 1), text: 'Total del día' })));
+    tb.append(h('tr', { class: 'fila-total' }, h('th', { scope: 'row', text: 'Calorías' }), totales.map((v, i) => {
+      const dif = Math.round((v.kcal / hogar[i].kcal - 1) * 100);
+      return h('td', { class: 'cant' }, h('span', { class: 'energia-kcal', text: `${num(v.kcal)} kcal` }),
+        h('span', { class: 'energia-macros', text: `meta ${num(hogar[i].kcal)} · ${dif > 0 ? '+' : dif < 0 ? '−' : '±'}${Math.abs(dif)} %` }));
+    })));
+    for (const [clave, nombre, kcalG] of [['prot', 'Proteína', 4], ['carb', 'Carbohidratos', 4], ['grasa', 'Grasa', 9]]) {
+      tb.append(h('tr', { class: 'fila-total' }, h('th', { scope: 'row', text: nombre }), totales.map((v) => {
+        const k = v[clave] * kcalG;
+        return h('td', { class: 'cant' }, h('span', { class: 'energia-kcal', text: `${num(v[clave])} g` }),
+          h('span', { class: 'energia-macros', text: `${num(k)} kcal · ${num(v.kcal > 0 ? (100 * k) / v.kcal : 0)} %` }));
+      })));
     }
     tabla.append(tb);
     cuerpo.append(h('div', { class: 'tabla-scroll', tabindex: '0', role: 'region', 'aria-label': 'Porciones por persona' }, tabla));
     const nota = !hayCocido ? '' : modo === 'crudo'
       ? '* se cocina: peso en crudo, igual que en la lista de compras (arroz, pasta y legumbres en seco; carnes crudas; pernil con hueso; las verduras cocidas pesan casi lo mismo crudas) · '
       : '* se cocina: peso cocido, listo para servir · ';
-    cuerpo.append(h('p', { class: 'leyenda', text: `${nota}ud. = unidad · med. = mediano · peq. = pequeño · kcal por persona` }));
+    cuerpo.append(h('p', { class: 'leyenda', text: `${nota}ud. = unidad · med. = mediano · peq. = pequeño · P, C y G = proteína, carbohidratos y grasa · energía calculada con las porciones sin redondear (dato informativo; proteína y carbohidratos dan 4 kcal por gramo y la grasa 9; los % pueden sumar algo más de 100 porque los carbohidratos incluyen la fibra, que casi no aporta energía)` }));
   }, { titulo: `${DIA_NOMBRE[dia]}: porciones`, clase: 'hoja-ancha' });
 }
+
+const num = (x) => Math.round(x).toLocaleString('es-CO');
 
 function fmtQ(food, q) {
   if (q.u !== undefined) {
