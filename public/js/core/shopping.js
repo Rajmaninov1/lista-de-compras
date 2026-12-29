@@ -174,7 +174,7 @@ export function presentar(item, a) {
     case 'largo': {
       if (a.uso < 0.4 * item.pres.cantidad) {
         const semanas = Math.floor(item.pres.cantidad / a.uso);
-        texto = `1 ${item.pres.nombre} — alcanza ~${semanas} semanas (compra solo si se acabó)`;
+        texto = `1 ${item.pres.nombre}, alcanza ~${semanas} semanas (compra solo si se acabó)`;
         mostrada = 1;
       } else {
         const { n, falta } = envasesConMargen(a.uso, item.pres.cantidad);

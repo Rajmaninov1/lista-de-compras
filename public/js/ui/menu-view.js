@@ -41,13 +41,14 @@ export function textoSolucion(app, dia, c, day) {
   return `Funciona si cambias en ${COMIDA_NOMBRE[c.comida].toLowerCase()}: ${etiquetaRanura(c.comida, d, c.ranura)} → ${destino}`;
 }
 
-// Aviso tras un cambio del menú: «Listo · Nota del día: B · 82 → B · 85».
+// Aviso tras un cambio del menú: «Nota del día: B · 82 → B · 85»; si no cambia, «Nota del día: A · 100, sin cambios».
 export function avisoNota(app, dia, extra = '') {
   return (prev, next) => {
     const a = valorNotaDia(prev.semana.dias[dia], dia, prev.config.personas);
     const b = valorNotaDia(next.semana.dias[dia], dia, next.config.personas);
     const pend = !diaValido(next.semana.dias[dia], dia, next.config.personas);
-    return `Listo · Nota del día: ${textoNota(a)} → ${textoNota(b)}${pend ? ` · Revisa este día${extra}` : ''}`;
+    const nota = textoNota(a) === textoNota(b) ? `Nota del día: ${textoNota(b)}, sin cambios` : `Nota del día: ${textoNota(a)} → ${textoNota(b)}`;
+    return `${nota}${pend ? `. Revisa este día${extra}` : ''}`;
   };
 }
 
@@ -97,7 +98,7 @@ function renderPanel(app) {
   const cab = h('h2', { class: 'panel-cab' }, h('button', {
     type: 'button', class: 'panel-toggle', 'aria-expanded': String(panel.abierto), 'aria-controls': cuerpoId, 'data-fk': 'panel-toggle',
     onclick: () => { panel.abierto = !panel.abierto; app.render(); },
-  }, icon('sparkle'), h('span', { text: 'Mejora tu semana' }), h('span', { class: 'panel-rotulo', text: rotulo })));
+  }, h('span', { text: 'Mejora tu semana' }), h('span', { class: 'panel-rotulo', text: rotulo })));
   const cuerpo = h('div', { id: cuerpoId, class: `panel-cuerpo ${panel.calculando ? 'recalculando' : ''}`, hidden: !panel.abierto });
   if (panel.abierto) {
     if (!panel.resultado) cuerpo.append(h('p', { class: 'esqueleto', text: 'Buscando mejoras…' }));
@@ -209,7 +210,7 @@ function tarjetaDia(app, dia) {
   ));
   card.append(h('div', { class: 'tarjeta-acciones' },
     insignia(nota, { onClick: (e) => abrirDetalle(app, dia, e.currentTarget), fk: 'insignia-dia', label: `Nota del ${DIA_NOMBRE[dia].toLowerCase()}` }),
-    btn('Optimizar día', { icon: 'sparkle', cls: 'btn-primario', onClick: (e) => optimizar(app, dia, e.currentTarget), attrs: { 'data-fk': 'optimizar' } }),
+    btn('Optimizar día', { cls: 'btn-primario', onClick: (e) => optimizar(app, dia, e.currentTarget), attrs: { 'data-fk': 'optimizar' } }),
     btn('Más acciones del día', { icon: 'menu', soloIcono: true, cls: 'btn-icono', onClick: (e) => abrirAcciones(app, dia, e.currentTarget), attrs: { 'data-fk': 'acciones-dia' } }),
   ));
   if (!valido) {
@@ -269,7 +270,7 @@ export function renderMenu(app, root) {
 function abrirAcciones(app, dia, opener) {
   abrirHoja((cuerpo) => {
     cuerpo.append(h('div', { class: 'lista-acciones' },
-      btn('Optimizar día', { icon: 'sparkle', onClick: () => optimizar(app, dia), attrs: { 'data-autofocus': '' } }),
+      btn('Optimizar día', { onClick: () => optimizar(app, dia), attrs: { 'data-autofocus': '' } }),
       btn('Ver porciones', { icon: 'list', onClick: () => abrirPorciones(app, dia) }),
       btn('Copiar a…', { icon: 'plate', onClick: () => abrirCopiar(app, dia) }),
       btn('Restaurar este día', { icon: 'undo', onClick: () => { cerrarHoja(); restaurar(app, dia); } })));
@@ -425,10 +426,15 @@ function abrirPorciones(app, dia) {
     ro.observe(scroll);
     cuerpo.append(aviso, marco);
     requestAnimationFrame(actualizar);
-    const nota = !hayCocido ? '' : modo === 'crudo'
-      ? '* se cocina: peso en crudo, igual que en la lista de compras (arroz, pasta y legumbres en seco; carnes crudas; pernil con hueso; las verduras cocidas pesan casi lo mismo crudas) · '
-      : '* se cocina: peso cocido, listo para servir · ';
-    cuerpo.append(h('p', { class: 'leyenda', text: `${nota}ud. = unidad · med. = mediano · peq. = pequeño · P, C y G = proteína, carbohidratos y grasa · energía calculada con las porciones sin redondear (dato informativo; proteína y carbohidratos dan 4 kcal por gramo y la grasa 9; los % pueden sumar algo más de 100 porque los carbohidratos incluyen la fibra, que casi no aporta energía)` }));
+    const nota = !hayCocido ? null : modo === 'crudo'
+      ? '* Se cocina: peso en crudo, igual que en la lista de compras (arroz, pasta y legumbres en seco; carnes crudas; pernil con hueso; las verduras cocidas pesan casi lo mismo crudas).'
+      : '* Se cocina: peso cocido, listo para servir.';
+    cuerpo.append(h('ul', { class: 'leyenda leyenda-lista' }, [
+      nota,
+      'ud. = unidad, med. = mediano, peq. = pequeño.',
+      'P, C y G = proteína, carbohidratos y grasa.',
+      'La energía se calcula con las porciones sin redondear y es un dato informativo: proteína y carbohidratos dan 4 kcal por gramo y la grasa 9. Los % pueden sumar algo más de 100 porque los carbohidratos incluyen la fibra, que casi no aporta energía.',
+    ].filter(Boolean).map((t) => h('li', { text: t }))));
   }, { titulo: `${DIA_NOMBRE[dia]}: porciones`, clase: 'hoja-ancha' });
 }
 

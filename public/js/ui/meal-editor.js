@@ -56,7 +56,7 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
       if (est === CAMBIO) ed.ambar = { comida, ranura }; else if (ed.ambar && ed.ambar.ranura === ranura) ed.ambar = null;
       if (ranura === 'plato') { ed.platoAbierto = false; ed.platoOrden = null; }
       app.commit((st) => S.elegir(st, dia, cambio), etiquetaCambio(app, dia, cambio), {
-        aviso: avisoNota(app, dia, ' · Soluciones abajo'),
+        aviso: avisoNota(app, dia, ' (soluciones abajo)'),
       });
     };
 
