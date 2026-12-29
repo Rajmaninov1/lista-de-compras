@@ -104,8 +104,7 @@ function renderPanel(app) {
   }, h('span', { text: 'Mejora tu semana' }), h('span', { class: 'panel-rotulo', text: rotulo })));
   const cuerpo = h('div', { id: cuerpoId, class: `panel-cuerpo ${panel.calculando ? 'recalculando' : ''}`, hidden: !panel.abierto });
   if (panel.abierto) {
-    if (!panel.resultado) cuerpo.append(h('p', { class: 'esqueleto', text: 'Buscando mejoras…' }));
-    else if (!n) {
+    if (panel.resultado && !n) {
       cuerpo.append(h('p', { class: 'vacio', text: panel.avisoLimites ? 'Las mejoras posibles repetirían platos de la semana' : 'Tu semana ya está muy bien con lo que tienes fijado' }));
     }
     tarjetas.forEach((x, i) => {
@@ -225,7 +224,7 @@ function tarjetaDia(app, dia) {
     card.append(filaComida(app, dia, c));
     if (c === 'almuerzo') {
       const t = compatibles === 0 ? 'Ningún otro almuerzo compatible' : compatibles === 1 ? '1 almuerzo compatible' : `${compatibles} almuerzos compatibles`;
-      card.append(h('button', {
+      card.append(compatibles === 0 ? h('p', { class: 'compatibles sin-compatibles', text: t }) : h('button', {
         type: 'button', class: 'btn-enlace compatibles', 'data-fk': 'compatibles',
         onclick: (e) => abrirEditor(app, dia, 'almuerzo', { opener: e.currentTarget, platoAbierto: true }),
       }, t));
@@ -440,7 +439,7 @@ function abrirPorciones(app, dia) {
 
 const num = (x) => Math.round(x).toLocaleString('es-CO');
 // Valor principal de una celda de energía; en móvil la unidad baja a su propia línea.
-const valor = (n, unidad) => h('span', { class: 'energia-kcal' }, n, h('span', { class: 'unidad', text: ` ${unidad}` }));
+const valor = (n, unidad) => h('span', { class: 'energia-kcal' }, n, h('span', { class: `unidad unidad-${unidad}`, text: ` ${unidad}` }));
 // Detalle de una celda de energía: en escritorio en una línea («P 43 g · C 75 g»); en móvil, una pieza por línea.
 const trozos = (partes, clase = 'energia-macros') => h('span', { class: `trozos ${clase}` },
   partes.flatMap((t, i) => [i ? h('span', { class: 'sep', 'aria-hidden': 'true', text: ' · ' }) : null, h('span', { class: 'trozo', text: t })]).filter(Boolean));

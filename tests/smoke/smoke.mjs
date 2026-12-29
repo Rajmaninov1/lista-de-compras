@@ -430,6 +430,20 @@ try {
     paso('móvil: la hoja resiste un «Atrás» espurio y un toque fantasma; «Atrás» real la cierra');
   }
 
+  // Almacenamiento lleno: el aviso de que no se guarda no lo tapa el del cambio
+  {
+    const { ctx: cl, page: pl } = await nuevaPagina();
+    await pl.goto(URL);
+    await pl.getByRole('button', { name: 'Ver el menú' }).click();
+    await pl.evaluate(() => { Storage.prototype.setItem = () => { throw new Error('lleno'); }; });
+    await pl.locator('[data-fk="nav-ajustes"]').click();
+    await pl.locator('[data-fk="modo-economico"]').click();
+    await pl.locator('.aviso', { hasText: 'no deja guardar' }).waitFor();
+    assert.ok(await pl.locator('.aviso button', { hasText: 'Deshacer' }).isVisible());
+    await cl.close();
+    paso('sin espacio para guardar: se avisa y se puede deshacer');
+  }
+
   // Capturas: escritorio y modo oscuro
   for (const [nombre, opts] of [
     ['menu-1280-claro', { viewport: { width: 1280, height: 860 } }],
