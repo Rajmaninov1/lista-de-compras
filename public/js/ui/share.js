@@ -19,8 +19,8 @@ export async function compartirTexto(texto, { titulo, avisoCopiado, etiqueta, pr
     abrirHoja((cuerpo) => {
       const ta = h('textarea', { class: 'texto-copiar campo', readonly: true, rows: '14', 'aria-label': etiqueta, 'data-autofocus': '' });
       ta.value = texto;
-      cuerpo.append(h('p', { text: 'Selecciona y copia el texto:' }), ta);
-      requestAnimationFrame(() => { ta.focus(); ta.select(); });
+      cuerpo.append(h('p', { text: 'No se pudo copiar automáticamente. El texto ya está seleccionado.' }), ta);
+      requestAnimationFrame(() => { ta.focus(); ta.select(); ta.scrollTop = 0; });
     }, { titulo: 'Copia el texto' });
   }
 }
