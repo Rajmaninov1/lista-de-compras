@@ -43,7 +43,7 @@ test('ida y vuelta: hogar, menú inicial, reparto, preferencias y menú de la se
   assert.equal(r.semana.menus, MENUS_ID);
   assert.deepEqual(r.semana.compras, {}, 'las casillas de la lista no viajan');
   assert.equal(r.semanaOtra, false);
-  assert.deepEqual(r.resumenes, { menu: '1 elemento fijado', hogar: '2 personas: Julián (H, 2.000 kcal), Ñaña 👩 (M, 1.400 kcal)', ajustes: 'Económico · 25/45/30 %', prefs: 'porciones en cocido · ocultar comprados' });
+  assert.deepEqual(r.resumenes, { menu: '1 elemento fijado', hogar: '2 personas: Julián (H, 2.000 kcal), Ñaña 👩 (M, 1.400 kcal)', ajustes: 'Económico · desayuno 25\u00a0%, almuerzo 45\u00a0%, cena 30\u00a0%', prefs: 'porciones en cocido · ocultar comprados' });
 });
 
 test('tolera texto alrededor, saltos de línea y espacios dentro del código', () => {

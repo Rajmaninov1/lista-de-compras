@@ -56,7 +56,7 @@ export function abrirImportar(app, { opener, enBienvenida = false, alAplicar } =
         const cb = h('input', { type: 'checkbox', 'data-fk': `importar-${p.id}`, onchange: (e) => { elegidas[p.id] = e.currentTarget.checked; actualizarBoton(); } });
         cb.checked = elegidas[p.id];
         opciones.append(h('label', { class: 'importar-parte' }, cb,
-          h('span', {}, h('span', { class: 'importar-nombre', text: p.nombre }), h('span', { class: 'importar-detalle', text: detalle }))));
+          h('span', {}, h('span', { class: 'importar-nombre', text: p.nombre }), h('span', { class: 'importar-detalle', text: detalle.charAt(0).toUpperCase() + detalle.slice(1) }))));
       }
       opciones.hidden = false;
     };

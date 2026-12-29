@@ -55,7 +55,7 @@ body {
 h1 { font-size: 1.35rem; margin: 0; line-height: 1.25; }
 h2 { font-size: 1.15rem; margin: 0; }
 h3 { font-size: 1rem; margin: 0; }
-p { margin: 0.4rem 0; }
+p { margin: 0.5rem 0; }
 button, input, textarea { font: inherit; color: inherit; }
 input[type="checkbox"] { margin: 0; }
 [hidden] { display: none !important; }
@@ -166,7 +166,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 }
 .banda-texto { flex: 1; }
 .fila-comida {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; width: 100%; text-align: left;
   min-height: 60px; padding: 0.6rem 0.75rem; margin-top: 0.5rem; border: 0; border-radius: 8px;
   background: var(--surface-2); cursor: pointer; color: var(--text);
 }
@@ -349,11 +349,11 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .pegar-error { color: var(--danger, #b3261e); }
 .pegar-acciones { display: flex; justify-content: flex-end; margin-top: 0.5rem; }
 .bienvenida-pegar { margin: 0.25rem 0 0.75rem; }
-.importar-partes { border: 1px solid var(--border); border-radius: 8px; padding: 0.4rem 0.75rem 0.6rem; margin: 0.75rem 0 0; }
+.importar-partes { border: 0; padding: 0; margin: 1rem 0 0; }
 .importar-partes[hidden] { display: none; }
-.importar-partes legend { font-weight: 600; padding: 0 0.25rem; }
-.importar-parte { display: flex; gap: 0.75rem; align-items: flex-start; padding: 0.4rem 0; cursor: pointer; }
-.importar-parte input { margin-top: 0.2rem; width: 1.1rem; height: 1.1rem; flex: none; }
+.importar-partes legend { font-weight: 700; padding: 0 0 0.25rem; }
+.importar-parte { display: flex; gap: 0.75rem; align-items: flex-start; padding: 0.5rem 0; cursor: pointer; }
+.importar-parte input { margin-top: 0.125rem; width: 1.25rem; height: 1.25rem; accent-color: var(--primary); flex: none; }
 .importar-nombre { display: block; font-weight: 600; }
 .importar-detalle { display: block; font-size: 0.85rem; color: var(--muted); }
 
@@ -446,7 +446,7 @@ body.modo-super .avisos { bottom: calc(var(--safe-b) + 8px); }
   .dia-cab { display: flex; align-items: center; gap: 0.5rem; }
   .dia-corto { display: none; }
   .dia-largo { display: inline; font-weight: 700; font-size: 1rem; }
-  .dia-cab { flex-wrap: wrap; column-gap: 0.5rem; }
+  .dia-cab { flex-wrap: wrap; row-gap: 0; }
   .dia-largo { white-space: nowrap; }
   .dia-hoy { display: inline-block; order: 3; flex-basis: 100%; font-size: 0.75rem; font-weight: 700; color: var(--primary); }
   .tira-dias { --cols: 8.25rem repeat(3, minmax(0, 1fr)); }
