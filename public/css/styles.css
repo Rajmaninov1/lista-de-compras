@@ -252,11 +252,26 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .texto-info { font-size: 0.85rem; color: var(--muted); margin-top: 1rem; }
 
 /* ── Porciones ────────────────────────────────────────────────────── */
+.tabla-marco { position: relative; }
 .tabla-scroll { overflow-x: auto; max-width: 100%; border: 1px solid var(--border); border-radius: 8px; }
+/* Degradados que indican columnas fuera de la vista (la izquierda empieza tras la columna fija). */
+.tabla-marco::before, .tabla-marco::after {
+  content: ''; position: absolute; top: 1px; bottom: 1px; width: 1.75rem; pointer-events: none; opacity: 0; transition: opacity 0.15s; z-index: 2;
+}
+.tabla-marco::after { right: 1px; border-radius: 0 8px 8px 0; background: linear-gradient(to left, var(--surface), transparent); }
+.tabla-marco::before { left: var(--col-alimento, 6.5rem); background: linear-gradient(to right, rgb(0 0 0 / 12%), transparent); }
+.tabla-marco.mas-derecha::after, .tabla-marco.mas-izquierda::before { opacity: 1; }
+.aviso-desliza { font-size: 0.8rem; color: var(--muted); margin: 0.25rem 0 0.4rem; }
+.aviso-desliza[hidden] { display: none; }
 .tabla-porciones { border-collapse: collapse; min-width: 100%; font-size: 0.9rem; }
 .tabla-porciones th, .tabla-porciones td { padding: 0.35rem 0.6rem; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
 .tabla-porciones tbody th[scope="row"], .tabla-porciones thead th:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); }
 .tabla-porciones tbody th[scope="row"] { font-weight: 500; }
+/* Escritorio: el nombre del alimento se parte en líneas (no empuja a las personas fuera del panel). */
+.tabla-porciones tbody th[scope="row"], .tabla-porciones thead th:first-child { white-space: normal; min-width: 9rem; max-width: 15rem; }
+.tabla-marco { --col-alimento: 9rem; }
+.tabla-porciones th.col-persona, .tabla-porciones td.cant { min-width: 5.5rem; }
+.tabla-porciones tr > :last-child { padding-right: 0.75rem; }
 .tabla-porciones td.cant, .tabla-porciones th.col-persona { text-align: right; font-variant-numeric: tabular-nums; }
 .col-persona { vertical-align: bottom; }
 .persona-nombre { display: block; font-weight: 700; }
@@ -267,12 +282,22 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
   .tabla-porciones { font-size: 0.85rem; }
   .tabla-porciones th, .tabla-porciones td { padding: 0.3rem 0.35rem; }
   .tabla-porciones tbody th[scope="row"], .tabla-porciones thead th:first-child {
-    white-space: normal; overflow-wrap: break-word; width: 6.5rem; min-width: 6.5rem; max-width: 6.5rem;
+    white-space: normal; overflow-wrap: break-word; width: 6rem; min-width: 6rem; max-width: 6rem;
     box-shadow: 1px 0 0 var(--border);
   }
   .persona-nombre { white-space: normal; overflow-wrap: break-word; max-width: 5.5rem; margin-left: auto; }
   .persona-meta { font-size: 0.7rem; }
   .tabla-porciones td.cant { font-size: 0.8rem; }
+  .tabla-porciones th.col-persona, .tabla-porciones td.cant { min-width: 3.25rem; }
+  .tabla-marco { --col-alimento: 6rem; }
+  /* Los detalles («meta 1.900», «H · 1.900») pueden partirse en dos líneas; las cantidades no. */
+  .energia-macros .trozo, .persona-meta { white-space: normal; }
+  .energia-kcal .unidad { display: block; font-size: 0.7rem; font-weight: 400; color: var(--muted); }
+}
+/* Móvil y tablet: detalle de energía apilado, una pieza por línea, para que cada persona ocupe poco ancho. */
+@media (max-width: 1023px) {
+  .energia-macros .sep { display: none; }
+  .energia-macros .trozo { display: block; }
 }
 .fila-seccion th { background: var(--surface-2); font-weight: 700; }
 /* Energía y macronutrientes (informativo) */
@@ -392,7 +417,7 @@ body.modo-super .avisos { bottom: calc(var(--safe-b) + 8px); }
   .dia-resumen-linea { font-size: 0.9rem; line-height: 1.4; color: var(--text); }
   .hoja-capa { justify-content: flex-end; align-items: stretch; }
   .hoja { max-width: 560px; max-height: none; height: 100%; border-radius: 0; animation-name: entrar; }
-  .hoja-ancha { max-width: 860px; }
+  .hoja-ancha { max-width: min(1120px, calc(100vw - 4rem)); }
   @keyframes entrar { from { transform: translateX(24px); } to { transform: none; } }
 }
 

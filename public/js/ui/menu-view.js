@@ -387,8 +387,8 @@ function abrirPorciones(app, dia) {
       // Energía de la comida (informativa): la misma cuenta que usa el motor para las reglas.
       tb.append(h('tr', { class: 'fila-energia' }, h('th', { scope: 'row', text: 'Energía' }), hogar.map((p) => {
         const v = nutrientesComida(c, day, dia, p, esc[c] ?? null);
-        return h('td', { class: 'cant' }, h('span', { class: 'energia-kcal', text: `${num(v.kcal)} kcal` }),
-          h('span', { class: 'energia-macros', text: `P ${num(v.prot)} · C ${num(v.carb)} · G ${num(v.grasa)} g` }));
+        return h('td', { class: 'cant' }, valor(num(v.kcal), 'kcal'),
+          trozos([`P ${num(v.prot)} g`, `C ${num(v.carb)} g`, `G ${num(v.grasa)} g`]));
       })));
     }
     // Total del día: kcal frente a la meta de cada persona y cada macronutriente en g, kcal y % de las kcal.
@@ -396,18 +396,35 @@ function abrirPorciones(app, dia) {
     tb.append(h('tr', { class: 'fila-seccion' }, h('th', { scope: 'rowgroup', colspan: String(hogar.length + 1), text: 'Total del día' })));
     tb.append(h('tr', { class: 'fila-total' }, h('th', { scope: 'row', text: 'Calorías' }), totales.map((v, i) => {
       const dif = Math.round((v.kcal / hogar[i].kcal - 1) * 100);
-      return h('td', { class: 'cant' }, h('span', { class: 'energia-kcal', text: `${num(v.kcal)} kcal` }),
-        h('span', { class: 'energia-macros', text: `meta ${num(hogar[i].kcal)} · ${dif > 0 ? '+' : dif < 0 ? '−' : '±'}${Math.abs(dif)} %` }));
+      return h('td', { class: 'cant' }, valor(num(v.kcal), 'kcal'),
+        trozos([`meta ${num(hogar[i].kcal)}`, `${dif > 0 ? '+' : dif < 0 ? '−' : '±'}${Math.abs(dif)} %`]));
     })));
-    for (const [clave, nombre, kcalG] of [['prot', 'Proteína', 4], ['carb', 'Carbohidratos', 4], ['grasa', 'Grasa', 9]]) {
+    for (const [clave, nombre, kcalG] of [['prot', 'Proteína', 4], ['carb', 'Carbo\u00adhidratos', 4], ['grasa', 'Grasa', 9]]) {
       tb.append(h('tr', { class: 'fila-total' }, h('th', { scope: 'row', text: nombre }), totales.map((v) => {
         const k = v[clave] * kcalG;
-        return h('td', { class: 'cant' }, h('span', { class: 'energia-kcal', text: `${num(v[clave])} g` }),
-          h('span', { class: 'energia-macros', text: `${num(k)} kcal · ${num(v.kcal > 0 ? (100 * k) / v.kcal : 0)} %` }));
+        return h('td', { class: 'cant' }, valor(num(v[clave]), 'g'),
+          trozos([`${num(k)} kcal`, `${num(v.kcal > 0 ? (100 * k) / v.kcal : 0)} %`]));
       })));
     }
     tabla.append(tb);
-    cuerpo.append(h('div', { class: 'tabla-scroll', tabindex: '0', role: 'region', 'aria-label': 'Porciones por persona' }, tabla));
+    // Con varias personas la tabla puede no caber: se desplaza a lo ancho (la columna de alimentos queda
+    // fija) y un degradado y un aviso indican que hay más personas a la derecha.
+    const scroll = h('div', { class: 'tabla-scroll', tabindex: '0', role: 'region', 'aria-label': 'Porciones por persona' }, tabla);
+    const marco = h('div', { class: 'tabla-marco' }, scroll);
+    const aviso = h('p', { class: 'aviso-desliza', 'aria-hidden': 'true', text: 'Desliza la tabla para ver a todas las personas →' });
+    const actualizar = () => {
+      if (!scroll.isConnected && marco.parentNode === null && ro) { ro.disconnect(); return; }
+      const hay = scroll.scrollWidth - scroll.clientWidth > 2;
+      marco.classList.toggle('mas-derecha', hay && scroll.scrollLeft + scroll.clientWidth < scroll.scrollWidth - 2);
+      marco.classList.toggle('mas-izquierda', hay && scroll.scrollLeft > 2);
+      aviso.hidden = !hay;
+    };
+    let ro = null;
+    scroll.addEventListener('scroll', actualizar, { passive: true });
+    ro = new ResizeObserver(actualizar);
+    ro.observe(scroll);
+    cuerpo.append(aviso, marco);
+    requestAnimationFrame(actualizar);
     const nota = !hayCocido ? '' : modo === 'crudo'
       ? '* se cocina: peso en crudo, igual que en la lista de compras (arroz, pasta y legumbres en seco; carnes crudas; pernil con hueso; las verduras cocidas pesan casi lo mismo crudas) · '
       : '* se cocina: peso cocido, listo para servir · ';
@@ -416,6 +433,11 @@ function abrirPorciones(app, dia) {
 }
 
 const num = (x) => Math.round(x).toLocaleString('es-CO');
+// Valor principal de una celda de energía; en móvil la unidad baja a su propia línea.
+const valor = (n, unidad) => h('span', { class: 'energia-kcal' }, n, h('span', { class: 'unidad', text: ` ${unidad}` }));
+// Detalle de una celda de energía: en escritorio en una línea («P 43 g · C 75 g»); en móvil, una pieza por línea.
+const trozos = (partes) => h('span', { class: 'energia-macros' },
+  partes.flatMap((t, i) => [i ? h('span', { class: 'sep', 'aria-hidden': 'true', text: ' · ' }) : null, h('span', { class: 'trozo', text: t })]).filter(Boolean));
 
 function fmtQ(food, q) {
   if (q.u !== undefined) {
