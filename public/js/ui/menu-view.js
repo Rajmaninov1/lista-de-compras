@@ -339,7 +339,7 @@ function optimizar(app, dia, opener) {
       h('button', {
         type: 'button', class: 'btn', disabled: deshecho, 'data-autofocus': '',
         onclick: () => { if (deshecho) return; deshecho = true; app.deshacer({ hasta: id, silencioso: true }); },
-      }, deshecho ? 'Cambios deshechos' : 'Deshacer'));
+      }, 'Deshacer'));
     hoja.deshacer = () => { if (!deshecho) { deshecho = true; app.deshacer({ hasta: id, silencioso: true }); } };
   }, { titulo: `Optimizar ${DIA_NOMBRE[dia].toLowerCase()}`, opener });
 }

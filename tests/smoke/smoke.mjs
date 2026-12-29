@@ -285,7 +285,7 @@ try {
   const notaDespues = await page.locator('[data-fk="insignia-dia"]').textContent();
   assert.notEqual(notaAntes, notaDespues);
   await page.locator('[role="dialog"] button', { hasText: 'Deshacer' }).click();
-  await page.locator('[role="dialog"] button', { hasText: 'Cambios deshechos' }).waitFor();
+  await page.locator('[role="dialog"] .opt-resumen', { hasText: 'Cambios deshechos' }).waitFor();
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('[data-fk="insignia-dia"]').textContent(), notaAntes);
   paso('«Optimizar día» cambia la nota y «Deshacer» la restaura');

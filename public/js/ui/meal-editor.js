@@ -44,9 +44,9 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
     hoja.acciones.append(insignia(valorNotaDia(day, dia, hogar), { label: 'Nota del día' }));
 
     cuerpo.append(h('p', { class: 'leyenda-estados' },
-      h('span', {}, icon('check'), ' combina'), h('span', {}, icon('alert'), ' requiere otro cambio'),
+      h('span', {}, icon('check'), ' elegida'), h('span', {}, icon('alert'), ' requiere otro cambio'),
       h('span', {}, icon('lock'), ' no combina'), h('span', {}, icon('pin'), ' fijada (las mejoras automáticas no la cambian)')));
-    if (pendiente) cuerpo.append(h('p', { class: 'rotulo-pendiente', role: 'note', text: 'Este día necesita un ajuste. Las opciones marcadas ✓ lo resuelven' }));
+    if (pendiente) cuerpo.append(h('p', { class: 'rotulo-pendiente', role: 'note', text: 'Este día necesita un ajuste. Las opciones sin icono lo resuelven' }));
 
     const elegir = (ranura, opcion, est) => {
       if (est === BLOQ) return;
@@ -72,7 +72,8 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
     const chip = (ranura, o, est, sug, seleccionada) => {
       const motivoId = uid('motivo');
       const estTexto = seleccionada ? 'elegida' : est === OK ? (pendiente ? 'lo resuelve' : 'permitida') : est === CAMBIO ? 'requiere cambio' : 'bloqueada';
-      const ic = seleccionada ? 'check' : est === OK ? 'check' : est === CAMBIO ? 'alert' : 'lock';
+      // Sin icono = combina; el ✓ queda solo en la opción elegida.
+      const ic = seleccionada ? 'check' : est === OK ? null : est === CAMBIO ? 'alert' : 'lock';
       const b = h('button', {
         type: 'button', class: `chip estado-${seleccionada ? 'elegida' : est} ${sug ? 'sugerida' : ''}`,
         'aria-pressed': String(seleccionada), 'data-roving': '', 'data-fk': `op-${comida}-${ranura}-${o.id}`,
@@ -80,7 +81,7 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
         'aria-describedby': est === BLOQ && !seleccionada ? motivoId : undefined,
         onclick: () => elegir(ranura, o.id, seleccionada ? null : est),
       },
-      icon(ic, 'chip-icono'),
+      ic ? icon(ic, 'chip-icono') : null,
       h('span', { class: 'chip-nombre' }, o.nombre,
         est === CAMBIO && !seleccionada ? h('span', { class: 'chip-nota', 'aria-hidden': 'true', text: 'Requiere otro cambio' }) : null),
       sug ? h('span', { class: 'chip-sugerido', 'aria-hidden': 'true', text: 'Sugerido' }) : null,

@@ -14,16 +14,18 @@ Sitio web estático (HTML + CSS + JavaScript con módulos ES, sin paso de compil
 
 Todo se guarda en el navegador (`localStorage`) y el menú y la lista se reinician cada lunes a las 3:00 a. m. (hora del dispositivo). No hay servidor ni cuentas: para pasar el menú o la configuración a otro dispositivo se exporta y se importa como texto.
 
-## Despliegue en Cloudflare Pages
+## Despliegue en Cloudflare Workers
 
-1. En Cloudflare: **Workers & Pages → Create → Pages → Connect to Git** y elige este repositorio.
+El sitio se publica como archivos estáticos de un Worker, sin código de servidor. La configuración está en `wrangler.jsonc`: nombre del Worker, carpeta publicada (`public`) y `previews`, que Cloudflare exige para compilar las ramas.
+
+1. En Cloudflare, en **Workers & Pages**, crea un Worker conectado a este repositorio (Workers Builds). El nombre debe ser el de `wrangler.jsonc`: `lista-de-compras`.
 2. Configuración de compilación:
-   - **Framework preset:** None
-   - **Build command:** *(vacío)*
-   - **Build output directory:** `public`
-   - **Production branch:** `main`
-3. Guarda y despliega. El archivo `public/_headers` aplica la CSP y `Cache-Control: no-cache`.
-4. Para verificar las cabeceras después del despliegue: `curl -I https://<tu-proyecto>.pages.dev/`.
+   - **Rama de producción:** `main`
+   - **Comando de compilación:** *(vacío)*
+   - **Comando de despliegue:** `npx wrangler deploy`
+   - **Comando para las demás ramas:** `npx wrangler preview`
+3. Cada push a `main` publica el sitio; en las demás ramas se crea una vista previa y el resultado sale como «Workers Builds» en el pull request.
+4. El archivo `public/_headers` aplica la CSP y `Cache-Control: no-cache`. Para verificarlo después del despliegue: `curl -I https://lista-de-compras.<tu-subdominio>.workers.dev/`.
 
 ## Desarrollo
 
@@ -73,12 +75,13 @@ npm run usda
 ## Estructura
 
 ```
-public/            sitio publicado (Cloudflare Pages)
+public/            sitio publicado (Cloudflare Workers)
   js/data/         catálogo: alimentos, comidas, ítems de compra, nutrientes, metas
   js/core/         lógica pura (porciones, compatibilidad, nota, recomendaciones, lista, semana, almacenamiento, estado)
   js/ui/           vistas e interacción
 tests/             pruebas unitarias, diagnóstico y prueba de humo
 tools/             generador de menús, precios (SIPSA) y extractor de USDA (solo desarrollo)
+wrangler.jsonc     configuración del despliegue en Cloudflare Workers
 ```
 
 Las cantidades y la nota se calculan según el número de personas, las calorías diarias y el género de cada una (adultos). No contempla embarazo ni lactancia.
