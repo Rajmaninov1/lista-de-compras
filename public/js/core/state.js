@@ -228,17 +228,24 @@ export function migrarMenus(state) {
   return { state: conSemana(state, (s) => { s.menus = MENUS_ID; }), cambiados: 0 };
 }
 
-// Configuración pegada desde otro dispositivo (core/config-share.js, ya validada): hogar, menú
-// inicial, reparto y preferencias; el menú de la semana solo si es la misma semana. Las casillas de
+// Importación desde texto (core/config-share.js, ya validada). partes: { menu, hogar, ajustes, prefs }.
+// El menú reemplaza las elecciones, los fijados y los descartes de la semana vigente; las casillas de
 // la lista de este dispositivo se conservan (la lista se concilia al guardar).
-export function importarConfig(state, datos) {
-  const { version, ...prefs } = datos.prefs;
-  const next = { ...state, config: datos.config, prefs: { ...state.prefs, ...prefs, bienvenidaVista: true } };
-  if (datos.semana) {
-    const s = datos.semana;
-    next.semana = { ...state.semana, menuInicial: s.menuInicial, menus: s.menus, dias: s.dias, fijadas: s.fijadas, descartadas: s.descartadas };
+export function importarTexto(state, datos, partes) {
+  let config = state.config;
+  if (partes.hogar) config = { ...config, personas: datos.config.personas };
+  if (partes.ajustes) config = { ...config, menuInicial: datos.config.menuInicial, reparto: datos.config.reparto };
+  let prefs = { ...state.prefs, bienvenidaVista: true };
+  if (partes.prefs) {
+    const { version, bienvenidaVista, ...p } = datos.prefs;
+    prefs = { ...prefs, ...p };
   }
-  return next;
+  let semana = state.semana;
+  if (partes.menu && datos.semana) {
+    const s = datos.semana;
+    semana = { ...state.semana, menuInicial: s.menuInicial, menus: s.menus, dias: s.dias, fijadas: s.fijadas, descartadas: s.descartadas };
+  }
+  return { ...state, config, prefs, semana };
 }
 
 export function setPref(state, k, v) {

@@ -4,7 +4,7 @@ import { h, btn } from './dom.js';
 import { MAX_PERSONAS, nuevoId } from '../core/household.js';
 import { tarjetaPersona } from './settings-view.js';
 import { TEXTO_INFO } from './score-view.js';
-import { abrirPegarConfiguracion } from './config-share-view.js';
+import { abrirImportar } from './config-share-view.js';
 
 let borrador = null;
 
@@ -20,9 +20,9 @@ export function renderBienvenida(app, alTerminar) {
     h('h1', { tabindex: '-1', text: '¿Quiénes comen en casa?' }),
     h('p', { class: 'bienvenida-intro', text: 'Ya cargamos el hogar del plan. Ajústalo si quieres; lo puedes cambiar después en Ajustes.' }),
     h('p', { class: 'bienvenida-pegar' }, '¿Ya usas la app en otro dispositivo? ', h('button', {
-      type: 'button', class: 'btn-enlace', 'data-fk': 'b-pegar-config',
-      onclick: (e) => abrirPegarConfiguracion(app, { opener: e.currentTarget, enBienvenida: true, alAplicar: () => { borrador = null; alTerminar(); } }),
-    }, 'Pega su configuración')),
+      type: 'button', class: 'btn-enlace', 'data-fk': 'b-importar',
+      onclick: (e) => abrirImportar(app, { opener: e.currentTarget, enBienvenida: true, alAplicar: () => { borrador = null; alTerminar(); } }),
+    }, 'Importa desde texto')),
     h('ul', { class: 'personas' }, borrador.map((p, i) => tarjetaPersona(ctx, p, i, borrador.length))),
     btn('Añadir persona', {
       icon: 'plus', attrs: { disabled: borrador.length >= MAX_PERSONAS, 'data-fk': 'b-anadir' },

@@ -78,13 +78,13 @@ const errores = [];
 let pasos = 0;
 const paso = (t) => { pasos += 1; console.log(`✓ ${t}`); };
 
-async function nuevaPagina(opts = {}) {
+async function nuevaPagina(opts = {}, hora = new Date(2026, 11, 10, 12, 0, 0)) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, ...opts });
   const page = await ctx.newPage();
   page.on('console', (m) => { if (m.type() === 'error' || /Content Security Policy/i.test(m.text())) errores.push(`${m.type()}: ${m.text()}`); });
   page.on('pageerror', (e) => errores.push(`pageerror: ${e.message}`));
   // Jueves 10-dic-2026 12:00 (hora local del navegador)
-  await page.clock.install({ time: new Date(2026, 11, 10, 12, 0, 0) });
+  await page.clock.install({ time: hora });
   return { ctx, page };
 }
 
@@ -334,30 +334,32 @@ try {
   await page.locator('.aviso', { hasText: 'Reparto de las comidas: 30 / 40 / 30 %' }).waitFor();
   paso('ajustes: reparto de las comidas (preset, suma inválida avisada, vuelta a 30/40/30)');
 
-  // Ajustes: copiar la configuración y pegarla en otro dispositivo (desde la bienvenida)
+  // Ajustes: exportar como texto e importarlo en otro dispositivo (desde la bienvenida), una semana
+  // después y sin el hogar: el menú (con lo fijado) se aplica a su semana; el hogar no se toca.
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: URL });
   await page.evaluate(() => { Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); });
-  await page.locator('[data-fk="copiar-config"]').click();
-  await page.locator('.aviso', { hasText: 'Configuración copiada' }).waitFor();
+  await page.locator('[data-fk="exportar"]').click();
+  await page.locator('.aviso', { hasText: 'Texto copiado' }).waitFor();
   const textoCfg = await page.evaluate(() => navigator.clipboard.readText());
-  assert.match(textoCfg, /^Configuración de Menú y lista de compras[\s\S]*\nLC1\.[A-Za-z0-9_-]+$/);
-  const otro = await nuevaPagina();
+  assert.match(textoCfg, /^Menú y lista de compras · exportación[\s\S]*\nMartes\n• Desayuno: [\s\S]*\nLC1\.[A-Za-z0-9_-]+$/);
+  const otro = await nuevaPagina({}, new Date(2026, 11, 17, 12, 0, 0));
   await otro.page.goto(URL);
-  await otro.page.locator('[data-fk="b-pegar-config"]').click();
-  await otro.page.locator('[data-fk="pegar-config-texto"]').fill('texto cualquiera');
+  await otro.page.locator('[data-fk="b-importar"]').click();
+  await otro.page.locator('[data-fk="importar-texto"]').fill('texto cualquiera');
   await otro.page.locator('.pegar-error', { hasText: 'No se encontró el código' }).waitFor();
-  assert.ok(await otro.page.locator('[data-fk="pegar-config-aplicar"]').isDisabled());
-  await otro.page.locator('[data-fk="pegar-config-texto"]').fill(textoCfg);
-  await otro.page.locator('.pegar-estado', { hasText: 'menú de esta semana' }).waitFor();
-  await otro.page.screenshot({ path: join(SHOTS, 'pegar-configuracion-390.png') });
-  await otro.page.locator('[data-fk="pegar-config-aplicar"]').click();
-  await otro.page.getByRole('heading', { name: 'Semana del 7 al 13 de dic.' }).waitFor();
+  assert.ok(await otro.page.locator('[data-fk="importar-aplicar"]').isDisabled());
+  await otro.page.locator('[data-fk="importar-texto"]').fill(textoCfg);
+  await otro.page.locator('.importar-detalle', { hasText: 'se aplica a esta semana' }).waitFor();
+  await otro.page.locator('[data-fk="importar-hogar"]').uncheck();
+  await otro.page.screenshot({ path: join(SHOTS, 'importar-texto-390.png') });
+  await otro.page.locator('[data-fk="importar-aplicar"]').click();
+  await otro.page.getByRole('heading', { name: 'Semana del 14 al 20 de dic.' }).waitFor();
   await otro.page.getByRole('button', { name: /^Ma, martes/ }).click();
   assert.match(await otro.page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), new RegExp(`${esc(VERDURA)}.*${esc(FRUTA)}`));
   await otro.page.locator('[data-fk="nav-ajustes"]').click();
-  assert.equal(await otro.page.locator('.kcal-input').first().inputValue(), '2.100');
+  assert.equal(await otro.page.locator('.kcal-input').first().inputValue(), '1.900');
   await otro.ctx.close();
-  paso('copiar la configuración y pegarla en otro dispositivo: hogar y menú fijado de la semana');
+  paso('exportar e importar con texto: el menú fijado pasa a la semana del otro dispositivo; el hogar desmarcado no cambia');
 
   // Reinicio del lunes 03:00
   await page.locator('[data-fk="nav-menu"]').click();

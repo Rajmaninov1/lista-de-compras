@@ -9,9 +9,9 @@ Sitio web estático (HTML + CSS + JavaScript con módulos ES, sin paso de compil
 - empezar cada semana con uno de tres menús por precio (ajuste «Menú inicial»), generados con las mismas reglas de salud y de práctica (`npm run menus`, ver «Reglas»): **Variado** (mejor nota y más variedad; el costo solo desempata), **Económico** (el más barato con algo más de variedad) y **Muy económico** (el más barato);
 - elegir cómo se reparten las kcal del día entre desayuno, almuerzo y cena (ajuste «Reparto de las comidas»);
 - generar la lista de compras semanal según el hogar (personas, calorías y género);
-- copiar la configuración a otro dispositivo con un texto (Ajustes → «Copiar configuración» / «Pegar configuración», también desde la bienvenida): hogar, menú inicial, reparto, preferencias y el menú de la semana con sus fijados; las casillas de la lista no viajan (`public/js/core/config-share.js`).
+- exportar e importar con texto (Ajustes → «Exportar como texto» / «Importar desde texto», también desde la bienvenida): el texto trae el menú de la semana legible día por día y un código con el menú (elecciones y fijados), el hogar, el menú inicial, el reparto y las preferencias. Al importar se eligen las partes; el menú se aplica a la semana vigente del otro dispositivo aunque venga de otra semana; las casillas de la lista no viajan (`public/js/core/config-share.js`).
 
-Todo se guarda en el navegador (`localStorage`) y el menú y la lista se reinician cada lunes a las 3:00 a. m. (hora del dispositivo). No hay servidor ni cuentas: para usar la misma configuración en otro dispositivo se copia y se pega el texto.
+Todo se guarda en el navegador (`localStorage`) y el menú y la lista se reinician cada lunes a las 3:00 a. m. (hora del dispositivo). No hay servidor ni cuentas: para pasar el menú o la configuración a otro dispositivo se exporta y se importa como texto.
 
 ## Despliegue en Cloudflare Pages
 

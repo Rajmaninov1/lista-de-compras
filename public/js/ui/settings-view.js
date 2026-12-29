@@ -11,7 +11,7 @@ import { abrirHoja, cerrarHoja } from './sheet.js';
 import { TEXTO_INFO } from './score-view.js';
 import { PRECIOS_INFO } from '../data/precios-info.js';
 import { REPARTOS, REPARTO_DEFECTO } from '../core/portions.js';
-import { seccionCopiarConfig } from './config-share-view.js';
+import { seccionExportarImportar } from './config-share-view.js';
 
 const mensajes = new Map(); // id persona → mensaje en línea de kcal
 const stepper = new Map(); // id persona → { timer, base, entryId }
@@ -126,7 +126,7 @@ export function renderAjustes(app, root) {
   }
   root.append(seccionMenuInicial(app));
   root.append(seccionReparto(app));
-  root.append(seccionCopiarConfig(app));
+  root.append(seccionExportarImportar(app));
   root.append(h('p', { class: 'texto-info', text: TEXTO_INFO }));
   root.append(h('div', { class: 'ajustes-restablecer' },
     btn('Restablecer semana', { onClick: () => app.commit((st) => S.restablecerSemana(st), 'Restablecer semana', { aviso: 'Semana restablecida' }), attrs: { 'data-fk': 'rest-semana' } }),

@@ -1,15 +1,24 @@
-// Copiar la configuración de un dispositivo a otro con un texto (copiar y pegar, como la lista de
-// compras). Funciones puras: el texto lleva una explicación legible y, al final, un código
-// «LC1.…» con el hogar, el menú inicial, el reparto, las preferencias y el menú de la semana
-// (elecciones y fijados; no las casillas de la lista). Al pegarlo todo se valida campo por campo
-// con las mismas reglas que lo guardado en el navegador.
+// Exportar e importar con texto (copiar y pegar, como la lista de compras). Funciones puras.
+// El texto lleva el resumen legible (hogar, ajustes y el menú día por día) y, al final, un código
+// «LC1.…» con los datos: el menú de la semana (elecciones y fijados), el hogar, el menú inicial y el
+// reparto, y las preferencias; no las casillas de la lista. Al importar se eligen las partes y todo
+// se valida campo por campo con las mismas reglas que lo guardado en el navegador. El menú se aplica
+// a la semana vigente del dispositivo que lo recibe, venga de la semana que venga.
 
-import { MODO_NOMBRE } from './menu.js';
+import { DIAS, DIA_NOMBRE, COMIDAS, COMIDA_NOMBRE, MODO_NOMBRE, nombreSeleccion } from './menu.js';
 import { validarHogar } from './household.js';
 import { validarReparto } from './portions.js';
 import { VERSION, validarModo, validarPrefs, validarSemana } from './storage.js';
 
 export const PREFIJO = 'LC1.';
+// Partes que se pueden importar, en el orden en que se ofrecen.
+export const PARTES = [
+  { id: 'menu', nombre: 'Menú de la semana' },
+  { id: 'hogar', nombre: 'Hogar' },
+  { id: 'ajustes', nombre: 'Menú inicial y reparto de las comidas' },
+  { id: 'prefs', nombre: 'Preferencias' },
+];
+export const TODAS = Object.freeze({ menu: true, hogar: true, ajustes: true, prefs: true });
 
 // ── Base64 URL-safe de texto UTF-8 (navegador y Node) ───────────────────
 function aBase64Url(texto) {
@@ -27,9 +36,11 @@ function deBase64Url(codigo) {
 
 const pct = (r) => [r.desayuno, r.almuerzo, r.cena].map((x) => Math.round(x * 100)).join('/');
 const personasTexto = (n) => `${n} ${n === 1 ? 'persona' : 'personas'}`;
+const fijadosTexto = (n) => (n === 0 ? 'sin elementos fijados' : `${n} ${n === 1 ? 'elemento fijado' : 'elementos fijados'}`);
+const minuscula = (t) => t.charAt(0).toLowerCase() + t.slice(1);
 
 // Datos que viajan (sin casillas de compras ni marcas internas).
-export function datosConfig(state) {
+export function datosExportacion(state) {
   const { config, prefs, semana } = state;
   return {
     v: 1,
@@ -40,24 +51,30 @@ export function datosConfig(state) {
 }
 
 // Texto para copiar o compartir. etiquetaSemana: «Semana del 28 de dic. al 3 de ene.».
-export function textoConfig(state, etiquetaSemana) {
-  const { config } = state;
-  return [
-    'Configuración de Menú y lista de compras',
-    `• Hogar: ${personasTexto(config.personas.length)} (${config.personas.map((p, i) => `${p.nombre || `Persona ${i + 1}`} ${p.genero} ${p.kcal.toLocaleString('es-CO')} kcal`).join('; ')})`,
-    `• Menú inicial: ${MODO_NOMBRE[config.menuInicial]} · reparto ${pct(config.reparto)} %`,
-    `• Menú de la ${etiquetaSemana.charAt(0).toLowerCase()}${etiquetaSemana.slice(1)}`,
-    'En el otro dispositivo abre Ajustes → «Pegar configuración» y pega todo este texto.',
-    `${PREFIJO}${aBase64Url(JSON.stringify(datosConfig(state)))}`,
-  ].join('\n');
+export function textoExportacion(state, etiquetaSemana) {
+  const { config, semana } = state;
+  const lineas = [
+    'Menú y lista de compras · exportación',
+    `Hogar: ${personasTexto(config.personas.length)} (${config.personas.map((p, i) => `${p.nombre || `Persona ${i + 1}`} ${p.genero} ${p.kcal.toLocaleString('es-CO')} kcal`).join('; ')})`,
+    `Menú inicial: ${MODO_NOMBRE[config.menuInicial]} · reparto ${pct(config.reparto)} %`,
+    '',
+    `Menú de la ${minuscula(etiquetaSemana)}`,
+  ];
+  for (const d of DIAS) {
+    lineas.push(`${DIA_NOMBRE[d]}`);
+    for (const c of COMIDAS) lineas.push(`• ${COMIDA_NOMBRE[c]}: ${nombreSeleccion(c, semana.dias[d]).join(' · ')}`);
+  }
+  lineas.push('', 'Para importarlo: en el otro dispositivo abre Ajustes → «Importar desde texto» y pega todo este texto.',
+    `${PREFIJO}${aBase64Url(JSON.stringify(datosExportacion(state)))}`);
+  return lineas.join('\n');
 }
 
 // Lee un texto pegado. wid: semana vigente del dispositivo que lo recibe.
-// Devuelve { ok: true, config, prefs, semana | null, semanaOtra, resumen } o { ok: false, error }.
-// semana es null si el texto trae otra semana (semanaOtra = true): entonces solo se aplica el resto.
-export function leerTextoConfig(texto, wid) {
+// Devuelve { ok: true, config, prefs, semana | null, semanaOrigen, semanaOtra, resumenes } o { ok: false, error }.
+// semana: el menú validado y puesto en la semana `wid` (null si el texto no trae menú).
+export function leerTexto(texto, wid) {
   const i = typeof texto === 'string' ? texto.lastIndexOf(PREFIJO) : -1;
-  if (i < 0) return { ok: false, error: 'No se encontró el código de configuración (empieza por «LC1.»). Copia y pega el texto completo.' };
+  if (i < 0) return { ok: false, error: 'No se encontró el código (empieza por «LC1.»). Copia y pega el texto completo.' };
   // Las apps de mensajería pueden partir el código en líneas o añadir espacios: se quitan.
   const codigo = (texto.slice(i + PREFIJO.length).replace(/\s+/g, '').match(/^[A-Za-z0-9_-]+/) || [''])[0];
   let d;
@@ -72,9 +89,15 @@ export function leerTextoConfig(texto, wid) {
     reparto: validarReparto(d.config.reparto),
   };
   const prefs = validarPrefs(d.prefs);
-  const misma = !!d.semana && d.semana.weekId === wid;
-  const semana = misma ? validarSemana({ ...d.semana, version: VERSION }, wid, config.menuInicial) : null;
-  const partes = [personasTexto(config.personas.length), `menú inicial ${MODO_NOMBRE[config.menuInicial]}`, `reparto ${pct(config.reparto)} %`];
-  if (semana) partes.push('menú de esta semana');
-  return { ok: true, config, prefs, semana, semanaOtra: !!d.semana && !misma, resumen: partes.join(' · ') };
+  const conMenu = !!d.semana && typeof d.semana === 'object' && !!d.semana.dias;
+  // El menú se valida contra el catálogo de este dispositivo y se pone en su semana vigente.
+  const semana = conMenu ? validarSemana({ ...d.semana, weekId: wid, version: VERSION }, wid, validarModo(d.semana.menuInicial)) : null;
+  const semanaOrigen = conMenu && typeof d.semana.weekId === 'string' ? d.semana.weekId : null;
+  const resumenes = {
+    menu: semana ? fijadosTexto(Object.values(semana.fijadas).reduce((s, f) => s + f.length, 0)) : null,
+    hogar: `${personasTexto(config.personas.length)}: ${config.personas.map((p, n) => `${p.nombre || `Persona ${n + 1}`} (${p.genero}, ${p.kcal.toLocaleString('es-CO')} kcal)`).join(', ')}`,
+    ajustes: `${MODO_NOMBRE[config.menuInicial]} · ${pct(config.reparto)} %`,
+    prefs: [`porciones en ${prefs.pesoPorciones}`, prefs.ocultarComprados ? 'ocultar comprados' : null, prefs.modoSuper ? 'modo supermercado' : null].filter(Boolean).join(' · '),
+  };
+  return { ok: true, config, prefs, semana, semanaOrigen, semanaOtra: !!semanaOrigen && semanaOrigen !== wid, resumenes };
 }
