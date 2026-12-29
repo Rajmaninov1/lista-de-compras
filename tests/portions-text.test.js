@@ -29,22 +29,22 @@ test('texto del menú: 7 días con las 3 comidas y las cantidades de la tabla de
   const lunes = t.slice(t.indexOf('*LUNES*'), t.indexOf('*MARTES*'));
   for (const c of COMIDAS) {
     for (const x of porcionesComida(c, dias.lun, 'lun', H[0], esc[c] ?? null)) {
-      const q = cantidadPorcion(x, 'crudo').split(' ')[0];
-      assert.ok(new RegExp(`: (${q} |${q} /)`).test(lunes) || lunes.includes(`: ${cantidadPorcion(x, 'crudo')}`), `${c} ${x.food} ${q}`);
+      const q = cantidadPorcion(x, 'cocido').split(' ')[0];
+      assert.ok(new RegExp(`: (${q} |${q} /)`).test(lunes) || lunes.includes(`: ${cantidadPorcion(x, 'cocido')}`), `${c} ${x.food} ${q}`);
     }
   }
   assert.ok(t.length < 12000, `largo ${t.length}`);
   assert.ok(enlaceWhatsApp(t).startsWith('https://wa.me/?text=*Men%C3%BA'));
 });
 
-test('texto del menú: un día y una persona; crudo o cocido', () => {
+test('texto del menú: un día y una persona; cocido por defecto', () => {
   const dias = semanaInicial('variado');
   const p = [{ ...HOGAR_POR_DEFECTO[0], nombre: 'Ana' }];
   const uno = textoMenuPorciones({ dias, hogar: p, diasElegidos: ['mie'], etiquetaSemana: ETQ });
   assert.match(uno, /\nPersona: Ana \(/);
   assert.deepEqual(uno.match(/^\*[A-ZÁÉÍÓÚ]+\*$/gm), ['*MIÉRCOLES*']);
   assert.doesNotMatch(uno, / c\/u| \/ /);
-  assert.match(uno, /peso crudo/);
-  assert.match(textoMenuPorciones({ dias, hogar: p, diasElegidos: ['mie'], modo: 'cocido', etiquetaSemana: ETQ }), /peso cocido/);
+  assert.match(uno, /peso cocido/);
+  assert.match(textoMenuPorciones({ dias, hogar: p, diasElegidos: ['mie'], modo: 'crudo', etiquetaSemana: ETQ }), /peso crudo/);
   for (const d of DIAS) assert.ok(dias[d]);
 });

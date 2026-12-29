@@ -1,5 +1,6 @@
 // Menú con porciones como texto para WhatsApp (funciones puras). Mismas cantidades que la tabla de
-// porciones: en crudo o cocido según la preferencia del hogar. Formato de WhatsApp: *negrita*, _cursiva_.
+// porciones, en peso cocido (lo que se come: lo más práctico para compartir y analizar).
+// Formato de WhatsApp: *negrita*, _cursiva_.
 
 import { DIAS, DIA_NOMBRE, COMIDAS, COMIDA_NOMBRE, nombreSeleccion } from './menu.js';
 import { porcionesComida, gramosCrudos } from './portions.js';
@@ -47,7 +48,7 @@ export function cantidadesJuntas(cant) {
 }
 
 // dias: { lun: day, … }; diasElegidos: subconjunto de DIAS; hogar: personas; modo: 'crudo' | 'cocido'.
-export function textoMenuPorciones({ dias, hogar, diasElegidos = DIAS, modo = 'crudo', etiquetaSemana }) {
+export function textoMenuPorciones({ dias, hogar, diasElegidos = DIAS, modo = 'cocido', etiquetaSemana }) {
   const nombres = hogar.map(nombrePersona);
   const varias = hogar.length > 1;
   const lineas = [
@@ -57,7 +58,7 @@ export function textoMenuPorciones({ dias, hogar, diasElegidos = DIAS, modo = 'c
       : `Persona: ${nombres[0]} (${hogar[0].genero}, ${num(hogar[0].kcal)} kcal)`,
     modo === 'crudo'
       ? 'Lo que se cocina va en peso crudo, para preparar (arroz, pasta y legumbres en seco; carnes crudas).'
-      : 'Lo que se cocina va en peso cocido, listo para servir.',
+      : 'Pesos de lo que se come: lo que se cocina va en peso cocido, listo para servir (arroz, pasta, legumbres y carnes ya cocidos).',
   ];
   for (const d of DIAS.filter((x) => diasElegidos.includes(x))) {
     const day = dias[d];

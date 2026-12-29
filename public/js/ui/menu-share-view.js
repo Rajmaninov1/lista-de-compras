@@ -16,7 +16,7 @@ export function abrirCompartirMenu(app, { opener, dia = null } = {}) {
   abrirHoja((cuerpo) => {
     const texto = () => textoMenuPorciones({
       dias: app.dias(), hogar: app.hogar(), diasElegidos: alcance === 'semana' ? undefined : [diaSolo],
-      modo: app.state.prefs.pesoPorciones === 'cocido' ? 'cocido' : 'crudo', etiquetaSemana: etiquetaSemana(app.state.semana.weekId),
+      modo: 'cocido', etiquetaSemana: etiquetaSemana(app.state.semana.weekId),
     });
     const vista = h('pre', { class: 'compartir-menu-vista', 'aria-label': 'Vista previa del mensaje', tabindex: '0' });
     const whatsapp = h('a', {
@@ -38,7 +38,7 @@ export function abrirCompartirMenu(app, { opener, dia = null } = {}) {
     cuerpo.append(h('div', { class: 'compartir-menu-opciones' },
       h('div', { class: 'segmentado', role: 'group', 'aria-label': 'Qué compartir' },
         seg('semana', 'Toda la semana'), seg('dia', `Solo el ${DIA_NOMBRE[diaSolo].toLowerCase()}`)),
-      h('p', { class: 'texto-ayuda', text: `Con las porciones de cada persona del hogar, en peso ${app.state.prefs.pesoPorciones === 'cocido' ? 'cocido (servido)' : 'crudo (para preparar)'}, como en la tabla de porciones. WhatsApp se abre con el mensaje listo: solo eliges el chat.` })),
+      h('p', { class: 'texto-ayuda', text: 'Con las porciones de cada persona del hogar en peso cocido, que es lo que se come (para preparar en crudo, usa la tabla de porciones o la lista de compras). WhatsApp se abre con el mensaje listo: solo eliges el chat.' })),
       vista,
       h('div', { class: 'compartir-menu-acciones' }, whatsapp,
         btn('Copiar texto', {

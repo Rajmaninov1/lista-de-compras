@@ -126,6 +126,7 @@ try {
   const soloLunes = await textoWa();
   assert.match(soloLunes, /^\*Menú y porciones · Semana del /);
   assert.ok(soloLunes.includes('*LUNES*') && !soloLunes.includes('*MARTES*'), 'solo el lunes');
+  assert.match(soloLunes, /peso cocido/);
   assert.ok(soloLunes.includes(`Energía del día: ${kcalLun} / `), 'kcal del lunes como en la tabla');
   await dialogo(page).locator('[data-fk="compartir-semana"]').click();
   const semanaWa = await textoWa();
