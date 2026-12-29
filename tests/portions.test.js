@@ -16,9 +16,9 @@ test('porciones por categoría: a REF_KCAL la verdura, la hoja y el huevo quedan
     if (FOOD[x.food].rol === 'fijo' && x.food !== 'tomate') assert.deepEqual(x.q, ref[x.food], x.food);
   }
   assert.deepEqual(des.find((x) => x.food === 'huevo').q, ref.huevo);
-  // Las proteínas cambian con √(K/REF) (redondeo a ½ huevo): 2½ huevos a 1.230, 3 a 1.900 y 4 a 3.000.
+  // Las proteínas cambian con √(K/REF), en huevos enteros: 2 huevos a 1.230, 3 a 1.900 y 4 a 3.000.
   const huevos = (K) => porcionesComida('desayuno', day, 'lun', P('H', K)).find((x) => x.food === 'huevo').q.u;
-  assert.deepEqual([huevos(1230), huevos(1900), huevos(3000)], [2.5, 3, 4]);
+  assert.deepEqual([huevos(1230), huevos(1900), huevos(3000)], [2, 3, 4]);
 });
 
 test('reparto de las comidas: el objetivo de cada comida es K × reparto y se puede cambiar', () => {
@@ -112,8 +112,8 @@ test('con alternativas el día queda en ±10 % de K', () => {
         for (const c of alternativas) {
           const day = aplicarCambio(defaultDay(d), c);
           const v = nutrientesDia(day, d, P(g, K));
-          // Con kcal bajas (≤ 1.300), los mínimos servibles (pan, almuerzo y avena de la cena)
-          // pueden pasar el ±10 % en un día cualquiera: se admite hasta 15 %.
+          // Con kcal bajas (≤ 1.300), los mínimos servibles (pan, almuerzo, avena de la cena y huevos
+          // enteros) pueden pasar el ±10 % en un día cualquiera: se admite hasta 15 %.
           const tol = K <= 1300 ? 0.15 : 0.1;
           assert.ok(Math.abs(v.kcal - K) <= tol * K, `${g}${K} ${d} ${c.ranura}=${c.opcion}: ${v.kcal.toFixed(0)}`);
         }
@@ -179,6 +179,25 @@ test('pan del desayuno: nunca menos de media porción de referencia, ni con el e
       for (const x of porcionesComida('desayuno', day, d, P('M', K))) {
         if (FOOD[x.food].rol !== 'energetico' || GRASAS_Y_POLVOS.has(x.food)) continue;
         assert.ok(x.g >= 0.5 * gramos(FOOD[x.food], ref[x.food]) - 1e-9, `${K} ${d} ${x.food} ${x.g}`);
+      }
+    }
+  }
+});
+
+test('huevos siempre en unidades enteras (porción servida y gramos para nutrición y lista)', async () => {
+  const { semanaInicial, MODOS } = await import('../public/js/core/menu.js');
+  for (const modo of MODOS) {
+    const s = semanaInicial(modo);
+    for (const d of DIAS) {
+      for (const g of ['H', 'M']) {
+        for (let K = 1200; K <= 3000; K += 150) {
+          for (const c of COMIDAS) {
+            for (const x of porcionesComida(c, s[d], d, P(g, K)).filter((y) => y.food === 'huevo')) {
+              assert.ok(Number.isInteger(x.q.u), `${modo} ${d} ${c} ${g}${K}: ${x.q.u} huevos`);
+              assert.ok(Math.abs(x.g / FOOD.huevo.gPorUnidad - x.q.u) < 1e-9, `${modo} ${d} ${c} ${g}${K}: gramos ${x.g}`);
+            }
+          }
+        }
       }
     }
   }

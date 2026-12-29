@@ -87,6 +87,7 @@ export function factores(items, K, T) {
 }
 
 const ROUND = (x, step) => Math.round(x / step) * step;
+const ENTERO_UMBRAL = 0.35; // redondeo de lo que se sirve entero: sube desde ,65
 
 // Peso en crudo de una porción de un alimento que se cocina: el mismo factor que usa la lista de
 // compras (arroz, pasta y legumbres en seco; carnes crudas; el pernil, con hueso). Las mezclas de
@@ -238,7 +239,14 @@ function calcularPorciones(comida, day, dia, persona, escala) {
     }
   }
   if (comida === 'almuerzo') minimosAlmuerzo(filas, genero, K);
-  else if (comida === 'desayuno') equilibrarDesayuno(filas, day, dia, persona);
+  // Alimentos que se sirven enteros (huevo): nunca medio huevo. Sube a la unidad siguiente solo desde
+  // ,65 (2,6 → 2; 2,75 → 3), porque con kcal bajas el desayuno ya va sobre su meta por el mínimo de
+  // pan; al menos 1. Va antes del equilibrio del desayuno, que compensa con el resto.
+  for (const f of filas) {
+    const food = FOOD[f.food];
+    if (food.entero) f.g = Math.max(1, Math.floor(f.g / food.gPorUnidad + ENTERO_UMBRAL)) * food.gPorUnidad;
+  }
+  if (comida === 'desayuno') equilibrarDesayuno(filas, day, dia, persona);
   else if (comida === 'cena') ajusteCena(filas);
   const out = [];
   for (const f of filas) {
@@ -249,7 +257,8 @@ function calcularPorciones(comida, day, dia, persona, escala) {
     let q;
     if (base.u !== undefined) {
       const unidad = base.tam ? food.tamanos[base.tam] : food.gPorUnidad;
-      q = { u: Math.max(0.5, ROUND(g / unidad, 0.5)), ...(base.tam ? { tam: base.tam } : {}) };
+      const paso = food.entero ? 1 : 0.5;
+      q = { u: Math.max(paso, ROUND(g / unidad, paso)), ...(base.tam ? { tam: base.tam } : {}) };
     } else {
       const step = food.gran === 0.5 ? 5 : food.gran;
       q = { g: Math.max(step, ROUND(g, step)) };

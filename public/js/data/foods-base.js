@@ -39,7 +39,8 @@ export const FOODS = [
   { id: 'repollo', nombre: 'Repollo', rol: 'fijo', forma: 'crudo', gran: 5,
     compra: { item: 'repollo', factor: 1.15 }, fuente: RAW(169975, 'Cabbage, raw') },
   // ── Proteínas del desayuno ─────────────────────────────────────────────
-  { id: 'huevo', nombre: 'Huevo', rol: 'proteico', forma: 'crudo', gran: 0.5, gPorUnidad: 52,
+  // entero: se sirve en unidades enteras (nunca medio huevo).
+  { id: 'huevo', nombre: 'Huevo', rol: 'proteico', forma: 'crudo', gran: 0.5, gPorUnidad: 52, entero: true,
     compra: { item: 'huevos' }, fuente: RAW(171287, 'Egg, whole, raw, fresh') },
   { id: 'queso_campesino', nombre: 'Queso campesino', rol: 'proteico', forma: 'crudo', gran: 5,
     compra: { item: 'queso_campesino' }, analogo: 'queso campesino ≈ queso fresco',
