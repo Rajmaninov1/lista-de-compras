@@ -330,6 +330,8 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .lista-semana { color: var(--muted); margin-top: 0; }
 .lista-botones { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0 0.75rem; }
 .aviso-pendientes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; background: var(--warn-bg); color: var(--warn-text); padding: 0.4rem 0.6rem; border-radius: 8px; }
+.menu-detalle .aviso-pendientes { flex-wrap: nowrap; gap: 0.5rem; margin: 0.75rem 0; }
+.menu-detalle .aviso-pendientes .icono, .menu-detalle .aviso-pendientes svg { flex: none; }
 .categoria { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 0.75rem; }
 .categoria-vacia { display: none; }
 .categoria-toggle { display: flex; justify-content: space-between; width: 100%; min-height: 48px; align-items: center; padding: 0.5rem 0.75rem; background: none; border: 0; cursor: pointer; font-weight: 700; color: var(--text); }
