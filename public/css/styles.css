@@ -60,6 +60,7 @@ input[type="checkbox"] { margin: 0; }
 [hidden] { display: none !important; }
 .hoja-cuerpo, .tabla-scroll, .zona-soluciones, .menu-detalle, .compartir-menu-vista { scrollbar-width: thin; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.vista-lista .item input:focus { scroll-margin-top: 136px; }
 main :focus { scroll-margin-top: 72px; scroll-margin-bottom: calc(var(--nav-h) + 16px); }
 
 .sr-only {
@@ -314,8 +315,8 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 
 /* ── Lista ────────────────────────────────────────────────────────── */
 .franja-lista {
-  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem 0.5rem;
-  background: var(--surface); border-bottom: 1px solid var(--border); margin: -0.75rem -0.75rem 0.75rem; padding: 0.3rem 0.75rem;
+  position: sticky; top: calc(var(--barra-h, 56px) - 1px); z-index: 19; display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem 0.5rem;
+  background: var(--surface); border: solid var(--border); border-width: 1px 0; margin: 0 -0.75rem 0.75rem; padding: 0.3rem 0.75rem;
   max-height: 25vh;
 }
 .progreso { display: flex; align-items: center; gap: 0.5rem; flex: 1 1 56px; min-width: 56px; }
@@ -358,6 +359,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .importar-detalle { display: block; font-size: 0.85rem; color: var(--muted); }
 
 body.modo-super { padding-bottom: 88px; font-size: 1.15rem; }
+body.modo-super .franja-lista { top: 0; margin-top: -0.75rem; border-top: 0; }
 body.modo-super .item-nombre { font-size: 1.15rem; }
 body.modo-super .item-fila { min-height: 64px; }
 body.modo-super .item-fila input { width: 2rem; height: 2rem; }
@@ -428,8 +430,8 @@ body.modo-super .avisos { bottom: calc(var(--safe-b) + 8px); }
   .nav { position: sticky; top: 0; bottom: auto; border-top: 0; border-bottom: 1px solid var(--border); justify-content: center; }
   .nav-item { flex: 0 0 160px; flex-direction: row; gap: 0.5rem; font-size: 1rem; }
   .barra { position: static; }
-  .franja-lista { top: var(--nav-desk-h, 66px); z-index: 19; margin-left: 0; margin-right: 0; border: 1px solid var(--border); border-radius: var(--radius); }
-  body.modo-super .franja-lista { top: 0; }
+  .franja-lista { top: var(--nav-desk-h, 66px); margin-left: 0; margin-right: 0; border: 1px solid var(--border); border-radius: var(--radius); }
+  body.modo-super .franja-lista { top: 0; margin-top: 0; border-top: 1px solid var(--border); }
   .avisos { bottom: 16px; }
   .menu-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 1rem; align-items: start; }
   .menu-detalle, .tira-dias { min-width: 0; }
@@ -505,6 +507,8 @@ body.modo-super .progreso progress { display: none; }
 @media (min-width: 768px) {
   .vista-ajustes .personas { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
 }
+/* Teléfono en horizontal: con dos franjas fijas casi no se vería la lista. */
+@media (max-height: 480px) { body:not(.modo-super) .franja-lista { position: static; } }
 /* Teléfonos estrechos: la franja de la lista y las acciones del día caben en una línea. */
 @media (max-width: 360px) {
   .progreso { flex: 0 0 auto; min-width: 0; }

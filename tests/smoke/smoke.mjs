@@ -297,11 +297,22 @@ try {
   const ultimo = page.locator('.item input[type="checkbox"]').last();
   await ultimo.scrollIntoViewIfNeeded();
   await ultimo.check();
-  const und = page.locator('.btn-deshacer.en-franja');
+  const und = page.locator('#barra .btn-deshacer');
   const ub = await und.boundingBox();
   assert.ok(ub && ub.y >= 0 && ub.y < 844 && await und.isEnabled(), '«Deshacer» visible sin volver arriba');
   await page.screenshot({ path: join(SHOTS, 'lista-390-claro.png') });
   paso('lista: marcar al final y «Deshacer» a la vista');
+
+  // La barra queda en el mismo sitio al cambiar de pestaña
+  {
+    const sitios = [];
+    for (const v of ['menu', 'ajustes', 'lista']) {
+      await page.locator(`[data-fk="nav-${v}"]`).click();
+      sitios.push(await page.evaluate(() => { const r = document.querySelector('.barra-titulo').getBoundingClientRect(); return `${r.left},${r.top},${r.width}`; }));
+    }
+    assert.equal(new Set(sitios).size, 1, `la barra cambia de sitio: ${sitios.join(' | ')}`);
+    paso('la barra superior es la misma en las tres secciones');
+  }
 
   // Compartir: ruta de respaldo (sin navigator.share)
   await page.evaluate(() => { try { delete Navigator.prototype.share; } catch { /* */ } });
