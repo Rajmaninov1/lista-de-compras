@@ -40,12 +40,12 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
     const estados = estadosComida(day, dia, hogar, comida);
     const pines = app.state.semana.fijadas[dia] || [];
 
-    hoja.titulo.textContent = `${DIA_NOMBRE[dia]} · ${COMIDA_NOMBRE[comida]}`;
+    hoja.titulo.textContent = `${DIA_NOMBRE[dia]}: ${COMIDA_NOMBRE[comida].toLowerCase()}`;
     hoja.acciones.append(insignia(valorNotaDia(day, dia, hogar), { label: 'Nota del día' }));
 
     cuerpo.append(h('p', { class: 'leyenda-estados' },
-      h('span', {}, icon('check'), ' combina'), ' · ', h('span', {}, icon('alert'), ' requiere otro cambio'), ' · ',
-      h('span', {}, icon('lock'), ' no combina'), ' · ', h('span', {}, icon('pin'), ' fijada (las mejoras automáticas no la cambian)')));
+      h('span', {}, icon('check'), ' combina'), h('span', {}, icon('alert'), ' requiere otro cambio'),
+      h('span', {}, icon('lock'), ' no combina'), h('span', {}, icon('pin'), ' fijada (las mejoras automáticas no la cambian)')));
     if (pendiente) cuerpo.append(h('p', { class: 'rotulo-pendiente', role: 'note', text: 'Este día necesita un ajuste. Las opciones marcadas ✓ lo resuelven' }));
 
     const elegir = (ranura, opcion, est) => {
@@ -56,7 +56,7 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
       if (est === CAMBIO) ed.ambar = { comida, ranura }; else if (ed.ambar && ed.ambar.ranura === ranura) ed.ambar = null;
       if (ranura === 'plato') { ed.platoAbierto = false; ed.platoOrden = null; }
       app.commit((st) => S.elegir(st, dia, cambio), etiquetaCambio(app, dia, cambio), {
-        aviso: avisoNota(app, dia, ' (soluciones abajo)'),
+        aviso: avisoNota(app, dia),
       });
     };
 
@@ -81,10 +81,10 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
         onclick: () => elegir(ranura, o.id, seleccionada ? null : est),
       },
       icon(ic, 'chip-icono'),
-      h('span', { class: 'chip-nombre', text: o.nombre }),
-      sug ? h('span', { class: 'chip-sugerido' }, icon('star'), 'Sugerido') : null,
-      sr(`, ${estTexto}${sug ? ', sugerida' : ''}`),
-      est === CAMBIO && !seleccionada ? h('span', { class: 'chip-nota', 'aria-hidden': 'true', text: 'Requiere otro cambio' }) : null);
+      h('span', { class: 'chip-nombre' }, o.nombre,
+        est === CAMBIO && !seleccionada ? h('span', { class: 'chip-nota', 'aria-hidden': 'true', text: 'Requiere otro cambio' }) : null),
+      sug ? h('span', { class: 'chip-sugerido', 'aria-hidden': 'true', text: 'Sugerido' }) : null,
+      sr(`, ${estTexto}${sug ? ', sugerida' : ''}`));
       const wrap = [b];
       if (est === BLOQ && !seleccionada) wrap.push(h('span', { id: motivoId, class: 'chip-motivo', text: MOTIVO }));
       return wrap;
@@ -182,7 +182,7 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
       zona.append(h('button', {
         type: 'button', class: 'zona-cab', 'aria-expanded': String(!ed.solPlegadas), 'aria-controls': zid, 'data-fk': 'zona-toggle',
         onclick: () => { ed.solPlegadas = !ed.solPlegadas; refrescar(); },
-      }, h('strong', { text: 'Para que funcione' }), h('span', { text: ed.solPlegadas ? ` · Ver ${Math.min(3, sols.length)} soluciones` : '' })));
+      }, h('strong', { text: 'Para que funcione' }), h('span', { text: ed.solPlegadas ? `(${Math.min(3, sols.length)})` : '' })));
       const cont = h('div', { id: zid, class: 'zona-lista', hidden: ed.solPlegadas });
       if (!sols.length) cont.append(h('p', { text: 'No hay un cambio simple que lo resuelva' }));
       else cont.append(listaSoluciones(app, dia, sols, 3, (c) => {
@@ -195,7 +195,7 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
   };
 
   const refrescar = () => { app.render(); };
-  abrirHoja(build, { titulo: `${DIA_NOMBRE[dia]} · ${COMIDA_NOMBRE[comida]}`, opener, clase: 'hoja-editor' });
+  abrirHoja(build, { titulo: `${DIA_NOMBRE[dia]}: ${COMIDA_NOMBRE[comida].toLowerCase()}`, opener, clase: 'hoja-editor', conDeshacer: true });
   if (platoAbierto) {
     requestAnimationFrame(() => {
       const h0 = hojaAbierta();

@@ -44,10 +44,11 @@ export function abrirDetalle(app, dia, opener) {
     cuerpo.append(
       h('div', { class: 'det-general' }, insignia(r.nota, { label: dia ? 'Día' : 'Semana' }), h('div', {}, lineaListas(r.bajoDet, r.altoDet))),
       h('h3', { class: 'det-sub', text: 'Por persona' }),
-      h('ul', { class: 'det-personas' }, r.personas.map((p, i) => h('li', { class: 'det-persona' },
+      h('ul', { class: 'det-personas' }, r.personas.map((p, i, todas) => h('li', { class: 'det-persona' },
         h('div', { class: 'det-persona-cab' }, insignia(p.nota, { pequena: true, label: p.nombre || `Persona ${i + 1}` }),
           h('span', { class: 'det-persona-nombre', text: p.nombre || `Persona ${i + 1}` })),
-        lineaListas(p.bajoDet, p.altoDet)))),
+        // Si nadie tiene nada por mejorar, ya lo dice la línea general: no se repite por persona.
+        todas.some((x) => x.bajoDet.length || x.altoDet.length) || r.bajoDet.length || r.altoDet.length ? lineaListas(p.bajoDet, p.altoDet) : null))),
       h('p', { class: 'texto-info', text: TEXTO_INFO }),
     );
   }, { titulo, opener, clase: 'hoja-detalle' });

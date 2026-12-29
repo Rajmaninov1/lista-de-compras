@@ -38,11 +38,11 @@ export function abrirCompartirMenu(app, { opener, dia = null } = {}) {
     cuerpo.append(h('div', { class: 'compartir-menu-opciones' },
       h('div', { class: 'segmentado', role: 'group', 'aria-label': 'Qué compartir' },
         seg('semana', 'Toda la semana'), seg('dia', `Solo el ${DIA_NOMBRE[diaSolo].toLowerCase()}`)),
-      h('p', { class: 'texto-ayuda', text: 'Con las porciones de cada persona del hogar en peso cocido, que es lo que se come (para preparar en crudo, usa la tabla de porciones o la lista de compras). WhatsApp se abre con el mensaje listo: solo eliges el chat.' })),
+      h('p', { class: 'texto-ayuda', text: 'Las porciones van en peso cocido, que es lo que se come. Para preparar en crudo, usa la tabla de porciones o la lista de compras.' })),
       vista,
       h('div', { class: 'compartir-menu-acciones' }, whatsapp,
         btn('Copiar texto', {
-          icon: 'list', attrs: { 'data-fk': 'compartir-copiar' },
+          icon: 'copy', attrs: { 'data-fk': 'compartir-copiar' },
           onClick: () => compartirTexto(texto(), { titulo: 'Menú y porciones', avisoCopiado: 'Menú copiado', etiqueta: 'Texto del menú', preferirCopiar: true }),
         })));
     pintar();

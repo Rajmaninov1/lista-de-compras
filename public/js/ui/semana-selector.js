@@ -11,7 +11,7 @@ export function selectorSemana(app) {
     type: 'button', class: 'segmento', 'data-fk': `semana-${v}`, 'aria-pressed': String(app.semanaVista === v),
     title: etiquetaSemana(wid), onclick: () => app.elegirSemana(v),
   }, texto);
-  return h('div', { class: 'selector-semana no-imprimir', role: 'group', 'aria-label': 'Semana' },
+  return h('div', { class: 'segmentado selector-semana no-imprimir', role: 'group', 'aria-label': 'Semana' },
     boton('actual', 'Esta semana', actual), boton('proxima', 'Próxima semana', prox));
 }
 

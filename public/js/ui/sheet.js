@@ -11,7 +11,7 @@ let APP = null;
 export function configurarHojas(app) { APP = app; }
 
 function pintarDeshacer(hoja) {
-  if (!APP || hoja.sinDeshacerCabecera) return;
+  if (!APP || !hoja.conDeshacer) return;
   const puede = APP.historial.puedeDeshacer(hoja.marca);
   const et = puede ? APP.historial.cima.etiqueta : '';
   hoja.acciones.prepend(h('button', {
@@ -57,7 +57,8 @@ let idHoja = 0;
 export function hojaAbierta() { return actual; }
 
 // Abre una hoja. build(panelBody, ctx) dibuja el contenido; se puede volver a llamar con refrescar().
-// opts: { titulo, opener, clase, onClose, cabecera: (header) => void }
+// opts: { titulo, opener, clase, onClose, conDeshacer }. conDeshacer: «Deshacer» en la cabecera, solo donde se
+// acumulan cambios sin cerrar la hoja (el editor).
 export function abrirHoja(build, opts = {}) {
   const reemplaza = !!actual;
   let opener = opts.opener || document.activeElement;
@@ -86,7 +87,7 @@ export function abrirHoja(build, opts = {}) {
   if (!reemplaza) history.pushState({ hoja: true, id }, '');
   else history.replaceState({ hoja: true, id }, '');
   const openerFk = reemplaza ? actual?.openerFk : opener?.dataset?.fk;
-  actual = { id, el, panel, cuerpo, pie, acciones, live, opener, openerFk, onClose: onCloseCadena, build, titulo: cabecera.querySelector('h2') };
+  actual = { id, el, panel, cuerpo, pie, acciones, live, opener, openerFk, onClose: onCloseCadena, conDeshacer: !!opts.conDeshacer, build, titulo: cabecera.querySelector('h2') };
   if (APP) {
     actual.marca = APP.historial.marca();
     const hoja = actual;

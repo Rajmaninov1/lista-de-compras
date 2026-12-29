@@ -26,8 +26,8 @@ export function abrirImportar(app, { opener, enBienvenida = false, alAplicar } =
     let leido = null;
     const elegidas = { menu: true, hogar: true, ajustes: true, prefs: true };
     const ta = h('textarea', {
-      class: 'texto-copiar', rows: '7', 'aria-label': 'Texto para importar', 'data-autofocus': '', 'data-fk': 'importar-texto',
-      placeholder: 'Pega aquí el texto que exportaste en el otro dispositivo…', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off',
+      class: 'texto-copiar campo', rows: '7', 'aria-label': 'Texto para importar', 'data-autofocus': '', 'data-fk': 'importar-texto',
+      placeholder: 'Pega aquí el texto', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off',
     });
     const estado = h('p', { class: 'pegar-estado', role: 'status', 'aria-live': 'polite' });
     const opciones = h('fieldset', { class: 'importar-partes', hidden: true }, h('legend', { text: '¿Qué quieres importar?' }));
@@ -69,7 +69,7 @@ export function abrirImportar(app, { opener, enBienvenida = false, alAplicar } =
       actualizarBoton();
     };
     ta.addEventListener('input', revisar);
-    cuerpo.append(h('p', { text: 'En el otro dispositivo abre Ajustes → «Exportar como texto», envíate el texto (por ejemplo, por WhatsApp o correo) y pégalo aquí.' }), ta);
+    cuerpo.append(h('p', { text: 'En el otro dispositivo abre Ajustes y toca «Exportar como texto», envíate el texto (por ejemplo, por WhatsApp o correo) y pégalo aquí.' }), ta);
     if (navigator.clipboard?.readText) {
       cuerpo.append(btn('Pegar desde el portapapeles', {
         attrs: { 'data-fk': 'importar-portapapeles' },
@@ -89,5 +89,5 @@ export function seccionExportarImportar(app) {
     h('p', { class: 'texto-ayuda', text: 'Pasa el menú de la semana, el hogar y los ajustes a otro teléfono o computador como un texto: expórtalo aquí y pégalo allá. Al importar eliges qué partes aplicar; las casillas de la lista no se copian.' }),
     h('div', { class: 'copiar-config-botones' },
       btn('Exportar como texto', { icon: 'share', onClick: () => exportarTexto(app), attrs: { 'data-fk': 'exportar' } }),
-      btn('Importar desde texto', { icon: 'list', onClick: (e) => abrirImportar(app, { opener: e.currentTarget }), attrs: { 'data-fk': 'importar' } })));
+      btn('Importar desde texto', { icon: 'import', onClick: (e) => abrirImportar(app, { opener: e.currentTarget }), attrs: { 'data-fk': 'importar' } })));
 }

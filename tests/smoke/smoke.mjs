@@ -99,7 +99,7 @@ try {
   await page.getByRole('heading', { name: '¿Quiénes comen en casa?' }).waitFor();
   assert.ok(await page.locator('#nav').isHidden());
   await page.screenshot({ path: join(SHOTS, 'bienvenida-390.png') });
-  await page.getByRole('button', { name: 'Listo' }).click();
+  await page.getByRole('button', { name: 'Ver el menú' }).click();
   await page.getByRole('heading', { name: 'Semana del 7 al 13 de dic.' }).waitFor();
   await page.reload();
   await page.getByRole('heading', { name: 'Semana del 7 al 13 de dic.' }).waitFor();
@@ -147,7 +147,7 @@ try {
     return page.locator('.fila-comida', { hasText: 'Desayuno' }).locator('.fila-texto').textContent();
   };
   const frutas = new Set();
-  for (const d of ['Lu', 'Ma', 'Mi']) frutas.add((await textoDesayuno(d)).split(' · ').pop());
+  for (const d of ['Lu', 'Ma', 'Mi']) frutas.add((await textoDesayuno(d)).split(/\s· /).pop());
   assert.ok(frutas.size >= 2, `frutas: ${[...frutas]}`);
   paso(`menú inicial variado: frutas distintas en días distintos (${[...frutas].join(', ')})`);
 
@@ -328,6 +328,19 @@ try {
   assert.ok(await page.locator('#nav').isVisible());
   paso('«Ocultar comprados» y modo supermercado funcionan');
 
+  // La sección va en la dirección: recargar la conserva y «Atrás» vuelve a la anterior
+  await page.locator('[data-fk="nav-ajustes"]').click();
+  assert.equal(page.url(), `${URL}#ajustes`);
+  await page.reload();
+  await page.getByRole('heading', { name: 'Ajustes', exact: true }).waitFor();
+  await page.goBack();
+  await page.getByRole('heading', { name: 'Lista de compras' }).waitFor();
+  await page.locator('[data-fk="menu-lista"]').click();
+  await page.goBack();
+  await dialogo(page).waitFor({ state: 'detached' });
+  assert.equal(page.url(), `${URL}#lista`, 'cerrar una hoja no cambia de sección');
+  paso('la sección se conserva al recargar y «Atrás» vuelve a la anterior');
+
   // Persistencia tras recargar
   await page.reload();
   await page.locator('[data-fk="nav-menu"]').click();
@@ -401,7 +414,7 @@ try {
   {
     const { ctx: cm, page: pm } = await nuevaPagina({ hasTouch: true, isMobile: true });
     await pm.goto(URL);
-    await pm.getByRole('button', { name: 'Listo' }).tap();
+    await pm.getByRole('button', { name: 'Ver el menú' }).tap();
     await pm.locator('.fila-comida', { hasText: 'Desayuno' }).tap();
     await dialogo(pm).waitFor();
     // popstate espurio (mismo estado de la hoja) justo al abrir
@@ -425,7 +438,7 @@ try {
   ]) {
     const { ctx: c2, page: p2 } = await nuevaPagina(opts);
     await p2.goto(URL);
-    await p2.getByRole('button', { name: 'Listo' }).click();
+    await p2.getByRole('button', { name: 'Ver el menú' }).click();
     await p2.getByRole('heading', { name: /Semana del/ }).waitFor();
     await p2.screenshot({ path: join(SHOTS, `${nombre}.png`) });
     if (nombre === 'menu-1280-claro') {

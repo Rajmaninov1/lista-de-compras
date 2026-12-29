@@ -216,7 +216,7 @@ export function presentar(item, a) {
     }
   }
   if (item.venta) texto += ` · ${item.venta}`;
-  if (item.perecedero) texto += ' (mejor en dos compras)';
+  if (item.perecedero) texto = texto.endsWith(')') ? `${texto.slice(0, -1)}; mejor en dos compras)` : `${texto} (mejor en dos compras)`;
   return { texto, mostrada };
 }
 

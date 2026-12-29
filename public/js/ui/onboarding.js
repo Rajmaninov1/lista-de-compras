@@ -1,4 +1,4 @@
-// Bienvenida (§10): «¿Quiénes comen en casa?». Los cambios son un borrador hasta «Listo».
+// Bienvenida (§10): «¿Quiénes comen en casa?». Los cambios son un borrador hasta «Ver el menú».
 
 import { h, btn } from './dom.js';
 import { MAX_PERSONAS, nuevoId } from '../core/household.js';
@@ -33,7 +33,7 @@ export function renderBienvenida(app, alTerminar) {
       },
     }),
     h('p', { class: 'texto-info', text: TEXTO_INFO }),
-    btn('Listo', {
+    btn('Ver el menú', {
       cls: 'btn-primario btn-grande', attrs: { 'data-fk': 'b-listo' },
       onClick: () => {
         const personas = borrador;
