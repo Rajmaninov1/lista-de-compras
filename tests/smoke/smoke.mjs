@@ -358,13 +358,13 @@ try {
 
   // Ajustes: reparto de las comidas (preset y personalizado, con validación de la suma)
   await page.locator('[data-fk="reparto-almuerzo_fuerte"]').click();
-  await page.locator('.aviso', { hasText: 'Reparto de las comidas: 30 / 45 / 25 %' }).waitFor();
+  await page.locator('.aviso', { hasText: 'Reparto de las comidas: 30/45/25 %' }).waitFor();
   assert.equal(await page.locator('[data-fk="reparto-almuerzo_fuerte"]').getAttribute('aria-pressed'), 'true');
   await page.locator('[data-fk="reparto-desayuno"]').fill('40');
   await page.locator('[data-fk="reparto-usar"]').click();
   await page.locator('.reparto .ayuda', { hasText: 'deben sumar 100 %' }).waitFor();
   await page.locator('[data-fk="reparto-equilibrado"]').click();
-  await page.locator('.aviso', { hasText: 'Reparto de las comidas: 30 / 40 / 30 %' }).waitFor();
+  await page.locator('.aviso', { hasText: 'Reparto de las comidas: 30/40/30 %' }).waitFor();
   paso('ajustes: reparto de las comidas (preset, suma inválida avisada, vuelta a 30/40/30)');
 
   // Ajustes: exportar como texto e importarlo en otro dispositivo (desde la bienvenida), una semana

@@ -173,7 +173,7 @@ function seccionMenuInicial(app) {
 
 // ── Reparto de las kcal entre comidas ──────────────────────────────────
 const REPARTO_NOMBRE = { equilibrado: 'Equilibrado', almuerzo_fuerte: 'Almuerzo fuerte', desayuno_fuerte: 'Desayuno fuerte' };
-const pctTexto = (r) => `${Math.round(r.desayuno * 100)} / ${Math.round(r.almuerzo * 100)} / ${Math.round(r.cena * 100)}`;
+const pctTexto = (r) => `${Math.round(r.desayuno * 100)}/${Math.round(r.almuerzo * 100)}/${Math.round(r.cena * 100)}`;
 const igual = (a, b) => ['desayuno', 'almuerzo', 'cena'].every((c) => Math.abs(a[c] - b[c]) < 0.005);
 
 function seccionReparto(app) {

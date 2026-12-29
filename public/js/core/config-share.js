@@ -34,7 +34,7 @@ function deBase64Url(codigo) {
   return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
 }
 
-const pct = (r) => [r.desayuno, r.almuerzo, r.cena].map((x) => Math.round(x * 100)).join('/');
+const repartoTexto = (r) => ['desayuno', 'almuerzo', 'cena'].map((c) => `${c} ${Math.round(r[c] * 100)}\u00a0%`).join(', ');
 const personasTexto = (n) => `${n} ${n === 1 ? 'persona' : 'personas'}`;
 const fijadosTexto = (n) => (n === 0 ? 'sin elementos fijados' : `${n} ${n === 1 ? 'elemento fijado' : 'elementos fijados'}`);
 const minuscula = (t) => t.charAt(0).toLowerCase() + t.slice(1);
@@ -56,7 +56,7 @@ export function textoExportacion(state, etiquetaSemana) {
   const lineas = [
     'Menú y lista de compras · exportación',
     `Hogar: ${personasTexto(config.personas.length)} (${config.personas.map((p, i) => `${p.nombre || `Persona ${i + 1}`} ${p.genero} ${p.kcal.toLocaleString('es-CO')} kcal`).join('; ')})`,
-    `Menú inicial: ${MODO_NOMBRE[config.menuInicial]} · reparto ${pct(config.reparto)} %`,
+    `Menú inicial: ${MODO_NOMBRE[config.menuInicial]} · reparto: ${repartoTexto(config.reparto)}`,
     '',
     `Menú de la ${minuscula(etiquetaSemana)}`,
   ];
@@ -96,7 +96,7 @@ export function leerTexto(texto, wid) {
   const resumenes = {
     menu: semana ? fijadosTexto(Object.values(semana.fijadas).reduce((s, f) => s + f.length, 0)) : null,
     hogar: `${personasTexto(config.personas.length)}: ${config.personas.map((p, n) => `${p.nombre || `Persona ${n + 1}`} (${p.genero}, ${p.kcal.toLocaleString('es-CO')} kcal)`).join(', ')}`,
-    ajustes: `${MODO_NOMBRE[config.menuInicial]} · ${pct(config.reparto)} %`,
+    ajustes: `${MODO_NOMBRE[config.menuInicial]} · ${repartoTexto(config.reparto)}`,
     prefs: [`porciones en ${prefs.pesoPorciones}`, prefs.ocultarComprados ? 'ocultar comprados' : null, prefs.modoSuper ? 'modo supermercado' : null].filter(Boolean).join(' · '),
   };
   return { ok: true, config, prefs, semana, semanaOrigen, semanaOtra: !!semanaOrigen && semanaOrigen !== wid, resumenes };
