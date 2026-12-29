@@ -5,6 +5,7 @@
 import { DIAS, aplicarCambio, ranurasDe, seleccionDe, PLATOS } from './menu.js';
 import { diaValido, cambiosDe, compararCatalogo, toca, OK } from './compat.js';
 import { valorNotaDia } from './score.js';
+import { costoDia } from './costs.js';
 import { DESAYUNO } from '../data/breakfast.js';
 import { CENA } from '../data/dinner.js';
 
@@ -18,6 +19,9 @@ export function claveCambio(dia, day, c) {
 
 // ── Variedad (§14.4) ────────────────────────────────────────────────────
 export const LIMITES = { A: 1, P: 2, O: 3 };
+// Los polvos fortificados no tienen tope: aportan los micronutrientes más difíciles de cubrir y van casi todas
+// las noches (pueden ir dos juntos).
+export const POLVOS = new Set(['proteina_vegetal', 'bebida_proteica', 'bebida_almendras']);
 const RANURAS_COMPOSICION = ['carbohidrato', 'proteina', 'legumbre', 'verdura', 'acompanamiento'];
 const EDITABLES = {
   desayuno: DESAYUNO.ranuras.filter((r) => r.editable !== false).map((r) => r.id),
@@ -32,7 +36,7 @@ export function composicion(day) {
 // Claves que un día aporta a los recuentos semanales.
 export function clavesDia(day) {
   const k = [`A:${composicion(day)}`, `P:${day.almuerzo.ranuras.proteina}`];
-  for (const c of ['desayuno', 'cena']) for (const r of EDITABLES[c]) k.push(`O:${c}.${r}=${day[c][r]}`);
+  for (const c of ['desayuno', 'cena']) for (const r of EDITABLES[c]) if (!POLVOS.has(day[c][r])) k.push(`O:${c}.${r}=${day[c][r]}`);
   return k;
 }
 
@@ -66,6 +70,16 @@ export function cambiosAutomaticos(day, pines = []) {
 
 function ordenar(day, lista) {
   return lista.sort((a, b) => b.ganancia - a.ganancia || compararCatalogo(day, a.c, b.c));
+}
+
+// Mejor candidato de «Optimizar día»: entre los que quedan a MARGEN_COSTO puntos o menos del que más
+// sube la nota, el que menos encarece el día (precios de referencia; data/precios.js).
+export const MARGEN_COSTO = 1;
+function mejorPorCosto(day, dia, hogar, lista) {
+  const orden = ordenar(day, lista);
+  const cerca = orden.filter((x) => x.ganancia >= orden[0].ganancia - MARGEN_COSTO);
+  if (cerca.length === 1) return cerca[0];
+  return cerca.map((x) => ({ x, costo: Math.round(costoDia(x.d2, dia, hogar)) })).reduce((a, b) => (b.costo < a.costo ? b : a)).x;
 }
 
 // «Sugerido» en una ranura (o en el selector de plato con ranura 'plato'). Ignora los pines.
@@ -164,7 +178,7 @@ export function optimizarDia(day, dia, hogar, pines = [], dias = null) {
     if (!reps.length) return { day, cambios: [], motivo: 'sin_reparacion' };
     // Para todo el día: se prefieren los no repetitivos; si ninguno repara, se permiten los repetitivos.
     const noRep = reps.filter((x) => !x.rep);
-    const r = ordenar(actual, noRep.length ? noRep : reps)[0];
+    const r = mejorPorCosto(actual, dia, hogar, noRep.length ? noRep : reps);
     cambios.push({ ...r.c, desde: seleccionActual(actual, r.c) });
     actual = r.d2;
   }
@@ -178,7 +192,7 @@ export function optimizarDia(day, dia, hogar, pines = [], dias = null) {
       if (n - base >= 0.5) cands.push({ c, ganancia: n - base, d2 });
     }
     if (!cands.length) break;
-    const best = ordenar(actual, cands)[0];
+    const best = mejorPorCosto(actual, dia, hogar, cands);
     cambios.push({ ...best.c, desde: seleccionActual(actual, best.c) });
     actual = best.d2;
   }

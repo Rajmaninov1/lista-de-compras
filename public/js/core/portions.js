@@ -5,7 +5,7 @@
 //   2. Escala por categoría (rol del alimento, data/foods-base.js):
 //      - verduras y hojas («fijo»): misma porción para todos;
 //      - fruta: √(K / REF_KCAL), entre 0,75 y 1,15 (una fruta mediana o pequeña);
-//      - proteicos: (K / REF_KCAL)^0,75, entre 0,7 y 1,6;
+//      - proteicos: √(K / REF_KCAL), entre 0,75 y 1,4 (menos si con pocas kcal no caben en la comida);
 //      - grasas y polvos (frutos secos, semillas, aceite, bebidas en polvo): (K / REF_KCAL)^0,75, entre 0,6 y 1,3;
 //      - energéticos (cereal, pan, arepa, tubérculo): llenan lo que falta hasta T.
 //   3. Reglas prácticas (abajo): pan del desayuno ≥ ½ porción, mínimos servibles del almuerzo,

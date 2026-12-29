@@ -28,7 +28,7 @@ export function renderBienvenida(app, alTerminar) {
       icon: 'plus', attrs: { disabled: borrador.length >= MAX_PERSONAS, 'data-fk': 'b-anadir' },
       onClick: () => {
         const u = borrador[borrador.length - 1];
-        borrador = [...borrador, { id: nuevoId(), nombre: '', genero: u.genero, kcal: u.kcal, suplementos: u.suplementos, revisar: false }];
+        borrador = [...borrador, { id: nuevoId(), nombre: '', genero: u.genero, kcal: u.kcal, edad: u.edad, suplementos: u.suplementos, revisar: false }];
         app.render();
       },
     }),

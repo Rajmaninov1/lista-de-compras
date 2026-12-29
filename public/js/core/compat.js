@@ -1,10 +1,10 @@
 // Motor de compatibilidad (§7): validez del día, vecinos de 1 paso, estados ✅/🟡/🔒 y soluciones.
 
 import {
-  COMIDAS, PLATOS, ranurasDe, seleccionDe, aplicarCambio, diaInicial, claveComida,
+  DIAS, COMIDAS, PLATOS, ranurasDe, seleccionDe, aplicarCambio, diaInicial, claveComida,
 } from './menu.js';
 import { nutrientesDia } from './nutrition.js';
-import { cumple } from './thresholds.js';
+import { cumple, cumpleSemana } from './thresholds.js';
 import { escalasEnvase } from './envases.js';
 
 export const OK = 'ok';
@@ -15,6 +15,12 @@ export function diaValido(day, dia, hogar) {
   const esc = escalasEnvase(day, dia, hogar);
   for (const p of hogar) if (!cumple(nutrientesDia(day, dia, p, esc), p)) return false;
   return true;
+}
+
+// ¿Le falta pescado graso a la semana? Alguna persona queda por debajo de la media de omega-3 (EPA y DHA).
+export function faltaOmega3(dias, hogar) {
+  const esc = Object.fromEntries(DIAS.map((d) => [d, escalasEnvase(dias[d], d, hogar)]));
+  return hogar.some((p) => !cumpleSemana(DIAS.map((d) => nutrientesDia(dias[d], d, p, esc[d]))));
 }
 
 // Cambios de 1 paso de `day`. excluir: { comida, ranura } | null; conPlato: incluir cambios de plato.

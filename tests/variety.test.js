@@ -7,10 +7,10 @@ import {
   DIAS, defaultDay, diaInicial, semanaInicial, aplicarCambio, setModoInicial, ranurasDe, MODOS, nombreAlmuerzo, platoCercano,
 } from '../public/js/core/menu.js';
 import { MENUS } from '../public/js/data/menus.js';
-import { diaValido, cambiosDe, estadosComida, OK } from '../public/js/core/compat.js';
+import { diaValido, faltaOmega3, cambiosDe, estadosComida, OK } from '../public/js/core/compat.js';
 import { nutrientesDia } from '../public/js/core/nutrition.js';
 import { umbrales, fallos, cumpleSemana } from '../public/js/core/thresholds.js';
-import { valorNotaDia, notaSemana } from '../public/js/core/score.js';
+import { valorNotaDia, notaSemana, plantasSemana } from '../public/js/core/score.js';
 import {
   panelSemana, optimizarDia, sugeridos, esRepetitivo, recuentos, LIMITES, composicion,
 } from '../public/js/core/recommend.js';
@@ -18,36 +18,37 @@ import { HOGAR_POR_DEFECTO, hogarPorDefecto } from '../public/js/core/household.
 import { semanaNueva, validarSemana, cargarConfig, K_CONFIG } from '../public/js/core/storage.js';
 import * as S from '../public/js/core/state.js';
 import {
-  NIVELES, PANEL, cumpleSemanaNivel, excesoVariedad, excesoPescado, fallosPractica, NOTA_MIN,
+  NIVELES, PANEL, cumpleSemanaNivel, excesoVariedad, excesoPescado, faltaSalud, fallosCompletos, rasgos, NOTA_MIN,
 } from '../tools/gen-menus.mjs';
-import { costoSemana } from '../tools/precios.mjs';
+import { reparto, REPARTO_DEFECTO } from '../public/js/core/portions.js';
+import { costoDia, costoSemana, precioVigente, PRECIOS } from '../tools/precios.mjs';
+import { PRECIO_G } from '../public/js/data/precios.js';
 
 const H = HOGAR_POR_DEFECTO;
 
 // ── Menús por precio ────────────────────────────────────────────────────
-test('los tres menús cumplen todas las reglas de su nivel (salud del día y de la semana, práctica, variedad)', () => {
+test('los tres menús cumplen todas las reglas de su nivel (salud del día y de la semana, variedad)', () => {
   for (const id of MODOS) {
     const dias = semanaInicial(id);
     assert.equal(excesoVariedad(dias, NIVELES[id].topes), 0, `${id}: variedad`);
     assert.equal(excesoPescado(dias), 0, `${id}: pescado`);
+    assert.ok(!faltaOmega3(dias, H), `${id}: omega-3`);
     for (const d of DIAS) {
-      assert.equal(fallosPractica(dias[d]), 0, `${id} ${d}: práctica`);
       assert.ok(diaValido(dias[d], d, H), `${id} ${d} válido`);
       assert.ok(valorNotaDia(dias[d], d, H) >= NOTA_MIN, `${id} ${d}: ${valorNotaDia(dias[d], d, H).toFixed(2)}`);
     }
-    assert.ok(notaSemana(dias, H).nota >= NOTA_MIN, `${id}: semana`);
+    assert.ok(notaSemana(dias, H).nutricion >= NOTA_MIN, `${id}: semana`);
     assert.ok(cumpleSemanaNivel(dias, NIVELES[id]), id);
   }
 });
 
-test('reglas de salud absolutas para cualquier hogar del panel (1.200 a 3.000 kcal) y omega-3 semanal', () => {
+test('salud para cualquier hogar: cada 50 kcal de 1.200 a 3.000, los tres repartos y los tres grupos de edad', () => {
   for (const id of MODOS) {
     const dias = semanaInicial(id);
-    for (const p of [...H, ...PANEL]) {
-      for (const d of DIAS) assert.deepEqual(fallos(nutrientesDia(dias[d], d, p), umbrales(p)), [], `${id} ${p.genero}${p.kcal} ${d}`);
-      assert.ok(cumpleSemana(DIAS.map((d) => nutrientesDia(dias[d], d, p))), `${id} ${p.genero}${p.kcal}: omega-3`);
-    }
+    for (const d of DIAS) assert.deepEqual(fallosCompletos(dias[d]).slice(0, 3), [], `${id} ${d}`);
+    for (const p of [...H, ...PANEL]) assert.ok(cumpleSemana(DIAS.map((d) => nutrientesDia(dias[d], d, p))), `${id} ${p.genero}${p.kcal}: omega-3`);
   }
+  assert.deepEqual(reparto(), REPARTO_DEFECTO, 'deja el reparto como estaba');
 });
 
 test('umbrales absolutos: proteína ≥ 25 % de las kcal, el resto al 90 % de la meta, grasa 20–35 %, saturada < 10 %', () => {
@@ -87,15 +88,40 @@ test('Variado: ninguna comida completa ni proteína del almuerzo se repite en la
   assert.equal(new Set(DIAS.map((d) => dias[d].almuerzo.ranuras.proteina)).size, 7);
 });
 
-test('práctica en todos los menús: sin verdura en la cena, un polvo por noche', () => {
+test('Económico y Variado: la fruta y la verdura no se repiten de más entre comidas', () => {
+  for (const [id, doble] of [['economico', 2], ['variado', 0]]) {
+    const dias = semanaInicial(id);
+    const iguales = DIAS.filter((d) => dias[d].desayuno.fruta === dias[d].cena.fruta).length;
+    assert.ok(iguales <= doble, `${id}: misma fruta en desayuno y cena ${iguales} días`);
+    const n = new Map();
+    for (const d of DIAS) for (const [k] of rasgos(dias[d], NIVELES[id].topes)) if (k.startsWith('verdura:')) n.set(k, (n.get(k) || 0) + 1);
+    for (const [k, v] of n) assert.ok(v <= 4, `${id} ${k} ${v} días`);
+  }
+  assert.ok(plantasSemana(semanaInicial('variado')).size >= plantasSemana(semanaInicial('muy_economico')).size);
+});
+
+test('ningún menú repite en días seguidos la proteína del almuerzo ni una comida entera', () => {
   for (const id of MODOS) {
     const dias = semanaInicial(id);
-    for (const d of DIAS) {
-      assert.ok(!ranurasDe('cena', dias[d]).some((r) => r.id === 'verdura'), `${id} ${d}`);
-      const polvos = [dias[d].cena.proteina, dias[d].cena.complemento].filter((x) => ['proteina_vegetal', 'bebida_proteica'].includes(x));
-      assert.ok(polvos.length <= 1, `${id} ${d}: ${polvos}`);
+    for (let i = 1; i < DIAS.length; i++) {
+      const [a, b] = [dias[DIAS[i - 1]], dias[DIAS[i]]];
+      assert.notEqual(a.almuerzo.ranuras.proteina, b.almuerzo.ranuras.proteina, `${id} ${DIAS[i]}`);
+      for (const c of ['desayuno', 'cena']) assert.notDeepEqual(a[c], b[c], `${id} ${DIAS[i]} ${c}`);
     }
   }
+});
+
+test('faltaSalud no mezcla hogares en su caché', () => {
+  const day = aplicarCambio(diaInicial('dom', 'muy_economico'), { comida: 'cena', ranura: 'complemento', opcion: 'almendras_molidas' });
+  assert.notEqual(faltaSalud(day, 'dom', [H[0]]), faltaSalud(day, 'dom', [H[2]]));
+});
+
+test('los precios de la app son los de la herramienta', () => {
+  for (const item of Object.keys(PRECIOS)) assert.ok(Math.abs(PRECIO_G[item] - precioVigente(item)) <= 0.005 + 1e-9, item);
+});
+
+test('la cena no lleva verdura', () => {
+  for (const id of MODOS) for (const d of DIAS) assert.ok(!ranurasDe('cena', diaInicial(d, id)).some((r) => r.id === 'verdura'));
 });
 
 test('menus.js coincide con lo calculado por la herramienta (tools/menus/*.json)', () => {
@@ -134,11 +160,44 @@ test('T19: recuento neto y composición del almuerzo', () => {
 
 test('T19: el panel no propone una opción que ya está en su tope semanal', () => {
   const dias = semanaInicial('economico');
-  for (const d of ['mar', 'jue', 'vie']) dias[d] = aplicarCambio(dias[d], { comida: 'cena', ranura: 'complemento', opcion: 'bebida_proteica' });
+  const hojas = recuentos(dias);
   const p = panelSemana(dias, H);
-  const n = DIAS.filter((d) => dias[d].cena.complemento === 'bebida_proteica').length;
-  if (n >= LIMITES.O) assert.ok(!p.tarjetas.some((t) => t.cambio.opcion === 'bebida_proteica'));
-  for (const t of p.tarjetas) assert.ok(t.ganancia >= 2);
+  for (const t of p.tarjetas) {
+    assert.ok(t.ganancia >= 2);
+    const n = hojas.get(`O:${t.cambio.comida}.${t.cambio.ranura}=${t.cambio.opcion}`) || 0;
+    assert.ok(n < LIMITES.O, t.clave);
+  }
+});
+
+test('los polvos fortificados no tienen tope y pueden ir dos en una noche', () => {
+  const dias = semanaInicial('economico');
+  assert.ok(![...recuentos(dias).keys()].some((k) => /bebida_proteica|proteina_vegetal/.test(k)));
+  const sin = aplicarCambio(dias.lun, { comida: 'cena', ranura: 'complemento', opcion: 'almendras_molidas' });
+  const con = aplicarCambio(sin, { comida: 'cena', ranura: 'complemento', opcion: 'bebida_proteica' });
+  assert.ok(!esRepetitivo({ ...dias, lun: sin }, 'lun', con));
+});
+
+test('«Optimizar día» prefiere lo más barato entre mejoras parecidas', () => {
+  const dias = semanaInicial('muy_economico');
+  let casos = 0;
+  for (const d of DIAS) {
+    for (const c of cambiosDe(dias[d], { conPlato: false }).filter((_, i) => i % 15 === 0)) {
+      const day = aplicarCambio(dias[d], c);
+      if (!diaValido(day, d, H)) continue;
+      const semana = { ...dias, [d]: day };
+      const r = optimizarDia(day, d, H, [], semana);
+      if (r.cambios.length !== 1) continue;
+      casos += 1;
+      const nota = valorNotaDia(r.day, d, H);
+      const base = valorNotaDia(day, d, H);
+      for (const x of cambiosDe(day).map((y) => aplicarCambio(day, y))) {
+        const n = valorNotaDia(x, d, H);
+        if (n < nota || n - base < 0.5 || !diaValido(x, d, H) || esRepetitivo(semana, d, x)) continue;
+        assert.ok(costoDia(r.day, d) <= costoDia(x, d) + 5, `${d}: había una opción mejor y más barata`);
+      }
+    }
+  }
+  assert.ok(casos > 0);
 });
 
 test('T19: selección iterativa: ninguna tarjeta repetitiva, ni sola ni junto a las anteriores', () => {

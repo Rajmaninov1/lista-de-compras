@@ -1,10 +1,11 @@
-// Nutrientes de la calificación (§5.5). Metas de adultos de 19 a 50 años (S8).
+// Nutrientes de la calificación (§5.5). Metas de adultos de 19 a 50 años (S8); las que cambian con la
+// edad, en METAS_EDAD (targets.js).
 // tipo: 'objetivo' (kcal) | 'minimo' | 'rango' (% de kcal reales) | 'maximo' (absoluto o % kcal)
 // meta: número o función (K) => número. UL: límite superior (o null).
 // semanal: se califica sobre la media de la semana y no en cada día (omega-3: basta con pescado
 //   graso 2–3 veces por semana; un día sin pescado no es un día peor).
 
-import { META_PROT, META_FIBRA } from './targets.js';
+import { META_PROT, META_FIBRA, metaEdad, ulEdad } from './targets.js';
 
 export const NUTRIENTS = [
   { id: 'kcal', clave: 'kcal', nombre: 'energía', tipo: 'objetivo', peso: 3 },
@@ -45,7 +46,13 @@ export const NUTRIENTS = [
 
 export const NUTRIENTS_DIA = NUTRIENTS.filter((n) => !n.semanal);
 
-export function metaDe(n, genero, K) {
-  const m = n.meta[genero];
+export function metaDe(n, genero, K, edad) {
+  const m = metaEdad(n.clave, genero, edad) ?? n.meta[genero];
   return typeof m === 'function' ? m(K) : m;
 }
+
+export const ulDe = (n, edad) => (n.ul ? ulEdad(n.clave, edad) ?? n.ul : n.ul);
+
+// Variedad vegetal: plantas distintas en la semana (frutas, verduras, granos, legumbres, frutos secos y
+// semillas). Solo cuenta en la nota de la semana.
+export const VARIEDAD = { id: 'variedad', nombre: 'variedad de plantas', meta: 30, peso: 4 };

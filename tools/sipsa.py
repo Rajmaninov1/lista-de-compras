@@ -10,9 +10,11 @@ Uso:
   python3 tools/sipsa.py --anexo ruta.xlsx   usa un anexo ya descargado
 
 Para cada ítem guarda el precio medio en Bucaramanga (media de sus mercados que lo reporten) y la
-mediana nacional, en pesos por kilo (por unidad en los huevos). Si la descarga falla, termina con
-código 0 sin tocar nada: el generador sigue con los precios de la semana anterior.
+mediana nacional, en pesos por kilo (por unidad en los huevos). Si la descarga falla o el anexo no se
+entiende, no toca nada: el generador sigue con los precios de la semana anterior. Termina con código 1
+(la tarea semanal queda en rojo y GitHub avisa) si los precios que quedan tienen más de DIAS_MAX días.
 """
+import datetime
 import json
 import re
 import statistics
@@ -25,6 +27,11 @@ SALIDA = RAIZ / 'tools' / 'precios'
 PAGINA = 'https://www.dane.gov.co/index.php/estadisticas-por-tema/agropecuario/sistema-de-informacion-de-precios-sipsa/mayoristas-boletin-semanal-1'
 BASE_URL = 'https://www.dane.gov.co'
 CIUDAD = 'Bucaramanga'
+DIAS_MAX = 14        # antigüedad máxima de los precios sin dar error
+ITEMS_MIN = 40       # con menos ítems, el anexo cambió de formato: no se usa
+DESVIO_CIUDAD = 3    # precio de Bucaramanga a más de 3 veces (o menos de ⅓) del nacional: error de captura, se ignora
+SALTO_SEMANA = 0.6   # cambio de más del 60 % de una semana a otra: se avisa para revisarlo
+MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 
 # Ítem de compra de la app → productos del SIPSA, en orden de preferencia.
 MAPA = {
@@ -115,6 +122,44 @@ def leer(anexo):
     return datos, semana
 
 
+def avisar(texto):
+    print(f'::warning::SIPSA: {texto}')  # GitHub lo muestra en el resumen de la tarea
+
+
+def fin_semana(semana):
+    """Último día de «19 al 24 de diciembre de 2026» (o «… de 2026 al 2 de enero de 2027»); None si no se entiende."""
+    m = re.findall(r'(\d{1,2}) de ([a-záéíóú]+) (?:de|del) (\d{4})', (semana or '').lower())
+    if not m or m[-1][1] not in MESES:
+        return None
+    dia, mes, ano = m[-1]
+    return datetime.date(int(ano), MESES.index(mes) + 1, int(dia))
+
+
+def codigo_por_edad(semana, hoy=None):
+    fin = fin_semana(semana)
+    dias = ((hoy or datetime.date.today()) - fin).days if fin else None
+    if dias is None or dias > DIAS_MAX:
+        print(f'::error::SIPSA: los precios son de «{semana}»' + (f', hace {dias} días' if dias is not None else ''))
+        return 1
+    return 0
+
+
+def vigente(p):
+    """Precio que usa el generador (igual que precioVigente en precios.mjs)."""
+    v = next((x for x in p['variantes'] if x['bucaramanga']), p['variantes'][0])
+    return v['bucaramanga'] or v['nacional']
+
+
+def saltos(antes, ahora):
+    out = []
+    for item, p in ahora.items():
+        if item in antes:
+            a, b = vigente(antes[item]), vigente(p)
+            if abs(b / a - 1) > SALTO_SEMANA:
+                out.append(f'{item} pasó de {a} a {b}')
+    return out
+
+
 def precios(datos):
     """Por ítem, todas sus variedades presentes (en el orden de MAPA) con el precio medio en
     Bucaramanga (o None) y la mediana nacional. El generador usa la primera con dato de Bucaramanga
@@ -127,11 +172,12 @@ def precios(datos):
             if not m:
                 continue
             bga = [v for k, v in m.items() if k.startswith(CIUDAD)]
-            variantes.append({
-                'producto': prod,
-                'bucaramanga': round(statistics.mean(bga), 1) if bga else None,
-                'nacional': round(statistics.median(m.values()), 1),
-            })
+            nacional = round(statistics.median(m.values()), 1)
+            ciudad = round(statistics.mean(bga), 1) if bga else None
+            if ciudad and not nacional / DESVIO_CIUDAD <= ciudad <= nacional * DESVIO_CIUDAD:
+                avisar(f'{prod}: {ciudad} en {CIUDAD} frente a {nacional} de mediana nacional; se usa la nacional')
+                ciudad = None
+            variantes.append({'producto': prod, 'bucaramanga': ciudad, 'nacional': nacional})
         if variantes:
             out[item] = {'unidad': 'unidad' if item == 'huevos' else 'kg', 'variantes': variantes}
     return out
@@ -139,6 +185,8 @@ def precios(datos):
 
 def main(argv):
     SALIDA.mkdir(parents=True, exist_ok=True)
+    guardado = SALIDA / 'sipsa-actual.json'
+    anterior = json.loads(guardado.read_text(encoding='utf-8')) if guardado.exists() else {'semana': None, 'productos': {}}
     try:
         if '--anexo' in argv:
             anexo = Path(argv[argv.index('--anexo') + 1])
@@ -146,21 +194,26 @@ def main(argv):
         else:
             anexo, archivo = ultimo_anexo()
         datos, semana = leer(anexo)
+        productos = precios(datos)
+        if len(productos) < ITEMS_MIN or not fin_semana(semana):
+            raise ValueError(f'anexo irreconocible: semana «{semana}», {len(productos)} ítems')
     except Exception as e:  # sin conexión, 502, cambio de formato…: se conservan los precios anteriores
-        print(f'SIPSA no disponible ({e}); se conservan los precios anteriores.')
-        return 0
+        avisar(f'no disponible ({e}); se conservan los precios anteriores')
+        return codigo_por_edad(anterior['semana'])
+    for texto in saltos(anterior['productos'], productos):
+        avisar(texto)
     res = {
         'fuente': 'Fuente: DANE, SIPSA — Boletín semanal de precios mayoristas (www.dane.gov.co)',
         'semana': semana,
         'archivo': archivo,
         'ciudad': CIUDAD,
-        'productos': precios(datos),
+        'productos': productos,
     }
     texto = json.dumps(res, ensure_ascii=False, indent=1, sort_keys=True) + '\n'
-    (SALIDA / 'sipsa-actual.json').write_text(texto, encoding='utf-8')
+    guardado.write_text(texto, encoding='utf-8')
     faltan = sorted(set(MAPA) - set(res['productos']))
     print(f"SIPSA {semana}: {len(res['productos'])} ítems; sin dato: {', '.join(faltan) or 'ninguno'}")
-    return 0
+    return codigo_por_edad(semana)
 
 
 if __name__ == '__main__':

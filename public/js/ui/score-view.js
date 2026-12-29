@@ -5,7 +5,7 @@ import { mostrar, notaDia, notaSemana } from '../core/score.js';
 import { DIA_NOMBRE } from '../core/menu.js';
 import { abrirHoja } from './sheet.js';
 
-export const TEXTO_INFO = 'Las cantidades y la nota se calculan según el número de personas, las calorías diarias y el género de cada una (adultos). No contempla embarazo ni lactancia.';
+export const TEXTO_INFO = 'Las cantidades y la nota se calculan según el número de personas, las calorías diarias, el género y la edad de cada una (adultos). El sodio incluye 2 g de sal de cocina por persona al día. No contempla embarazo ni lactancia.';
 
 export function letraDe(nota) { return mostrar(nota); }
 
@@ -32,7 +32,7 @@ function lineaListas(bajo, alto) {
   const partes = [];
   if (bajo.length) partes.push(h('p', { class: 'det-linea' }, h('strong', { text: 'Bajo en: ' }), bajo.map(conDesvio).join(', ')));
   if (alto.length) partes.push(h('p', { class: 'det-linea' }, h('strong', { text: 'Alto en: ' }), alto.map(conDesvio).join(', ')));
-  if (!partes.length) partes.push(h('p', { class: 'det-linea', text: 'Sin nutrientes por mejorar' }));
+  if (!partes.length) partes.push(h('p', { class: 'det-linea', text: 'Nada por mejorar' }));
   return partes;
 }
 

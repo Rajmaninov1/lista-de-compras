@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { validarHogar } from '../public/js/core/household.js';
 import { textoExportacion, leerTexto, PREFIJO, TODAS } from '../public/js/core/config-share.js';
 import { semanaNueva, VERSION } from '../public/js/core/storage.js';
 import { aplicarCambio, MENUS_ID } from '../public/js/core/menu.js';
@@ -104,4 +105,12 @@ test('importarTexto: aplica solo las partes elegidas y conserva las casillas de 
   assert.equal(sinMenu.semana, destino.semana);
   assert.equal(sinMenu.config.menuInicial, 'variado');
   assert.equal(sinMenu.config.personas.length, 2);
+});
+
+test('la edad viaja en el texto y, si falta o no vale, es 19 a 50', () => {
+  const st = estado();
+  st.config.personas[0].edad = '71+';
+  const r = leerTexto(textoExportacion(st, 'Semana'), '2027-01-04');
+  assert.deepEqual(r.config.personas.map((p) => p.edad), ['71+', '19-50']);
+  assert.ok(!validarHogar([{ genero: 'H', kcal: 1900, suplementos: false }])[0].revisar, 'los datos viejos no piden revisión');
 });

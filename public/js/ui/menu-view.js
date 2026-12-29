@@ -4,7 +4,7 @@ import { h, icon, sr, btn, restaurarFoco } from './dom.js';
 import {
   DIAS, DIA_NOMBRE, DIA_CORTO, COMIDAS, COMIDA_NOMBRE, ranurasDe, seleccionDe, nombreOpcion, etiquetaRanura,
   aplicarCambio, nombreAlmuerzo } from '../core/menu.js';
-import { diaValido, almuerzosCompatibles, solucionesDia, toca } from '../core/compat.js';
+import { diaValido, faltaOmega3, almuerzosCompatibles, solucionesDia, toca } from '../core/compat.js';
 import { valorNotaDia, notaSemana, mostrar } from '../core/score.js';
 import { candidatosDia, seleccionarPanel, optimizarDia } from '../core/recommend.js';
 import { porcionesComida } from '../core/portions.js';
@@ -51,7 +51,9 @@ export function avisoNota(app, dia) {
     const a = valorNotaDia(prev.semana.dias[dia], dia, prev.config.personas);
     const b = valorNotaDia(next.semana.dias[dia], dia, next.config.personas);
     const pend = !diaValido(next.semana.dias[dia], dia, next.config.personas);
-    return `${cambioNota(a, b)}${pend ? '. Revisa este día' : ''}`;
+    // Lo que se acaba de perder: el aviso fijo queda en la vista del menú.
+    const sinPez = faltaOmega3(next.semana.dias, next.config.personas) && !faltaOmega3(prev.semana.dias, prev.config.personas);
+    return `${cambioNota(a, b)}${pend ? '. Revisa este día' : ''}${sinPez ? '. A la semana le falta pescado graso' : ''}`;
   };
 }
 
@@ -258,13 +260,19 @@ function tiraDias(app) {
   }));
 }
 
+function avisoOmega3(app) {
+  if (!faltaOmega3(app.dias(), app.hogar())) return null;
+  return h('p', { class: 'aviso-pendientes', role: 'note', 'data-fk': 'aviso-omega3' }, icon('alert'),
+    h('span', { text: 'A la semana le falta omega-3: pon sardinas, trucha o salmón en dos almuerzos' }));
+}
+
 export function renderMenu(app, root) {
   const sem = notaSemana(app.dias(), app.hogar());
   root.append(h('header', { class: 'menu-cab' },
     h('h1', { tabindex: '-1', text: etiquetaSemana(app.state.semana.weekId) }),
     btn('Compartir menú', { icon: 'share', soloIcono: true, cls: 'btn-icono menu-compartir', onClick: (e) => abrirCompartirMenu(app, { opener: e.currentTarget }), attrs: { 'data-fk': 'compartir-menu' } }),
     insignia(sem.nota, { onClick: (e) => abrirDetalle(app, null, e.currentTarget), fk: 'insignia-semana', label: 'Nota de la semana' })));
-  root.append(h('div', { class: 'menu-cuerpo' }, tiraDias(app), h('div', { class: 'menu-detalle' }, tarjetaDia(app, app.dia), renderPanel(app))));
+  root.append(h('div', { class: 'menu-cuerpo' }, tiraDias(app), h('div', { class: 'menu-detalle' }, tarjetaDia(app, app.dia), avisoOmega3(app), renderPanel(app))));
 }
 
 // ── Hojas de acciones ───────────────────────────────────────────────────
