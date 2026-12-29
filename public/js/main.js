@@ -106,6 +106,9 @@ function recalcularLista() {
   app.state = S.conciliarCompras(app.state, app.lista);
 }
 
+// Devuelve true la primera vez que no se puede guardar: quien llama muestra el aviso (así no lo tapa otro).
+const AVISO_SIN_GUARDAR = 'Este navegador no deja guardar. Los cambios se perderán al cerrar la página.';
+
 function persistir() {
   verificarSemana({ silencioso: true });
   const ok = [
@@ -115,8 +118,9 @@ function persistir() {
   ].every(Boolean);
   if ((!ok || memoria) && !avisoGuardado) {
     avisoGuardado = true;
-    mostrarAviso('No se pudo guardar en este navegador');
+    return true;
   }
+  return false;
 }
 
 // ── Acciones ────────────────────────────────────────────────────────────
@@ -133,12 +137,12 @@ app.commit = function commit(fn, etiqueta, opts = {}) {
   retirarAviso();
   this.state = next;
   this.lista = lista;
-  persistir();
+  const sinGuardar = persistir();
   if (prev.config !== next.config || prev.semana.dias !== next.semana.dias) invalidarPanel();
   render();
-  const texto = typeof opts.aviso === 'function' ? opts.aviso(prev, next) : opts.aviso;
+  const texto = sinGuardar ? AVISO_SIN_GUARDAR : typeof opts.aviso === 'function' ? opts.aviso(prev, next) : opts.aviso;
   if (texto) {
-    const accion = typeof opts.accion === 'function' ? opts.accion(prev, next) : opts.accion;
+    const accion = sinGuardar ? null : typeof opts.accion === 'function' ? opts.accion(prev, next) : opts.accion;
     mostrarAviso(texto, {
       ...(entryId ? { entryId, esCima: () => this.historial.cima?.id === entryId, deshacer: () => this.deshacer() } : {}),
       ...(accion ? { accion } : {}),
@@ -160,10 +164,11 @@ app.deshacer = function deshacer({ desde = 0, hasta = null, silencioso = false }
   retirarAviso();
   this.state = r.state;
   recalcularLista();
-  persistir();
+  const sinGuardar = persistir();
   invalidarPanel();
   render();
-  if (!silencioso) mostrarAviso(`Deshecho: ${r.etiqueta}`);
+  if (sinGuardar) mostrarAviso(AVISO_SIN_GUARDAR);
+  else if (!silencioso) mostrarAviso(`Deshecho: ${r.etiqueta}`);
   return true;
 };
 

@@ -24,7 +24,7 @@ export function insignia(nota, { onClick, fk, label, pequena = false } = {}) {
 // «vitamina D (−57 %)»: cuánto se aleja de su meta o límite (media de las personas afectadas).
 function conDesvio({ nombre, desv }) {
   const p = Math.round(Math.abs(desv) * 100);
-  const txt = p < 1 ? '<1 %' : `${p} %`;
+  const txt = p < 1 ? '<1\u00a0%' : `${p}\u00a0%`;
   return `${nombre} (${desv < 0 ? '−' : '+'}${txt})`;
 }
 

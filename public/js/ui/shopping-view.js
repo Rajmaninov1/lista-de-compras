@@ -118,8 +118,7 @@ export function renderLista(app, root) {
         h('span', { class: 'item-textos' },
           h('span', { class: 'item-nombre', text: it.nombre }),
           h('span', { class: 'item-cant', text: it.texto }),
-          cambio ? h('span', { class: 'item-cambio', text: 'cantidad cambió' }) : null,
-          h('span', { class: 'solo-imprimir', text: marcado ? ' ✓' : '' })))));
+          cambio ? h('span', { class: 'item-cambio', text: 'cantidad cambió' }) : null))));
       if (!oculto) visibles += 1;
     }
     bloque.append(ul);

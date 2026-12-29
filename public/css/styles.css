@@ -59,6 +59,7 @@ p { margin: 0.4rem 0; }
 button, input, textarea { font: inherit; color: inherit; }
 input[type="checkbox"] { margin: 0; }
 [hidden] { display: none !important; }
+.hoja-cuerpo, .tabla-scroll, .zona-soluciones, .menu-detalle, .compartir-menu-vista { scrollbar-width: thin; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 main :focus { scroll-margin-top: 72px; scroll-margin-bottom: calc(var(--nav-h) + 16px); }
 
@@ -68,7 +69,6 @@ main :focus { scroll-margin-top: 72px; scroll-margin-bottom: calc(var(--nav-h) +
 }
 .saltar { position: absolute; left: -999px; top: 0; background: var(--surface); padding: 8px; z-index: 100; }
 .saltar:focus { left: 8px; }
-.solo-imprimir { display: none; }
 
 /* ── Iconos y botones ─────────────────────────────────────────────── */
 .icon { width: 1.25em; height: 1.25em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.25em; }
@@ -128,7 +128,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .menu-cab { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; }
 .menu-cab h1 { flex: 1; min-width: 0; }
 .menu-compartir { flex: none; }
-.porciones-cab { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: center; justify-content: space-between; }
+.porciones-cab { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; }
 .compartir-menu-opciones { display: flex; flex-direction: column; gap: 0.75rem; }
 .compartir-menu-acciones { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
 .compartir-menu-acciones a.btn { text-decoration: none; display: inline-flex; align-items: center; gap: 0.5rem; }
@@ -188,7 +188,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .mejora-texto { font-weight: 600; }
 .mejora-nota { color: var(--muted); }
 .mejora-acciones { display: flex; gap: 0.5rem; }
-.esqueleto, .vacio { color: var(--muted); }
+.vacio, .sin-compatibles { color: var(--muted); }
 .aviso-limites { color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--border); padding-top: 0.5rem; margin-bottom: 0; }
 
 /* ── Hojas (diálogos) ─────────────────────────────────────────────── */
@@ -232,7 +232,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .chip-sugerido { flex: none; font-size: 0.75rem; font-weight: 700; color: var(--primary); }
 .chip[aria-pressed="true"] .chip-sugerido, .chip[aria-pressed="true"] .chip-icono { color: inherit; }
 .chip-nota { display: block; font-size: 0.75rem; color: var(--warn-text); }
-.chip-motivo { flex-basis: 100%; font-size: 0.85rem; color: var(--muted); margin: -0.2rem 0 0.2rem 0.4rem; }
+.chip-motivo { flex-basis: 100%; font-size: 0.85rem; color: var(--muted); margin: -0.25rem 0 0.25rem; }
 .chip-mini { min-height: 44px; padding: 0.3rem 0.7rem; }
 .chip-plato { border-radius: 8px; }
 .chips-bloqueadas { margin-top: 0.5rem; }
@@ -297,7 +297,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
   .tabla-marco { --col-alimento: 6rem; }
   /* Los detalles («meta 1.900», «H · 1.900») pueden partirse en dos líneas; las cantidades no. */
   .trozos .trozo { white-space: normal; }
-  .energia-kcal .unidad { display: block; font-size: 0.75rem; font-weight: 400; color: var(--muted); }
+  .unidad-kcal { display: block; font-size: 0.75rem; font-weight: 400; color: var(--muted); }
 }
 /* Móvil y tablet: detalle de energía apilado, una pieza por línea, para que cada persona ocupe poco ancho. */
 @media (max-width: 1023px) {
@@ -310,7 +310,6 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .energia-kcal { display: block; font-weight: 600; }
 .energia-macros { display: block; font-size: 0.75rem; color: var(--muted); }
 .leyenda { font-size: 0.85rem; color: var(--muted); }
-.porciones-peso { margin-bottom: 0.75rem; }
 .chips-dias { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0 1rem; }
 
 /* ── Lista ────────────────────────────────────────────────────────── */
@@ -378,6 +377,7 @@ body.modo-super .item-fila input { width: 2rem; height: 2rem; }
 .segmento:focus-visible { outline-offset: -3px; }
 @media (max-width: 520px) {
   .segmentado { display: grid; grid-template-columns: 1fr 1fr; align-self: stretch; }
+  .porciones-peso { flex: 1 1 100%; }
   .segmentado-3 { grid-template-columns: repeat(3, 1fr); }
   .segmento { padding: 0.4rem 0.25rem; }
 }
@@ -402,11 +402,12 @@ section > .ajustes-sub:first-child { margin: 0; }
 .avisos { position: fixed; left: 0.75rem; right: 0.75rem; bottom: calc(var(--nav-h) + var(--safe-b) + 8px); z-index: 30; display: flex; justify-content: center; pointer-events: none; }
 body.modo-super .avisos { bottom: calc(var(--safe-b) + 8px); }
 .aviso {
-  pointer-events: auto; display: flex; align-items: center; gap: 0.75rem; max-width: 560px; width: 100%;
+  pointer-events: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem 0.75rem; max-width: 560px; width: 100%;
   background: var(--text); color: var(--bg); padding: 0.5rem 0.5rem 0.5rem 0.9rem; border-radius: 8px; box-shadow: var(--shadow);
 }
 .hoja-pie .aviso { border-radius: 0; max-width: none; }
-.aviso-texto { flex: 1; }
+/* Con dos botones, el texto toma su propia línea en vez de partirse en una columna estrecha. */
+.aviso-texto { flex: 1 1 13rem; padding: 0.25rem 0; }
 .btn-aviso { background: transparent; color: inherit; border-color: currentColor; }
 
 /* ── Puntero: relleno discreto en todo lo que se puede pulsar (en táctil se quedaría pegado) ── */
@@ -415,6 +416,7 @@ body.modo-super .avisos { bottom: calc(var(--safe-b) + 8px); }
   .segmento:hover:not([aria-pressed="true"]), .item-fila:hover { background: var(--surface-2); }
   .fila-comida:hover { background: color-mix(in srgb, var(--surface-2), var(--border) 40%); }
   .categoria-toggle:hover, .panel-toggle:hover { background: var(--surface-2); border-radius: var(--radius); }
+  .categoria-toggle[aria-expanded="true"]:hover, .panel-toggle[aria-expanded="true"]:hover { border-radius: var(--radius) var(--radius) 0 0; }
   .btn-primario:hover:not(:disabled) { background: var(--primary); filter: brightness(1.08); }
   .btn-aviso:hover:not(:disabled) { background: transparent; text-decoration: underline; }
 }
@@ -471,10 +473,10 @@ body.modo-super .avisos { bottom: calc(var(--safe-b) + 8px); }
   main { max-width: none; padding: 0; }
   .categoria, .categoria-vacia { display: block !important; border: 0; break-inside: avoid; }
   .items, .item.oculto-pantalla { display: block !important; }
-  .item-fila input { display: none; }
-  .item-fila { min-height: 0; padding: 2px 0; border: 0; }
+  .items { padding: 0; }
+  .item-fila { min-height: 0; padding: 2px 0; border: 0; break-inside: avoid; }
+  .item-fila input { width: 1rem; height: 1rem; }
   .item.marcado .item-nombre { text-decoration: none; color: #000; }
-  .solo-imprimir { display: inline; }
   .categoria-toggle { padding: 4px 0; min-height: 0; }
   .categoria-cuenta { display: none; }
   .item-cambio { background: none; padding: 0; }
