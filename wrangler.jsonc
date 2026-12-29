@@ -1,6 +1,0 @@
-{
-  // Cloudflare Workers: sitio estático sin código de servidor. Lo usan las compilaciones de main y de las ramas.
-  "name": "lista-de-compras",
-  "compatibility_date": "2026-12-17",
-  "assets": { "directory": "./public" }
-}
