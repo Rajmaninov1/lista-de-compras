@@ -1,6 +1,6 @@
 // Vista Ajustes (§10): personas, kcal, género, suplementos, restablecer.
 
-import { h, icon, btn, uid } from './dom.js';
+import { h, icon, sr, btn, uid } from './dom.js';
 import { DIAS, DIA_NOMBRE, MODO_NOMBRE } from '../core/menu.js';
 import { MAX_PERSONAS, parsearKcal, acotar } from '../core/household.js';
 import { KCAL_MIN, KCAL_MAX } from '../core/portions.js';
@@ -18,11 +18,11 @@ const stepper = new Map(); // id persona → { timer, base, entryId }
 
 const nombreDe = (p, i) => p.nombre || `Persona ${i + 1}`;
 
-// Aviso del hogar: añade «· N días por revisar» si quedan pendientes.
+// Aviso del hogar: añade «N días por revisar» si quedan pendientes.
 function avisoHogar(texto) {
   return (prev, next) => {
     const pend = DIAS.filter((d) => !diaValido(next.semana.dias[d], d, next.config.personas));
-    return pend.length ? `${texto} · ${pend.length} ${pend.length === 1 ? 'día' : 'días'} por revisar` : texto;
+    return pend.length ? `${texto}. ${pend.length} ${pend.length === 1 ? 'día' : 'días'} por revisar` : texto;
   };
 }
 
@@ -121,7 +121,7 @@ export function renderAjustes(app, root) {
   const pend = app.pendientes();
   if (pend.length) {
     root.append(h('p', { class: 'aviso-pendientes', role: 'note' }, icon('alert'),
-      h('span', { text: `${pend.length} ${pend.length === 1 ? 'día' : 'días'} por revisar · ` }),
+      h('span', { text: `${pend.length} ${pend.length === 1 ? 'día' : 'días'} por revisar` }),
       h('button', { type: 'button', class: 'btn-enlace', onclick: () => app.irA('menu', { dia: pend[0] }) }, `Ir al ${DIA_NOMBRE[pend[0]].toLowerCase()}`)));
   }
   root.append(seccionMenuInicial(app));
@@ -137,7 +137,7 @@ export function renderAjustes(app, root) {
 
 export function aplicarMenuASemana(app) {
   const { saltados } = S.planMenuInicial(app.state);
-  const extra = saltados ? ` · ${saltados} ${saltados === 1 ? 'día se dejó como estaba' : 'días se dejaron como estaban'} para no descuadrarlos` : '';
+  const extra = saltados ? `. ${saltados} ${saltados === 1 ? 'día se dejó como estaba' : 'días se dejaron como estaban'} para no descuadrarlos` : '';
   app.commit((st) => S.aplicarMenuInicial(st), 'Aplicar menú inicial a esta semana', { aviso: `Menú inicial aplicado a esta semana${extra}` });
 }
 
@@ -154,17 +154,18 @@ function seccionMenuInicial(app) {
     onclick: () => {
       if (actual === m) return;
       app.commit((st) => S.setMenuInicial(st, m), `Menú inicial: ${MODO_NOMBRE[m]}`, {
-        aviso: `Menú inicial: ${MODO_NOMBRE[m]} · Se aplicará en la próxima semana`,
+        aviso: `Menú inicial: ${MODO_NOMBRE[m]}. Se aplicará en la próxima semana`,
         accion: (prev, next) => (S.puedeAplicarMenu(next) ? { texto: 'Aplicar a esta semana', fn: () => aplicarMenuASemana(app) } : null),
       });
     },
   }, MODO_NOMBRE[m]);
   return h('section', { class: 'menu-inicial' },
     h('h2', { class: 'ajustes-sub', id: 'menu-inicial-titulo', text: 'Menú inicial' }),
-    h('div', { class: 'segmentado', role: 'group', 'aria-labelledby': 'menu-inicial-titulo' }, opcion('variado'), opcion('economico'), opcion('muy_economico')),
-    h('p', { class: 'ayuda', text: 'Se usa en las semanas nuevas, al restaurar un día y al restablecer la semana. Lo que fijes (📌) se conserva al empezar cada semana nueva; restaurar o restablecer lo quita.' }),
-    h('p', { class: 'ayuda', text: `${AYUDA_MODO[actual]} Los tres cumplen las mismas reglas de salud cada día (proteína, fibra, hierro, calcio, vitamina C y folato; grasa ≤ 35 %; nota ≥ 97) y en la semana (omega-3: pescado graso 2 días).`
-      + (PRECIOS_INFO.fuente ? ` Precios estimados con datos de ${PRECIOS_INFO.fuente} (${PRECIOS_INFO.ciudad}, ${PRECIOS_INFO.semana}). Fuente: Departamento Administrativo Nacional de Estadística: www.dane.gov.co.` : '') }),
+    h('div', { class: 'segmentado segmentado-3', role: 'group', 'aria-labelledby': 'menu-inicial-titulo' }, opcion('variado'), opcion('economico'), opcion('muy_economico')),
+    h('p', { class: 'ayuda', text: AYUDA_MODO[actual] }),
+    h('p', { class: 'ayuda' }, 'Se usa en las semanas nuevas, al restaurar un día y al restablecer la semana. Lo que fijes con ', icon('pin'), sr('el pin'), ' se conserva al empezar cada semana nueva; restaurar o restablecer lo quita.'),
+    h('details', { class: 'ayuda plegable' }, h('summary', { text: 'Reglas de salud y precios' }), h('p', { text: `Los tres cumplen las mismas reglas de salud cada día (proteína, fibra, hierro, calcio, vitamina C y folato; grasa ≤ 35 %; nota ≥ 97) y en la semana (omega-3: pescado graso 2 días).`
+      + (PRECIOS_INFO.fuente ? ` Precios estimados con datos de ${PRECIOS_INFO.fuente} (${PRECIOS_INFO.ciudad}, ${PRECIOS_INFO.semana}). Fuente: Departamento Administrativo Nacional de Estadística: www.dane.gov.co.` : '') })),
     S.puedeAplicarMenu(app.state)
       ? btn('Aplicar a esta semana', { onClick: () => aplicarMenuASemana(app), attrs: { 'data-fk': 'aplicar-menu' } })
       : null);
@@ -184,30 +185,29 @@ function seccionReparto(app) {
   }, REPARTO_NOMBRE[id]);
   const entradas = {};
   const campo = (c, etiqueta) => {
-    entradas[c] = h('input', { type: 'number', min: '15', max: '60', step: '5', inputmode: 'numeric', value: String(Math.round(actual[c] * 100)), 'data-fk': `reparto-${c}`, 'aria-label': `${etiqueta} (%)` });
-    return h('label', { class: 'reparto-campo' }, `${etiqueta} `, entradas[c], ' %');
+    entradas[c] = h('input', { type: 'number', class: 'campo', min: '15', max: '60', step: '5', inputmode: 'numeric', value: String(Math.round(actual[c] * 100)), 'data-fk': `reparto-${c}`, 'aria-label': `${etiqueta} (%)` });
+    return h('label', { class: 'reparto-campo' }, h('span', { text: etiqueta }), h('span', { class: 'reparto-valor' }, entradas[c], '%'));
   };
-  const aviso = h('p', { class: 'ayuda', 'aria-live': 'polite' });
+  const aviso = h('p', { class: 'ayuda reparto-error', 'aria-live': 'polite' });
   const guardar = () => {
     const r = Object.fromEntries(Object.entries(entradas).map(([c, el]) => [c, Number(el.value) / 100]));
     const total = Math.round((r.desayuno + r.almuerzo + r.cena) * 100);
-    if (total !== 100) { aviso.textContent = `Suman ${total} %: deben sumar 100 %.`; return; }
-    if (Object.values(r).some((x) => !(x >= 0.15 && x <= 0.6))) { aviso.textContent = 'Cada comida entre 15 y 60 %.'; return; }
+    if (total !== 100) { aviso.textContent = `Las tres suman ${total} %: deben sumar 100 %.`; return; }
+    if (Object.values(r).some((x) => !(x >= 0.15 && x <= 0.6))) { aviso.textContent = 'Cada comida debe tener entre 15 y 60 %.'; return; }
     aviso.textContent = '';
     if (!igual(actual, r)) aplicar(r, 'personalizado');
   };
   return h('section', { class: 'reparto' },
     h('h2', { class: 'ajustes-sub', id: 'reparto-titulo', text: 'Reparto de las comidas' }),
-    h('div', { class: 'segmentado', role: 'group', 'aria-labelledby': 'reparto-titulo' }, ...Object.keys(REPARTOS).map(opcion)),
+    h('div', { class: 'segmentado segmentado-3', role: 'group', 'aria-labelledby': 'reparto-titulo' }, ...Object.keys(REPARTOS).map(opcion)),
     h('div', { class: 'reparto-campos' }, campo('desayuno', 'Desayuno'), campo('almuerzo', 'Almuerzo'), campo('cena', 'Cena'),
-      btn('Usar', { onClick: guardar, attrs: { 'data-fk': 'reparto-usar' } })),
+      btn('Guardar reparto', { onClick: guardar, attrs: { 'data-fk': 'reparto-usar' } })),
     aviso,
-    h('p', { class: 'ayuda', text: `Qué parte de las kcal del día va en cada comida (desayuno / almuerzo / cena): ahora ${pctTexto(actual)} %. Las porciones de cada persona se calculan con este reparto.` }));
+    h('p', { class: 'ayuda', text: 'Qué parte de las kcal del día va en cada comida. Con esto se calculan las porciones de cada persona.' }));
 }
 
 function confirmarTodo(app, opener) {
-  abrirHoja((cuerpo, hoja) => {
-    hoja.sinDeshacerCabecera = true;
+  abrirHoja((cuerpo) => {
     cuerpo.append(h('p', { text: 'Se borrarán el hogar, el menú, la lista y las preferencias. No se puede deshacer.' }),
       h('div', { class: 'lista-acciones' },
         btn('Cancelar', { onClick: () => cerrarHoja(), attrs: { 'data-autofocus': '' } }),

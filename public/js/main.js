@@ -168,14 +168,24 @@ app.deshacer = function deshacer({ desde = 0, hasta = null, silencioso = false }
 };
 
 app.irA = function irA(vista, { dia } = {}) {
-  if (vista !== 'lista' && this.state.prefs.modoSuper) salirModoSuper(this);
-  if (dia) this.dia = dia;
-  this.vista = vista;
+  if (vista !== this.vista) history.pushState(null, '', urlDe(vista));
+  mostrarVista(vista, dia);
+};
+
+// La sección va en la dirección (#lista, #ajustes; el menú, sin nada): sobrevive a recargar y «Atrás» vuelve a ella.
+const VISTAS = ['menu', 'lista', 'ajustes'];
+const urlDe = (vista) => `${location.pathname}${location.search}${vista === 'menu' ? '' : `#${vista}`}`;
+const vistaDeUrl = () => (location.hash ? VISTAS.find((v) => `#${v}` === location.hash) : 'menu');
+
+function mostrarVista(vista, dia) {
+  if (vista !== 'lista' && app.state.prefs.modoSuper) salirModoSuper(app);
+  if (dia) app.dia = dia;
+  app.vista = vista;
   window.scrollTo(0, 0);
   render();
   const hdr = document.querySelector(`#vista-${vista} h1, #vista-${vista} h2`);
   restaurarFoco(null, document, hdr);
-};
+}
 
 app.render = () => render();
 
@@ -189,6 +199,8 @@ app.restablecerTodo = function restablecerTodo() {
   retirarAviso();
   cargarTodo();
   this.dia = diaActual(this.now());
+  // La hoja que confirma se está cerrando con history.back(): la dirección se ajusta después.
+  setTimeout(() => { if (this.vista === 'menu') history.replaceState(null, '', urlDe('menu')); }, 100);
   this.vista = 'menu';
   invalidarPanel();
   render();
@@ -214,7 +226,7 @@ function verificarSemana({ silencioso = false } = {}) {
     render();
     restaurarFoco(null, document, document.querySelector('main h1'));
     mostrarAviso(fijados
-      ? `Nueva semana: el menú y la lista se reiniciaron · se conservaron ${fijados} ${fijados === 1 ? 'elemento fijado' : 'elementos fijados'}`
+      ? `Nueva semana: el menú y la lista se reiniciaron. Se conservaron ${fijados} ${fijados === 1 ? 'elemento fijado' : 'elementos fijados'}`
       : 'Nueva semana: el menú y la lista se reiniciaron');
   }
   return true;
@@ -308,9 +320,14 @@ function iniciar() {
   app.dia = diaActual(app.now());
   // Sábado y domingo son días de compras para la semana que viene: la lista muestra la próxima.
   if (app.dia === 'sab' || app.dia === 'dom') app.semanaVista = 'proxima';
-  if (app.state.prefs.modoSuper) app.vista = 'lista';
+  if (!app.bienvenida) app.vista = vistaDeUrl() ?? 'menu';
+  if (app.state.prefs.modoSuper && app.vista !== 'lista') { app.vista = 'lista'; history.replaceState(null, '', urlDe('lista')); }
   render();
   if (app.state.prefs.modoSuper) aplicarWakeLock(app);
+  window.addEventListener('popstate', () => {
+    const v = vistaDeUrl();
+    if (v && v !== app.vista && !app.bienvenida) mostrarVista(v);
+  });
   window.addEventListener('storage', onStorage);
   document.addEventListener('keydown', onKeydown);
   document.addEventListener('visibilitychange', () => {

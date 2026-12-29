@@ -1,0 +1,9 @@
+{
+  // Cloudflare Workers: sitio estático, sin código de servidor. Son los valores que Cloudflare generaba
+  // en cada publicación de main; «previews» es lo que piden las compilaciones de las demás ramas.
+  "name": "lista-de-compras",
+  "compatibility_date": "2026-12-17",
+  "observability": { "enabled": true },
+  "assets": { "directory": "public" },
+  "previews": {}
+}

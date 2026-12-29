@@ -36,19 +36,22 @@ export function etiquetaCambio(app, dia, cambio, dayAntes) {
 
 export function textoSolucion(app, dia, c, day) {
   const d = day || app.dias()[dia];
-  if (c.ranura === 'plato') return `Funciona si cambias el almuerzo a: ${nombreAlmuerzo(aplicarCambio(d, c))}`;
+  if (c.ranura === 'plato') return `Cambiar el almuerzo a: ${nombreAlmuerzo(aplicarCambio(d, c))}`;
   const destino = nombreOpcion(c.comida, d, c.ranura, c.opcion);
-  return `Funciona si cambias en ${COMIDA_NOMBRE[c.comida].toLowerCase()}: ${etiquetaRanura(c.comida, d, c.ranura)} → ${destino}`;
+  return `Cambiar ${etiquetaRanura(c.comida, d, c.ranura).toLowerCase()} (${COMIDA_NOMBRE[c.comida].toLowerCase()}) a: ${destino}`;
 }
 
 // Aviso tras un cambio del menú: «Nota del día: B · 82 → B · 85»; si no cambia, «Nota del día: A · 100, sin cambios».
-export function avisoNota(app, dia, extra = '') {
+function cambioNota(a, b) {
+  return textoNota(a) === textoNota(b) ? `Nota del día: ${textoNota(b)}, sin cambios` : `Nota del día: ${textoNota(a)} → ${textoNota(b)}`;
+}
+
+export function avisoNota(app, dia) {
   return (prev, next) => {
     const a = valorNotaDia(prev.semana.dias[dia], dia, prev.config.personas);
     const b = valorNotaDia(next.semana.dias[dia], dia, next.config.personas);
     const pend = !diaValido(next.semana.dias[dia], dia, next.config.personas);
-    const nota = textoNota(a) === textoNota(b) ? `Nota del día: ${textoNota(b)}, sin cambios` : `Nota del día: ${textoNota(a)} → ${textoNota(b)}`;
-    return `${nota}${pend ? `. Revisa este día${extra}` : ''}`;
+    return `${cambioNota(a, b)}${pend ? '. Revisa este día' : ''}`;
   };
 }
 
@@ -112,7 +115,7 @@ function renderPanel(app) {
         h('p', { class: 'mejora-nota', text: `${textoNota(x.antes)} → ${textoNota(x.despues)}` }),
         h('div', { class: 'mejora-acciones' },
           h('button', {
-            type: 'button', class: 'btn btn-primario', 'data-fk': `aplicar-${x.clave}`, 'aria-disabled': panel.calculando ? 'true' : undefined,
+            type: 'button', class: 'btn', 'data-fk': `aplicar-${x.clave}`, 'aria-disabled': panel.calculando ? 'true' : undefined,
             onclick: () => aplicarMejora(app, x, i),
           }, 'Aplicar'),
           h('button', { type: 'button', class: 'btn', 'data-fk': `ahorano-${x.clave}`, onclick: () => descartarMejora(app, x, i) }, 'Ahora no'))));
@@ -153,7 +156,7 @@ function textoComida(app, dia, comida) {
     const o = r.opciones.find((x) => x.id === sel[r.id]);
     return o && !o.vacia ? o.nombre : null;
   }).filter(Boolean);
-  return partes.join(' · ');
+  return partes.join('\u00a0· '); // el punto queda al final de la línea, nunca al principio
 }
 
 function filaComida(app, dia, comida) {
@@ -216,8 +219,7 @@ function tarjetaDia(app, dia) {
   if (!valido) {
     card.append(h('div', { class: 'banda-pendiente', role: 'note' },
       icon('alert'), h('span', { class: 'banda-texto', text: 'Revisa este día' }),
-      btn('Ver soluciones', { onClick: (e) => abrirSoluciones(app, dia, e.currentTarget), attrs: { 'data-fk': 'ver-soluciones' } }),
-      btn('Optimizar día', { onClick: (e) => optimizar(app, dia, e.currentTarget), attrs: { 'data-fk': 'optimizar-banda' } })));
+      btn('Ver soluciones', { onClick: (e) => abrirSoluciones(app, dia, e.currentTarget), attrs: { 'data-fk': 'ver-soluciones' } })));
   }
   for (const c of COMIDAS) {
     card.append(filaComida(app, dia, c));
@@ -270,9 +272,8 @@ export function renderMenu(app, root) {
 function abrirAcciones(app, dia, opener) {
   abrirHoja((cuerpo) => {
     cuerpo.append(h('div', { class: 'lista-acciones' },
-      btn('Optimizar día', { onClick: () => optimizar(app, dia), attrs: { 'data-autofocus': '' } }),
-      btn('Ver porciones', { icon: 'list', onClick: () => abrirPorciones(app, dia) }),
-      btn('Copiar a…', { icon: 'plate', onClick: () => abrirCopiar(app, dia) }),
+      btn('Ver porciones', { icon: 'list', onClick: () => abrirPorciones(app, dia), attrs: { 'data-autofocus': '' } }),
+      btn('Copiar a otros días', { icon: 'copy', onClick: () => abrirCopiar(app, dia) }),
       btn('Restaurar este día', { icon: 'undo', onClick: () => { cerrarHoja(); restaurar(app, dia); } })));
   }, { titulo: `${DIA_NOMBRE[dia]}: acciones`, opener });
 }
@@ -332,10 +333,9 @@ function optimizar(app, dia, opener) {
   const notaB = valorNotaDia(app.dias()[dia], dia, app.hogar());
   let deshecho = false;
   abrirHoja((cuerpo, hoja) => {
-    hoja.sinDeshacerCabecera = true;
     const n = r.cambios.length;
     cuerpo.append(
-      h('p', { class: 'opt-resumen', text: deshecho ? 'Cambios deshechos' : `Se hicieron ${n} ${n === 1 ? 'cambio' : 'cambios'} · Nota del día: ${textoNota(notaA)} → ${textoNota(notaB)}` }),
+      h('p', { class: 'opt-resumen', text: deshecho ? 'Cambios deshechos' : `${n === 1 ? 'Se hizo 1 cambio' : `Se hicieron ${n} cambios`}. ${cambioNota(notaA, notaB)}` }),
       h('ul', { class: 'opt-cambios' }, etiquetas.map((t) => h('li', { text: t.replace(`${DIA_NOMBRE[dia]} · `, '') }))),
       h('button', {
         type: 'button', class: 'btn', disabled: deshecho, 'data-autofocus': '',
@@ -366,7 +366,7 @@ function abrirPorciones(app, dia) {
     const tabla = h('table', { class: 'tabla-porciones' });
     tabla.append(h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: 'Alimento' }), hogar.map((p, i) => h('th', { scope: 'col', class: 'col-persona' },
       h('span', { class: 'persona-nombre', text: p.nombre || `Persona ${i + 1}` }),
-      h('span', { class: 'persona-meta', text: `${p.genero} · ${p.kcal.toLocaleString('es-CO')}` }))))));
+      trozos([p.genero, p.kcal.toLocaleString('es-CO')], 'persona-meta'))))));
     const tb = h('tbody');
     for (const c of COMIDAS) {
       tb.append(h('tr', { class: 'fila-seccion' }, h('th', { scope: 'rowgroup', colspan: String(hogar.length + 1), text: COMIDA_NOMBRE[c] })));
@@ -412,7 +412,7 @@ function abrirPorciones(app, dia) {
     // fija) y un degradado y un aviso indican que hay más personas a la derecha.
     const scroll = h('div', { class: 'tabla-scroll', tabindex: '0', role: 'region', 'aria-label': 'Porciones por persona' }, tabla);
     const marco = h('div', { class: 'tabla-marco' }, scroll);
-    const aviso = h('p', { class: 'aviso-desliza', 'aria-hidden': 'true', text: 'Desliza la tabla para ver a todas las personas →' });
+    const aviso = h('p', { class: 'aviso-desliza', 'aria-hidden': 'true', text: 'Desliza la tabla para ver a todas las personas' });
     const actualizar = () => {
       if (!scroll.isConnected && marco.parentNode === null && ro) { ro.disconnect(); return; }
       const hay = scroll.scrollWidth - scroll.clientWidth > 2;
@@ -442,27 +442,26 @@ const num = (x) => Math.round(x).toLocaleString('es-CO');
 // Valor principal de una celda de energía; en móvil la unidad baja a su propia línea.
 const valor = (n, unidad) => h('span', { class: 'energia-kcal' }, n, h('span', { class: 'unidad', text: ` ${unidad}` }));
 // Detalle de una celda de energía: en escritorio en una línea («P 43 g · C 75 g»); en móvil, una pieza por línea.
-const trozos = (partes) => h('span', { class: 'energia-macros' },
+const trozos = (partes, clase = 'energia-macros') => h('span', { class: `trozos ${clase}` },
   partes.flatMap((t, i) => [i ? h('span', { class: 'sep', 'aria-hidden': 'true', text: ' · ' }) : null, h('span', { class: 'trozo', text: t })]).filter(Boolean));
 
 function abrirCopiar(app, dia) {
   const sel = new Set();
   abrirHoja((cuerpo) => {
-    cuerpo.append(h('p', { text: `Copiar el menú del ${DIA_NOMBRE[dia].toLowerCase()} a:` }));
-    cuerpo.append(h('div', { class: 'chips-dias', role: 'group', 'aria-label': 'Días destino' }, DIAS.filter((d) => d !== dia).map((d, i) => h('button', {
-      type: 'button', class: 'chip', 'aria-pressed': String(sel.has(d)), 'data-fk': `copiar-${d}`, 'data-autofocus': i === 0 ? '' : undefined,
-      onclick: (e) => { if (sel.has(d)) sel.delete(d); else sel.add(d); e.currentTarget.setAttribute('aria-pressed', String(sel.has(d))); },
-    }, DIA_NOMBRE[d]))));
-    cuerpo.append(btn('Copiar', { cls: 'btn-primario', onClick: () => {
-      if (!sel.size) return;
+    const copiar = btn('Copiar menú', { cls: 'btn-primario', attrs: { disabled: !sel.size, 'data-fk': 'copiar-menu' }, onClick: () => {
       const destinos = DIAS.filter((d) => sel.has(d));
       cerrarHoja();
       app.commit((st) => S.copiarA(st, dia, destinos), `Copiar ${DIA_NOMBRE[dia].toLowerCase()}`, {
         aviso: (prev, next) => {
           const malos = destinos.filter((d) => !diaValido(next.semana.dias[d], d, next.config.personas));
-          return malos.length ? `Copiado · Revisa: ${malos.map((d) => DIA_NOMBRE[d]).join(', ')}` : 'Copiado';
+          return malos.length ? `Menú copiado. Revisa: ${malos.map((d) => DIA_NOMBRE[d].toLowerCase()).join(', ')}` : 'Menú copiado';
         },
       });
-    } }));
-  }, { titulo: 'Copiar a…' });
+    } });
+    cuerpo.append(h('div', { class: 'chips-dias', role: 'group', 'aria-label': 'Días destino' }, DIAS.filter((d) => d !== dia).map((d, i) => h('button', {
+      type: 'button', class: 'chip', 'aria-pressed': String(sel.has(d)), 'data-fk': `copiar-${d}`, 'data-autofocus': i === 0 ? '' : undefined,
+      onclick: (e) => { if (sel.has(d)) sel.delete(d); else sel.add(d); e.currentTarget.setAttribute('aria-pressed', String(sel.has(d))); copiar.disabled = !sel.size; },
+    }, DIA_NOMBRE[d]))));
+    cuerpo.append(copiar);
+  }, { titulo: `Copiar el menú del ${DIA_NOMBRE[dia].toLowerCase()} a` });
 }
