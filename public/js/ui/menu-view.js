@@ -7,7 +7,9 @@ import {
 import { diaValido, almuerzosCompatibles, solucionesDia, toca } from '../core/compat.js';
 import { valorNotaDia, notaSemana, mostrar } from '../core/score.js';
 import { candidatosDia, seleccionarPanel, optimizarDia } from '../core/recommend.js';
-import { porcionesComida, gramosCrudos } from '../core/portions.js';
+import { porcionesComida } from '../core/portions.js';
+import { textoCantidad, textoCrudo } from '../core/portions-text.js';
+import { abrirCompartirMenu } from './menu-share-view.js';
 import { escalasEnvase } from '../core/envases.js';
 import { nutrientesComida, nutrientesDia } from '../core/nutrition.js';
 import { FOOD } from '../data/foods.js';
@@ -258,6 +260,7 @@ export function renderMenu(app, root) {
   const sem = notaSemana(app.dias(), app.hogar());
   root.append(h('header', { class: 'menu-cab' },
     h('h1', { tabindex: '-1', text: etiquetaSemana(app.state.semana.weekId) }),
+    btn('Compartir menú', { icon: 'share', soloIcono: true, cls: 'btn-icono menu-compartir', onClick: (e) => abrirCompartirMenu(app, { opener: e.currentTarget }), attrs: { 'data-fk': 'compartir-menu' } }),
     insignia(sem.nota, { onClick: (e) => abrirDetalle(app, null, e.currentTarget), fk: 'insignia-semana', label: 'Nota de la semana' })));
   root.append(h('div', { class: 'menu-cuerpo' }, tiraDias(app), h('div', { class: 'menu-detalle' }, tarjetaDia(app, app.dia), renderPanel(app))));
 }
@@ -341,11 +344,6 @@ function optimizar(app, dia, opener) {
   }, { titulo: `Optimizar ${DIA_NOMBRE[dia].toLowerCase()}`, opener });
 }
 
-function fmtCrudo(food, g) {
-  const step = food.gran === 0.5 ? 5 : food.gran;
-  return `${Math.max(step, Math.round(gramosCrudos(food, g) / step) * step)} g`;
-}
-
 function abrirPorciones(app, dia) {
   abrirHoja((cuerpo) => {
     const day = app.dias()[dia];
@@ -360,8 +358,10 @@ function abrirPorciones(app, dia) {
       'data-autofocus': modo === m ? '' : undefined,
       onclick: () => { if (modo !== m) app.commitPrefs('pesoPorciones', m); },
     }, texto);
-    cuerpo.append(h('div', { class: 'segmentado porciones-peso', role: 'group', 'aria-label': 'Peso de lo que se cocina' },
-      opcion('crudo', 'Crudo (para preparar)'), opcion('cocido', 'Cocido (servido)')));
+    cuerpo.append(h('div', { class: 'porciones-cab' },
+      h('div', { class: 'segmentado porciones-peso', role: 'group', 'aria-label': 'Peso de lo que se cocina' },
+        opcion('crudo', 'Crudo (para preparar)'), opcion('cocido', 'Cocido (servido)')),
+      btn('Compartir por WhatsApp', { icon: 'share', onClick: () => abrirCompartirMenu(app, { dia }), attrs: { 'data-fk': 'porciones-compartir' } })));
     const tabla = h('table', { class: 'tabla-porciones' });
     tabla.append(h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: 'Alimento' }), hogar.map((p, i) => h('th', { scope: 'col', class: 'col-persona' },
       h('span', { class: 'persona-nombre', text: p.nombre || `Persona ${i + 1}` }),
@@ -381,7 +381,7 @@ function abrirPorciones(app, dia) {
             const x = lst.find((y) => y.food === f);
             if (!x) return h('td', { class: 'cant', text: '—' });
             const crudo = modo === 'crudo' && food.forma === 'cocido' && x.q.g !== undefined;
-            return h('td', { class: 'cant', text: crudo ? fmtCrudo(food, x.g) : fmtQ(food, x.q) });
+            return h('td', { class: 'cant', text: crudo ? textoCrudo(food, x.g) : textoCantidad(food, x.q) });
           })));
       }
       // Energía de la comida (informativa): la misma cuenta que usa el motor para las reglas.
@@ -438,15 +438,6 @@ const valor = (n, unidad) => h('span', { class: 'energia-kcal' }, n, h('span', {
 // Detalle de una celda de energía: en escritorio en una línea («P 43 g · C 75 g»); en móvil, una pieza por línea.
 const trozos = (partes) => h('span', { class: 'energia-macros' },
   partes.flatMap((t, i) => [i ? h('span', { class: 'sep', 'aria-hidden': 'true', text: ' · ' }) : null, h('span', { class: 'trozo', text: t })]).filter(Boolean));
-
-function fmtQ(food, q) {
-  if (q.u !== undefined) {
-    const n = String(q.u).replace('.', ',');
-    if (q.tam) return `${n} ${q.tam === 'mediano' ? 'med.' : 'peq.'}`;
-    return `${n} ${q.u === 1 ? 'ud.' : 'uds.'}`;
-  }
-  return `${q.g} ${food.forma === 'liquido' && food.id !== 'aceite' ? 'ml' : 'g'}`;
-}
 
 function abrirCopiar(app, dia) {
   const sel = new Set();

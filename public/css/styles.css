@@ -127,6 +127,13 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 
 /* ── Menú ─────────────────────────────────────────────────────────── */
 .menu-cab { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; }
+.menu-cab h1 { flex: 1; min-width: 0; }
+.menu-compartir { flex: none; }
+.porciones-cab { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: center; justify-content: space-between; }
+.compartir-menu-opciones { display: flex; flex-direction: column; gap: 0.75rem; }
+.compartir-menu-acciones { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.compartir-menu-acciones a.btn { text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem; }
+.compartir-menu-vista { max-height: 40vh; overflow: auto; white-space: pre-wrap; font-family: inherit; font-size: 0.85rem; line-height: 1.45; background: var(--surface-2, var(--surface)); border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 0.75rem; margin: 0.75rem 0 0; }
 .tira-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 0.75rem; }
 .dia-btn {
   position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 64px; padding: 6px 2px;

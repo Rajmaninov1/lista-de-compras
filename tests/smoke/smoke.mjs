@@ -117,9 +117,28 @@ try {
   assert.ok(celdaTotal.startsWith(`${kcalLun} kcal`), `total del día: ${celdaTotal} (esperado ${kcalLun} kcal)`);
   await dialogo(page).locator('.fila-total').last().scrollIntoViewIfNeeded();
   await page.screenshot({ path: join(SHOTS, 'porciones-energia-390.png') });
+  paso(`porciones: energía de cada comida y total del día (${kcalLun} kcal para la persona 1 el lunes)`);
+
+  // Compartir por WhatsApp: desde la tabla abre con el día; «Toda la semana» lleva los 7 días.
+  await dialogo(page).locator('[data-fk="porciones-compartir"]').click();
+  await dialogo(page).getByRole('heading', { name: 'Compartir el menú' }).waitFor();
+  const textoWa = async () => decodeURIComponent((await dialogo(page).locator('[data-fk="compartir-whatsapp"]').getAttribute('href')).replace('https://wa.me/?text=', ''));
+  const soloLunes = await textoWa();
+  assert.match(soloLunes, /^\*Menú y porciones · Semana del /);
+  assert.ok(soloLunes.includes('*LUNES*') && !soloLunes.includes('*MARTES*'), 'solo el lunes');
+  assert.ok(soloLunes.includes(`Energía del día: ${kcalLun} / `), 'kcal del lunes como en la tabla');
+  await dialogo(page).locator('[data-fk="compartir-semana"]').click();
+  const semanaWa = await textoWa();
+  assert.equal((semanaWa.match(/^\*[A-ZÁÉÍÓÚ]+\*$/gm) || []).length, 7, 'los 7 días');
+  assert.doesNotMatch(semanaWa, /Huevo: [^\n]*\d,5/, 'sin medios huevos');
+  await page.screenshot({ path: join(SHOTS, 'compartir-menu-390.png') });
   await page.keyboard.press('Escape');
   await dialogo(page).waitFor({ state: 'hidden' });
-  paso(`porciones: energía de cada comida y total del día (${kcalLun} kcal para la persona 1 el lunes)`);
+  await page.locator('[data-fk="compartir-menu"]').click();
+  assert.equal(await dialogo(page).locator('[data-fk="compartir-semana"]').getAttribute('aria-pressed'), 'true');
+  await page.keyboard.press('Escape');
+  await dialogo(page).waitFor({ state: 'hidden' });
+  paso('compartir por WhatsApp: el día desde la tabla, la semana desde la cabecera (enlace wa.me con el texto)');
 
   // ── Menú inicial variado (§14) ──────────────────────────────────────
   const textoDesayuno = async (corto) => {
