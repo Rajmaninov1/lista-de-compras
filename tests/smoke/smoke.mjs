@@ -334,6 +334,31 @@ try {
   await page.locator('.aviso', { hasText: 'Reparto de las comidas: 30 / 40 / 30 %' }).waitFor();
   paso('ajustes: reparto de las comidas (preset, suma inválida avisada, vuelta a 30/40/30)');
 
+  // Ajustes: copiar la configuración y pegarla en otro dispositivo (desde la bienvenida)
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: URL });
+  await page.evaluate(() => { Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); });
+  await page.locator('[data-fk="copiar-config"]').click();
+  await page.locator('.aviso', { hasText: 'Configuración copiada' }).waitFor();
+  const textoCfg = await page.evaluate(() => navigator.clipboard.readText());
+  assert.match(textoCfg, /^Configuración de Menú y lista de compras[\s\S]*\nLC1\.[A-Za-z0-9_-]+$/);
+  const otro = await nuevaPagina();
+  await otro.page.goto(URL);
+  await otro.page.locator('[data-fk="b-pegar-config"]').click();
+  await otro.page.locator('[data-fk="pegar-config-texto"]').fill('texto cualquiera');
+  await otro.page.locator('.pegar-error', { hasText: 'No se encontró el código' }).waitFor();
+  assert.ok(await otro.page.locator('[data-fk="pegar-config-aplicar"]').isDisabled());
+  await otro.page.locator('[data-fk="pegar-config-texto"]').fill(textoCfg);
+  await otro.page.locator('.pegar-estado', { hasText: 'menú de esta semana' }).waitFor();
+  await otro.page.screenshot({ path: join(SHOTS, 'pegar-configuracion-390.png') });
+  await otro.page.locator('[data-fk="pegar-config-aplicar"]').click();
+  await otro.page.getByRole('heading', { name: 'Semana del 7 al 13 de dic.' }).waitFor();
+  await otro.page.getByRole('button', { name: /^Ma, martes/ }).click();
+  assert.match(await otro.page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), new RegExp(`${esc(VERDURA)}.*${esc(FRUTA)}`));
+  await otro.page.locator('[data-fk="nav-ajustes"]').click();
+  assert.equal(await otro.page.locator('.kcal-input').first().inputValue(), '2.100');
+  await otro.ctx.close();
+  paso('copiar la configuración y pegarla en otro dispositivo: hogar y menú fijado de la semana');
+
   // Reinicio del lunes 03:00
   await page.locator('[data-fk="nav-menu"]').click();
   // jueves 12:00 → lunes 11:00; fastForward dispara una vez el intervalo de 60 s ya vencido.

@@ -228,6 +228,19 @@ export function migrarMenus(state) {
   return { state: conSemana(state, (s) => { s.menus = MENUS_ID; }), cambiados: 0 };
 }
 
+// Configuración pegada desde otro dispositivo (core/config-share.js, ya validada): hogar, menú
+// inicial, reparto y preferencias; el menú de la semana solo si es la misma semana. Las casillas de
+// la lista de este dispositivo se conservan (la lista se concilia al guardar).
+export function importarConfig(state, datos) {
+  const { version, ...prefs } = datos.prefs;
+  const next = { ...state, config: datos.config, prefs: { ...state.prefs, ...prefs, bienvenidaVista: true } };
+  if (datos.semana) {
+    const s = datos.semana;
+    next.semana = { ...state.semana, menuInicial: s.menuInicial, menus: s.menus, dias: s.dias, fijadas: s.fijadas, descartadas: s.descartadas };
+  }
+  return next;
+}
+
 export function setPref(state, k, v) {
   return { ...state, prefs: { ...state.prefs, [k]: v } };
 }

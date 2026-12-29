@@ -259,7 +259,7 @@ export const FOODS = [
       RAW(169967, 'Broccoli, cooked, boiled, drained, without salt'),
       RAW(169141, 'Beans, snap, green, cooked, boiled, drained, without salt'),
     ] } },
-  { id: 'salsa_tomate', nombre: 'Salsa de tomate (solo tomate)', rol: 'fijo', forma: 'cocido', gran: 5,
+  { id: 'salsa_tomate', nombre: 'Salsa de tomate natural (solo tomate maduro, sin azúcar; no es ketchup)', rol: 'fijo', forma: 'cocido', gran: 5,
     compra: { item: 'tomate_salsa', factor: 1.25 }, fuente: RAW(170050, 'Tomatoes, red, ripe, cooked') },
 ];
 

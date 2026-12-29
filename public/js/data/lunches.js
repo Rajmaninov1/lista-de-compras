@@ -52,7 +52,8 @@ const LEGUMBRES = [
 const VERDURAS = VERDURAS_COMUNES;
 const ACOMPANAMIENTOS = [
   { id: 'ninguno', nombre: 'Ninguno', vacia: true },
-  { id: 'salsa_tomate', nombre: 'Salsa de tomate', items: [it('salsa_tomate', g(100))] },
+  // Salsa hecha en casa con solo tomate maduro (sin azúcar): no es ketchup ni salsa de bote.
+  { id: 'salsa_tomate', nombre: 'Salsa de tomate natural (no ketchup)', items: [it('salsa_tomate', g(100))] },
   { id: 'aguacate', nombre: 'Aguacate', items: [it('aguacate', g(30))] },
 ];
 

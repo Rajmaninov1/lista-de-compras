@@ -4,6 +4,7 @@ import { h, icon, btn, restaurarFoco } from './dom.js';
 import { DIA_NOMBRE } from '../core/menu.js';
 import { etiquetaSemana } from '../core/week.js';
 import { textoLista } from '../core/share-text.js';
+import { compartirTexto } from './share.js';
 import * as S from '../core/state.js';
 import { abrirHoja, cerrarHoja } from './sheet.js';
 import { mostrarAviso } from './toast.js';
@@ -36,26 +37,10 @@ function entrarModoSuper(app) {
   aplicarWakeLock(app);
 }
 
-async function compartir(app) {
+function compartir(app) {
   const sem = app.semanaElegida();
   const texto = textoLista(sem.lista, sem.compras, etiquetaSemana(sem.weekId));
-  if (navigator.share) {
-    try { await navigator.share({ title: 'Lista de compras', text: texto }); return; } catch (e) {
-      if (e && e.name === 'AbortError') return; // el usuario canceló
-    }
-  }
-  try {
-    if (!navigator.clipboard?.writeText) throw new Error('sin portapapeles');
-    await navigator.clipboard.writeText(texto);
-    mostrarAviso('Lista copiada');
-  } catch {
-    abrirHoja((cuerpo) => {
-      const ta = h('textarea', { class: 'texto-copiar', readonly: true, rows: '14', 'aria-label': 'Texto de la lista', 'data-autofocus': '' });
-      ta.value = texto;
-      cuerpo.append(h('p', { text: 'Selecciona y copia el texto:' }), ta);
-      requestAnimationFrame(() => { ta.focus(); ta.select(); });
-    }, { titulo: 'Copia el texto' });
-  }
+  return compartirTexto(texto, { titulo: 'Lista de compras', avisoCopiado: 'Lista copiada', etiqueta: 'Texto de la lista' });
 }
 
 function abrirMenuLista(app, opener) {

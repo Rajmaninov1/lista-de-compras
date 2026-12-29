@@ -8,9 +8,10 @@ Sitio web estático (HTML + CSS + JavaScript con módulos ES, sin paso de compil
 - recibir recomendaciones («Sugerido», «Mejora tu semana», «Optimizar día») que no repiten el mismo almuerzo ni la misma proteína en la semana;
 - empezar cada semana con uno de tres menús por precio (ajuste «Menú inicial»), generados con las mismas reglas de salud y de práctica (`npm run menus`, ver «Reglas»): **Variado** (mejor nota y más variedad; el costo solo desempata), **Económico** (el más barato con algo más de variedad) y **Muy económico** (el más barato);
 - elegir cómo se reparten las kcal del día entre desayuno, almuerzo y cena (ajuste «Reparto de las comidas»);
-- generar la lista de compras semanal según el hogar (personas, calorías y género).
+- generar la lista de compras semanal según el hogar (personas, calorías y género);
+- copiar la configuración a otro dispositivo con un texto (Ajustes → «Copiar configuración» / «Pegar configuración», también desde la bienvenida): hogar, menú inicial, reparto, preferencias y el menú de la semana con sus fijados; las casillas de la lista no viajan (`public/js/core/config-share.js`).
 
-Todo se guarda en el navegador (`localStorage`) y el menú y la lista se reinician cada lunes a las 3:00 a. m. (hora del dispositivo).
+Todo se guarda en el navegador (`localStorage`) y el menú y la lista se reinician cada lunes a las 3:00 a. m. (hora del dispositivo). No hay servidor ni cuentas: para usar la misma configuración en otro dispositivo se copia y se pega el texto.
 
 ## Despliegue en Cloudflare Pages
 

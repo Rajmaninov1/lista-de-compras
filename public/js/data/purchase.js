@@ -58,7 +58,7 @@ export const ITEMS = [
   { id: 'mazorca', nombre: 'Mazorca', cat: 'verduras', modo: 'peso', venta: 'se vende por unidad (con tusa)' },
   { id: 'ahuyama', nombre: 'Ahuyama', cat: 'verduras', modo: 'peso', venta: 'por trozo o por peso' },
   { id: 'habichuela', nombre: 'Habichuela', cat: 'verduras', modo: 'paquete', presentaciones: PS('bolsa', 'bolsas', 'g', 700, 250) },
-  { id: 'tomate_salsa', nombre: 'Tomate para salsa', cat: 'verduras', modo: 'peso' },
+  { id: 'tomate_salsa', nombre: 'Tomate maduro para salsa', cat: 'verduras', modo: 'peso', venta: 'tomate fresco: la salsa se hace en casa con solo tomate (no ketchup ni salsa de bote)' },
   // Huevos y lácteos
   { id: 'huevos', nombre: 'Huevos', cat: 'huevos_lacteos', modo: 'unidad', equivalencia: { cada: 30, nombre: 'cubeta', plural: 'cubetas' }, paquetes: [30, 12] },
   { id: 'queso_campesino', nombre: 'Queso campesino', cat: 'huevos_lacteos', modo: 'paquete', presentaciones: PS('bloque', 'bloques', 'g', 450, 350, 250) },

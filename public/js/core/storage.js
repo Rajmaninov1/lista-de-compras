@@ -71,12 +71,20 @@ export function cargarConfig(store) {
 
 // ── Preferencias ────────────────────────────────────────────────────────
 export const PREFS_DEF = { bienvenidaVista: false, ocultarComprados: false, modoSuper: false };
+// Peso que muestra la tabla de porciones para lo que se cocina: crudo (como la lista) o cocido.
+export const PESOS_PORCIONES = ['crudo', 'cocido'];
+
+export function validarPrefs(m) {
+  const out = { version: VERSION, ...PREFS_DEF, pesoPorciones: 'crudo' };
+  if (m && typeof m === 'object') {
+    for (const k of Object.keys(PREFS_DEF)) out[k] = m[k] === true;
+    if (PESOS_PORCIONES.includes(m.pesoPorciones)) out.pesoPorciones = m.pesoPorciones;
+  }
+  return out;
+}
 
 export function cargarPrefs(store) {
-  const m = migrar(leerJSON(store, K_PREFS).valor);
-  const out = { version: VERSION, ...PREFS_DEF };
-  if (m) for (const k of Object.keys(PREFS_DEF)) out[k] = m[k] === true;
-  return out;
+  return validarPrefs(migrar(leerJSON(store, K_PREFS).valor));
 }
 
 // ── Semana ──────────────────────────────────────────────────────────────
