@@ -260,8 +260,9 @@ function render() {
     return;
   }
   nav.hidden = !!app.state.prefs.modoSuper && app.vista === 'lista';
-  barra.hidden = app.vista === 'lista';
+  barra.hidden = nav.hidden; // solo el modo supermercado la cambia por su franja
   renderBarra(barra);
+  medirBarra();
   renderNav(nav);
   clear(root);
   const sec = h('section', { id: `vista-${app.vista}`, class: `vista vista-${app.vista}` });
@@ -287,6 +288,12 @@ function renderBarra(barra) {
   clear(barra);
   barra.append(h('span', { class: 'barra-titulo', text: 'Menú y lista de compras' }), botonDeshacerGlobal());
 }
+
+// La franja de la lista se fija justo debajo de la barra, que crece si el título ocupa dos líneas.
+function medirBarra() {
+  document.documentElement.style.setProperty('--barra-h', `${document.getElementById('barra').offsetHeight}px`);
+}
+window.addEventListener('resize', medirBarra);
 
 function renderNav(nav) {
   clear(nav);

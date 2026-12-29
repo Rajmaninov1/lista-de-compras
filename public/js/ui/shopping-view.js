@@ -70,7 +70,7 @@ export function renderLista(app, root) {
   const hechos = items.filter((i) => compras[i.id] !== undefined).length;
   const superM = app.state.prefs.modoSuper;
 
-  // Franja fija compacta (reemplaza a la barra superior en esta vista).
+  // Franja fija con el progreso: encima de los productos; en modo supermercado reemplaza a la barra superior.
   const franja = h('div', { class: 'franja-lista' },
     h('div', { class: 'progreso', role: 'img', 'aria-label': `${hechos} de ${total} comprados` },
       h('span', { class: 'progreso-num', 'aria-hidden': 'true', text: `${hechos}/${total}` }),
@@ -78,10 +78,10 @@ export function renderLista(app, root) {
     h('label', { class: 'interruptor' },
       h('input', { type: 'checkbox', role: 'switch', checked: ocultar, 'data-fk': 'ocultar', onchange: (e) => app.commitPrefs('ocultarComprados', e.target.checked) }),
       h('span', { text: 'Ocultar comprados' })),
-    app.botonDeshacerGlobal('en-franja'),
+    superM ? app.botonDeshacerGlobal('en-franja') : null,
     btn('Más acciones de la lista', { icon: 'menu', soloIcono: true, cls: 'btn-icono', onClick: (e) => abrirMenuLista(app, e.currentTarget), attrs: { 'data-fk': 'menu-lista' } }),
     superM ? btn('Salir del modo supermercado', { icon: 'exit', soloIcono: true, cls: 'btn-icono', onClick: () => salirModoSuper(app), attrs: { 'data-fk': 'salir-super' } }) : null);
-  root.append(franja);
+  if (superM) root.append(franja);
 
   root.append(...cabeceraSemana(app, sem, { titulo: 'Lista de compras', clsTitulo: 'lista-titulo' }));
   root.append(h('div', { class: 'lista-botones no-imprimir' },
@@ -93,6 +93,8 @@ export function renderLista(app, root) {
     root.append(h('div', { class: 'aviso-pendientes', role: 'note' }, icon('alert'), h('span', { text: 'Hay días por revisar: ' }),
       pend.map((d, i) => [i ? ', ' : '', h('button', { type: 'button', class: 'btn-enlace', onclick: () => app.irA('menu', { dia: d }) }, DIA_NOMBRE[d])])));
   }
+
+  if (!superM) root.append(franja);
 
   let visibles = 0;
   for (const g of lista) {
