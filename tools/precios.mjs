@@ -45,7 +45,7 @@ export const PRECIOS = {
   // Frutos secos, semillas, aceite y polvos
   chia: [38.67, 'u'], ajonjoli: [38.67, 'u'], almendras: [60, 'u'], linaza: [28.16, 'u'], mani: [20.5, 'u'],
   semillas_girasol: [21.5, 'u'], aceite: [8.5, 'u'], semillas_calabaza: [60, 'u'],
-  cacao: [45 / 0.8, 'u'], // en grano a $45.000/kg (hogar); al tostar y pelar queda ~80 % (merma supuesta)
+  cacao: [60, 'u'], // en polvo sin azúcar: $60.000/kg (hogar)
   // Añadidos dic-2026, sin precio del hogar todavía (estimaciones):
   platano: [3, 'e'], yuca: [2.5, 'e'], mazorca: [5, 'e'], ahuyama: [3, 'e'],
   bebida_almendras: [63.5, 'u'],
