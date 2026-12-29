@@ -2,6 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { PRECIOS, precioVigente, MARGEN_TIENDA, SIPSA_ACTUAL, GRAMOS_POR_UNIDAD_SIPSA } from '../tools/precios.mjs';
 import { PRECIOS_INFO } from '../public/js/data/precios-info.js';
 
@@ -46,4 +48,25 @@ test('ítems fuera del SIPSA o sin boletín: precio de la tabla', () => {
   assert.equal(precioVigente('proteina_vegetal'), PRECIOS.proteina_vegetal[0]);
   assert.equal(precioVigente('tomate', null), PRECIOS.tomate[0]);
   assert.throws(() => precioVigente('no_existe', null));
+});
+
+const conPython = spawnSync('python3', ['--version']).status === 0;
+test('sipsa.py: fecha del boletín, aviso por precios viejos, error de captura y salto semanal', { skip: !conPython }, () => {
+  const guion = `
+import sys, datetime
+sys.dont_write_bytecode = True
+sys.path.insert(0, sys.argv[1])
+import sipsa as s
+assert s.fin_semana('19 al 24 de diciembre de 2026') == datetime.date(2026, 12, 24)
+assert s.fin_semana('26 de diciembre de 2026 al 1 de enero de 2027') == datetime.date(2027, 1, 1)
+assert s.fin_semana('') is None
+assert s.codigo_por_edad('19 al 24 de diciembre de 2026', datetime.date(2027, 1, 7)) == 0
+assert s.codigo_por_edad('19 al 24 de diciembre de 2026', datetime.date(2027, 1, 8)) == 1
+p = s.precios({'Repollo blanco': {'Bucaramanga, Centroabastos': 90000.0, 'Cali': 1500.0, 'Cúcuta': 1600.0}})
+assert p['repollo']['variantes'][0]['bucaramanga'] is None
+x = lambda v: {'tomate': {'variantes': [{'bucaramanga': v, 'nacional': 3000}]}}
+assert len(s.saltos(x(3000), x(5000))) == 1 and s.saltos(x(3000), x(4000)) == []
+`;
+  const r = spawnSync('python3', ['-c', guion, fileURLToPath(new URL('../tools', import.meta.url))], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
 });

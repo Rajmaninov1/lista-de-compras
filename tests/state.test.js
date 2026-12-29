@@ -49,23 +49,23 @@ test('copiar a días con destino válido e inválido', () => {
 });
 
 test('cambiar el hogar invalida días y también puede volverlos válidos', () => {
-  // Un cambio del martes que lo deja pendiente para el hogar y válido para un hogar solo de hombres.
+  // Un cambio de algún día que lo deja pendiente para el hogar y válido para un hogar solo de hombres.
   const base = nuevo();
   const hombres = H(base).filter((p) => p.genero === 'H');
-  const c = cambiosDe(base.semana.dias.mar, { conPlato: false }).find((x) => {
-    const d = aplicarCambio(base.semana.dias.mar, x);
-    return !diaValido(d, 'mar', H(base)) && diaValido(d, 'mar', hombres);
-  });
+  const [dia, c] = DIAS.flatMap((d) => cambiosDe(base.semana.dias[d], { conPlato: false }).map((x) => [d, x])).find(([d, x]) => {
+    const nuevoDia = aplicarCambio(base.semana.dias[d], x);
+    return !diaValido(nuevoDia, d, H(base)) && diaValido(nuevoDia, d, hombres);
+  }) ?? [];
   assert.ok(c, 'hay un cambio así');
-  let st = S.elegir(base, 'mar', c);
+  let st = S.elegir(base, dia, c);
   const pend = (x) => DIAS.filter((d) => !diaValido(x.semana.dias[d], d, H(x)));
   const antes = pend(st);
   const m = st.config.personas.find((p) => p.genero === 'M');
-  // Sin las mujeres, el martes vuelve a ser válido.
+  // Sin las mujeres, ese día vuelve a ser válido.
   let st2 = st;
   for (const p of st.config.personas) if (p.genero === 'M') st2 = S.quitarPersona(st2, p.id);
-  assert.ok(antes.includes('mar'));
-  assert.ok(!pend(st2).includes('mar'), 'la etiqueta desaparece sola');
+  assert.ok(antes.includes(dia));
+  assert.ok(!pend(st2).includes(dia), 'la etiqueta desaparece sola');
   assert.ok(m);
 });
 

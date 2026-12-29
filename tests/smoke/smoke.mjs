@@ -367,6 +367,14 @@ try {
   assert.equal(await page.locator('.kcal-input').first().inputValue(), '2.100');
   paso('ajustes: «2.100» se interpreta como 2100');
 
+  // Ajustes: edad
+  await page.locator('[data-fk$="-51-70"]').first().click();
+  await page.locator('.aviso', { hasText: 'Edad de' }).waitFor();
+  assert.equal(await page.locator('[data-fk$="-51-70"]').first().getAttribute('aria-pressed'), 'true');
+  await page.screenshot({ path: join(SHOTS, 'ajustes-edad-390.png') });
+  await page.locator('[data-fk$="-19-50"]').first().click();
+  paso('ajustes: edad de una persona');
+
   // Ajustes: reparto de las comidas (preset y personalizado, con validación de la suma)
   await page.locator('[data-fk="reparto-almuerzo_fuerte"]').click();
   await page.locator('.aviso', { hasText: 'Reparto de las comidas: 30/45/25 %' }).waitFor();

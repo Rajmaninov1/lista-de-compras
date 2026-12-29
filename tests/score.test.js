@@ -2,9 +2,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { NUTRIENTS } from '../public/js/data/nutrients.js';
-import { subpuntaje, notaPersona, listas, mostrar, notaDia, notaSemana } from '../public/js/core/score.js';
-import { vacio, aporteSuplementos } from '../public/js/core/nutrition.js';
-import { DIAS, semanaInicial } from '../public/js/core/menu.js';
+import { subpuntaje, notaPersona, listas, mostrar, notaDia, notaSemana, plantasSemana } from '../public/js/core/score.js';
+import { vacio, aporteSuplementos, nutrientesComida, nutrientesDia } from '../public/js/core/nutrition.js';
+import { umbrales } from '../public/js/core/thresholds.js';
+import { SAL_COCINA } from '../public/js/data/targets.js';
+import { DIAS, COMIDAS, semanaInicial } from '../public/js/core/menu.js';
 import { HOGAR_POR_DEFECTO } from '../public/js/core/household.js';
 
 const N = Object.fromEntries(NUTRIENTS.map((n) => [n.id, n]));
@@ -64,11 +66,13 @@ test('el suplemento de vitamina C suma; la creatina no suma', () => {
   assert.equal(aporteSuplementos({ suplementos: false }).vitC, 0);
 });
 
-test('semana por persona = media de sus notas diarias combinada con el omega-3 semanal', () => {
+test('semana por persona = media de sus notas diarias combinada con el omega-3 y la variedad de la semana', () => {
   const sem = notaSemana(semanaInicial('variado'), HOGAR_POR_DEFECTO);
   const p0 = sem.notasDia.reduce((s, x) => s + x.personas[0].nota, 0) / 7;
   const o3 = sem.personas[0].subs.find((x) => x.id === 'omega3');
-  const esperado = ((p0 / 100) * 40.5 + o3.peso * o3.s) / (40.5 + o3.peso) * 100;
+  const va = sem.personas[0].subs.find((x) => x.id === 'variedad');
+  const esperado = ((p0 / 100) * 40.5 + o3.peso * o3.s + va.peso * va.s) / (40.5 + o3.peso + va.peso) * 100;
+  assert.ok(Math.abs(sem.personas[0].nutricion - ((p0 / 100) * 40.5 + o3.peso * o3.s) / (40.5 + o3.peso) * 100) < 1e-9);
   assert.ok(Math.abs(sem.personas[0].nota - esperado) < 1e-9);
   const media = sem.personas.reduce((s, x) => s + x.nota, 0) / sem.personas.length;
   assert.ok(Math.abs(sem.nota - media) < 1e-9);
@@ -123,4 +127,33 @@ test('todo lo que sale en «Bajo en / Alto en» del hogar aparece en alguna pers
     for (const d of DIAS) revisar(notaDia(w[d], d, HOGAR_POR_DEFECTO), d);
     revisar(notaSemana(w, HOGAR_POR_DEFECTO), 'semana');
   }
+});
+
+test('variedad de plantas: cuenta especies distintas de la semana, no presentaciones', () => {
+  const igual = Object.fromEntries(DIAS.map((d) => [d, semanaInicial('variado').lun]));
+  const una = plantasSemana(igual);
+  assert.ok(una.size < plantasSemana(semanaInicial('variado')).size);
+  assert.ok(![...una].some((x) => ['aceite', 'bebida_proteica', 'arroz_blanco', 'granola'].includes(x)));
+  assert.ok(notaSemana(igual, HOGAR_POR_DEFECTO).bajo.includes('variedad de plantas'));
+});
+
+test('metas por edad: hierro, calcio, vitamina D y B6', () => {
+  const s = (id, val, genero, edad) => subpuntaje(N[id], v(val), genero, 1500, edad).s;
+  assert.equal(s('hierro', { hierro: 9 }, 'M', '51-70'), 1);
+  assert.equal(s('hierro', { hierro: 9 }, 'M', '19-50'), 0.5);
+  assert.ok(Math.abs(s('calcio', { calcio: 1000 }, 'M', '51-70') - 1000 / 1200) < 1e-9);
+  assert.equal(s('calcio', { calcio: 1000 }, 'H', '51-70'), 1);
+  assert.equal(s('vitD', { vitD: 15 }, 'H', '71+'), 0.75);
+  assert.ok(s('calcio', { calcio: 2200 }, 'H', '51-70') < 1, 'el máximo de calcio baja a 2.000 mg');
+  const min = (genero, edad) => umbrales({ genero, kcal: 1500, edad, suplementos: false }).min;
+  assert.ok(Math.abs(min('M', '71+').hierro - 7.2) < 1e-9);
+  assert.ok(Math.abs(min('M', '51-70').calcio - 1080) < 1e-9);
+  assert.ok(Math.abs(min('M').calcio - 900) < 1e-9);
+});
+
+test('el sodio del día incluye la sal de cocina', () => {
+  const day = semanaInicial('variado').lun;
+  const p = HOGAR_POR_DEFECTO[0];
+  const comidas = COMIDAS.reduce((x, c) => x + nutrientesComida(c, day, 'lun', p).sodio, 0);
+  assert.ok(Math.abs(nutrientesDia(day, 'lun', p).sodio - comidas - SAL_COCINA.sodioMg) < 1e-9);
 });

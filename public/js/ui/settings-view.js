@@ -11,10 +11,13 @@ import { abrirHoja, cerrarHoja } from './sheet.js';
 import { TEXTO_INFO } from './score-view.js';
 import { PRECIOS_INFO } from '../data/precios-info.js';
 import { REPARTOS, REPARTO_DEFECTO } from '../core/portions.js';
+import { EDADES } from '../data/targets.js';
 import { seccionExportarImportar } from './config-share-view.js';
 
 const mensajes = new Map(); // id persona → mensaje en línea de kcal
 const stepper = new Map(); // id persona → { timer, base, entryId }
+
+const EDAD_NOMBRE = { '19-50': '19 a 50 años', '51-70': '51 a 70', '71+': '71 o más' };
 
 const nombreDe = (p, i) => p.nombre || `Persona ${i + 1}`;
 
@@ -59,6 +62,10 @@ export function tarjetaPersona(ctx, p, i, total) {
     type: 'button', class: 'segmento', 'aria-pressed': String(p.genero === g), 'data-fk': `gen-${p.id}-${g}`,
     onclick: () => { if (p.genero !== g) actualizar({ genero: g }, `${nombreDe(p, i)} · género`, `${nombreDe(p, i)}: ${g === 'H' ? 'Hombre' : 'Mujer'}`); },
   }, g === 'H' ? 'Hombre' : 'Mujer');
+  const edad = (e) => h('button', {
+    type: 'button', class: 'segmento', 'aria-pressed': String(p.edad === e), 'data-fk': `edad-${p.id}-${e}`,
+    onclick: () => { if (p.edad !== e) actualizar({ edad: e }, `${nombreDe(p, i)} · edad`, `Edad de ${nombreDe(p, i)}: ${EDAD_NOMBRE[e]}`); },
+  }, EDAD_NOMBRE[e]);
   const nombreInput = h('input', { type: 'text', class: 'nombre-input', placeholder: `Persona ${i + 1}`, maxlength: '40', 'data-fk': `nombre-${p.id}`, 'aria-label': `Nombre de la persona ${i + 1}` });
   nombreInput.value = p.nombre;
   nombreInput.addEventListener('change', () => {
@@ -70,6 +77,7 @@ export function tarjetaPersona(ctx, p, i, total) {
       ctx.quitar ? btn(`Quitar ${nombreDe(p, i)}`, { icon: 'close', soloIcono: true, cls: 'btn-icono', onClick: () => ctx.quitar(p, i), attrs: { disabled: total <= 1, 'data-fk': `quitar-${p.id}` } }) : null),
     p.revisar ? h('p', { class: 'revisar', role: 'note' }, icon('alert'), ' Revisa estos datos') : null,
     h('div', { class: 'segmentado', role: 'group', 'aria-label': 'Género' }, genero('H'), genero('M')),
+    h('div', { class: 'segmentado segmentado-3', role: 'group', 'aria-label': 'Edad' }, EDADES.map(edad)),
     h('div', { class: 'kcal-fila' },
       h('label', { for: kid, class: 'kcal-label', text: 'Calorías diarias' }),
       h('div', { class: 'kcal-control' },
@@ -143,8 +151,8 @@ export function aplicarMenuASemana(app) {
 
 const AYUDA_MODO = {
   variado: 'Variado: la semana con mejor nota y más variedad (ninguna comida ni proteína repetida); el costo solo desempata.',
-  economico: 'Económico: la semana más barata con algo más de variedad que Muy económico.',
-  muy_economico: 'Muy económico: la semana más barata que cumple todas las reglas.',
+  economico: 'Económico: la semana más barata con variedad (ninguna comida igual y menos frutas y verduras repetidas).',
+  muy_economico: 'Muy económico: la semana más barata que cumple todas las reglas de salud. El precio manda sobre la variedad.',
 };
 
 function seccionMenuInicial(app) {

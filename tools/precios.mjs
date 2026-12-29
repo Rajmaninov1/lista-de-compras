@@ -1,17 +1,19 @@
-// Precios (solo desarrollo; la app no muestra precios). Los del SIPSA del DANE de la semana
+// Precios (solo desarrollo; la app no los muestra, los usa para desempatar en «Optimizar día»). Los del SIPSA del DANE de la semana
 // (tools/sipsa.py) donde los hay; la tabla PRECIOS para lo que el SIPSA no cubre.
 
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DIAS } from '../public/js/core/menu.js';
-import { recorrerCompras } from '../public/js/core/shopping.js';
+import { costoDia as costoDiaCon } from '../public/js/core/costs.js';
 import { HOGAR_POR_DEFECTO } from '../public/js/core/household.js';
 
 // COP por gramo (o ml) del ítem de compra. «u»: precios del hogar (Éxito, D1, Dollarcity, Mercado
 // Libre; dic-2026; lista del 12-dic donde la hay); «e»: estimación sin verificar. Lo que se vende por
 // unidad se pasa a gramos con el peso por unidad del catálogo (o un peso típico, anotado).
 // Para regenerar con otros precios basta con cambiar esta tabla.
+const LECHE = 3.61; // de aquí sale también el yogur casero
+export const PRECIOS_FECHA = '2026-12-12'; // última revisión de la tabla: actualízala al cambiar precios
 export const PRECIOS = {
   // Frutas
   aguacate: [1800 / 150, 'u'], banano: [602 / 100, 'u'], mango: [2388 / 200, 'u'], naranja: [3.6, 'u'],
@@ -26,7 +28,7 @@ export const PRECIOS = {
   calabacin: [18.76, 'u'], acelga: [2.8, 'u'], champinon: [24.86, 'u'], repollo: [2, 'e'],
   pimenton: [1680 / 180, 'u'], // unidad de ~180 g (peso típico)
   // Huevos y lácteos (yogur griego casero: 1 kg con ~2,5 L de leche)
-  huevos: [15490 / 30 / 52, 'u'], leche: [3.61, 'u'], yogur_griego: [9.03, 'u'], queso_campesino: [27.11, 'u'],
+  huevos: [15490 / 30 / 52, 'u'], leche: [LECHE, 'u'], yogur_griego: [LECHE * 2.5, 'u'], queso_campesino: [27.11, 'u'],
   // Carnes y pescados (peso de compra: crudo, con hueso en el pernil; conservas por peso neto)
   pechuga: [13.2, 'u'], pernil: [7.92, 'u'], cerdo: [17.86, 'u'], trucha: [29.88, 'u'],
   sardinas: [6990 / 280, 'u'], // conserva de pescado Carlo Forte (D1): 400 g brutos, 280 g escurridos, $6.990
@@ -88,11 +90,8 @@ const precio = (item) => {
 
 // Costo de un día para el hogar: gramos de compra × precio, con las latas ajustadas (envases.js).
 export function costoDia(day, dia, hogar = HOGAR_POR_DEFECTO) {
-  let c = 0;
-  recorrerCompras({ [dia]: day }, hogar, (item, g) => { c += g * precio(item); }, [dia]);
-  return c;
+  return costoDiaCon(day, dia, hogar, precio);
 }
-
 
 export const costoSemana = (dias, hogar = HOGAR_POR_DEFECTO) => DIAS.reduce((s, d) => s + costoDia(dias[d], d, hogar), 0);
 
@@ -103,4 +102,11 @@ export function textoPreciosInfo() {
     : { fuente: null, semana: null, ciudad: null };
   return '// GENERADO por tools/gen-menus.mjs: semana de precios del SIPSA usada por los menús por precio.\n'
     + `export const PRECIOS_INFO = ${JSON.stringify(info)};\n`;
+}
+
+// Precio por gramo de cada ítem, para la app (core/costs.js).
+export function textoPrecios() {
+  const p = Object.fromEntries(Object.keys(PRECIOS).sort().map((k) => [k, Number(precioVigente(k).toFixed(2))]));
+  return '// GENERADO por tools/gen-menus.mjs: COP por gramo (o ml) de compra; ver tools/precios.mjs.\n'
+    + `export const PRECIO_G = ${JSON.stringify(p)};\n`;
 }

@@ -1,6 +1,7 @@
 # Menú «Muy económico» semanal con precios del SIPSA (DANE), §14.8.
-# Cada sábado descarga el boletín semanal de precios mayoristas, ajusta los precios y, si un menú nuevo
-# cuesta al menos un 3 % menos que el actual (con las mismas reglas de nota y variedad), lo publica.
+# Cada sábado descarga el boletín semanal de precios mayoristas y ajusta los precios. Un menú nuevo solo
+# reemplaza al publicado si cuesta al menos un 3 % menos (con las mismas reglas), o si el publicado ya no
+# las cumple. Falla, sin publicar nada, si un menú no se puede calcular o si los precios tienen más de 14 días.
 # Fuente: DANE, SIPSA — Boletín semanal de precios mayoristas (www.dane.gov.co).
 name: Menú semanal (precios SIPSA)
 
@@ -48,9 +49,10 @@ jobs:
       - name: Regenerar los tres menús por precio (en paralelo)
         if: steps.sipsa.outputs.nuevo == 'si'
         run: |
-          for n in muy_economico economico variado; do node tools/gen-menus.mjs --nivel $n > /dev/null & done
-          wait
-          node tools/gen-menus.mjs --escribir
+          pids=()
+          for n in muy_economico economico variado; do node tools/gen-menus.mjs --nivel $n & pids+=($!); done
+          for p in "${pids[@]}"; do wait "$p"; done
+          node tools/gen-menus.mjs --escribir --mejora 0.03
 
       - name: Pruebas
         if: steps.sipsa.outputs.nuevo == 'si'
@@ -61,7 +63,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add tools/precios/sipsa-actual.json tools/menus public/js/data/precios-info.js public/js/data/menus.js
+          git add tools/precios/sipsa-actual.json tools/menus public/js/data/precios-info.js public/js/data/precios.js public/js/data/menus.js
           if git diff --cached --quiet; then echo "Nada que publicar."; exit 0; fi
           SEMANA=$(python3 -c "import json; print(json.load(open('tools/precios/sipsa-actual.json'))['semana'])")
           git commit -m "Precios SIPSA: ${SEMANA}" -m "Fuente: DANE, SIPSA — Boletín semanal de precios mayoristas (www.dane.gov.co)."

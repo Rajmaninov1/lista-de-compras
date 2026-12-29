@@ -1,6 +1,7 @@
 // Hogar (configuración de personas) y su validación (§9).
 
 import { KCAL_MIN, KCAL_MAX, K0 } from './portions.js';
+import { EDADES, EDAD_DEFECTO } from '../data/targets.js';
 
 export const MAX_PERSONAS = 12;
 
@@ -11,7 +12,7 @@ export function nuevoId() {
 }
 
 export function personaPorDefecto(genero, id = nuevoId()) {
-  return { id, nombre: '', genero, kcal: K0[genero], suplementos: genero === 'H', revisar: false };
+  return { id, nombre: '', genero, kcal: K0[genero], edad: EDAD_DEFECTO, suplementos: genero === 'H', revisar: false };
 }
 
 export const HOGAR_POR_DEFECTO = Object.freeze([
@@ -45,11 +46,13 @@ export function validarPersona(raw, idsUsados) {
   if (kcal === null) { kcal = K0[genero]; revisar = true; } else if (acotar(kcal) !== kcal) { kcal = acotar(kcal); revisar = true; }
   let { suplementos } = p;
   if (typeof suplementos !== 'boolean') { suplementos = genero === 'H'; revisar = true; }
+  // Sin el campo (datos guardados antes de existir): 19 a 50 años, sin pedir revisión.
+  const edad = EDADES.includes(p.edad) ? p.edad : EDAD_DEFECTO;
   const nombre = typeof p.nombre === 'string' ? p.nombre.slice(0, 40) : '';
   let id = typeof p.id === 'string' && p.id ? p.id : nuevoId();
   if (idsUsados.has(id)) id = nuevoId();
   idsUsados.add(id);
-  return { id, nombre, genero, kcal, suplementos, revisar };
+  return { id, nombre, genero, kcal, edad, suplementos, revisar };
 }
 
 export function validarHogar(personas) {
@@ -58,4 +61,4 @@ export function validarHogar(personas) {
   return personas.slice(0, MAX_PERSONAS).map((p) => validarPersona(p, ids));
 }
 
-export const claveHogar = (h) => h.map((p) => `${p.genero}${p.kcal}${p.suplementos ? 's' : ''}`).join(',');
+export const claveHogar = (h) => h.map((p) => `${p.genero}${p.kcal}${p.suplementos ? 's' : ''}${p.edad && p.edad !== EDAD_DEFECTO ? `e${p.edad}` : ''}`).join(',');

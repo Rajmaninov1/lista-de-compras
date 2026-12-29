@@ -1,18 +1,19 @@
 // Calificación (§7A). Las notas se calculan sin redondear; solo se redondean al mostrarse.
 
-import { NUTRIENTS, NUTRIENTS_DIA, metaDe } from '../data/nutrients.js';
-import { DIAS } from './menu.js';
+import { NUTRIENTS, NUTRIENTS_DIA, VARIEDAD, metaDe, ulDe } from '../data/nutrients.js';
+import { FOOD, NUTRIENT_KEYS } from '../data/foods.js';
+import { ITEM } from '../data/purchase.js';
+import { DIAS, COMIDAS, itemsDe } from './menu.js';
 import { nutrientesDia, vacio, sumar } from './nutrition.js';
 import { escalasEnvase } from './envases.js';
 import { acotarKcal } from './portions.js';
-import { NUTRIENT_KEYS } from '../data/foods.js';
 
-const ORDEN = Object.fromEntries(NUTRIENTS.map((n, i) => [n.id, i]));
+const ORDEN = Object.fromEntries([...NUTRIENTS, VARIEDAD].map((n, i) => [n.id, i]));
 const pct = (v, clave, factor) => (v.kcal > 0 ? (100 * factor * v[clave]) / v.kcal : 0);
 
 // Subpuntaje s ∈ [0, 1], dirección ('bajo' | 'alto' | null) y desviación relativa respecto a la meta
 // o al límite más cercano (desv: −0,57 = 57 % por debajo; +0,2 = 20 % por encima; 0 = dentro).
-export function subpuntaje(n, v, genero, K) {
+export function subpuntaje(n, v, genero, K, edad) {
   switch (n.tipo) {
     case 'objetivo': {
       const d = Math.abs(v.kcal - K) / K;
@@ -21,8 +22,9 @@ export function subpuntaje(n, v, genero, K) {
     }
     case 'minimo': {
       const val = v[n.clave];
-      if (n.ul && val > n.ul) return { s: Math.max(0, 1 - (val - n.ul) / n.ul), dir: 'alto', desv: (val - n.ul) / n.ul };
-      const meta = metaDe(n, genero, K);
+      const ul = ulDe(n, edad);
+      if (ul && val > ul) return { s: Math.max(0, 1 - (val - ul) / ul), dir: 'alto', desv: (val - ul) / ul };
+      const meta = metaDe(n, genero, K, edad);
       return { s: Math.min(1, val / meta), dir: 'bajo', desv: Math.min(0, val / meta - 1) };
     }
     case 'rango': {
@@ -48,7 +50,7 @@ export function notaPersona(v, persona, { semanal = false } = {}) {
   let num = 0; let den = 0;
   const subs = [];
   for (const n of semanal ? NUTRIENTS : NUTRIENTS_DIA) {
-    const { s, dir, desv } = subpuntaje(n, v, persona.genero, K);
+    const { s, dir, desv } = subpuntaje(n, v, persona.genero, K, persona.edad);
     num += n.peso * s; den += n.peso;
     subs.push({ id: n.id, nombre: n.nombre, peso: n.peso, s, dir, desv });
   }
@@ -111,27 +113,56 @@ const PESO_DIA = NUTRIENTS_DIA.reduce((s, n) => s + n.peso, 0);
 const SEMANALES = NUTRIENTS.filter((n) => n.semanal);
 const PESO_SEMANAL = SEMANALES.reduce((s, n) => s + n.peso, 0);
 
+// Plantas distintas de la semana. Las formas del mismo alimento cuentan una vez (arroz blanco e integral; pan y
+// pasta de trigo; arepa, mazorca y hojuelas de maíz). Sin polvos ni aceite.
+const CATEGORIAS_PLANTA = new Set(['frutas', 'verduras', 'granos', 'legumbres', 'frutos_secos']);
+const MISMA_PLANTA = {
+  arroz_blanco: 'arroz', arroz_integral: 'arroz', tomate_salsa: 'tomate', granola: 'avena',
+  pan_integral: 'trigo', tostadas_integrales: 'trigo', tortillas: 'trigo', pasta_integral: 'trigo',
+  arepa_maiz: 'maiz', hojuelas_maiz: 'maiz', mazorca: 'maiz',
+};
+export function plantasSemana(dias) {
+  const out = new Set();
+  for (const d of DIAS) {
+    for (const c of COMIDAS) {
+      for (const { food } of itemsDe(c, dias[d])) {
+        const { compra } = FOOD[food];
+        for (const id of compra.partes ? compra.partes.map((p) => p.item) : [compra.item]) {
+          if (CATEGORIAS_PLANTA.has(ITEM[id].cat)) out.add(MISMA_PLANTA[id] ?? id);
+        }
+      }
+    }
+  }
+  return out;
+}
+
 // Nota de la semana por persona: media de sus 7 notas diarias combinada con los nutrientes
-// semanales (omega-3) calificados sobre la media de la semana, cada uno con su peso.
+// semanales (omega-3) calificados sobre la media de la semana y con la variedad de plantas, cada uno
+// con su peso. `nutricion`: la misma nota sin la variedad (la que exige el generador de menús).
 // Listas sobre medias semanales de nutrientes.
 export function notaSemana(dias, hogar) {
   const notasDia = DIAS.map((d) => notaDia(dias[d], d, hogar));
   const escs = Object.fromEntries(DIAS.map((d) => [d, escalasEnvase(dias[d], d, hogar)]));
+  const sVar = Math.min(1, plantasSemana(dias).size / VARIEDAD.meta);
+  const subVariedad = { id: VARIEDAD.id, nombre: VARIEDAD.nombre, peso: VARIEDAD.peso, s: sVar, dir: 'bajo', desv: sVar - 1 };
   const personas = hogar.map((p, i) => {
     let tot = vacio();
     for (const d of DIAS) tot = sumar(tot, nutrientesDia(dias[d], d, p, escs[d]));
     const media = {};
     for (const k of NUTRIENT_KEYS) media[k] = tot[k] / DIAS.length;
-    const { subs } = notaPersona(media, p, { semanal: true });
+    const subs = [...notaPersona(media, p, { semanal: true }).subs, subVariedad];
     const l = listas([subs], Infinity); // por persona, todos: lo de la línea general siempre aparece en alguien
     const mediaDias = notasDia.reduce((s, x) => s + x.personas[i].nota, 0) / DIAS.length;
     const sem = subs.filter((x) => SEMANALES.some((n) => n.id === x.id)).reduce((s, x) => s + x.peso * x.s, 0);
-    const notaP = ((mediaDias / 100) * PESO_DIA + sem) / (PESO_DIA + PESO_SEMANAL) * 100;
-    return { id: p.id, nombre: p.nombre, genero: p.genero, kcal: p.kcal, nota: notaP, subs, bajo: l.bajo, alto: l.alto, bajoDet: l.bajoDet, altoDet: l.altoDet };
+    const puntos = (mediaDias / 100) * PESO_DIA + sem;
+    const nutricion = (100 * puntos) / (PESO_DIA + PESO_SEMANAL);
+    const notaP = (100 * (puntos + VARIEDAD.peso * sVar)) / (PESO_DIA + PESO_SEMANAL + VARIEDAD.peso);
+    return { id: p.id, nombre: p.nombre, genero: p.genero, kcal: p.kcal, nota: notaP, nutricion, subs, bajo: l.bajo, alto: l.alto, bajoDet: l.bajoDet, altoDet: l.altoDet };
   });
   const nota = personas.reduce((s, x) => s + x.nota, 0) / personas.length;
   const l = listas(personas.map((x) => x.subs), 3);
-  return { nota, notasDia, personas, bajo: l.bajo, alto: l.alto, bajoDet: l.bajoDet, altoDet: l.altoDet };
+  const nutricion = personas.reduce((s, x) => s + x.nutricion, 0) / personas.length;
+  return { nota, nutricion, notasDia, personas, bajo: l.bajo, alto: l.alto, bajoDet: l.bajoDet, altoDet: l.altoDet };
 }
 
 export function mostrar(nota) {

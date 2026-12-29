@@ -144,7 +144,7 @@ export function anadirPersona(state) {
   return conPersonas(state, (ps) => {
     if (ps.length >= MAX_PERSONAS) return ps;
     const u = ps[ps.length - 1];
-    return [...ps, { id: nuevoId(), nombre: '', genero: u.genero, kcal: u.kcal, suplementos: u.suplementos, revisar: false }];
+    return [...ps, { id: nuevoId(), nombre: '', genero: u.genero, kcal: u.kcal, edad: u.edad, suplementos: u.suplementos, revisar: false }];
   });
 }
 

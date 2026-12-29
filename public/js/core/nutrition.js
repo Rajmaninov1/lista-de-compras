@@ -1,6 +1,7 @@
 // Suma de nutrientes por persona y día, con caché (§7 «Rendimiento»).
 
 import { FOOD, NUTRIENT_KEYS, SUPLEMENTOS } from '../data/foods.js';
+import { SAL_COCINA } from '../data/targets.js';
 import { COMIDAS, claveComida } from './menu.js';
 import { porcionesComida, objetivo, acotarKcal } from './portions.js';
 
@@ -54,7 +55,7 @@ export function aporteSuplementos(persona) {
   return v;
 }
 
-// Nutrientes del día para una persona (tres comidas + suplementos).
+// Nutrientes del día para una persona (tres comidas + suplementos + sal de cocina).
 // escalas: { [comida]: { [foodId]: k } } de envases.js, opcional.
 export function nutrientesDia(day, dia, persona, escalas = null) {
   const v = aporteSuplementos(persona); // objeto nuevo: se suma en él (las comidas vienen de la caché)
@@ -62,6 +63,7 @@ export function nutrientesDia(day, dia, persona, escalas = null) {
     const n = nutrientesComida(c, day, dia, persona, escalas?.[c] ?? null);
     for (const k of NUTRIENT_KEYS) v[k] += n[k];
   }
+  v.sodio += SAL_COCINA.sodioMg;
   return v;
 }
 
