@@ -23,6 +23,9 @@ const CARBOS = [
   { id: 'arroz_integral', nombre: 'Arroz integral', partes: [['arroz_integral', 1]] },
   { id: 'arroz_blanco', nombre: 'Arroz blanco', partes: [['arroz_blanco', 1]] },
   { id: 'quinua', nombre: 'Quinua', partes: [['quinua', 1]] },
+  // Mitad y mitad: la quinua y el arroz integral cocidos tienen casi las mismas kcal por gramo, así que
+  // la mitad de las kcal es también la mitad del peso servido.
+  { id: 'quinua_arroz_integral', nombre: 'Quinua y arroz integral (mitad y mitad)', partes: [['quinua', 0.5], ['arroz_integral', 0.5]] },
   { id: 'papa', nombre: 'Papa', partes: [['papa', 1]] },
   { id: 'pasta_integral', nombre: 'Pasta integral', partes: [['pasta_integral', 1]] },
   { id: 'arroz_integral_papa', nombre: 'Arroz integral y papa', partes: [['arroz_integral', 0.65], ['papa', 0.35]] },
