@@ -75,7 +75,7 @@ export const ITEMS = [
   { id: 'cerdo', nombre: 'Lomo de cerdo', cat: 'carnes', modo: 'peso', venta: 'bandejas de ~500 g' },
   { id: 'res', nombre: 'Res magra (posta o bola)', cat: 'carnes', modo: 'peso', venta: 'bandejas de ~500 g o 1 kg' },
   // Granos, cereales y panes
-  { id: 'pan_integral', nombre: 'Pan tajado integral', cat: 'granos', modo: 'paquete', pres: P(500, 'bolsa de ~500 g', 'bolsas de ~500 g') },
+  { id: 'pan_integral', nombre: 'Pan tajado integral', cat: 'granos', modo: 'paquete', pres: P(570, 'bolsa de ~570 g', 'bolsas de ~570 g') },
   { id: 'arepa_maiz', nombre: 'Arepas de maíz blanco', cat: 'granos', modo: 'unidad' },
   { id: 'tostadas_integrales', nombre: 'Tostadas integrales', cat: 'granos', modo: 'paquete', pres: P(250, 'paquete de 250 g', 'paquetes de 250 g') },
   { id: 'tortillas', nombre: 'Tortillas de trigo integral', cat: 'granos', modo: 'unidad' },

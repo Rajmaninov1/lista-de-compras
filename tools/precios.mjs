@@ -13,7 +13,7 @@ import { HOGAR_POR_DEFECTO } from '../public/js/core/household.js';
 // unidad se pasa a gramos con el peso por unidad del catálogo (o un peso típico, anotado).
 // Para regenerar con otros precios basta con cambiar esta tabla.
 const LECHE = 3.61; // de aquí sale también el yogur casero
-export const PRECIOS_FECHA = '2026-12-12'; // última revisión de la tabla: actualízala al cambiar precios
+export const PRECIOS_FECHA = '2026-12-29'; // última revisión de la tabla: actualízala al cambiar precios
 export const PRECIOS = {
   // Frutas
   aguacate: [1800 / 150, 'u'], banano: [602 / 100, 'u'], mango: [2388 / 200, 'u'], naranja: [3.6, 'u'],
@@ -40,13 +40,14 @@ export const PRECIOS = {
   // Garbanzos: «muy similar a las demás legumbres» (hogar) → media de lentejas y fríjoles.
   garbanzos: [(3.18 + 5.98) / 2, 'u'],
   arveja: [14, 'u'], // arveja verde congelada (no está en el SIPSA): $7.000 la bolsa de 500 g (hogar)
-  pan_integral: [14, 'e'], granola: [21000 / 1000, 'u'] /* $21.000 la bolsa de 1 kg (hogar) */, quinua: [30, 'e'],
+  pan_integral: [8000 / 570, 'u'] /* $8.000 la bolsa de 570 g (hogar) */, granola: [21000 / 1000, 'u'] /* $21.000 la bolsa de 1 kg (hogar) */, quinua: [17, 'u'],
   hojuelas_maiz: [20000 / 500, 'u'], // hojuelas de maíz: $20.000 la caja de 500 g en Éxito (hogar)
   // Frutos secos, semillas, aceite y polvos
   chia: [38.67, 'u'], ajonjoli: [38.67, 'u'], almendras: [60, 'u'], linaza: [28.16, 'u'], mani: [20.5, 'u'],
-  semillas_girasol: [21.5, 'u'], aceite: [8.5, 'u'], semillas_calabaza: [50, 'e'],
+  semillas_girasol: [21.5, 'u'], aceite: [8.5, 'u'], semillas_calabaza: [60, 'u'],
+  cacao: [45 / 0.8, 'u'], // en grano a $45.000/kg (hogar); al tostar y pelar queda ~80 % (merma supuesta)
   // Añadidos dic-2026, sin precio del hogar todavía (estimaciones):
-  cacao: [45, 'e'], platano: [3, 'e'], yuca: [2.5, 'e'], mazorca: [5, 'e'], ahuyama: [3, 'e'],
+  platano: [3, 'e'], yuca: [2.5, 'e'], mazorca: [5, 'e'], ahuyama: [3, 'e'],
   bebida_almendras: [63.5, 'u'],
   proteina_vegetal: [32, 'u'], // chocolate o vainilla (Dollarcity)
   bebida_proteica: [1059 / 30, 'u'], // $1.059 por porción de 30 g
