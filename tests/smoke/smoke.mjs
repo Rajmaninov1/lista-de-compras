@@ -125,9 +125,12 @@ try {
   const kcalLun = Math.round(nutrientesDia(VAR.lun, 'lun', HG[0], escalasEnvase(VAR.lun, 'lun', HG)).kcal).toLocaleString('es-CO');
   const celdaTotal = await dialogo(page).locator('.fila-total').first().locator('td').first().textContent();
   assert.ok(celdaTotal.startsWith(`${kcalLun} kcal`), `total del día: ${celdaTotal} (esperado ${kcalLun} kcal)`);
+  // Creatina: la dosis de quien la usa (en el hogar por defecto, los hombres) y «—» para el resto
+  const creatina = await dialogo(page).locator('.fila-suplemento td').allTextContents();
+  assert.deepEqual(creatina, HG.map((p) => (p.suplementos ? '3 g' : '—')));
   await dialogo(page).locator('.fila-total').last().scrollIntoViewIfNeeded();
   await page.screenshot({ path: join(SHOTS, 'porciones-energia-390.png') });
-  paso(`porciones: energía de cada comida y total del día (${kcalLun} kcal para la persona 1 el lunes)`);
+  paso(`porciones: energía de cada comida, creatina y total del día (${kcalLun} kcal para la persona 1 el lunes)`);
 
   // Compartir por WhatsApp: desde la tabla abre con el día; «Toda la semana» lleva los 7 días.
   await dialogo(page).locator('[data-fk="porciones-compartir"]').click();

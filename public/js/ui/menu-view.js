@@ -13,7 +13,7 @@ import { enCasa } from '../core/household.js';
 import { abrirCompartirMenu } from './menu-share-view.js';
 import { escalasEnvase } from '../core/envases.js';
 import { nutrientesComida, nutrientesDia } from '../core/nutrition.js';
-import { FOOD } from '../data/foods.js';
+import { FOOD, SUPLEMENTOS } from '../data/foods.js';
 import { etiquetaSemana, diaActual } from '../core/week.js';
 import * as S from '../core/state.js';
 import { insignia, abrirDetalle } from './score-view.js';
@@ -408,6 +408,15 @@ function abrirPorciones(app, dia) {
           trozos([`P ${num(v.prot)} g`, `C ${num(v.carb)} g`, `G ${num(v.grasa)} g`]));
       })));
     }
+    // Suplementos (Ajustes → «Uso de creatina»): la dosis del día de quien lo tiene activo; no suma energía.
+    const conSup = hogar.some((p) => p.suplementos);
+    if (conSup) {
+      tb.append(h('tr', { class: 'fila-seccion' }, h('th', { scope: 'rowgroup', colspan: String(hogar.length + 1), text: 'Suplementos' })));
+      for (const s of SUPLEMENTOS) {
+        tb.append(h('tr', { class: 'fila-suplemento' }, h('th', { scope: 'row', text: s.nombre }),
+          hogar.map((p) => h('td', { class: 'cant', text: p.suplementos ? `${num(s.gramosDia)} g` : '—' }))));
+      }
+    }
     // Total del día: kcal frente a la meta de cada persona y cada macronutriente en g, kcal y % de las kcal.
     const totales = hogar.map((p) => nutrientesDia(day, dia, p, esc));
     tb.append(h('tr', { class: 'fila-seccion' }, h('th', { scope: 'rowgroup', colspan: String(hogar.length + 1), text: 'Total del día' })));
@@ -449,6 +458,7 @@ function abrirPorciones(app, dia) {
       nota,
       'ud. = unidad, med. = mediano, peq. = pequeño. Debajo, el peso aproximado con el que la app hace sus cuentas: la parte que se come, sin cáscara ni semillas.',
       hayFuera ? '«fuera» = esa persona no come esa comida en casa (Ajustes): no se sirve ni se compra. El total del día la cuenta como si fuera la del menú.' : null,
+      conSup ? 'Creatina: la dosis del día de quien la usa (Ajustes → «Uso de creatina»), a cualquier hora, con agua o en la bebida. No aporta energía ni cuenta en las metas.' : null,
       'P, C y G = proteína, carbohidratos y grasa.',
       'La energía se calcula con las porciones sin redondear y es un dato informativo: proteína y carbohidratos dan 4 kcal por gramo y la grasa 9. Los % pueden sumar algo más de 100 porque los carbohidratos incluyen la fibra, que casi no aporta energía.',
     ].filter(Boolean).map((t) => h('li', { text: t }))));
