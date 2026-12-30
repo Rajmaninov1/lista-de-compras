@@ -119,8 +119,20 @@ try {
   // Porciones: energía por comida y total del día, con la misma cuenta del motor
   await page.getByRole('button', { name: /^Lu,/ }).click();
   await page.locator('[data-fk="porciones-dia"]').click();
+  // Una comida a la vez: cada pestaña muestra sus alimentos y su energía; «Total» las kcal de cada comida.
+  for (const c of ['desayuno', 'almuerzo', 'cena']) {
+    await dialogo(page).locator(`[data-fk="porc-comida-${c}"]`).click();
+    assert.equal(await dialogo(page).locator('.fila-energia').count(), 1, `energía de ${c}`);
+    assert.ok(await dialogo(page).locator('.tabla-porciones tbody tr').count() > 2, `alimentos de ${c}`);
+  }
+  // Una persona: lista con su cantidad de cada alimento; «Todos» vuelve a la tabla.
+  await dialogo(page).locator('[data-fk="porc-persona-0"]').click();
+  assert.equal(await dialogo(page).locator('.tabla-porciones').count(), 0);
+  assert.ok(await dialogo(page).locator('.porc-persona .porc-fila').count() > 3);
+  await dialogo(page).locator('[data-fk="porc-persona-todos"]').click();
+  await dialogo(page).locator('[data-fk="porc-comida-total"]').click();
   await dialogo(page).getByRole('rowheader', { name: 'Total del día' }).waitFor();
-  assert.equal(await dialogo(page).locator('.fila-energia').count(), 3);
+  assert.equal(await dialogo(page).locator('.fila-resumen').count(), 3);
   const kcalLun = Math.round(nutrientesDia(VAR.lun, 'lun', HG[0], escalasEnvase(VAR.lun, 'lun', HG)).kcal).toLocaleString('es-CO');
   const celdaTotal = await dialogo(page).locator('.fila-total').first().locator('td').first().textContent();
   assert.ok(celdaTotal.startsWith(`${kcalLun} kcal`), `total del día: ${celdaTotal} (esperado ${kcalLun} kcal)`);

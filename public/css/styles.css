@@ -240,7 +240,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .hoja-cabecera { display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--border); }
 .hoja-titulo { flex: 1; font-size: 1.15rem; outline: none; }
 .hoja-acciones { display: flex; align-items: center; gap: 0.5rem; }
-.hoja-cuerpo { flex: 1 1 auto; overflow-y: auto; padding: 0.75rem; overscroll-behavior: contain; }
+.hoja-cuerpo { --hoja-pad: 0.75rem; flex: 1 1 auto; overflow-y: auto; padding: var(--hoja-pad); overscroll-behavior: contain; }
 .hoja-cuerpo > p:first-child { margin-top: 0; }
 .hoja-pie { flex: none; }
 .hoja-pie:empty { display: none; }
@@ -349,6 +349,76 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .energia-macros { display: block; font-size: 0.75rem; color: var(--muted); }
 .leyenda { font-size: 0.85rem; color: var(--muted); }
 .chips-dias { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0 1rem; }
+
+/* Hoja de porciones: una comida a la vez (o el total) y todo el hogar o una persona. Los filtros quedan
+   fijos arriba al desplazar; la tabla usa letra de lectura y filas alternas para seguir cada alimento. */
+.porciones-filtros {
+  position: sticky; top: calc(-1 * var(--hoja-pad, 0.75rem)); z-index: 3; display: grid; gap: 0.5rem;
+  margin: 0 calc(-1 * var(--hoja-pad, 0.75rem)) 0.75rem; padding: 0.5rem var(--hoja-pad, 0.75rem); background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.porciones-comidas { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.porciones-comidas .segmento { min-height: 2.75rem; padding: 0.4rem 0.25rem; font-size: 0.95rem; }
+.porciones-personas { gap: 0.4rem; }
+@media (max-width: 699px) {
+  /* Móvil: las personas en una sola fila que se desliza; peso y compartir en la misma línea. */
+  .porciones-personas { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--hoja-pad, 0.75rem)); padding: 0 var(--hoja-pad, 0.75rem); }
+  .porciones-personas .chip { flex: none; }
+  .porciones-cab { flex-wrap: nowrap; }
+  .porciones-cab .porciones-peso { flex: 1 1 auto; }
+  .porciones-compartir .btn-text { display: none; }
+  .porciones-peso .solo-ancho { display: none; }
+  .porciones-compartir { flex: none; width: 2.75rem; padding: 0; justify-content: center; }
+}
+.porciones-personas .chip { min-height: 2.25rem; padding: 0.25rem 0.8rem; }
+.porciones-contenido { --zebra: color-mix(in srgb, var(--surface-2) 60%, var(--surface)); }
+.porciones-contenido .tabla-porciones { font-size: 1rem; }
+.porciones-contenido .tabla-porciones th, .porciones-contenido .tabla-porciones td { padding: 0.55rem 0.7rem; }
+.porciones-contenido .tabla-porciones tbody tr:nth-child(even):not(.fila-seccion) > * { background: var(--zebra); }
+.porciones-contenido .tabla-porciones tbody tr:not(.fila-seccion):hover > * { background: color-mix(in srgb, var(--primary) 10%, var(--surface)); }
+.porciones-contenido .tabla-porciones .cant-peso, .porciones-contenido .persona-meta, .porciones-contenido .energia-macros { font-size: 0.8rem; }
+.porciones-contenido .persona-nombre { font-size: 1rem; }
+.porciones-contenido .fila-energia > * { border-top: 2px solid var(--border); }
+.porciones-cambios { list-style: none; margin: 0.75rem 0 0; padding: 0.6rem 0.8rem; border-radius: 8px; background: var(--surface-2); font-size: 0.95rem; }
+.porciones-cambios li + li { margin-top: 0.3rem; }
+.cambio-flecha { color: var(--primary); font-weight: 700; }
+.porciones-notas { margin-top: 1rem; }
+.porciones-notas summary { cursor: pointer; font-weight: 600; color: var(--muted); min-height: 2.75rem; display: flex; align-items: center; }
+.porc-persona { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.porc-fila { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.7rem 0.9rem; font-size: 1.05rem; }
+.porc-fila:nth-child(even) { background: var(--zebra); }
+.porc-alimento { min-width: 0; }
+.porc-cant { flex: none; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.porc-cant .cant-peso { display: block; font-size: 0.8rem; font-weight: 400; color: var(--muted); }
+.porc-energia, .porc-total { border-top: 2px solid var(--border); }
+.porc-energia .porc-alimento, .porc-fuera .porc-cant { color: var(--muted); }
+.porc-fuera .porc-cant { font-weight: 400; font-style: italic; }
+.porc-vacio { padding: 1rem; border: 1px dashed var(--border); border-radius: 8px; color: var(--muted); }
+@media (min-width: 1024px) {
+  .porciones-personas { justify-content: flex-start; }
+  .porc-persona { max-width: 34rem; }
+}
+@media (max-width: 699px) {
+  .porciones-contenido .tabla-porciones.apilable, .porciones-contenido .apilable thead, .porciones-contenido .apilable tbody { display: block; min-width: 0; }
+  .porciones-contenido .apilable tr { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); }
+  .porciones-contenido .apilable thead th:first-child { display: none; }
+  .porciones-contenido .tabla-marco:has(.apilable), .porciones-contenido .tabla-scroll:has(.apilable) { overflow: visible; }
+  .porciones-contenido .apilable thead { position: sticky; top: calc(var(--filtros-h, 0px) - var(--hoja-pad, 0.75rem)); z-index: 2; background: var(--surface); box-shadow: 0 1px 0 var(--border); }
+  .porciones-contenido .apilable th, .porciones-contenido .apilable td { text-align: center; white-space: normal; }
+  .porciones-contenido .apilable tbody th[scope="row"], .porciones-contenido .apilable .fila-seccion th {
+    grid-column: 1 / -1; position: static; width: auto; min-width: 0; max-width: none; box-shadow: none;
+    text-align: left; border-bottom: 0; padding: 0.55rem 0.6rem 0.1rem; font-weight: 600;
+  }
+  .porciones-contenido .apilable .fila-seccion th { padding-bottom: 0.45rem; border-bottom: 1px solid var(--border); }
+  .porciones-contenido .apilable td.cant { min-width: 0; padding: 0.15rem 0.25rem 0.55rem; }
+  .porciones-contenido .apilable th.col-persona { min-width: 0; padding: 0.5rem 0.25rem; }
+  .porciones-contenido .apilable .persona-nombre { margin: 0 auto; max-width: none; }
+  .porciones-contenido .apilable .fila-energia > * { border-top: 0; }
+  .porciones-contenido .apilable .fila-energia th[scope="row"] { border-top: 2px solid var(--border); }
+  .porciones-contenido .tabla-porciones { font-size: 0.95rem; }
+  .porciones-contenido .tabla-porciones th, .porciones-contenido .tabla-porciones td { padding: 0.5rem 0.4rem; }
+  .porciones-comidas .segmento { font-size: 0.9rem; }
+}
 
 /* ── Lista ────────────────────────────────────────────────────────── */
 /* Tarjeta fija, separada 8px de la barra de arriba; ::before tapa la lista en ese hueco y ::after es la tarjeta. */

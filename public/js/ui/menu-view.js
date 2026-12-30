@@ -10,7 +10,7 @@ import { candidatosDia, seleccionarPanel, optimizarDia } from '../core/recommend
 import { porcionesComida } from '../core/portions.js';
 import { textoCantidad, textoCrudo, pesoUnidades } from '../core/portions-text.js';
 import { enCasa } from '../core/household.js';
-import { cambiosComida } from '../core/persona-dia.js';
+import { cambiosComida, diaDePersona } from '../core/persona-dia.js';
 import { partesComida, fijosSemana, rangoSemana } from '../core/menu-lectura.js';
 import { abrirCompartirMenu } from './menu-share-view.js';
 import { escalasEnvase } from '../core/envases.js';
@@ -394,59 +394,187 @@ function optimizar(app, dia, opener) {
   }, { titulo: `Optimizar ${DIA_NOMBRE[dia].toLowerCase()}`, opener });
 }
 
+// Comida y persona que se ven en la hoja de porciones; duran mientras la app está abierta.
+const vistaPorciones = { comida: null, persona: 'todos' };
+const PESTANAS = [...COMIDAS, 'total'];
+const nombrePestana = (c) => (c === 'total' ? 'Total del día' : COMIDA_NOMBRE[c]);
+// La comida que toca a esta hora (si se mira el día de hoy); otro día abre en el desayuno.
+function comidaDeLaHora(app, dia) {
+  if (dia !== diaActual(app.now())) return 'desayuno';
+  const hora = app.now().getHours() + app.now().getMinutes() / 60;
+  return hora < 10.5 ? 'desayuno' : hora < 16 ? 'almuerzo' : 'cena';
+}
+
 function abrirPorciones(app, dia) {
+  if (vistaPorciones.dia !== dia) { vistaPorciones.dia = dia; vistaPorciones.comida = comidaDeLaHora(app, dia); }
   abrirHoja((cuerpo) => {
     const day = app.dias()[dia];
     const hogar = app.hogar();
+    if (vistaPorciones.persona !== 'todos' && !hogar[vistaPorciones.persona]) vistaPorciones.persona = 'todos';
     // Peso de los alimentos que se cocinan: en crudo (para preparar, como la lista de compras) o
     // cocido (servido). Se recuerda en las preferencias.
     const modo = app.state.prefs.pesoPorciones === 'cocido' ? 'cocido' : 'crudo';
     const opcion = (m, texto) => h('button', {
       type: 'button', class: 'segmento', 'aria-pressed': String(modo === m), 'data-fk': `peso-${m}`,
-      'data-autofocus': modo === m ? '' : undefined,
       onclick: () => { if (modo !== m) app.commitPrefs('pesoPorciones', m); },
     }, texto);
     cuerpo.append(h('div', { class: 'porciones-cab' },
       h('div', { class: 'segmentado porciones-peso', role: 'group', 'aria-label': 'Peso de lo que se cocina' },
-        opcion('crudo', 'Crudo (para preparar)'), opcion('cocido', 'Cocido (servido)')),
-      btn('Compartir por WhatsApp', { icon: 'share', onClick: () => abrirCompartirMenu(app, { dia }), attrs: { 'data-fk': 'porciones-compartir' } })));
-    const t = tablaPorciones(day, dia, hogar, modo);
-    const { tabla } = t;
-    // Con varias personas la tabla puede no caber: se desplaza a lo ancho (la columna de alimentos queda
-    // fija) y un degradado y un aviso indican que hay más personas a la derecha.
-    const scroll = h('div', { class: 'tabla-scroll', tabindex: '0', role: 'region', 'aria-label': 'Porciones por persona' }, tabla);
-    const marco = h('div', { class: 'tabla-marco' }, scroll);
-    const aviso = h('p', { class: 'aviso-desliza', 'aria-hidden': 'true', text: 'Desliza la tabla para ver a todas las personas' });
-    const actualizar = () => {
-      if (!scroll.isConnected && marco.parentNode === null && ro) { ro.disconnect(); return; }
-      const hay = scroll.scrollWidth - scroll.clientWidth > 2;
-      marco.classList.toggle('mas-derecha', hay && scroll.scrollLeft + scroll.clientWidth < scroll.scrollWidth - 2);
-      marco.classList.toggle('mas-izquierda', hay && scroll.scrollLeft > 2);
-      aviso.hidden = !hay;
+        opcion('crudo', ['Crudo', h('span', { class: 'solo-ancho', text: ' (para preparar)' })]),
+        opcion('cocido', ['Cocido', h('span', { class: 'solo-ancho', text: ' (servido)' })])),
+      btn('Compartir', { icon: 'share', cls: 'porciones-compartir', onClick: () => abrirCompartirMenu(app, { dia }), attrs: { 'data-fk': 'porciones-compartir', 'aria-label': 'Compartir por WhatsApp', title: 'Compartir por WhatsApp' } })));
+
+    // Qué se ve: una comida (o el total del día) y todo el hogar o una persona. Se cambia sin cerrar la hoja.
+    const contenido = h('div', { class: 'porciones-contenido', 'aria-live': 'polite' });
+    const marcar = (grupo, b) => { for (const x of grupo.children) x.setAttribute('aria-pressed', String(x === b)); };
+    const pestanas = h('div', { class: 'porciones-comidas', role: 'group', 'aria-label': 'Comida' }, PESTANAS.map((c) => h('button', {
+      type: 'button', class: 'segmento', 'aria-pressed': String(vistaPorciones.comida === c), 'data-fk': `porc-comida-${c}`,
+      'data-autofocus': vistaPorciones.comida === c ? '' : undefined,
+      onclick: (e) => { vistaPorciones.comida = c; marcar(pestanas, e.currentTarget); pintar(); },
+    }, c === 'total' ? 'Total' : COMIDA_NOMBRE[c])));
+    const nombres = hogar.map((p, i) => p.nombre || `Persona ${i + 1}`);
+    const personas = hogar.length < 2 ? null : h('div', { class: 'porciones-personas chips', role: 'group', 'aria-label': 'Ver porciones de' },
+      ['todos', ...hogar.keys()].map((k) => h('button', {
+        type: 'button', class: 'chip', 'aria-pressed': String(vistaPorciones.persona === k), 'data-fk': `porc-persona-${k}`,
+        onclick: (e) => { vistaPorciones.persona = k; marcar(personas, e.currentTarget); pintar(); },
+      }, k === 'todos' ? 'Todos' : nombres[k])));
+    const filtros = h('div', { class: 'porciones-filtros' }, pestanas, personas);
+    cuerpo.append(filtros, contenido);
+    // Alto de los filtros fijos: la fila de personas de la tabla se fija justo debajo.
+    const roFiltros = new ResizeObserver(() => {
+      if (!filtros.isConnected) { roFiltros.disconnect(); return; }
+      contenido.style.setProperty('--filtros-h', `${filtros.offsetHeight}px`);
+    });
+    roFiltros.observe(filtros);
+
+    let notas = null;
+    const pintar = () => {
+      contenido.replaceChildren();
+      const c = vistaPorciones.comida;
+      const k = vistaPorciones.persona;
+      const comidas = c === 'total' ? [] : [c];
+      let t;
+      if (k === 'todos') {
+        t = tablaPorciones(day, dia, hogar, modo, { comidas, total: c === 'total', seccion: false, resumen: c === 'total' });
+        t.tabla.setAttribute('aria-label', `${nombrePestana(c)}: porciones por persona`);
+        // Móvil, hasta 5 personas: cada alimento en su línea y las cantidades debajo, una columna por persona.
+        if (hogar.length <= 5) { t.tabla.classList.add('apilable'); t.tabla.style.setProperty('--n', String(hogar.length)); }
+        contenido.append(marcoDesplazable(t.tabla));
+      } else {
+        t = listaPersona(day, dia, hogar, k, modo, c);
+        contenido.append(t.lista);
+      }
+      // Lo que cambia para quien no come algo, justo debajo de la comida.
+      const cambios = (c === 'total' ? COMIDAS : [c]).flatMap((cc) => (k === 'todos'
+        ? cambiosComida(day, dia, hogar, cc, nombres).map((x) => x.texto)
+        : diaDePersona(day, dia, hogar[k]).cambios.filter((x) => x.comida === cc).map((x) => `${capital(x.a)} en vez de ${minuscula(x.de)}`))
+        .map((x) => (c === 'total' ? `${COMIDA_NOMBRE[cc]}: ${x}` : x)));
+      if (cambios.length) {
+        contenido.append(h('ul', { class: 'porciones-cambios', 'aria-label': 'Cambios para quien no come algo' },
+          cambios.map((x) => h('li', {}, h('span', { class: 'cambio-flecha', 'aria-hidden': 'true', text: '↪ ' }), x))));
+      }
+      // Notas (plegadas): las mismas de antes, sin los cambios, que ya se ven arriba.
+      const abiertas = notas?.open ?? false;
+      const lineas = leyendaPorciones(day, dia, hogar, modo, todoElDia(day, dia, hogar, modo)).filter((x) => !x.startsWith('Para quien no come'));
+      notas = h('details', { class: 'porciones-notas', open: abiertas },
+        h('summary', { text: 'Notas de la tabla' }),
+        h('ul', { class: 'leyenda leyenda-lista' }, lineas.map((x) => h('li', { text: x }))));
+      contenido.append(notas);
     };
-    let ro = null;
-    scroll.addEventListener('scroll', actualizar, { passive: true });
-    ro = new ResizeObserver(actualizar);
-    ro.observe(scroll);
-    cuerpo.append(aviso, marco);
-    requestAnimationFrame(actualizar);
-    cuerpo.append(h('ul', { class: 'leyenda leyenda-lista' }, leyendaPorciones(day, dia, hogar, modo, t).map((x) => h('li', { text: x }))));
+    pintar();
   }, { titulo: `${DIA_NOMBRE[dia]}: porciones`, clase: 'hoja-ancha' });
+}
+
+const capital = (t) => (t ? t[0].toUpperCase() + t.slice(1) : '');
+const minuscula = (t) => (t && !/^[A-ZÁÉÍÓÚ]{2}/.test(t) ? t[0].toLowerCase() + t.slice(1) : t || '');
+
+// Banderas de las notas para todo el día (no solo la comida que se ve).
+function todoElDia(day, dia, hogar, modo) {
+  const t = tablaPorciones(day, dia, hogar, modo);
+  return { hayCocido: t.hayCocido, hayFuera: t.hayFuera, conSup: t.conSup };
+}
+
+// Con varias personas la tabla puede no caber: se desplaza a lo ancho (la columna de alimentos queda
+// fija) y un degradado y un aviso indican que hay más personas a la derecha.
+function marcoDesplazable(tabla) {
+  const scroll = h('div', { class: 'tabla-scroll', tabindex: '0', role: 'region', 'aria-label': 'Porciones por persona' }, tabla);
+  const marco = h('div', { class: 'tabla-marco' }, scroll);
+  const aviso = h('p', { class: 'aviso-desliza', 'aria-hidden': 'true', text: 'Desliza para ver a todas las personas, o elige una arriba' });
+  let ro = null;
+  const actualizar = () => {
+    if (!scroll.isConnected) { ro?.disconnect(); return; }
+    const hay = scroll.scrollWidth - scroll.clientWidth > 2;
+    marco.classList.toggle('mas-derecha', hay && scroll.scrollLeft + scroll.clientWidth < scroll.scrollWidth - 2);
+    marco.classList.toggle('mas-izquierda', hay && scroll.scrollLeft > 2);
+    aviso.hidden = !hay;
+  };
+  scroll.addEventListener('scroll', actualizar, { passive: true });
+  ro = new ResizeObserver(actualizar);
+  ro.observe(scroll);
+  requestAnimationFrame(actualizar);
+  return h('div', { class: 'tabla-envoltura' }, aviso, marco);
+}
+
+// Cantidad de un alimento para una persona: el texto principal y, debajo, el peso aproximado.
+function cantidadDe(food, x, modo) {
+  if (modo === 'crudo' && food.forma === 'cocido' && x.q.g !== undefined) return { texto: textoCrudo(food, x.g), peso: null };
+  return { texto: textoCantidad(food, x.q), peso: pesoUnidades(food, x.q) };
+}
+const partesNombre = (food) => {
+  const [, base, detalle] = food.nombre.match(/^(.*?)(?:\s*(\(.*\)))?$/);
+  return { base, detalle };
+};
+
+// Vista de una persona: lista de alimentos con su cantidad en letra grande, o su total del día.
+function listaPersona(day, dia, hogar, i, modo, c) {
+  const p = hogar[i];
+  const nombre = p.nombre || `Persona ${i + 1}`;
+  const esc = escalasEnvase(day, dia, hogar);
+  const fila = (izq, der, { clase = '', detalle = null, sub = null } = {}) => h('li', { class: `porc-fila ${clase}` },
+    h('span', { class: 'porc-alimento' }, izq, detalle ? h('span', { class: 'alimento-detalle', text: ` ${detalle}` }) : null),
+    h('span', { class: 'porc-cant' }, der, sub ? h('span', { class: 'cant-peso', text: sub }) : null));
+  if (c === 'total') {
+    const v = nutrientesDia(day, dia, p, esc);
+    const dif = Math.round((v.kcal / p.kcal - 1) * 100);
+    const items = COMIDAS.map((cc) => (enCasa(p, dia, cc)
+      ? fila(COMIDA_NOMBRE[cc], `${num(nutrientesComida(cc, day, dia, p, esc[cc] ?? null).kcal)} kcal`)
+      : fila(COMIDA_NOMBRE[cc], 'fuera', { clase: 'porc-fuera' })));
+    items.push(fila('Calorías del día', `${num(v.kcal)} kcal`, { clase: 'porc-total', sub: `meta ${num(p.kcal)} · ${dif > 0 ? '+' : dif < 0 ? '−' : '±'}${Math.abs(dif)} %` }));
+    for (const [clave, n, kg] of [['prot', 'Proteína', 4], ['carb', 'Carbohidratos', 4], ['grasa', 'Grasa', 9]]) {
+      items.push(fila(n, `${num(v[clave])} g`, { sub: `${num(v.kcal > 0 ? (100 * v[clave] * kg) / v.kcal : 0)} % de las kcal` }));
+    }
+    if (p.suplementos) for (const s of SUPLEMENTOS) items.push(fila(s.nombre, `${num(s.gramosDia)} g`, { clase: 'porc-sup' }));
+    return { lista: h('ul', { class: 'porc-persona', 'aria-label': `${nombre}: total del día` }, items) };
+  }
+  if (!enCasa(p, dia, c)) {
+    return { lista: h('p', { class: 'porc-vacio', text: `${nombre} no come el ${COMIDA_NOMBRE[c].toLowerCase()} en casa este día (Ajustes).` }) };
+  }
+  const items = porcionesComida(c, day, dia, p, esc[c] ?? null).map((x) => {
+    const food = FOOD[x.food];
+    const { base, detalle } = partesNombre(food);
+    const { texto, peso } = cantidadDe(food, x, modo);
+    return fila(`${base}${food.forma === 'cocido' ? '\u00a0*' : ''}`, texto, { detalle, sub: peso });
+  });
+  const v = nutrientesComida(c, day, dia, p, esc[c] ?? null);
+  items.push(fila('Energía', `${num(v.kcal)} kcal`, { clase: 'porc-energia', sub: `P ${num(v.prot)} g · C ${num(v.carb)} g · G ${num(v.grasa)} g` }));
+  return { lista: h('ul', { class: 'porc-persona', 'aria-label': `${nombre}: ${COMIDA_NOMBRE[c].toLowerCase()}` }, items) };
 }
 
 // Tabla de porciones de un día (alimentos × personas), para la hoja «Porciones» y la versión impresa.
 // compacta: sin la energía de cada comida ni los macronutrientes del total (solo las calorías del día).
-export function tablaPorciones(day, dia, hogar, modo, { compacta = false } = {}) {
+// comidas: las que se muestran; total: suplementos y total del día; seccion: un rótulo por comida;
+// resumen: en el total, las kcal de cada comida antes de las del día.
+export function tablaPorciones(day, dia, hogar, modo, { compacta = false, comidas = COMIDAS, total = true, seccion = true, resumen = false } = {}) {
   let hayCocido = false;
   let hayFuera = false;
   const esc = escalasEnvase(day, dia, hogar);
   const tabla = h('table', { class: 'tabla-porciones' });
-  tabla.append(h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: 'Alimento' }), hogar.map((p, i) => h('th', { scope: 'col', class: 'col-persona' },
+  tabla.append(h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: comidas.length ? 'Alimento' : '' }), hogar.map((p, i) => h('th', { scope: 'col', class: 'col-persona' },
     h('span', { class: 'persona-nombre', text: p.nombre || `Persona ${i + 1}` }),
     trozos([p.genero, p.kcal.toLocaleString('es-CO')], 'persona-meta'))))));
   const tb = h('tbody');
-  for (const c of COMIDAS) {
-    tb.append(h('tr', { class: 'fila-seccion' }, h('th', { scope: 'rowgroup', colspan: String(hogar.length + 1), text: COMIDA_NOMBRE[c] })));
+  for (const c of comidas) {
+    if (seccion) tb.append(h('tr', { class: 'fila-seccion' }, h('th', { scope: 'rowgroup', colspan: String(hogar.length + 1), text: COMIDA_NOMBRE[c] })));
     const porPersona = hogar.map((p) => porcionesComida(c, day, dia, p, esc[c] ?? null));
     const fuera = hogar.map((p) => !enCasa(p, dia, c));
     if (fuera.some(Boolean)) hayFuera = true;
@@ -455,17 +583,15 @@ export function tablaPorciones(day, dia, hogar, modo, { compacta = false } = {})
     for (const f of foods) {
       const food = FOOD[f];
       if (food.forma === 'cocido') hayCocido = true;
-      const [, base, detalle] = food.nombre.match(/^(.*?)(?:\s*(\(.*\)))?$/);
+      const { base, detalle } = partesNombre(food);
       tb.append(h('tr', {}, h('th', { scope: 'row' }, `${base}${food.forma === 'cocido' ? '\u00a0*' : ''}`,
         detalle ? h('span', { class: 'alimento-detalle', text: ` ${detalle}` }) : null),
         porPersona.map((lst, i) => {
           if (fuera[i]) return celdaFuera();
           const x = lst.find((y) => y.food === f);
           if (!x) return h('td', { class: 'cant', text: '—' });
-          const crudo = modo === 'crudo' && food.forma === 'cocido' && x.q.g !== undefined;
-          if (crudo) return h('td', { class: 'cant', text: textoCrudo(food, x.g) });
-          const peso = pesoUnidades(food, x.q);
-          return h('td', { class: 'cant' }, textoCantidad(food, x.q), peso ? h('span', { class: 'cant-peso', text: peso }) : null);
+          const { texto, peso } = cantidadDe(food, x, modo);
+          return h('td', { class: 'cant' }, texto, peso ? h('span', { class: 'cant-peso', text: peso }) : null);
         })));
     }
     // Energía de la comida (informativa): la misma cuenta que usa el motor para las reglas.
@@ -478,6 +604,15 @@ export function tablaPorciones(day, dia, hogar, modo, { compacta = false } = {})
   }
   // Suplementos (Ajustes → «Uso de creatina»): la dosis del día de quien lo tiene activo; no suma energía.
   const conSup = hogar.some((p) => p.suplementos);
+  if (!total) { tabla.append(tb); return { tabla, hayCocido, hayFuera, conSup }; }
+  if (resumen) {
+    tb.append(h('tr', { class: 'fila-seccion' }, h('th', { scope: 'rowgroup', colspan: String(hogar.length + 1), text: 'Energía de cada comida' })));
+    for (const c of COMIDAS) {
+      tb.append(h('tr', { class: 'fila-resumen' }, h('th', { scope: 'row', text: COMIDA_NOMBRE[c] }), hogar.map((p) => (enCasa(p, dia, c)
+        ? h('td', { class: 'cant', text: `${num(nutrientesComida(c, day, dia, p, esc[c] ?? null).kcal)} kcal` })
+        : h('td', { class: 'cant cant-fuera', text: 'fuera' })))));
+    }
+  }
   if (conSup) {
     tb.append(h('tr', { class: 'fila-seccion' }, h('th', { scope: 'rowgroup', colspan: String(hogar.length + 1), text: 'Suplementos' })));
     for (const s of SUPLEMENTOS) {
