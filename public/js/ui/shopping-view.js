@@ -185,7 +185,7 @@ function resumenCosto(c, personas) {
         h('span', { class: 'costo-etiqueta', text: 'en caja, con paquetes enteros (lo que sobra queda para la semana siguiente)' }))),
     h('details', { class: 'costo-nota' },
       h('summary', { 'data-fk': 'costo-como', text: 'Cómo se calcula' }),
-      h('p', { text: `Cada producto muestra lo que cuesta lo que se come de él esta semana: gramos de compra × precio por gramo (la misma cuenta con la que «Optimizar día» desempata entre mejoras parecidas). ${fuente}${c.sinPrecio.length ? ` Sin precio: ${c.sinPrecio.join(', ')}.` : ''}` })));
+      h('p', { text: `Cada producto muestra lo que cuesta lo que se come de él esta semana: gramos de compra × precio por gramo (la misma cuenta con la que «Optimizar día» desempata entre mejoras parecidas). «En caja» suma los paquetes enteros que pide la lista; lo que dura varias semanas (como la creatina) cuenta solo lo de esta semana. ${fuente}${c.sinPrecio.length ? ` Sin precio: ${c.sinPrecio.join(', ')}.` : ''}` })));
 }
 
 // Producto concreto (marca, presentación, tienda) donde importa: data/purchase.js, PRODUCTOS.

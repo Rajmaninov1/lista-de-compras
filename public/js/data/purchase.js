@@ -125,7 +125,7 @@ export const PRODUCTOS = {
   bebida_proteica: { marca: 'ZOI', detalle: 'colágeno marino hidrolizado con proteína de suero, fortificado; 510 g (≈ 17 porciones de 30 g), vainilla o coco', tienda: 'D1', precio: '$17.950',
     url: 'https://www.d1.com.co/colageno-hodrolizado-marino-zoi-510-g-12009813/p', etiquetaUrl: 'Ver en D1' },
   granola: { marca: 'Toning', detalle: 'granola, bolsa de 1 kg', precio: '$21.000', url: 'https://toning.com.co/granolas/granola-precio-especial2012-11-16-20-48-00', etiquetaUrl: 'Ver en Toning' },
-  creatina: { marca: 'Vitanas', detalle: 'Creatine Time, creatina monohidratada en polvo', url: 'https://vitanas.com.co/producto/creatine-time/', etiquetaUrl: 'Ver en Vitanas' },
+  creatina: { marca: 'Vitanas', detalle: 'Creatine Time, creatina monohidratada en polvo, frasco de 300 g (300 porciones de 1 g; la dosis de la app es 3 g al día)', precio: '$150.000', url: 'https://vitanas.com.co/producto/creatine-time/', etiquetaUrl: 'Ver en Vitanas' },
   hojuelas_maiz: { marca: "Kellogg's Corn Flakes", detalle: 'original, no azucaradas (no las escarchadas); caja de 500 g', tienda: 'Éxito', precio: '$20.000', url: exito('corn flakes kelloggs') },
   sardinas: { marca: 'Carlo Forte', detalle: 'conserva de pescado en salsa de tomate, lata de 400 g (280 g escurridos)', tienda: 'D1', precio: '$6.990' },
   trucha: { marca: 'Captain Bay', detalle: 'trucha congelada, 800 g', tienda: 'D1', precio: '$23.900' },

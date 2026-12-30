@@ -187,7 +187,7 @@ export function presentar(item, a) {
         const semanas = Math.floor(item.pres.cantidad / a.uso);
         texto = `1 ${item.pres.nombre}, alcanza ~${semanas} semanas (compra solo si se acabó)`;
         mostrada = 1;
-        cant = `1 ${item.pres.nombre}`; compraG = item.pres.cantidad;
+        cant = `1 ${item.pres.nombre}`; compraG = a.uso; // dura varias semanas: en caja cuenta solo lo de esta
         notas.push(`Alcanza ~${semanas} semanas: compra solo si se acabó`);
       } else {
         const { n, falta } = envasesConMargen(a.uso, item.pres.cantidad);

@@ -51,6 +51,7 @@ export const PRECIOS = {
   bebida_almendras: [63.5, 'u'],
   proteina_vegetal: [32, 'u'], // chocolate o vainilla (Dollarcity)
   bebida_proteica: [1059 / 30, 'u'], // $1.059 por porción de 30 g
+  creatina: [150000 / 300, 'u'], // Creatine Time (Vitanas): $150.000 el frasco de 300 g (300 porciones de 1 g)
 };
 
 // ── Precios de la semana con el SIPSA (DANE) ─────────────────────────────────────────────────────

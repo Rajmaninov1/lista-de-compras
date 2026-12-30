@@ -13,11 +13,13 @@ test('el costo de la lista es la cuenta de la app (lo que se come) y en caja cue
     const sem = semanaInicial(modo);
     const lista = generarLista(sem, HOGAR_POR_DEFECTO);
     const c = costosLista(lista);
-    const app = DIAS.reduce((s, d) => s + costoDia(sem[d], d, HOGAR_POR_DEFECTO), 0);
+    // Las comidas (lo que compara el optimizador) más la creatina, que es igual todos los días.
+    const creatina = HOGAR_POR_DEFECTO.filter((p) => p.suplementos).length * 7 * 3 * PRECIO_G.creatina;
+    const app = DIAS.reduce((s, d) => s + costoDia(sem[d], d, HOGAR_POR_DEFECTO), 0) + creatina;
     assert.ok(Math.abs(c.consumo - app) < 1, `${modo}: ${c.consumo} vs ${app}`);
     assert.ok(Math.abs(Object.values(c.cats).reduce((a, b) => a + b, 0) - c.consumo) < 1e-6);
     assert.ok(c.compra >= c.consumo * 0.97, `${modo}: en caja ${c.compra} frente a ${c.consumo}`);
-    assert.deepEqual(c.sinPrecio, ['Creatina']);
+    assert.deepEqual(c.sinPrecio, []);
   }
 });
 
