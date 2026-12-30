@@ -666,3 +666,13 @@ body.modo-super .progreso progress { display: none; }
 .icono-mini { width: 0.95rem; height: 0.95rem; }
 body.modo-super .item-producto { padding-left: calc(2rem + 1rem); }
 @media (min-width: 900px) { .vista-lista { max-width: 48rem; margin-inline: auto; } }
+/* Cabecera de la lista: en móvil, apilada; desde 600 px, filas a todo el ancho. */
+.cabecera-fila { display: flex; flex-direction: column; align-items: stretch; }
+.cabecera-fila .lista-botones { margin-top: 0.25rem; }
+@media (min-width: 600px) {
+  .cabecera-fila { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem 1rem; }
+  .cabecera-fila h1 { margin: 0; }
+  .cabecera-fila .lista-botones { margin: 0; }
+  .cabecera-semana { margin: 0.75rem 0; }
+  .cabecera-semana .lista-semana, .cabecera-semana .selector-semana { margin: 0; }
+}

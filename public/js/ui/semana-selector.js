@@ -15,12 +15,12 @@ export function selectorSemana(app) {
     boton('actual', 'Esta semana', actual), boton('proxima', 'Próxima semana', prox));
 }
 
-// Título, selector, semana y (en la próxima) la nota de cómo se arma: cabecera de la lista.
-export function cabeceraSemana(app, sem, { titulo, clsTitulo }) {
+// Cabecera de la lista: título y acciones en una fila; debajo, selector y semana; en la próxima, la nota de
+// cómo se arma. En pantallas anchas cada fila ocupa todo el ancho (texto a la izquierda, controles a la derecha).
+export function cabeceraSemana(app, sem, { titulo, clsTitulo, acciones = null }) {
   return [
-    h('h1', { class: clsTitulo, tabindex: '-1', text: titulo }),
-    selectorSemana(app),
-    h('p', { class: 'lista-semana', text: etiquetaSemana(sem.weekId) }),
+    h('div', { class: 'cabecera-fila' }, h('h1', { class: clsTitulo, tabindex: '-1', text: titulo }), acciones),
+    h('div', { class: 'cabecera-fila cabecera-semana' }, selectorSemana(app), h('p', { class: 'lista-semana', text: etiquetaSemana(sem.weekId) })),
     sem.proxima ? notaProxima(MODO_NOMBRE[app.state.config.menuInicial] ?? 'Variado') : null,
   ].filter(Boolean);
 }
