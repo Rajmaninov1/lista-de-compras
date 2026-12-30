@@ -587,7 +587,7 @@ body.modo-super .progreso progress { display: none; }
 .vista-ajustes .personas.personas-una { display: flex; margin: 0; }
 .hoja-persona .personas-una .persona { border: 0; padding: 0; background: none; }
 /* Pasar a otro dispositivo (arriba en Ajustes) y hoja de exportar. */
-.pasar-config { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; margin: 0 0 1.5rem; padding: 0.85rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.pasar-config { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; margin: 1rem 0 1.75rem; padding: 0.85rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .pasar-config-texto { flex: 1 1 16rem; }
 .pasar-config-titulo { margin: 0 0 0.2rem; font-size: 1rem; }
 .pasar-config-texto .texto-ayuda { margin: 0; }
