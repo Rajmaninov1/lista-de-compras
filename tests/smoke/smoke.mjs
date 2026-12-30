@@ -378,13 +378,35 @@ try {
   assert.equal(await page.locator('.kcal-input').first().inputValue(), '2.100');
   paso('ajustes: «2.100» se interpreta como 2100');
 
-  // Ajustes: edad
-  await page.locator('[data-fk$="-51-70"]').first().click();
-  await page.locator('.aviso', { hasText: 'Edad de' }).waitFor();
-  assert.equal(await page.locator('[data-fk$="-51-70"]').first().getAttribute('aria-pressed'), 'true');
-  await page.screenshot({ path: join(SHOTS, 'ajustes-edad-390.png') });
-  await page.locator('[data-fk$="-19-50"]').first().click();
-  paso('ajustes: edad de una persona');
+  // Ajustes: edad en años y calculadora de calorías (hombre de 55 años, 80 kg, 178 cm, actividad ligera:
+  // Mifflin-St Jeor 1.642,5 × 1,375 ≈ 2.258 → 2.250 kcal)
+  const persona1 = page.locator('.persona').first();
+  const anios = persona1.locator('[data-fk^="anios-"]');
+  await anios.fill('55');
+  await anios.press('Tab');
+  await persona1.locator('.nota-campo', { hasText: 'Sin la edad' }).waitFor({ state: 'detached' });
+  await persona1.locator('[data-fk^="calc-"]').click();
+  await page.locator('.persona').first().locator('[data-fk^="peso-"]').waitFor();
+  for (const [campo, v] of [['peso', '80'], ['estatura', '178']]) {
+    const c = page.locator('.persona').first().locator(`[data-fk^="${campo}-"]`);
+    await c.fill(v);
+    await c.press('Tab');
+  }
+  await page.locator('.persona').first().locator('.calc-resultado', { hasText: 'Sugeridas: 2.250 kcal' }).waitFor();
+  await page.screenshot({ path: join(SHOTS, 'ajustes-calculadora-390.png') });
+  await page.locator('.persona').first().locator('[data-fk^="usar-kcal-"]').click();
+  await page.locator('.aviso', { hasText: 'Calorías de' }).waitFor();
+  assert.equal(await page.locator('.kcal-input').first().inputValue(), '2.250');
+  // Vuelta a como estaba (2.100 kcal, sin edad, peso ni estatura) para los pasos siguientes.
+  for (const campo of ['anios', 'peso', 'estatura']) {
+    const c = page.locator('.persona').first().locator(`[data-fk^="${campo}-"]`);
+    await c.fill('');
+    await c.press('Tab');
+  }
+  await page.locator('.kcal-input').first().fill('2.100');
+  await page.locator('.kcal-input').first().press('Tab');
+  await page.locator('.persona').first().locator('.nota-campo', { hasText: 'Sin la edad' }).waitFor();
+  paso('ajustes: edad en años y calculadora de calorías');
 
   // Ajustes: reparto de las comidas (preset y personalizado, con validación de la suma)
   await page.locator('[data-fk="reparto-almuerzo_fuerte"]').click();

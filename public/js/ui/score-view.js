@@ -5,7 +5,7 @@ import { mostrar, notaDia, notaSemana } from '../core/score.js';
 import { DIA_NOMBRE } from '../core/menu.js';
 import { abrirHoja } from './sheet.js';
 
-export const TEXTO_INFO = 'Las cantidades y la nota se calculan según el número de personas, las calorías diarias, el género y la edad de cada una (adultos). El sodio incluye 2 g de sal de cocina por persona al día. No contempla embarazo ni lactancia.';
+export const TEXTO_INFO = 'Las cantidades y la nota se calculan según el número de personas y el perfil de cada una: calorías, género, edad (desde 4 años), embarazo o lactancia y, si entrena, la meta de proteína por peso. El sodio incluye 2 g de sal de cocina por persona al día.';
 
 export function letraDe(nota) { return mostrar(nota); }
 

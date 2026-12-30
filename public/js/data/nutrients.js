@@ -5,7 +5,7 @@
 // semanal: se califica sobre la media de la semana y no en cada día (omega-3: basta con pescado
 //   graso 2–3 veces por semana; un día sin pescado no es un día peor).
 
-import { META_PROT, META_FIBRA, metaEdad, ulEdad } from './targets.js';
+import { META_PROT, META_FIBRA, metaEdad, ulEdad, maxEdad, protConPeso } from './targets.js';
 
 export const NUTRIENTS = [
   { id: 'kcal', clave: 'kcal', nombre: 'energía', tipo: 'objetivo', peso: 3 },
@@ -46,12 +46,15 @@ export const NUTRIENTS = [
 
 export const NUTRIENTS_DIA = NUTRIENTS.filter((n) => !n.semanal);
 
-export function metaDe(n, genero, K, edad) {
-  const m = metaEdad(n.clave, genero, edad) ?? n.meta[genero];
-  return typeof m === 'function' ? m(K) : m;
+// perfil: perfilDe(persona) de targets.js, o solo el grupo de edad («51-70»).
+export function metaDe(n, genero, K, perfil) {
+  const m = metaEdad(n.clave, genero, perfil) ?? n.meta[genero];
+  const v = typeof m === 'function' ? m(K) : m;
+  return n.clave === 'prot' ? protConPeso(v, K, perfil) : v;
 }
 
-export const ulDe = (n, edad) => (n.ul ? ulEdad(n.clave, edad) ?? n.ul : n.ul);
+export const ulDe = (n, perfil) => (n.ul ? ulEdad(n.clave, perfil) ?? n.ul : n.ul);
+export const maxDe = (n, perfil) => maxEdad(n.clave, perfil) ?? n.max;
 
 // Variedad vegetal: plantas distintas en la semana (frutas, verduras, granos, legumbres, frutos secos y
 // semillas). Solo cuenta en la nota de la semana.

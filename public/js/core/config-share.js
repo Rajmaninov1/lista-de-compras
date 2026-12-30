@@ -44,7 +44,12 @@ export function datosExportacion(state) {
   const { config, prefs, semana } = state;
   return {
     v: 1,
-    config: { personas: config.personas.map(({ id, nombre, genero, kcal, edad, suplementos }) => ({ id, nombre, genero, kcal, edad, suplementos })), menuInicial: config.menuInicial, reparto: config.reparto },
+    config: {
+      personas: config.personas.map(({ id, nombre, genero, kcal, edad, suplementos, anios, peso, estatura, actividad, objetivo, estado, protPorKg }) => ({
+        id, nombre, genero, kcal, edad, suplementos, anios, peso, estatura, actividad, objetivo, estado, protPorKg,
+      })),
+      menuInicial: config.menuInicial, reparto: config.reparto,
+    },
     prefs: { ocultarComprados: prefs.ocultarComprados, modoSuper: prefs.modoSuper, pesoPorciones: prefs.pesoPorciones },
     semana: { weekId: semana.weekId, menuInicial: semana.menuInicial, menus: semana.menus, dias: semana.dias, fijadas: semana.fijadas, descartadas: semana.descartadas },
   };

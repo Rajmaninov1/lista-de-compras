@@ -529,3 +529,18 @@ body.modo-super .progreso progress { display: none; }
   .menu-cab { gap: 0.5rem; }
 }
 .ranura-ayuda { margin: -0.25rem 0 0.5rem; font-size: 0.85rem; color: var(--muted); }
+/* Perfil de la persona: edad, embarazo o lactancia y calculadora de kcal. */
+.campo-num { display: flex; flex-direction: column; gap: 0.25rem; }
+.campo-num-control { display: inline-flex; align-items: center; gap: 0.4rem; }
+.num-input { width: 5.5rem; min-height: 44px; padding: 0 0.6rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: inherit; font: inherit; font-variant-numeric: tabular-nums; }
+.campo-unidad, .nota-campo { color: var(--muted); font-size: 0.85rem; }
+.nota-campo { margin: 0; }
+.fila-edad { display: flex; flex-direction: column; gap: 0.25rem; }
+.select { min-height: 44px; padding: 0 0.5rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: inherit; font: inherit; max-width: 100%; }
+.campo-estado, .campo-select { display: flex; flex-direction: column; gap: 0.25rem; }
+.calculadora { border-top: 1px solid var(--border); padding-top: 0.5rem; }
+.calculadora summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.calculadora[open] { display: flex; flex-direction: column; gap: 0.6rem; }
+.calc-campos { display: flex; gap: 1rem; flex-wrap: wrap; }
+.calc-resultado { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.calc-resultado p { margin: 0; }

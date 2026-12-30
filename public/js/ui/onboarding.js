@@ -1,7 +1,8 @@
 // Bienvenida (§10): «¿Quiénes comen en casa?». Los cambios son un borrador hasta «Ver el menú».
 
 import { h, btn } from './dom.js';
-import { MAX_PERSONAS, nuevoId } from '../core/household.js';
+import { MAX_PERSONAS, nuevoId, validarPerfil, PERFIL_VACIO } from '../core/household.js';
+import { EDADES, EDAD_DEFECTO } from '../data/targets.js';
 import { tarjetaPersona } from './settings-view.js';
 import { TEXTO_INFO } from './score-view.js';
 import { abrirImportar } from './config-share-view.js';
@@ -12,7 +13,14 @@ export function renderBienvenida(app, alTerminar) {
   if (!borrador) borrador = app.hogar().map((p) => ({ ...p }));
   const ctx = {
     refrescar: () => app.render(),
-    actualizar: (id, campos) => { borrador = borrador.map((p) => (p.id === id ? { ...p, ...campos, revisar: false } : p)); app.render(); },
+    actualizar: (id, campos) => {
+      borrador = borrador.map((p) => {
+        if (p.id !== id) return p;
+        const q = { ...p, ...campos, revisar: false };
+        return { ...q, ...validarPerfil(q, q.genero) };
+      });
+      app.render();
+    },
     paso: (p, nuevo) => { borrador = borrador.map((x) => (x.id === p.id ? { ...x, kcal: nuevo } : x)); app.render(); },
     quitar: (p) => { if (borrador.length > 1) { borrador = borrador.filter((x) => x.id !== p.id); app.render(); } },
   };
@@ -28,7 +36,7 @@ export function renderBienvenida(app, alTerminar) {
       icon: 'plus', attrs: { disabled: borrador.length >= MAX_PERSONAS, 'data-fk': 'b-anadir' },
       onClick: () => {
         const u = borrador[borrador.length - 1];
-        borrador = [...borrador, { id: nuevoId(), nombre: '', genero: u.genero, kcal: u.kcal, edad: u.edad, suplementos: u.suplementos, revisar: false }];
+        borrador = [...borrador, { id: nuevoId(), nombre: '', genero: u.genero, kcal: u.kcal, suplementos: u.suplementos, revisar: false, ...PERFIL_VACIO, edad: EDADES.includes(u.edad) ? u.edad : EDAD_DEFECTO }];
         app.render();
       },
     }),

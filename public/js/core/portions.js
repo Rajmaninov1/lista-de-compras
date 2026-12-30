@@ -15,6 +15,7 @@ import { FOOD, gramos } from '../data/foods.js';
 import { DESAYUNO } from '../data/breakfast.js';
 import { CENA as CENA_DATOS } from '../data/dinner.js';
 import { itemsDe, claveComida, COMIDAS } from './menu.js';
+import { perfilDe, esMenor, META_PROT } from '../data/targets.js';
 
 // Kcal por defecto de una persona nueva (se cambian en Ajustes).
 export const K0 = { H: 1900, M: 1230 };
@@ -62,8 +63,20 @@ const FRUTAS = new Set([DESAYUNO, CENA_DATOS].flatMap((m) => m.ranuras.filter((r
   .flatMap((r) => r.opciones.flatMap((o) => o.items.map((x) => x.food)))));
 const rolDe = (food) => (FRUTAS.has(food) ? 'fruta' : GRASAS_Y_POLVOS.has(food) ? 'grasa' : FOOD[food].rol);
 
-// Factores de escala por categoría.
-export function factores(items, K, T) {
+// Proteína por peso (quien entrena): los proteicos suben en la proporción entre su meta por peso y la de las
+// kcal, hasta 1,6 veces.
+export function factorProteina(persona) {
+  const { protG } = perfilDe(persona);
+  if (!protG) return 1;
+  const K = acotarKcal(persona.kcal);
+  return clamp(Math.min(protG, (0.33 * K) / 4) / META_PROT[persona.genero](K), 1, 1.6);
+}
+
+// Lo que cambia las porciones de una persona además de sus kcal (para las cachés).
+export const clavePorciones = (p) => `${p.genero}|${p.kcal}|${esMenor(perfilDe(p).edad) ? perfilDe(p).edad : ''}|${factorProteina(p).toFixed(3)}`;
+
+// Factores de escala por categoría. fProt: factorProteina de la persona.
+export function factores(items, K, T, fProt = 1) {
   const r = acotarKcal(K) / REF_KCAL;
   const fFruta = clamp(Math.sqrt(r), 0.75, 1.15);
   const fGrasa = clamp(r ** 0.75, 0.6, 1.3);
@@ -75,7 +88,7 @@ export function factores(items, K, T) {
     else if (rol === 'fijo') F += k; else if (rol === 'proteico') P += k; else E += k;
   }
   // Proteicos: base parecida para todos (√r); con pocas kcal pesan más en el plato.
-  let p = clamp(Math.sqrt(r), 0.75, 1.4);
+  let p = clamp(Math.sqrt(r), 0.75, 1.4) * fProt;
   let e;
   if (E > 0) e = clamp((T - F - P * p) / E, 0, 5);
   else e = 1;
@@ -103,7 +116,9 @@ export function gramosCrudos(food, g) {
 // propios mínimos (la legumbre queda alta: es la fuente de hierro del almuerzo). Lo que no cabe
 // sube un poco las kcal del día.
 // Carne: 120 g para hombres desde 1.600 kcal (30 g más que la base); 90 g para el resto. Pescado: 120 g para todos.
+// Niños de 4 a 13 años: 60 g de carne y 80 g de pescado (MINIMOS_NINOS).
 export const MINIMOS_ALMUERZO = { carboKcal: 110, carneG: { H: 120, M: 90 }, carneKcalH: 1600, pescadoG: 120, huevoU: 1, legumbreG: 110, aceiteG: 3 };
+export const MINIMOS_NINOS = { carneG: 60, pescadoG: 80 };
 const PESCADOS = new Set(['tilapia', 'trucha', 'salmon', 'sardinas', 'atun']);
 const LEGUMBRES = new Set(['lentejas', 'frijoles', 'garbanzos', 'arveja']);
 const ACOMPANAMIENTOS = new Set(['aguacate', 'salsa_tomate']);
@@ -117,8 +132,10 @@ const tipoAlmuerzo = (id) => {
 };
 
 // Devuelve true si cambió algo.
-function minimosAlmuerzo(filas, genero, K) {
-  const M = MINIMOS_ALMUERZO;
+function minimosAlmuerzo(filas, persona) {
+  const { genero, kcal: K } = persona;
+  const nino = ['4-8', '9-13'].includes(perfilDe(persona).edad);
+  const M = nino ? { ...MINIMOS_ALMUERZO, carneG: { H: MINIMOS_NINOS.carneG, M: MINIMOS_NINOS.carneG }, pescadoG: MINIMOS_NINOS.pescadoG } : MINIMOS_ALMUERZO;
   const antes = filas.map((x) => x.g);
   const de = (t) => filas.filter((x) => tipoAlmuerzo(x.food) === t);
   let extra = 0;
@@ -208,7 +225,7 @@ const claveEscala = (e) => (e ? Object.keys(e).sort().map((f) => `${f}:${e[f]}`)
 export function porcionesComida(comida, day, dia, persona, escala = null) {
   const sel = comida === 'desayuno' ? COMIDAS.map((c) => claveComida(c, day)).join('/') : claveComida(comida, day);
   const r = REPARTO;
-  const key = `${comida}|${persona.genero}|${persona.kcal}|${r.desayuno},${r.almuerzo},${r.cena}|${sel}|${claveEscala(escala)}`;
+  const key = `${comida}|${clavePorciones(persona)}|${r.desayuno},${r.almuerzo},${r.cena}|${sel}|${claveEscala(escala)}`;
   let out = cachePorciones.get(key);
   if (!out) {
     out = Object.freeze(calcularPorciones(comida, day, dia, persona, escala).map((x) => Object.freeze(x)));
@@ -222,7 +239,7 @@ function calcularPorciones(comida, day, dia, persona, escala) {
   const { genero, kcal: K } = persona;
   const items = itemsDe(comida, day);
   const T = objetivo(comida, dia, genero, K);
-  const fac = factores(items, K, T);
+  const fac = factores(items, K, T, factorProteina(persona));
   const filas = [];
   for (const it of items) {
     const food = FOOD[it.food];
@@ -238,7 +255,7 @@ function calcularPorciones(comida, day, dia, persona, escala) {
       f.g = Math.max(f.g, PAN_MIN_FRACCION * gramos(FOOD[f.food], f.it.q) * f.k);
     }
   }
-  if (comida === 'almuerzo') minimosAlmuerzo(filas, genero, K);
+  if (comida === 'almuerzo') minimosAlmuerzo(filas, persona);
   // Alimentos que se sirven enteros (huevo): nunca medio huevo. Sube a la unidad siguiente solo desde
   // ,65 (2,6 → 2; 2,75 → 3), porque con kcal bajas el desayuno ya va sobre su meta por el mínimo de
   // pan; al menos 1. Va antes del equilibrio del desayuno, que compensa con el resto.

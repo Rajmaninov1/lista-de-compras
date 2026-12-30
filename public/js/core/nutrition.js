@@ -1,9 +1,9 @@
 // Suma de nutrientes por persona y día, con caché (§7 «Rendimiento»).
 
 import { FOOD, NUTRIENT_KEYS, SUPLEMENTOS } from '../data/foods.js';
-import { SAL_COCINA } from '../data/targets.js';
+import { SAL_COCINA, SUPLEMENTO_PRENATAL, perfilDe } from '../data/targets.js';
 import { COMIDAS, claveComida } from './menu.js';
-import { porcionesComida, objetivo, acotarKcal } from './portions.js';
+import { porcionesComida, objetivo, acotarKcal, clavePorciones } from './portions.js';
 
 const cache = new Map();
 const MAX_CACHE = 50000;
@@ -37,7 +37,7 @@ export function nutrientesComida(comida, day, dia, persona, escala = null) {
   const ek = escala ? Object.entries(escala).map(([f, k]) => `${f}:${k.toFixed(6)}`).join(',') : '';
   // El desayuno depende también del almuerzo y la cena (equilibrio del día en portions.js).
   const sel = comida === 'desayuno' ? COMIDAS.map((c) => claveComida(c, day)).join('/') : claveComida(comida, day);
-  const key = `${comida}|${persona.genero}|${K}|${T.toFixed(6)}|${dia}|${sel}|${ek}`;
+  const key = `${comida}|${clavePorciones(persona)}|${T.toFixed(6)}|${dia}|${sel}|${ek}`;
   let v = cache.get(key);
   if (!v) {
     v = nutrientesDeItems(porcionesComida(comida, day, dia, persona, escala));
@@ -52,6 +52,8 @@ export function aporteSuplementos(persona) {
   if (persona.suplementos) {
     for (const s of SUPLEMENTOS) for (const [k, x] of Object.entries(s.aporta)) v[k] += x;
   }
+  // Embarazo y lactancia: el ácido fólico del suplemento prenatal.
+  if (perfilDe(persona).estado) for (const [k, x] of Object.entries(SUPLEMENTO_PRENATAL)) v[k] += x;
   return v;
 }
 

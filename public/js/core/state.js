@@ -4,7 +4,8 @@
 import { DIAS, aplicarCambio, cloneDay, ranurasDe, diaInicial, MENUS_ID } from './menu.js';
 import { validarReparto } from './portions.js';
 import { diaValido } from './compat.js';
-import { MAX_PERSONAS, nuevoId } from './household.js';
+import { MAX_PERSONAS, nuevoId, validarPerfil, PERFIL_VACIO } from './household.js';
+import { EDADES, EDAD_DEFECTO } from '../data/targets.js';
 import { semanaNueva } from './storage.js';
 import { reconciliar } from './shopping.js';
 
@@ -137,14 +138,20 @@ export function restablecerSemana(state) {
 const conPersonas = (state, f) => ({ ...state, config: { ...state.config, personas: f(state.config.personas.map((p) => ({ ...p }))) } });
 
 export function actualizarPersona(state, id, campos) {
-  return conPersonas(state, (ps) => ps.map((p) => (p.id === id ? { ...p, ...campos, revisar: false } : p)));
+  // El perfil se vuelve a validar: la edad en años fija el grupo de edad, y cambiar de género o de edad
+  // puede retirar el embarazo o el objetivo de peso.
+  return conPersonas(state, (ps) => ps.map((p) => {
+    if (p.id !== id) return p;
+    const q = { ...p, ...campos, revisar: false };
+    return { ...q, ...validarPerfil(q, q.genero) };
+  }));
 }
 
 export function anadirPersona(state) {
   return conPersonas(state, (ps) => {
     if (ps.length >= MAX_PERSONAS) return ps;
     const u = ps[ps.length - 1];
-    return [...ps, { id: nuevoId(), nombre: '', genero: u.genero, kcal: u.kcal, edad: u.edad, suplementos: u.suplementos, revisar: false }];
+    return [...ps, { id: nuevoId(), nombre: '', genero: u.genero, kcal: u.kcal, suplementos: u.suplementos, revisar: false, ...PERFIL_VACIO, edad: EDADES.includes(u.edad) ? u.edad : EDAD_DEFECTO }];
   });
 }
 

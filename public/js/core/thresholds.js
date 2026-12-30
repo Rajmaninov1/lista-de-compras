@@ -1,12 +1,12 @@
 // Reglas de salud duras por persona (data/targets.js): mínimos del día, grasa y grasa saturada.
 // El omega-3 se exige sobre la media de la semana (cumpleSemana).
 
-import { BLOQUEO_MINIMOS, TOL_META, GRASA_MIN, GRASA_MAX, SAT_MAX, OMEGA3_SEMANA_G_DIA, metaEdad } from '../data/targets.js';
+import { BLOQUEO_MINIMOS, TOL_META, GRASA_MIN, GRASA_MAX, SAT_MAX, OMEGA3_SEMANA_G_DIA, metaEdad, perfilDe, protConPeso } from '../data/targets.js';
 import { acotarKcal } from './portions.js';
 
 const cache = new Map();
 
-export const claveP = (p) => `${p.genero}|${acotarKcal(p.kcal)}|${p.suplementos ? 1 : 0}|${p.edad ?? ''}`;
+export const claveP = (p) => { const f = perfilDe(p); return `${p.genero}|${acotarKcal(p.kcal)}|${p.suplementos ? 1 : 0}|${f.edad}|${f.estado ?? ''}|${f.protG ?? ''}`; };
 
 export const fraccionGrasa = (v) => (v.kcal > 0 ? (9 * v.grasa) / v.kcal : 0);
 export const fraccionSat = (v) => (v.kcal > 0 ? (9 * v.grasaSat) / v.kcal : 0);
@@ -14,7 +14,13 @@ export const fraccionSat = (v) => (v.kcal > 0 ? (9 * v.grasaSat) / v.kcal : 0);
 export function calcularUmbrales(persona) {
   const K = acotarKcal(persona.kcal);
   const min = {};
-  for (const b of BLOQUEO_MINIMOS) min[b.clave] = (metaEdad(b.clave, persona.genero, persona.edad) ?? b.meta[persona.genero](K)) * (b.tol ?? TOL_META);
+  const pf = perfilDe(persona);
+  for (const b of BLOQUEO_MINIMOS) {
+    // La proteína es una regla de las kcal (PROT_MIN): no cambia con la edad; sí con la meta por peso.
+    let m = b.clave === 'prot' ? b.meta[persona.genero](K) : metaEdad(b.clave, persona.genero, pf) ?? b.meta[persona.genero](K);
+    if (b.clave === 'prot') m = protConPeso(m, K, pf) === m ? m : Math.max(m, 0.9 * protConPeso(m, K, pf));
+    min[b.clave] = m * (b.tol ?? TOL_META);
+  }
   return { min, grasaMin: GRASA_MIN, grasaMax: GRASA_MAX, satMax: SAT_MAX };
 }
 

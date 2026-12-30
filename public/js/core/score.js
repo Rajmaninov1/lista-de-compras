@@ -1,6 +1,7 @@
 // Calificación (§7A). Las notas se calculan sin redondear; solo se redondean al mostrarse.
 
-import { NUTRIENTS, NUTRIENTS_DIA, VARIEDAD, metaDe, ulDe } from '../data/nutrients.js';
+import { NUTRIENTS, NUTRIENTS_DIA, VARIEDAD, metaDe, ulDe, maxDe } from '../data/nutrients.js';
+import { perfilDe } from '../data/targets.js';
 import { FOOD, NUTRIENT_KEYS } from '../data/foods.js';
 import { ITEM } from '../data/purchase.js';
 import { DIAS, COMIDAS, itemsDe } from './menu.js';
@@ -13,6 +14,7 @@ const pct = (v, clave, factor) => (v.kcal > 0 ? (100 * factor * v[clave]) / v.kc
 
 // Subpuntaje s ∈ [0, 1], dirección ('bajo' | 'alto' | null) y desviación relativa respecto a la meta
 // o al límite más cercano (desv: −0,57 = 57 % por debajo; +0,2 = 20 % por encima; 0 = dentro).
+// edad: perfilDe(persona) o solo el grupo de edad («51-70»).
 export function subpuntaje(n, v, genero, K, edad) {
   switch (n.tipo) {
     case 'objetivo': {
@@ -36,7 +38,7 @@ export function subpuntaje(n, v, genero, K, edad) {
     }
     case 'maximo': {
       const val = n.maxPct !== undefined ? pct(v, n.clave, n.factor) : v[n.clave];
-      const lim = n.maxPct !== undefined ? n.maxPct : n.max;
+      const lim = n.maxPct !== undefined ? n.maxPct : maxDe(n, edad);
       return { s: val <= lim ? 1 : Math.max(0, 1 - (val - lim) / lim), dir: 'alto', desv: Math.max(0, val / lim - 1) };
     }
     default: throw new Error(`tipo desconocido ${n.tipo}`);
@@ -49,8 +51,9 @@ export function notaPersona(v, persona, { semanal = false } = {}) {
   const K = acotarKcal(persona.kcal);
   let num = 0; let den = 0;
   const subs = [];
+  const pf = perfilDe(persona);
   for (const n of semanal ? NUTRIENTS : NUTRIENTS_DIA) {
-    const { s, dir, desv } = subpuntaje(n, v, persona.genero, K, persona.edad);
+    const { s, dir, desv } = subpuntaje(n, v, persona.genero, K, pf);
     num += n.peso * s; den += n.peso;
     subs.push({ id: n.id, nombre: n.nombre, peso: n.peso, s, dir, desv });
   }

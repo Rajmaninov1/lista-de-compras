@@ -2,7 +2,8 @@
 
 import { h, icon, sr, btn, uid } from './dom.js';
 import { DIAS, DIA_NOMBRE, MODO_NOMBRE } from '../core/menu.js';
-import { MAX_PERSONAS, parsearKcal, acotar } from '../core/household.js';
+import { MAX_PERSONAS, parsearKcal, acotar, PESO_MIN, PESO_MAX, ESTATURA_MIN, ESTATURA_MAX, PROT_POR_KG } from '../core/household.js';
+import { kcalSugeridas, admiteObjetivo, ACTIVIDADES, ACTIVIDAD_NOMBRE, OBJETIVOS, OBJETIVO_NOMBRE } from '../core/calorias.js';
 import { KCAL_MIN, KCAL_MAX } from '../core/portions.js';
 import { diaValido } from '../core/compat.js';
 import { num } from '../core/shopping.js';
@@ -11,13 +12,23 @@ import { abrirHoja, cerrarHoja } from './sheet.js';
 import { TEXTO_INFO } from './score-view.js';
 import { PRECIOS_INFO } from '../data/precios-info.js';
 import { REPARTOS, REPARTO_DEFECTO } from '../core/portions.js';
-import { EDADES } from '../data/targets.js';
+import { ESTADOS, ANIOS_MIN, ANIOS_MAX, perfilDe, protConPeso, META_PROT } from '../data/targets.js';
 import { seccionExportarImportar } from './config-share-view.js';
 
 const mensajes = new Map(); // id persona → mensaje en línea de kcal
 const stepper = new Map(); // id persona → { timer, base, entryId }
 
-const EDAD_NOMBRE = { '19-50': '19 a 50 años', '51-70': '51 a 70', '71+': '71 o más' };
+const EDAD_NOMBRE = { '4-8': '4 a 8 años', '9-13': '9 a 13 años', '14-18': '14 a 18 años', '19-50': '19 a 50 años', '51-70': '51 a 70 años', '71+': '71 años o más' };
+const ESTADO_NOMBRE = { embarazo1: 'Embarazo, 1.er trimestre', embarazo2: 'Embarazo, 2.º trimestre', embarazo3: 'Embarazo, 3.er trimestre', lactancia: 'Lactancia' };
+const calculadoraAbierta = new Set(); // ids de persona con la calculadora desplegada
+const decimal = (x) => String(x).replace('.', ',');
+// Número de un campo de texto («72,5» o «72.5»); '' → null; inválido → undefined.
+function leerNumero(texto) {
+  const t = texto.trim().replace(',', '.');
+  if (!t) return null;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : undefined;
+}
 
 const nombreDe = (p, i) => p.nombre || `Persona ${i + 1}`;
 
@@ -62,10 +73,82 @@ export function tarjetaPersona(ctx, p, i, total) {
     type: 'button', class: 'segmento', 'aria-pressed': String(p.genero === g), 'data-fk': `gen-${p.id}-${g}`,
     onclick: () => { if (p.genero !== g) actualizar({ genero: g }, `${nombreDe(p, i)} · género`, `${nombreDe(p, i)}: ${g === 'H' ? 'Hombre' : 'Mujer'}`); },
   }, g === 'H' ? 'Hombre' : 'Mujer');
-  const edad = (e) => h('button', {
-    type: 'button', class: 'segmento', 'aria-pressed': String(p.edad === e), 'data-fk': `edad-${p.id}-${e}`,
-    onclick: () => { if (p.edad !== e) actualizar({ edad: e }, `${nombreDe(p, i)} · edad`, `Edad de ${nombreDe(p, i)}: ${EDAD_NOMBRE[e]}`); },
-  }, EDAD_NOMBRE[e]);
+  // Campo numérico del perfil (edad, peso, estatura): fuera de rango o inválido, avisa y no cambia.
+  const campoNumero = (clave, etiqueta, unidad, min, max, { entero = false } = {}) => {
+    const id = uid(clave);
+    const msg = mensajes.get(`${p.id}:${clave}`);
+    const input = h('input', {
+      id, type: 'text', inputmode: entero ? 'numeric' : 'decimal', autocomplete: 'off', class: 'num-input', 'data-fk': `${clave}-${p.id}`,
+      placeholder: clave === 'anios' && p.anios === null ? EDAD_NOMBRE[p.edad].replace(' años', '') : '',
+    });
+    input.value = p[clave] === null ? '' : decimal(p[clave]);
+    input.addEventListener('change', () => {
+      const v = leerNumero(input.value);
+      if (v === undefined || (v !== null && (v < min || v > max))) {
+        mensajes.set(`${p.id}:${clave}`, `Escribe un número entre ${num(min)} y ${num(max)}.`);
+        ctx.refrescar();
+        return;
+      }
+      mensajes.delete(`${p.id}:${clave}`);
+      const val = v === null ? null : entero ? Math.round(v) : Math.round(v * 10) / 10;
+      if (val !== p[clave]) actualizar({ [clave]: val }, `${nombreDe(p, i)} · ${etiqueta.toLowerCase()}`, null);
+    });
+    return h('div', { class: 'campo-num' },
+      h('label', { for: id, text: etiqueta }),
+      h('span', { class: 'campo-num-control' }, input, h('span', { class: 'campo-unidad', text: unidad })),
+      msg ? h('p', { class: 'mensaje-linea', text: msg }) : null);
+  };
+  const pf = perfilDe(p);
+  const puedeEstado = p.genero === 'M' && ['14-18', '19-50'].includes(pf.edad);
+  const estadoSel = h('select', {
+    class: 'select', 'data-fk': `estado-${p.id}`, 'aria-label': 'Embarazo o lactancia',
+    onchange: (e) => actualizar({ estado: e.target.value || null }, `${nombreDe(p, i)} · embarazo o lactancia`, e.target.value ? ESTADO_NOMBRE[e.target.value] : 'Sin embarazo ni lactancia'),
+  }, h('option', { value: '', text: 'Sin embarazo ni lactancia' }), ESTADOS.map((x) => h('option', { value: x, text: ESTADO_NOMBRE[x], selected: p.estado === x })));
+  const seccionEstado = puedeEstado ? h('div', { class: 'campo-estado' }, estadoSel,
+    p.estado ? h('p', { class: 'nota-campo', text: `Suma ${num({ embarazo1: 0, embarazo2: 340, embarazo3: 452, lactancia: 330 }[p.estado])} kcal en la calculadora y cuenta el ácido fólico del suplemento prenatal (400 µg). El hierro que haga falta como suplemento lo indica el médico.` }) : null) : null;
+
+  // Calculadora (plegable): peso, estatura, actividad y objetivo sugieren las kcal; meta de proteína por peso.
+  const sug = kcalSugeridas(p);
+  const sugA = sug ? acotar(sug.kcal) : null;
+  const actividadSel = h('select', {
+    class: 'select', 'data-fk': `actividad-${p.id}`, 'aria-label': 'Actividad física',
+    onchange: (e) => actualizar({ actividad: e.target.value }, `${nombreDe(p, i)} · actividad`, null),
+  }, ACTIVIDADES.map((x) => h('option', { value: x, text: ACTIVIDAD_NOMBRE[x], selected: p.actividad === x })));
+  const objetivoBtn = (o) => h('button', {
+    type: 'button', class: 'segmento', 'aria-pressed': String(p.objetivo === o), 'data-fk': `objetivo-${p.id}-${o}`,
+    onclick: () => { if (p.objetivo !== o) actualizar({ objetivo: o }, `${nombreDe(p, i)} · objetivo`, null); },
+  }, OBJETIVO_NOMBRE[o]);
+  const protSel = h('select', {
+    class: 'select', 'data-fk': `prot-${p.id}`, 'aria-label': 'Meta de proteína',
+    onchange: (e) => actualizar({ protPorKg: e.target.value ? Number(e.target.value) : null }, `${nombreDe(p, i)} · proteína`, null),
+  }, h('option', { value: '', text: 'Según las calorías' }), PROT_POR_KG.map((x) => h('option', { value: String(x), text: `${decimal(x)} g por kg de peso (entrena)`, selected: p.protPorKg === x })));
+  const protDia = p.protPorKg && p.peso ? Math.round(protConPeso(META_PROT[p.genero](acotar(p.kcal)), acotar(p.kcal), pf)) : null;
+  const calc = h('details', {
+    class: 'calculadora', open: calculadoraAbierta.has(p.id),
+    ontoggle: (e) => { if (e.target.open) calculadoraAbierta.add(p.id); else calculadoraAbierta.delete(p.id); },
+  },
+  // El estado se guarda ya en el clic (antes del evento toggle), por si la vista se vuelve a dibujar entre medias.
+  h('summary', {
+    'data-fk': `calc-${p.id}`, text: 'Calcular calorías y proteína',
+    onclick: (e) => { if (e.currentTarget.parentElement.open) calculadoraAbierta.delete(p.id); else calculadoraAbierta.add(p.id); },
+  }),
+  h('div', { class: 'calc-campos' },
+    campoNumero('peso', 'Peso', 'kg', PESO_MIN, PESO_MAX),
+    campoNumero('estatura', 'Estatura', 'cm', ESTATURA_MIN, ESTATURA_MAX, { entero: true })),
+  h('label', { class: 'campo-select' }, h('span', { text: 'Actividad física' }), actividadSel),
+  admiteObjetivo(p) ? h('div', { class: 'campo-select' }, h('span', { text: 'Objetivo de peso' }),
+    h('div', { class: 'segmentado segmentado-3', role: 'group', 'aria-label': 'Objetivo de peso' }, OBJETIVOS.map(objetivoBtn))) : null,
+  sug
+    ? h('div', { class: 'calc-resultado' },
+      h('p', {}, 'Sugeridas: ', h('strong', { text: `${num(sugA)} kcal` }),
+        sugA !== sug.kcal ? h('span', { class: 'nota-campo', text: ` (el cálculo da ${num(sug.kcal)}; la app trabaja entre ${num(KCAL_MIN)} y ${num(KCAL_MAX)})` }) : null),
+      btn(sugA === p.kcal ? 'En uso' : `Usar ${num(sugA)} kcal`, {
+        attrs: { disabled: sugA === p.kcal, 'data-fk': `usar-kcal-${p.id}` },
+        onClick: () => { mensajes.delete(p.id); actualizar({ kcal: sugA }, `${nombreDe(p, i)} · kcal`, `Calorías de ${nombreDe(p, i)}: ${num(sugA)}`); },
+      }))
+    : h('p', { class: 'nota-campo', text: 'Para calcular, escribe la edad, el peso y la estatura.' }),
+  h('label', { class: 'campo-select' }, h('span', { text: 'Meta de proteína' }), protSel),
+  p.protPorKg ? h('p', { class: 'nota-campo', text: protDia ? `≈ ${num(protDia)} g de proteína al día (hasta un 33 % de las calorías).` : 'Escribe el peso para usar esta meta.' }) : null);
   const nombreInput = h('input', { type: 'text', class: 'nombre-input', placeholder: `Persona ${i + 1}`, maxlength: '40', 'data-fk': `nombre-${p.id}`, 'aria-label': `Nombre de la persona ${i + 1}` });
   nombreInput.value = p.nombre;
   nombreInput.addEventListener('change', () => {
@@ -77,7 +160,9 @@ export function tarjetaPersona(ctx, p, i, total) {
       ctx.quitar ? btn(`Quitar ${nombreDe(p, i)}`, { icon: 'close', soloIcono: true, cls: 'btn-icono', onClick: () => ctx.quitar(p, i), attrs: { disabled: total <= 1, 'data-fk': `quitar-${p.id}` } }) : null),
     p.revisar ? h('p', { class: 'revisar', role: 'note' }, icon('alert'), ' Revisa estos datos') : null,
     h('div', { class: 'segmentado', role: 'group', 'aria-label': 'Género' }, genero('H'), genero('M')),
-    h('div', { class: 'segmentado segmentado-3', role: 'group', 'aria-label': 'Edad' }, EDADES.map(edad)),
+    h('div', { class: 'fila-edad' }, campoNumero('anios', 'Edad', 'años', ANIOS_MIN, ANIOS_MAX, { entero: true }),
+      p.anios === null ? h('p', { class: 'nota-campo', text: `Sin la edad se usan las metas de ${EDAD_NOMBRE[p.edad]}.` }) : null),
+    seccionEstado,
     h('div', { class: 'kcal-fila' },
       h('label', { for: kid, class: 'kcal-label', text: 'Calorías diarias' }),
       h('div', { class: 'kcal-control' },
@@ -89,6 +174,7 @@ export function tarjetaPersona(ctx, p, i, total) {
         type: 'button', class: 'chip chip-mini', 'aria-pressed': String(p.kcal === k), 'data-fk': `atajo-${p.id}-${k}`,
         onclick: () => { mensajes.delete(p.id); if (p.kcal !== k) actualizar({ kcal: k }, `${nombreDe(p, i)} · kcal`, `Calorías de ${nombreDe(p, i)}: ${num(k)}`); },
       }, num(k))))),
+    calc,
     h('label', { class: 'interruptor' },
       h('input', {
         type: 'checkbox', role: 'switch', checked: p.suplementos, 'data-fk': `sup-${p.id}`,

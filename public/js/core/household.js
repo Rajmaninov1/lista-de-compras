@@ -1,7 +1,14 @@
 // Hogar (configuración de personas) y su validación (§9).
 
 import { KCAL_MIN, KCAL_MAX, K0 } from './portions.js';
-import { EDADES, EDAD_DEFECTO } from '../data/targets.js';
+import { EDADES, EDAD_DEFECTO, ANIOS_MIN, ANIOS_MAX, ESTADOS, grupoDeAnios, perfilDe } from '../data/targets.js';
+import { ACTIVIDADES, ACTIVIDAD_DEFECTO, OBJETIVOS, admiteObjetivo } from './calorias.js';
+
+export const PESO_MIN = 15;
+export const PESO_MAX = 250;
+export const ESTATURA_MIN = 90;
+export const ESTATURA_MAX = 230;
+export const PROT_POR_KG = [1.6, 1.8, 2];
 
 export const MAX_PERSONAS = 12;
 
@@ -12,8 +19,11 @@ export function nuevoId() {
 }
 
 export function personaPorDefecto(genero, id = nuevoId()) {
-  return { id, nombre: '', genero, kcal: K0[genero], edad: EDAD_DEFECTO, suplementos: genero === 'H', revisar: false };
+  return { id, nombre: '', genero, kcal: K0[genero], edad: EDAD_DEFECTO, suplementos: genero === 'H', revisar: false, ...PERFIL_VACIO };
 }
+
+// Datos opcionales del perfil (calculadora de kcal, embarazo o lactancia, proteína por peso). null = sin dato.
+export const PERFIL_VACIO = Object.freeze({ anios: null, peso: null, estatura: null, actividad: ACTIVIDAD_DEFECTO, objetivo: 'mantener', estado: null, protPorKg: null });
 
 export const HOGAR_POR_DEFECTO = Object.freeze([
   personaPorDefecto('H', 'h1'), personaPorDefecto('H', 'h2'), personaPorDefecto('M', 'm1'), personaPorDefecto('M', 'm2'),
@@ -46,13 +56,29 @@ export function validarPersona(raw, idsUsados) {
   if (kcal === null) { kcal = K0[genero]; revisar = true; } else if (acotar(kcal) !== kcal) { kcal = acotar(kcal); revisar = true; }
   let { suplementos } = p;
   if (typeof suplementos !== 'boolean') { suplementos = genero === 'H'; revisar = true; }
-  // Sin el campo (datos guardados antes de existir): 19 a 50 años, sin pedir revisión.
-  const edad = EDADES.includes(p.edad) ? p.edad : EDAD_DEFECTO;
   const nombre = typeof p.nombre === 'string' ? p.nombre.slice(0, 40) : '';
   let id = typeof p.id === 'string' && p.id ? p.id : nuevoId();
   if (idsUsados.has(id)) id = nuevoId();
   idsUsados.add(id);
-  return { id, nombre, genero, kcal, edad, suplementos, revisar };
+  return { id, nombre, genero, kcal, suplementos, revisar, ...validarPerfil(p, genero) };
+}
+
+const numeroEn = (x, a, b, entero = false) => (typeof x === 'number' && Number.isFinite(x) && x >= a && x <= b ? (entero ? Math.round(x) : Math.round(x * 10) / 10) : null);
+
+// Campos del perfil. Con la edad en años, el grupo de edad sale de ella; sin ella (datos guardados antes),
+// se conserva el grupo de adultos elegido (19 a 50 si no hay).
+export function validarPerfil(p, genero) {
+  const anios = numeroEn(p.anios, ANIOS_MIN, ANIOS_MAX, true);
+  const edad = anios !== null ? grupoDeAnios(anios) : EDADES.includes(p.edad) ? p.edad : EDAD_DEFECTO;
+  const peso = numeroEn(p.peso, PESO_MIN, PESO_MAX);
+  const estatura = numeroEn(p.estatura, ESTATURA_MIN, ESTATURA_MAX, true);
+  const actividad = ACTIVIDADES.includes(p.actividad) ? p.actividad : ACTIVIDAD_DEFECTO;
+  // Embarazo y lactancia: mujeres de 14 a 50 años (o del grupo de 19 a 50 sin la edad en años).
+  const estado = genero === 'M' && ESTADOS.includes(p.estado) && ['14-18', '19-50'].includes(edad) ? p.estado : null;
+  const base = { anios, edad, peso, estatura, actividad, estado };
+  const objetivo = OBJETIVOS.includes(p.objetivo) && admiteObjetivo({ genero, ...base }) ? p.objetivo : 'mantener';
+  const protPorKg = PROT_POR_KG.includes(p.protPorKg) ? p.protPorKg : null;
+  return { ...base, objetivo, protPorKg };
 }
 
 export function validarHogar(personas) {
@@ -61,4 +87,7 @@ export function validarHogar(personas) {
   return personas.slice(0, MAX_PERSONAS).map((p) => validarPersona(p, ids));
 }
 
-export const claveHogar = (h) => h.map((p) => `${p.genero}${p.kcal}${p.suplementos ? 's' : ''}${p.edad && p.edad !== EDAD_DEFECTO ? `e${p.edad}` : ''}`).join(',');
+export const claveHogar = (h) => h.map((p) => {
+  const f = perfilDe(p);
+  return `${p.genero}${p.kcal}${p.suplementos ? 's' : ''}${f.edad !== EDAD_DEFECTO ? `e${f.edad}` : ''}${f.estado ? `x${f.estado}` : ''}${f.protG ? `p${f.protG}` : ''}`;
+}).join(',');
