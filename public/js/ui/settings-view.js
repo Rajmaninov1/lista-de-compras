@@ -1,4 +1,4 @@
-// Vista Ajustes (§10): personas, kcal, género, suplementos, restablecer.
+// Vista Ajustes (§10): personas, kcal, género, creatina, restablecer.
 
 import { EXCLUSIONES, EXCLUSION_NOMBRE } from '../data/exclusiones.js';
 import { h, icon, sr, btn, uid } from './dom.js';
@@ -184,9 +184,9 @@ export function tarjetaPersona(ctx, p, i, total) {
     h('label', { class: 'interruptor' },
       h('input', {
         type: 'checkbox', role: 'switch', checked: p.suplementos, 'data-fk': `sup-${p.id}`,
-        onchange: (e) => actualizar({ suplementos: e.target.checked }, `${nombreDe(p, i)} · suplementos`, `Suplementos de ${nombreDe(p, i)}: ${e.target.checked ? 'sí' : 'no'}`),
+        onchange: (e) => actualizar({ suplementos: e.target.checked }, `${nombreDe(p, i)} · creatina`, `Creatina de ${nombreDe(p, i)}: ${e.target.checked ? 'sí' : 'no'}`),
       }),
-      h('span', { text: 'Suplementos (vitamina C y creatina)' })));
+      h('span', { text: 'Uso de creatina' })));
 }
 
 // Comidas fuera de casa: por comida, los días en que la persona no la come en casa (no se sirve ni se compra).

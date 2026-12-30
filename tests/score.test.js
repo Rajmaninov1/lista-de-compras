@@ -59,11 +59,10 @@ test('listas: energía por dirección y umbral del 7 %, sin duplicados, límites
   assert.equal(l.bajo.filter((x) => x === 'proteína').length, l.bajo.includes('proteína') ? 1 : 0);
 });
 
-test('el suplemento de vitamina C suma; la creatina no suma', () => {
+test('la creatina no suma nutrientes (solo entra en la lista de compras)', () => {
   const a = aporteSuplementos({ suplementos: true });
-  assert.equal(a.vitC, 150);
-  assert.equal(Object.entries(a).filter(([, x]) => x > 0).length, 1);
-  assert.equal(aporteSuplementos({ suplementos: false }).vitC, 0);
+  assert.equal(Object.entries(a).filter(([, x]) => x > 0).length, 0);
+  assert.deepEqual(a, aporteSuplementos({ suplementos: false }));
 });
 
 test('semana por persona = media de sus notas diarias combinada con el omega-3 y la variedad de la semana', () => {

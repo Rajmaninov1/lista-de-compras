@@ -272,8 +272,8 @@ export const FOODS = [
     compra: { item: 'tomate_salsa', factor: 1.25 }, fuente: RAW(170050, 'Tomatoes, red, ripe, cooked') },
 ];
 
-// Suplementos (S1, S2): dosis diaria por persona con el interruptor activo (creatina: 3 g/día).
+// Suplemento no nutricional: creatina, 3 g/día por persona con el interruptor «Uso de creatina» activo.
+// No aporta nutrientes a las metas; solo entra en la lista de compras.
 export const SUPLEMENTOS = [
-  { id: 'vitamina_c', nombre: 'Vitamina C en polvo', gramosDia: 0.15, aporta: { vitC: 150 } },
   { id: 'creatina', nombre: 'Creatina', gramosDia: 3, aporta: {} },
 ];
