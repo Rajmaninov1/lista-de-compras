@@ -592,15 +592,38 @@ body.modo-super .progreso progress { display: none; }
 .ajustes-indice > .ajustes-sub:first-child { margin-top: 0; }
 .ajustes-lista { margin-bottom: 0.25rem; }
 .fila-ajuste-icono .icon { width: 1.15rem; height: 1.15rem; }
-.ajustes-md { display: grid; grid-template-columns: minmax(18rem, 24rem) minmax(0, 46rem); gap: 1.25rem; align-items: start; }
-/* El detalle es un panel del alto de la ventana (como una app de ajustes): no queda corto ni vacío
-   debajo mientras se recorre el índice; si su contenido es más alto, se desplaza por dentro. */
-.ajustes-detalle { position: sticky; top: calc(var(--barra-h, 56px) + 0.75rem); height: calc(100dvh - var(--barra-h, 56px) - 1.5rem); min-height: 24rem; display: flex; flex-direction: column; }
-.ajustes-detalle > .ajuste-detalle, .ajustes-detalle > .personas-una { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-.ajustes-detalle > .personas-una { flex-direction: column; }
-.ajustes-detalle > .personas-una > .persona { flex: 1 0 auto; }
-.ajuste-detalle { padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
-.ajuste-detalle > .ajustes-sub { margin: 0 0 0.6rem; }
+.ajustes-md { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+/* Escritorio: el hogar a la izquierda y las tarjetas de ajustes a la derecha, todo a la vista. */
+.ajustes-hogar { container-type: inline-size; min-width: 0; }
+.ajustes-hogar > .ajustes-sub:first-child, .ajustes-menu > .ajustes-sub:first-child { margin-top: 0; }
+.personas-md { display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 0.75rem; }
+@container (min-width: 40rem) {
+  .personas-md { display: grid; grid-template-columns: minmax(15rem, 18rem) minmax(0, 1fr); align-items: start; }
+  .personas-md .personas-maestro { margin-bottom: 0; position: sticky; top: calc(var(--barra-h, 56px) + 0.75rem); }
+}
+.ajustes-menu { min-width: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+.ajustes-menu { container-type: inline-size; }
+.ajustes-plegable-titulo, .ajuste-plegable .ajuste-tarjeta-titulo { font-weight: 700; }
+@container (min-width: 32rem) {
+  .ajustes-menu .exclusiones .opciones-lista, .ajustes-menu .reparto .opciones-lista { display: grid; grid-template-columns: 1fr 1fr; }
+  .ajustes-menu .opciones-lista > li { display: flex; flex-direction: column; }
+  .ajustes-menu .opciones-lista > li > .opcion-fila { flex: 1; }
+  .ajustes-menu .reparto .opciones-lista > li:has(.reparto-personal) { grid-column: 1 / -1; }
+}
+.ajuste-tarjeta { padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.ajuste-tarjeta-titulo { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.5rem; font-size: 1rem; }
+.ajuste-tarjeta-titulo .icon { color: var(--primary); }
+.ajuste-plegable > summary { cursor: pointer; display: flex; flex-direction: column; gap: 0.15rem; }
+.ajuste-plegable > summary .ajuste-tarjeta-titulo { margin: 0; }
+.ajuste-plegable > summary .ayuda { margin: 0; }
+.ajuste-plegable[open] > summary { margin-bottom: 0.75rem; }
+.ajustes-hogar .ajustes-restablecer { margin-top: 1.75rem; }
+.ajustes-hogar > .ajustes-sub { margin-top: 1.75rem; }
+.ajuste-plegable > summary { list-style: none; position: relative; padding-right: 1.75rem; }
+.ajuste-plegable > summary::-webkit-details-marker { display: none; }
+.ajuste-plegable > summary::after { content: ''; position: absolute; right: 0.25rem; top: 0.35rem; width: 0.55rem; height: 0.55rem; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.ajuste-plegable[open] > summary::after { transform: rotate(-135deg); top: 0.6rem; }
+@container (min-width: 32rem) { .ajustes-hogar .rest-lista { display: grid; grid-template-columns: 1fr 1fr; } .ajustes-hogar .rest-lista li + li { border-top: 0; border-left: 1px solid var(--border); } .ajustes-hogar .rest-fila { justify-content: space-between; } }
 .opciones-lista { list-style: none; margin: 0; padding: 0; align-self: stretch; display: flex; flex-direction: column; gap: 0.5rem; }
 .opcion-fila { display: flex; align-items: flex-start; gap: 0.75rem; width: 100%; min-height: 48px; padding: 0.7rem 0.8rem; border: 1px solid var(--border); border-radius: var(--radius);
   background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; }
