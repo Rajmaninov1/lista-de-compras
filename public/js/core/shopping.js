@@ -91,6 +91,8 @@ export function agregar(dias, hogar) {
       u[id] = (u[id] || 0) + g;
     }
     if (item.modo === 'unidad') {
+      a.gUnidad ||= food.gPorUnidad; // peso por unidad que usa la app (data/foods-base.js)
+      a.gTamano ||= food.tamanos;
       if (food.tamanos) {
         const tam = por.q.tam;
         a.tamanos[tam] = (a.tamanos[tam] || 0) + por.g / food.tamanos[tam];
@@ -147,6 +149,8 @@ export function huevosEnCubetas(n) {
 }
 
 const TAM_NOMBRE = { mediano: ['mediano', 'medianos'], pequeno: ['pequeño', 'pequeños'] };
+// Las frutas con cáscara o semilla que no se come se pesan sin ellas (parte comestible, como en USDA).
+const pesoDe = (item) => (item.comestible ? ` (lo que se come: ${item.comestible})` : '');
 
 // Presentación de un ítem: { texto, mostrada, cant, notas, compraG } (mostrada: número o vector por tamaño).
 // texto: todo en una línea (para compartir); cant: lo que se compra; notas: lo demás, frase a frase;
@@ -211,6 +215,10 @@ export function presentar(item, a) {
         }
         texto = partes.join(' + ');
         cant = texto;
+        if (a.gTamano) {
+          const total = Object.entries(mostrada).reduce((s, [t, n]) => s + n * a.gTamano[t], 0);
+          notas.push(`Unos ${textoUso(total)} en total: ${Object.keys(mostrada).map((t) => `${TAM_NOMBRE[t][1]} de ~${a.gTamano[t]} g`).join(', ')}${pesoDe(item)}`);
+        }
         const fr = Object.values(a.tamanos).reduce((x, y) => x + y, 0);
         compraG = fr > 0 ? a.uso * Object.values(mostrada).reduce((x, y) => x + y, 0) / fr : a.uso;
       } else {
@@ -220,6 +228,8 @@ export function presentar(item, a) {
         cant = texto;
         const porUnidad = a.unidades > 0 ? a.uso / a.unidades : 0;
         compraG = porUnidad * n;
+        const gU = a.gUnidad ?? porUnidad;
+        const notaPeso = gU > 0 ? `Unos ${textoUso(gU * n)} en total: ${item.paquetes ? 'huevos' : 'unidades'} de ~${Math.round(gU)} g${pesoDe(item)}` : null;
         if (item.paquetes) {
           const c = huevosEnCubetas(n);
           texto += `: ${textoCombo(c.partes)}`;
@@ -232,6 +242,7 @@ export function presentar(item, a) {
           texto += ` (~${conFraccion(eq)} ${eq > 1 ? item.equivalencia.plural : item.equivalencia.nombre})`;
           notas.push(`~${conFraccion(eq)} ${eq > 1 ? item.equivalencia.plural : item.equivalencia.nombre}`);
         }
+        if (notaPeso) notas.push(notaPeso);
       }
       break;
     }

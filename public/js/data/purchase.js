@@ -4,6 +4,7 @@
 // presentaciones: varios tamaños a la venta; la lista elige la combinación con menos desperdicio
 //   (core/combos.js). Tamaños de tiendas locales (Éxito, D1), dic-2026.
 // venta: cómo se vende en tienda cuando es por peso o por unidad (se añade al texto de la lista)
+// comestible: el peso por unidad es la parte que se come (texto: «pelada», «sin cáscara»…); la lista lo aclara.
 // unUso: envase que se consume entero al abrirlo (latas): la porción del hogar se ajusta a latas
 //   enteras por comida (core/envases.js) y la lista cuenta latas por comida.
 
@@ -26,18 +27,18 @@ const fmt = (c, u) => (c >= 1000 ? `${String(c / 1000).replace('.', ',')} ${u ==
 export const ITEMS = [
   // Frutas
   { id: 'guayaba', nombre: 'Guayaba', cat: 'frutas', modo: 'unidad' },
-  { id: 'naranja', nombre: 'Naranja', cat: 'frutas', modo: 'unidad' },
-  { id: 'mandarina', nombre: 'Mandarina', cat: 'frutas', modo: 'unidad' },
+  { id: 'naranja', nombre: 'Naranja', cat: 'frutas', modo: 'unidad', comestible: 'pelada' },
+  { id: 'mandarina', nombre: 'Mandarina', cat: 'frutas', modo: 'unidad', comestible: 'pelada' },
   { id: 'papaya', nombre: 'Papaya', cat: 'frutas', modo: 'peso' },
   { id: 'fresa', nombre: 'Fresa', cat: 'frutas', modo: 'paquete', presentaciones: PS('caja', 'cajas', 'g', 500, 250), perecedero: true, venta: 'también congelada' },
-  { id: 'mango', nombre: 'Mango', cat: 'frutas', modo: 'unidad' },
+  { id: 'mango', nombre: 'Mango', cat: 'frutas', modo: 'unidad', comestible: 'sin cáscara ni semilla' },
   { id: 'pina', nombre: 'Piña', cat: 'frutas', modo: 'peso' },
   { id: 'mora', nombre: 'Mora (congelada)', cat: 'frutas', modo: 'paquete', presentaciones: PS('bolsa', 'bolsas', 'g', 500) },
-  { id: 'banano', nombre: 'Banano', cat: 'frutas', modo: 'unidad' },
+  { id: 'banano', nombre: 'Banano', cat: 'frutas', modo: 'unidad', comestible: 'sin cáscara' },
   { id: 'manzana', nombre: 'Manzana', cat: 'frutas', modo: 'unidad' },
   { id: 'pera', nombre: 'Pera', cat: 'frutas', modo: 'unidad' },
   { id: 'arandanos', nombre: 'Arándanos', cat: 'frutas', modo: 'peso', perecedero: true },
-  { id: 'aguacate', nombre: 'Aguacate', cat: 'frutas', modo: 'unidad' },
+  { id: 'aguacate', nombre: 'Aguacate', cat: 'frutas', modo: 'unidad', comestible: 'sin cáscara ni semilla' },
   // Verduras y hojas
   { id: 'tomate', nombre: 'Tomate', cat: 'verduras', modo: 'peso' },
   { id: 'calabacin', nombre: 'Calabacín', cat: 'verduras', modo: 'paquete', presentaciones: PS('bandeja', 'bandejas', 'g', 500) },
