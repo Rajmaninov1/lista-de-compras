@@ -10,7 +10,7 @@ import {
 import { cambiosDe } from './compat.js';
 import { nutrientesDia } from './nutrition.js';
 import { umbrales, fraccionGrasa, fraccionSat } from './thresholds.js';
-import { valorNotaDia } from './score.js';
+import { valorOptimizar } from './score.js';
 import { escalasEnvase } from './envases.js';
 import { claveHogar } from './household.js';
 import { reparto } from './portions.js';
@@ -47,7 +47,7 @@ function mejor(todos, dia, hogar) {
   let best = null; let bv = -Infinity;
   dias.forEach((d, i) => {
     if (fs[i] > m + 1e-9) return;
-    const v = valorNotaDia(d, dia, hogar);
+    const v = valorOptimizar(d, dia, hogar);
     if (v > bv) { bv = v; best = d; }
   });
   return { day: best, falta: m };

@@ -142,3 +142,6 @@ export function cambiosComida(day, dia, hogar, comida, nombres) {
   });
   return [...grupos.values()].map((g) => ({ ...g, texto: `${listaNombres(g.nombres)}: ${minus(g.a)} en vez de ${minus(g.de)}` }));
 }
+
+// Cambios de todo el hogar en un día (cada ranura cambiada a cada persona cuenta uno).
+export const cambiosHogar = (day, dia, hogar) => hogar.reduce((s, p) => s + diaDePersona(day, dia, p).cambios.length, 0);

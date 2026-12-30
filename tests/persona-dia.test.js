@@ -59,3 +59,18 @@ test('lista de compras, WhatsApp y exportación llevan lo de la persona', () => 
   assert.deepEqual(exp.config.personas[2].excluye, ['vegetariano']);
   assert.deepEqual(validarHogar([{ genero: 'M', kcal: 1500, excluye: ['x', 'huevo'] }])[0].excluye, ['huevo']);
 });
+
+test('«Optimizar día» prefiere días que necesitan menos cambios por persona, sin bajar la nota', async () => {
+  const { optimizarDia } = await import('../public/js/core/recommend.js');
+  const { cambiosHogar } = await import('../public/js/core/persona-dia.js');
+  const { valorNotaDia } = await import('../public/js/core/score.js');
+  const sem = semanaInicial('economico');
+  const H = conExcluye(['vegetariano']);
+  let antes = 0; let despues = 0;
+  for (const d of DIAS) {
+    const r = optimizarDia(sem[d], d, H, [], sem);
+    antes += cambiosHogar(sem[d], d, H); despues += cambiosHogar(r.day, d, H);
+    assert.ok(valorNotaDia(r.day, d, H) >= valorNotaDia(sem[d], d, H) - 1, `${d}: la nota no baja más de un punto`);
+  }
+  assert.ok(despues < antes, `${antes} → ${despues}`);
+});

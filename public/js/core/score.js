@@ -6,6 +6,7 @@ import { FOOD, NUTRIENT_KEYS } from '../data/foods.js';
 import { ITEM } from '../data/purchase.js';
 import { DIAS, COMIDAS, itemsDe } from './menu.js';
 import { nutrientesDia, vacio, sumar } from './nutrition.js';
+import { cambiosHogar } from './persona-dia.js';
 import { escalasEnvase } from './envases.js';
 import { acotarKcal } from './portions.js';
 
@@ -110,6 +111,15 @@ export function valorNotaDia(day, dia, hogar) {
   const esc = escalasEnvase(day, dia, hogar);
   for (const p of hogar) s += notaPersona(nutrientesDia(day, dia, p, esc), p).nota;
   return s / hogar.length;
+}
+
+// Lo que comparan el optimizador y las sugerencias: la nota menos PENALIZACION_CAMBIO puntos por cada
+// cambio que necesita quien no come algo (core/persona-dia.js). A igualdad de nota, o con poca diferencia,
+// se prefiere el día que sirve el mismo plato a más personas; la nota que se muestra no cambia.
+export const PENALIZACION_CAMBIO = 0.75;
+export function valorOptimizar(day, dia, hogar) {
+  const v = valorNotaDia(day, dia, hogar);
+  return hogar.some((p) => p.excluye?.length) ? v - PENALIZACION_CAMBIO * cambiosHogar(day, dia, hogar) : v;
 }
 
 const PESO_DIA = NUTRIENTS_DIA.reduce((s, n) => s + n.peso, 0);
