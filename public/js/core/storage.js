@@ -1,6 +1,7 @@
 // Persistencia en localStorage con versión, migración y validación campo por campo (§9).
 // `store` se inyecta (window.localStorage en la app; un doble en las pruebas).
 
+import { validarExclusiones } from '../data/exclusiones.js';
 import { DIAS, PLATO, ranurasDe, platoDefaults, diaInicial, aplicarCambio, MODOS, MENUS_ID, buscarOpcion, normalizarOpcion } from './menu.js';
 import { ALIAS_PLATO } from '../data/lunches.js';
 import { validarReparto, REPARTO_DEFECTO } from './portions.js';
@@ -65,8 +66,8 @@ const validarModoSemana = (m) => (MODOS.includes(m) ? m : 'variado');
 export function cargarConfig(store) {
   const { valor } = leerJSON(store, K_CONFIG);
   const m = migrar(valor);
-  if (!m) return { config: { version: VERSION, personas: validarHogar(null), menuInicial: 'variado', reparto: { ...REPARTO_DEFECTO } }, existia: false };
-  return { config: { version: VERSION, personas: validarHogar(m.personas), menuInicial: validarModo(m.menuInicial), reparto: validarReparto(m.reparto) }, existia: true };
+  if (!m) return { config: { version: VERSION, personas: validarHogar(null), menuInicial: 'variado', reparto: { ...REPARTO_DEFECTO }, exclusiones: [] }, existia: false };
+  return { config: { version: VERSION, personas: validarHogar(m.personas), menuInicial: validarModo(m.menuInicial), reparto: validarReparto(m.reparto), exclusiones: validarExclusiones(m.exclusiones) }, existia: true };
 }
 
 // ── Preferencias ────────────────────────────────────────────────────────

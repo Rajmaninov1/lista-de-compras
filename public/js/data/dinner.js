@@ -13,6 +13,8 @@ export const CENA = {
       opciones: [
         opt('leche', 'Leche semidescremada deslactosada', it('leche', g(200))),
         opt('yogur_griego', 'Yogur griego natural', it('yogur_griego', g(65))),
+        // Sin lácteos: agua con proteína vegetal (la proteína de la leche); la bebida de almendras aporta el calcio.
+        { ...opt('agua_proteina', 'Agua con proteína vegetal (sin lácteos)', it('proteina_vegetal', g(20))), alternativa: ['lacteos'] },
       ],
     },
     {
@@ -30,6 +32,8 @@ export const CENA = {
         opt('bebida_almendras', 'Bebida de almendras en polvo', it('bebida_almendras', g(28))),
         opt('almendras_molidas', 'Almendras molidas', it('almendras', g(19))),
         opt('bebida_proteica', 'Bebida proteica en polvo', it('bebida_proteica', g(35))),
+        // En lugar de la bebida proteica (lleva suero de leche y colágeno de pescado) cuando se excluye.
+        { ...opt('proteina_vegetal_extra', 'Proteína vegetal (porción adicional)', it('proteina_vegetal', g(28))), alternativa: ['vegetariano', 'lacteos', 'pescado'] },
       ],
     },
     {

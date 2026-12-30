@@ -7,6 +7,7 @@ import { CENA } from '../data/dinner.js';
 import { PLATOS, PLATO, DIA_PLATO, ALIAS_PLATO } from '../data/lunches.js';
 import { MENUS } from '../data/menus.js';
 import { FOOD } from '../data/foods.js';
+import { exclusiones, alimentoExcluido, claveExclusiones } from '../data/exclusiones.js';
 
 export const DIAS = ['lun', 'mar', 'mie', 'jue', 'vie', 'sab', 'dom'];
 export const DIA_NOMBRE = { lun: 'Lunes', mar: 'Martes', mie: 'Miércoles', jue: 'Jueves', vie: 'Viernes', sab: 'Sábado', dom: 'Domingo' };
@@ -121,12 +122,28 @@ export function rasgoDe(comida, day, ranura) {
   return rasgoOpcion(ranurasDe(comida, day).find((x) => x.id === ranura), seleccionDe(comida, day)[ranura]);
 }
 
-// Selecciones a un paso de `actual` en una ranura: las demás opciones; con mezcla, cada componente
-// solo y marcar o desmarcar cada uno.
+// ¿Se ofrece la opción con las exclusiones del hogar? Sin ningún alimento excluido; las alternativas
+// (fríjoles del desayuno, agua de la cena, legumbre como proteína) solo con su exclusión.
+export function opcionPermitida(o) {
+  if (o.alternativa && !o.alternativa.some((e) => exclusiones().includes(e))) return false;
+  return !o.items.some((x) => alimentoExcluido(x.food));
+}
+export const opcionesDe = (r) => r.opciones.filter(opcionPermitida);
+// ¿La selección `id` de la ranura lleva algo que el hogar no come? (alternativas incluidas: si se quitó
+// su exclusión, dejan de ofrecerse y se cambian)
+export function seleccionExcluida(r, id) {
+  return idsDe(id).some((x) => { const o = r.opciones.find((y) => y.id === x); return o && !opcionPermitida(o); });
+}
+export function diaExcluido(day) {
+  return COMIDAS.some((c) => { const sel = seleccionDe(c, day); return ranurasDe(c, day).some((r) => seleccionExcluida(r, sel[r.id])); });
+}
+
+// Selecciones a un paso de `actual` en una ranura: las demás opciones permitidas; con mezcla, cada
+// componente solo y marcar o desmarcar cada uno.
 export function cambiosRanura(r, actual) {
-  if (!r.mezcla) return r.opciones.filter((o) => o.id !== actual && !o.soloMezcla).map((o) => o.id);
+  if (!r.mezcla) return opcionesDe(r).filter((o) => o.id !== actual && !o.soloMezcla).map((o) => o.id);
   const out = new Set();
-  for (const o of r.opciones) {
+  for (const o of opcionesDe(r)) {
     if (!o.soloMezcla) out.add(o.id);
     const t = alternarOpcion(r, actual, o.id);
     if (t) out.add(t);
@@ -219,8 +236,12 @@ export function platoCercano(ranuras) {
   return mejor.id;
 }
 
+// Con exclusiones, el menú del día se repara para el hogar (core/exclusiones.js registra el reparador).
+let REPARADOR = null;
+export function setReparador(fn) { REPARADOR = fn; }
 export function diaInicial(dia, modo = MODO) {
-  return aplicarMenu(defaultDay(dia), dia, MENUS[modo]);
+  const d = aplicarMenu(defaultDay(dia), dia, MENUS[modo]);
+  return REPARADOR && claveExclusiones() && diaExcluido(d) ? REPARADOR(d, dia, modo) : d;
 }
 
 export function semanaInicial(modo = MODO) {

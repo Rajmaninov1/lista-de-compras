@@ -2,7 +2,9 @@
 
 import {
   DIAS, COMIDAS, PLATOS, ranurasDe, seleccionDe, aplicarCambio, diaInicial, claveComida, cambiosRanura, tocarOpcion, idsDe,
+  opcionesDe, diaExcluido,
 } from './menu.js';
+import { claveExclusiones, sinPescado } from '../data/exclusiones.js';
 import { nutrientesDia } from './nutrition.js';
 import { cumple, cumpleSemana } from './thresholds.js';
 import { escalasEnvase } from './envases.js';
@@ -12,6 +14,7 @@ export const CAMBIO = 'cambio';
 export const BLOQ = 'bloq';
 
 export function diaValido(day, dia, hogar) {
+  if (claveExclusiones() && diaExcluido(day)) return false; // lleva algo que el hogar no come
   const esc = escalasEnvase(day, dia, hogar);
   for (const p of hogar) if (!cumple(nutrientesDia(day, dia, p, esc), p)) return false;
   return true;
@@ -19,6 +22,7 @@ export function diaValido(day, dia, hogar) {
 
 // ¿Le falta pescado graso a la semana? Alguna persona queda por debajo de la media de omega-3 (EPA y DHA).
 export function faltaOmega3(dias, hogar) {
+  if (sinPescado()) return false; // el hogar no come pescado: la regla semanal no se exige
   const esc = Object.fromEntries(DIAS.map((d) => [d, escalasEnvase(dias[d], d, hogar)]));
   return hogar.some((p) => !cumpleSemana(DIAS.map((d) => nutrientesDia(dias[d], d, p, esc[d]))));
 }
@@ -131,7 +135,7 @@ export function estadosComida(day, dia, hogar, comida) {
   for (const r of ranurasDe(comida, day)) {
     if (r.editable === false) continue;
     res[r.id] = {};
-    for (const o of r.opciones) {
+    for (const o of opcionesDe(r)) {
       if (r.mezcla) {
         // Con mezcla, el estado de un componente es el de marcarlo o desmarcarlo (null: no se puede).
         const t = tocarOpcion(r, sel[r.id], o.id);

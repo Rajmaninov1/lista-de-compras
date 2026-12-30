@@ -545,7 +545,7 @@ export function generarNivel(id, { log = () => {}, rondas = 8, semilla = 1 } = {
   log(`${id}: ${reserva.size} días válidos; ${sel ? Math.round(total(sel)) : 'sin semana todavía'}`);
   if (!sel) {
     // Faltan proteínas con días válidos (las sardinas casi no caben en los tres repartos): se buscan aparte.
-    for (const o of ranurasDe('almuerzo', inicios[0]).find((x) => x.id === 'proteina').opciones) {
+    for (const o of ranurasDe('almuerzo', inicios[0]).find((x) => x.id === 'proteina').opciones.filter((x) => !x.alternativa)) {
       if (reserva.conProteina(o.id) >= 50) continue;
       const day = recocer(inicios, o.id, azar);
       if (day) descenso(nivel, reserva, day, new Map(), conPescado(day), true);

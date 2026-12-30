@@ -1,7 +1,9 @@
 // Estado de la app y reductores puros (§7, §9, S9). Cada reductor devuelve un estado nuevo.
 // state = { config: { version, personas }, semana: {...lc:semana}, prefs: {...lc:prefs} }
 
-import { DIAS, aplicarCambio, cloneDay, ranurasDe, diaInicial, MENUS_ID } from './menu.js';
+import { validarExclusiones, setExclusiones as fijarExclusiones } from '../data/exclusiones.js';
+import { repararDia } from './exclusiones.js';
+import { DIAS, seleccionDe, aplicarCambio, cloneDay, ranurasDe, diaInicial, MENUS_ID } from './menu.js';
 import { validarReparto } from './portions.js';
 import { diaValido } from './compat.js';
 import { MAX_PERSONAS, nuevoId, validarPerfil, PERFIL_VACIO } from './household.js';
@@ -169,6 +171,24 @@ export function setReparto(state, reparto) {
   return { ...state, config: { ...state.config, reparto: validarReparto(reparto) } };
 }
 
+// Alimentos que el hogar no come. Los días de la semana que los llevan se reparan (core/exclusiones.js):
+// las ranuras cambiadas pierden su pin.
+const valorPin = (day, k) => { const [c, r] = k.split('.'); return r === 'plato' ? day.almuerzo.plato : seleccionDe(c, day)[r]; };
+export function setExclusiones(state, lista) {
+  const exclusiones = validarExclusiones(lista);
+  fijarExclusiones(exclusiones);
+  const config = { ...state.config, exclusiones };
+  return conSemana({ ...state, config }, (s) => {
+    for (const d of DIAS) {
+      const nuevo = repararDia(s.dias[d], d, config.personas);
+      if (nuevo === s.dias[d]) continue;
+      const viejo = s.dias[d];
+      s.fijadas[d] = (s.fijadas[d] || []).filter((k) => valorPin(nuevo, k) === valorPin(viejo, k));
+      s.dias[d] = nuevo;
+    }
+  });
+}
+
 // ¿Hay algo que aplicar a esta semana? (botón permanente y botón del aviso)
 export const puedeAplicarMenu = (state) => state.semana.menuInicial !== state.config.menuInicial;
 
@@ -241,7 +261,7 @@ export function migrarMenus(state) {
 export function importarTexto(state, datos, partes) {
   let config = state.config;
   if (partes.hogar) config = { ...config, personas: datos.config.personas };
-  if (partes.ajustes) config = { ...config, menuInicial: datos.config.menuInicial, reparto: datos.config.reparto };
+  if (partes.ajustes) config = { ...config, menuInicial: datos.config.menuInicial, reparto: datos.config.reparto, exclusiones: datos.config.exclusiones };
   let prefs = { ...state.prefs, bienvenidaVista: true };
   if (partes.prefs) {
     const { version, bienvenidaVista, ...p } = datos.prefs;

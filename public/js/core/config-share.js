@@ -5,6 +5,7 @@
 // se valida campo por campo con las mismas reglas que lo guardado en el navegador. El menú se aplica
 // a la semana vigente del dispositivo que lo recibe, venga de la semana que venga.
 
+import { validarExclusiones, EXCLUSION_NOMBRE } from '../data/exclusiones.js';
 import { DIAS, DIA_NOMBRE, COMIDAS, COMIDA_NOMBRE, MODO_NOMBRE, nombreSeleccion } from './menu.js';
 import { validarHogar } from './household.js';
 import { validarReparto } from './portions.js';
@@ -15,7 +16,7 @@ export const PREFIJO = 'LC1.';
 export const PARTES = [
   { id: 'menu', nombre: 'Menú de la semana' },
   { id: 'hogar', nombre: 'Hogar' },
-  { id: 'ajustes', nombre: 'Menú inicial y reparto de las comidas' },
+  { id: 'ajustes', nombre: 'Menú inicial, reparto de las comidas y alimentos que no se comen' },
   { id: 'prefs', nombre: 'Preferencias' },
 ];
 export const TODAS = Object.freeze({ menu: true, hogar: true, ajustes: true, prefs: true });
@@ -48,7 +49,7 @@ export function datosExportacion(state) {
       personas: config.personas.map(({ id, nombre, genero, kcal, edad, suplementos, anios, peso, estatura, actividad, objetivo, estado, protPorKg, fuera }) => ({
         id, nombre, genero, kcal, edad, suplementos, anios, peso, estatura, actividad, objetivo, estado, protPorKg, fuera,
       })),
-      menuInicial: config.menuInicial, reparto: config.reparto,
+      menuInicial: config.menuInicial, reparto: config.reparto, exclusiones: config.exclusiones,
     },
     prefs: { ocultarComprados: prefs.ocultarComprados, modoSuper: prefs.modoSuper, pesoPorciones: prefs.pesoPorciones },
     semana: { weekId: semana.weekId, menuInicial: semana.menuInicial, menus: semana.menus, dias: semana.dias, fijadas: semana.fijadas, descartadas: semana.descartadas },
@@ -61,7 +62,7 @@ export function textoExportacion(state, etiquetaSemana) {
   const lineas = [
     'Menú y lista de compras · exportación',
     `Hogar: ${personasTexto(config.personas.length)} (${config.personas.map((p, i) => `${p.nombre || `Persona ${i + 1}`} ${p.genero} ${p.kcal.toLocaleString('es-CO')} kcal`).join('; ')})`,
-    `Menú inicial: ${MODO_NOMBRE[config.menuInicial]} · reparto: ${repartoTexto(config.reparto)}`,
+    `Menú inicial: ${MODO_NOMBRE[config.menuInicial]} · reparto: ${repartoTexto(config.reparto)}${config.exclusiones?.length ? ` · ${config.exclusiones.map((e) => EXCLUSION_NOMBRE[e].toLowerCase()).join(', ')}` : ''}`,
     '',
     `Menú de la ${minuscula(etiquetaSemana)}`,
   ];
@@ -92,6 +93,7 @@ export function leerTexto(texto, wid) {
     personas: validarHogar(d.config.personas),
     menuInicial: validarModo(d.config.menuInicial),
     reparto: validarReparto(d.config.reparto),
+    exclusiones: validarExclusiones(d.config.exclusiones),
   };
   const prefs = validarPrefs(d.prefs);
   const conMenu = !!d.semana && typeof d.semana === 'object' && !!d.semana.dias;
@@ -101,7 +103,7 @@ export function leerTexto(texto, wid) {
   const resumenes = {
     menu: semana ? fijadosTexto(Object.values(semana.fijadas).reduce((s, f) => s + f.length, 0)) : null,
     hogar: `${personasTexto(config.personas.length)}: ${config.personas.map((p, n) => `${p.nombre || `Persona ${n + 1}`} (${p.genero}, ${p.kcal.toLocaleString('es-CO')} kcal)`).join(', ')}`,
-    ajustes: `${MODO_NOMBRE[config.menuInicial]} · ${repartoTexto(config.reparto)}`,
+    ajustes: `${MODO_NOMBRE[config.menuInicial]} · ${repartoTexto(config.reparto)}${config.exclusiones.length ? ` · ${config.exclusiones.map((e) => EXCLUSION_NOMBRE[e].toLowerCase()).join(', ')}` : ''}`,
     prefs: [`porciones en ${prefs.pesoPorciones}`, prefs.ocultarComprados ? 'ocultar comprados' : null, prefs.modoSuper ? 'modo supermercado' : null].filter(Boolean).join(' · '),
   };
   return { ok: true, config, prefs, semana, semanaOrigen, semanaOtra: !!semanaOrigen && semanaOrigen !== wid, resumenes };

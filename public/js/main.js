@@ -1,5 +1,7 @@
 // Arranque y controlador de la app: estado, persistencia, deshacer, semana y vistas.
 
+import { setExclusiones } from './data/exclusiones.js';
+import { setHogarExclusiones } from './core/exclusiones.js';
 import { DIAS, setModoInicial, MENUS_ID } from './core/menu.js';
 import { setReparto } from './core/portions.js';
 import * as S from './core/state.js';
@@ -80,6 +82,12 @@ app.elegirSemana = function elegirSemana(v) {
 window.__lcApp = app; // solo para depurar desde la consola
 configurarHojas(app);
 
+// Exclusiones del hogar y hogar con el que se repara el menú inicial (core/exclusiones.js).
+function fijarContexto(config) {
+  setExclusiones(config.exclusiones);
+  setHogarExclusiones(config.personas);
+}
+
 function cargarTodo() {
   for (const k of K_OBSOLETAS) { try { store.removeItem(k); } catch { /* almacenamiento no disponible */ } }
   const { config, existia } = cargarConfig(store);
@@ -87,6 +95,7 @@ function cargarTodo() {
   const wid = weekId(app.now());
   setModoInicial(config.menuInicial);
   setReparto(config.reparto);
+  fijarContexto(config);
   const semana = cargarSemana(store, wid, config.menuInicial);
   if (existia && !prefs.bienvenidaVista) prefs.bienvenidaVista = true;
   app.state = { config, semana, prefs };
@@ -101,6 +110,7 @@ function cargarTodo() {
 
 function recalcularLista() {
   setReparto(app.state.config.reparto);
+  fijarContexto(app.state.config);
   app.lista = generarLista(app.state.semana.dias, app.state.config.personas);
   // Casillas que vienen de la lista de la próxima semana: se comparan con la lista ya calculada.
   app.state = S.conciliarCompras(app.state, app.lista);
@@ -242,6 +252,7 @@ app.verificarSemana = verificarSemana;
 function render() {
   setModoInicial(app.state.config.menuInicial);
   setReparto(app.state.config.reparto);
+  fijarContexto(app.state.config);
   const fk = claveFoco();
   const root = document.getElementById('app');
   const nav = document.getElementById('nav');

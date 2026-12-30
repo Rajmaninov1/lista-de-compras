@@ -408,6 +408,19 @@ try {
   await page.locator('.persona').first().locator('.nota-campo', { hasText: 'Sin la edad' }).waitFor();
   paso('ajustes: edad en años y calculadora de calorías');
 
+  // Ajustes: sin pescado → la semana se repara y la lista no lleva pescado; se deshace.
+  await page.locator('[data-fk="excluir-pescado"]').click();
+  await page.locator('.aviso', { hasText: 'Sin pescado: se cambiaron' }).waitFor();
+  assert.equal(await page.locator('[data-fk="excluir-pescado"]').getAttribute('aria-pressed'), 'true');
+  await page.screenshot({ path: join(SHOTS, 'ajustes-exclusiones-390.png') });
+  await page.locator('[data-fk="nav-lista"]').click();
+  const listaSinPez = await page.locator('main').innerText();
+  assert.ok(!/Salmón|Sardinas|Atún|Trucha|Tilapia/.test(listaSinPez), 'la lista no lleva pescado');
+  await page.locator('[data-fk^="deshacer-global"]').first().click();
+  await page.locator('[data-fk="nav-ajustes"]').click();
+  assert.equal(await page.locator('[data-fk="excluir-pescado"]').getAttribute('aria-pressed'), 'false');
+  paso('ajustes: sin pescado repara la semana y la lista; deshacer lo devuelve');
+
   // Ajustes: reparto de las comidas (preset y personalizado, con validación de la suma)
   await page.locator('[data-fk="reparto-almuerzo_fuerte"]').click();
   await page.locator('.aviso', { hasText: 'Reparto de las comidas: 30/45/25 %' }).waitFor();

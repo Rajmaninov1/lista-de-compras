@@ -3,7 +3,7 @@
 
 import { h, icon, sr, rovingGroup, setRovingTabindex, uid } from './dom.js';
 import {
-  DIA_NOMBRE, COMIDA_NOMBRE, ranurasDe, seleccionDe, PLATOS, PLATO, nombreAlmuerzo, idsDe, tocarOpcion,
+  DIA_NOMBRE, COMIDA_NOMBRE, ranurasDe, seleccionDe, PLATOS, PLATO, nombreAlmuerzo, idsDe, tocarOpcion, opcionPermitida,
 } from '../core/menu.js';
 import { estadosComida, estadoOpcion, diaValido, solucionesDia, OK, CAMBIO, BLOQ } from '../core/compat.js';
 import { sugeridos } from '../core/recommend.js';
@@ -148,9 +148,11 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
         };
       };
       const sugs = sugeridos(day, dia, hogar, comida, r.id, est, app.dias());
+      // Lo que el hogar no come (Ajustes) no se ofrece; si sigue elegido, se muestra para poder cambiarlo.
+      const ofrecidas = r.opciones.filter((o) => opcionPermitida(o) || elegidas.has(o.id));
       if (!ed.orden[k]) {
-        ed.orden[k] = ordenarIds(r.opciones, est, sugs);
-        ed.plegadas[k] = new Set(r.opciones.filter((o) => est[o.id] === BLOQ && !elegidas.has(o.id) && estados[r.id][o.id] !== null).map((o) => o.id));
+        ed.orden[k] = ordenarIds(ofrecidas, est, sugs);
+        ed.plegadas[k] = new Set(ofrecidas.filter((o) => est[o.id] === BLOQ && !elegidas.has(o.id) && estados[r.id][o.id] !== null).map((o) => o.id));
       }
       // Excepciones: deja de ser 🔒 o es la seleccionada → sale del pliegue al final de las visibles.
       for (const id of [...ed.plegadas[k]]) {

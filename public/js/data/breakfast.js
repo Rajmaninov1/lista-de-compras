@@ -34,6 +34,8 @@ export const DESAYUNO = {
         opt('huevos', 'Huevos', it('huevo', u(3))),
         opt('huevos_queso', 'Huevos y queso campesino', it('huevo', u(2)), it('queso_campesino', g(36))),
         opt('queso_campesino', 'Queso campesino', it('queso_campesino', g(110))),
+        // Sin huevo o sin lácteos: fríjoles del calentado (cocidos).
+        { ...opt('frijoles', 'Fríjoles (calentado)', it('frijoles', g(150))), alternativa: ['huevo', 'lacteos'] },
       ],
     },
     {

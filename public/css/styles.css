@@ -398,8 +398,8 @@ body.modo-super .item-fila input { width: 2rem; height: 2rem; }
 .atajos { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .mensaje-linea { color: var(--warn-text); font-size: 0.85rem; margin: 0; }
 .revisar { color: var(--warn-text); background: var(--warn-bg); border-radius: 8px; padding: 0.2rem 0.5rem; font-weight: 600; margin: 0; }
-.menu-inicial, .reparto { display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start; }
-.menu-inicial, .reparto, .copiar-config, .ajustes-restablecer { margin: 2rem 0 0; }
+.menu-inicial, .reparto, .exclusiones { display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start; }
+.menu-inicial, .reparto, .exclusiones, .copiar-config, .ajustes-restablecer { margin: 2rem 0 0; }
 /* El área táctil del resumen plegado no cuenta como espacio entre secciones. */
 .plegable:last-child:not([open]) { margin-bottom: -0.75rem; }
 section > .ajustes-sub:first-child { margin: 0; }
@@ -553,3 +553,8 @@ body.modo-super .progreso progress { display: none; }
 .tabla-fuera td { padding: 0.15rem; }
 .dia-fuera { width: 100%; min-height: 44px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: inherit; font: inherit; font-size: 0.75rem; cursor: pointer; }
 .dia-fuera.activo { background: var(--muted); border-color: var(--muted); color: var(--surface); }
+.opciones-exclusion { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.opciones-exclusion .segmento { border: 0; }
+.opciones-exclusion .segmento:nth-child(even) { border-left: 1px solid var(--border); }
+.opciones-exclusion .segmento:nth-child(n+3) { border-top: 1px solid var(--border); }
+.exclusiones .opciones-exclusion { align-self: stretch; }

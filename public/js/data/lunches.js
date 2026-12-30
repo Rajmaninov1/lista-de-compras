@@ -43,6 +43,7 @@ const PROTEINAS = [
   ['atun', 'Atún en agua'], ['salmon', 'Salmón'], ['tilapia', 'Tilapia'],
   ['trucha', 'Trucha arcoíris'], ['cerdo', 'Lomo de cerdo'], ['res', 'Res magra'], ['huevo', 'Huevo'],
 ].map(([id, nombre]) => ({ id, nombre, food: id }));
+const PROTEINA_LEGUMBRE = [['lentejas_proteina', 'Lentejas (como proteína)', 'lentejas'], ['garbanzos_proteina', 'Garbanzos (como proteína)', 'garbanzos'], ['frijoles_proteina', 'Fríjoles (como proteína)', 'frijoles']];
 const LEGUMBRES = [
   { id: 'sin_legumbre', nombre: 'Sin legumbre', vacia: true },
   { id: 'lentejas', nombre: 'Lentejas', food: 'lentejas' },
@@ -76,7 +77,9 @@ const RANURAS = [
     items: [{ food: c.food, ...cantidadPara(c.food, R.carboKcal, 'kcal') }], ...(c.sinMezcla ? { sinMezcla: true } : {}) })) },
   { id: 'proteina', porDefecto: 'pechuga', opciones: PROTEINAS.map((o) => ({ id: o.id, nombre: o.nombre,
     // Huevo: 2 unidades de referencia (25 g de proteína serían 4 huevos).
-    items: [{ food: o.food, ...(o.food === 'huevo' ? { q: { u: 2 } } : cantidadPara(o.food, R.protG, 'prot')) }] })) },
+    items: [{ food: o.food, ...(o.food === 'huevo' ? { q: { u: 2 } } : cantidadPara(o.food, R.protG, 'prot')) }] }))
+    // Vegetariano: legumbre cocida como proteína del plato (los mismos gramos de proteína).
+    .concat(PROTEINA_LEGUMBRE.map(([id, nombre, food]) => ({ id, nombre, alternativa: ['vegetariano'], items: [{ food, ...cantidadPara(food, R.protG, 'prot') }] }))) },
   { id: 'legumbre', porDefecto: 'sin_legumbre', opciones: LEGUMBRES.map((o) => (o.vacia
     ? { id: o.id, nombre: o.nombre, vacia: true, items: [] }
     : { id: o.id, nombre: o.nombre, items: [it(o.food, g(R.legumbreG))] })) },

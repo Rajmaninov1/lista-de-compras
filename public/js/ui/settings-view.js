@@ -1,5 +1,6 @@
 // Vista Ajustes (§10): personas, kcal, género, suplementos, restablecer.
 
+import { EXCLUSIONES, EXCLUSION_NOMBRE } from '../data/exclusiones.js';
 import { h, icon, sr, btn, uid } from './dom.js';
 import { DIAS, DIA_NOMBRE, DIA_CORTO, COMIDAS, COMIDA_NOMBRE, MODO_NOMBRE } from '../core/menu.js';
 import { MAX_PERSONAS, parsearKcal, acotar, PESO_MIN, PESO_MAX, ESTATURA_MIN, ESTATURA_MAX, PROT_POR_KG, enCasa, comidasFuera } from '../core/household.js';
@@ -248,6 +249,7 @@ export function renderAjustes(app, root) {
       h('span', { text: `${pend.length} ${pend.length === 1 ? 'día' : 'días'} por revisar` }),
       h('button', { type: 'button', class: 'btn-enlace', onclick: () => app.irA('menu', { dia: pend[0] }) }, `Ir al ${DIA_NOMBRE[pend[0]].toLowerCase()}`)));
   }
+  root.append(seccionExclusiones(app));
   root.append(seccionMenuInicial(app));
   root.append(seccionReparto(app));
   root.append(seccionExportarImportar(app));
@@ -270,6 +272,33 @@ const AYUDA_MODO = {
   economico: 'Económico: la semana más barata con variedad (ninguna comida igual y menos frutas y verduras repetidas).',
   muy_economico: 'Muy económico: la semana más barata que cumple todas las reglas de salud. El precio manda sobre la variedad.',
 };
+
+// ── Alimentos que el hogar no come ─────────────────────────────────────
+const AYUDA_EXCLUSION = {
+  pescado: 'Sin pescado falta omega-3 EPA y DHA: la nota de la semana lo muestra. Un suplemento de omega-3 de algas lo cubre; pregúntale a tu médico.',
+  lacteos: 'La cena se prepara con agua y proteína vegetal; la bebida de almendras aporta el calcio.',
+  huevo: 'El desayuno usa queso o fríjoles (calentado).',
+  vegetariano: 'Sin carne ni pescado; con huevo y lácteos. El almuerzo puede llevar legumbre como proteína.',
+};
+function seccionExclusiones(app) {
+  const actual = app.state.config.exclusiones ?? [];
+  const alternar = (e) => {
+    const sigue = actual.includes(e) ? actual.filter((x) => x !== e) : [...actual, e];
+    const activa = !actual.includes(e);
+    app.commit((st) => S.setExclusiones(st, sigue), `${EXCLUSION_NOMBRE[e]}`, {
+      aviso: activa ? `${EXCLUSION_NOMBRE[e]}: se cambiaron las comidas de la semana que lo llevaban` : `${EXCLUSION_NOMBRE[e]}: quitado`,
+    });
+  };
+  return h('section', { class: 'exclusiones' },
+    h('h2', { class: 'ajustes-sub', id: 'exclusiones-titulo', text: 'Alimentos que no se comen' }),
+    h('div', { class: 'opciones-exclusion', role: 'group', 'aria-labelledby': 'exclusiones-titulo' }, EXCLUSIONES.map((e) => h('button', {
+      type: 'button', class: 'segmento', 'aria-pressed': String(actual.includes(e)), 'data-fk': `excluir-${e}`, onclick: () => alternar(e),
+    }, EXCLUSION_NOMBRE[e]))),
+    h('p', { class: 'ayuda', text: actual.length
+      ? actual.map((e) => AYUDA_EXCLUSION[e]).join(' ')
+      : 'Para todo el hogar. Lo que se excluye no aparece en el menú ni en la lista, y los menús se ajustan para seguir cumpliendo las reglas.' }),
+    actual.length ? h('p', { class: 'ayuda', text: 'Revisa las etiquetas del pan, la granola y los polvos: pueden llevar leche o huevo.' }) : null);
+}
 
 function seccionMenuInicial(app) {
   const actual = app.state.config.menuInicial;
