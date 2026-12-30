@@ -6,6 +6,7 @@ import { DESAYUNO } from '../data/breakfast.js';
 import { CENA } from '../data/dinner.js';
 import { PLATOS, PLATO, DIA_PLATO, ALIAS_PLATO } from '../data/lunches.js';
 import { MENUS } from '../data/menus.js';
+import { FOOD } from '../data/foods.js';
 
 export const DIAS = ['lun', 'mar', 'mie', 'jue', 'vie', 'sab', 'dom'];
 export const DIA_NOMBRE = { lun: 'Lunes', mar: 'Martes', mie: 'Miércoles', jue: 'Jueves', vie: 'Viernes', sab: 'Sábado', dom: 'Domingo' };
@@ -24,6 +25,8 @@ const TEMPLATE = { desayuno: DESAYUNO, cena: CENA };
 // opciones de una ranura son equivalentes (mismos gramos o mismas kcal), la mezcla también lo es.
 // `soloMezcla`: no se elige solo (cebollín, puerro). `sinMezcla`: solo se elige solo (pasta, tortillas).
 // `grupo`: dos del mismo grupo no se mezclan (las dos avenas; un aromático por mezcla).
+// `mezcla.piezas` (fruta): en una mezcla, lo que se cuenta por unidades (guayaba, naranja, banano…) va en
+// piezas, de a media y al menos media, y no en gramos; fresa, papaya, piña, mora y arándanos siguen en gramos.
 export const SEP = '+';
 export const idsDe = (id) => (typeof id === 'string' ? id.split(SEP) : []);
 const r5 = (x) => Math.max(5, Math.round(x / 5) * 5);
@@ -49,7 +52,8 @@ function construirMezcla(r, id) {
   for (const p of partes) {
     const f = (p.peso ?? 1) / total;
     for (const x of p.items) {
-      const q = x.q.u !== undefined ? { ...x.q, u: x.q.u * f } : { g: x.q.g * f };
+      const porPieza = r.mezcla.piezas && x.q.g !== undefined ? FOOD[x.food]?.gPorUnidad : undefined;
+      const q = x.q.u !== undefined ? { ...x.q, u: x.q.u * f } : porPieza ? { u: (x.q.g * f) / porPieza } : { g: x.q.g * f };
       const prev = porFood.get(x.food);
       if (prev && prev.u !== undefined && q.u !== undefined) prev.u += q.u;
       else if (prev && prev.g !== undefined && q.g !== undefined) prev.g += q.g;

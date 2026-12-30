@@ -23,7 +23,10 @@ test('una mezcla reparte la porción: verduras en partes iguales, aromáticos 0,
   assert.ok(buscarOpcion(CARBO, 'arroz_integral+papa+yuca'), 'tres carbohidratos');
   const FD = ranura('desayuno', 'fruta');
   const FC = ranura('cena', 'fruta');
-  assert.deepEqual(gramosDe(buscarOpcion(FD, 'guayaba+papaya')), { guayaba: 50, papaya: 80 });
+  // Fruta en mezcla: las que se cuentan por unidades van en piezas (de a media); las demás, en gramos.
+  assert.deepEqual(buscarOpcion(FD, 'guayaba+papaya').items, [{ food: 'guayaba', q: { u: 0.5 } }, { food: 'papaya', q: { g: 80 } }]);
+  assert.deepEqual(buscarOpcion(FC, 'banano+naranja').items, [{ food: 'banano', q: { u: 0.5, tam: 'mediano' } }, { food: 'naranja', q: { u: 1 } }]);
+  assert.deepEqual(buscarOpcion(FD, 'guayaba').items, [{ food: 'guayaba', q: { g: 100 } }], 'sola sigue en gramos');
   assert.equal(buscarOpcion(FC, 'banano+fresa+mora').nombre, 'Banano, fresa y mora');
   assert.equal(buscarOpcion(FC, 'banano+fresa+mango+mora'), undefined);
 });
