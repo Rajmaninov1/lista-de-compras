@@ -7,7 +7,7 @@ import { CENA } from '../data/dinner.js';
 import { PLATOS, PLATO, DIA_PLATO, ALIAS_PLATO } from '../data/lunches.js';
 import { MENUS } from '../data/menus.js';
 import { FOOD } from '../data/foods.js';
-import { exclusiones, alimentoExcluido, claveExclusiones } from '../data/exclusiones.js';
+import { exclusiones, alimentoExcluido, claveExclusiones, alimentosDe } from '../data/exclusiones.js';
 
 export const DIAS = ['lun', 'mar', 'mie', 'jue', 'vie', 'sab', 'dom'];
 export const DIA_NOMBRE = { lun: 'Lunes', mar: 'Martes', mie: 'Miércoles', jue: 'Jueves', vie: 'Viernes', sab: 'Sábado', dom: 'Domingo' };
@@ -333,4 +333,10 @@ export function nombreOpcion(comida, day, ranura, opcionId) {
 export function etiquetaRanura(comida, day, ranura) {
   if (ranura === 'plato') return 'Plato';
   return ranurasDe(comida, day).find((x) => x.id === ranura)?.etiqueta ?? ranura;
+}
+
+// ¿Se le puede servir la opción a quien no come `lista`? (además de las exclusiones del hogar)
+export function permitidaPara(o, lista, prohibidos = alimentosDe(lista)) {
+  if (o.alternativa && !o.alternativa.some((e) => lista.includes(e) || exclusiones().includes(e))) return false;
+  return !o.items.some((x) => prohibidos.has(x.food) || alimentoExcluido(x.food));
 }

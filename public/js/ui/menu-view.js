@@ -10,6 +10,7 @@ import { candidatosDia, seleccionarPanel, optimizarDia } from '../core/recommend
 import { porcionesComida } from '../core/portions.js';
 import { textoCantidad, textoCrudo, pesoUnidades } from '../core/portions-text.js';
 import { enCasa } from '../core/household.js';
+import { cambiosComida } from '../core/persona-dia.js';
 import { abrirCompartirMenu } from './menu-share-view.js';
 import { escalasEnvase } from '../core/envases.js';
 import { nutrientesComida, nutrientesDia } from '../core/nutrition.js';
@@ -170,6 +171,11 @@ function filaComida(app, dia, comida) {
   },
   h('span', { class: 'fila-titulo' }, COMIDA_NOMBRE[comida], pines.length ? [icon('pin', 'pin-mini'), sr(`, ${pines.length === 1 ? '1 ranura fijada' : `${pines.length} ranuras fijadas`}`)] : null),
   h('span', { class: 'fila-texto', text: texto }),
+  ...(() => {
+    const hogar = app.hogar();
+    const cs = cambiosComida(app.dias()[dia], dia, hogar, comida, hogar.map((p, i) => p.nombre || `Persona ${i + 1}`));
+    return cs.map((c) => h('span', { class: 'fila-cambio', text: c.texto }));
+  })(),
   sr(', editar'));
 }
 
@@ -454,7 +460,10 @@ function abrirPorciones(app, dia) {
     const nota = !hayCocido ? null : modo === 'crudo'
       ? '* Se cocina: peso en crudo, igual que en la lista de compras (arroz, pasta y legumbres en seco; carnes crudas; pernil con hueso; las verduras cocidas pesan casi lo mismo crudas).'
       : '* Se cocina: peso cocido, listo para servir.';
+    const nombresH = hogar.map((p, i) => p.nombre || `Persona ${i + 1}`);
+    const cambiosDia = COMIDAS.flatMap((c) => cambiosComida(day, dia, hogar, c, nombresH).map((x) => `${COMIDA_NOMBRE[c]}: ${x.texto}`));
     cuerpo.append(h('ul', { class: 'leyenda leyenda-lista' }, [
+      cambiosDia.length ? `Para quien no come algo (Ajustes → persona): ${cambiosDia.join('; ')}.` : null,
       nota,
       'ud. = unidad, med. = mediano, peq. = pequeño. Debajo, el peso aproximado con el que la app hace sus cuentas: la parte que se come, sin cáscara ni semillas.',
       hayFuera ? '«fuera» = esa persona no come esa comida en casa (Ajustes): no se sirve ni se compra. El total del día la cuenta como si fuera la del menú.' : null,

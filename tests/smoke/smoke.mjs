@@ -448,6 +448,26 @@ try {
   await dialogo(page).waitFor({ state: 'detached' });
   paso('ajustes: sin pescado repara la semana y la lista; deshacer lo devuelve');
 
+  // Persona vegetariana: el menú del hogar no cambia; a ella se le cambia lo suyo y el menú lo muestra.
+  await page.locator('.persona-fila:not(.persona-fila-nueva):not(.fila-ajuste)').nth(2).click();
+  await dialogo(page).waitFor();
+  await dialogo(page).locator('summary[data-fk^="excluye-"]').click();
+  await dialogo(page).locator('[data-fk$="-vegetariano"]').click();
+  await page.locator('.aviso', { hasText: 'vegetariano (su plato cambia solo para esa persona)' }).waitFor();
+  assert.equal(await dialogo(page).locator('[data-fk$="-vegetariano"]').getAttribute('aria-checked'), 'true');
+  await page.screenshot({ path: join(SHOTS, 'ajustes-persona-vegetariana-390.png') });
+  await page.keyboard.press('Escape');
+  await dialogo(page).waitFor({ state: 'detached' });
+  assert.match(await page.locator('.persona-fila').nth(2).textContent(), /Vegetariano/);
+  await page.locator('[data-fk="nav-menu"]').click();
+  await page.locator('.fila-cambio').first().waitFor();
+  assert.match(await page.locator('.fila-cambio').first().textContent(), /^Persona 3: .+ en vez de .+/);
+  await page.screenshot({ path: join(SHOTS, 'menu-persona-vegetariana-390.png') });
+  await page.locator('[data-fk^="deshacer-global"]').first().click();
+  await page.locator('.fila-cambio').first().waitFor({ state: 'detached' });
+  await page.locator('[data-fk="nav-ajustes"]').click();
+  paso('persona vegetariana: solo su plato cambia, el menú muestra el cambio; deshacer lo quita');
+
   // Ajustes: lista de personas + hoja de detalle (añadir abre la nueva; ‹ › navega; duplicar; quitar cierra)
   const nFilas = await page.locator('.persona-fila:not(.persona-fila-nueva):not(.fila-ajuste)').count();
   assert.match(await page.locator('.personas-total').textContent(), new RegExp(`^Hogar: ${nFilas} personas`));

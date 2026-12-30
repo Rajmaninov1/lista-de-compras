@@ -633,3 +633,7 @@ body.modo-super .progreso progress { display: none; }
 .rest-texto .ayuda { margin: 0; }
 .rest-fila .btn { width: 100%; justify-content: center; }
 @media (prefers-reduced-motion: reduce) { .switch-marca, .switch-marca::after { transition: none; } }
+/* Cambios para quien no come algo (bajo la comida en el menú). */
+.fila-cambio { display: block; margin-top: 0.15rem; font-size: 0.8rem; color: var(--primary); }
+.fila-cambio::before { content: '↪ '; }
+.opcion-fila:disabled { cursor: not-allowed; opacity: 0.65; }

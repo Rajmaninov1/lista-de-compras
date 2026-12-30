@@ -15,6 +15,7 @@ import { FOOD, gramos } from '../data/foods.js';
 import { DESAYUNO } from '../data/breakfast.js';
 import { CENA as CENA_DATOS } from '../data/dinner.js';
 import { itemsDe, claveComida, COMIDAS } from './menu.js';
+import { diaDePersona, sinExclusiones } from './persona-dia.js';
 import { perfilDe, esMenor, META_PROT } from '../data/targets.js';
 
 // Kcal por defecto de una persona nueva (se cambian en Ajustes).
@@ -73,7 +74,7 @@ export function factorProteina(persona) {
 }
 
 // Lo que cambia las porciones de una persona además de sus kcal (para las cachés).
-export const clavePorciones = (p) => `${p.genero}|${p.kcal}|${esMenor(perfilDe(p).edad) ? perfilDe(p).edad : ''}|${factorProteina(p).toFixed(3)}`;
+export const clavePorciones = (p) => `${p.genero}|${p.kcal}|${esMenor(perfilDe(p).edad) ? perfilDe(p).edad : ''}|${factorProteina(p).toFixed(3)}|${p.excluye?.join(',') ?? ''}`;
 
 // Factores de escala por categoría. fProt: factorProteina de la persona.
 export function factores(items, K, T, fProt = 1) {
@@ -222,7 +223,10 @@ const claveEscala = (e) => (e ? Object.keys(e).sort().map((f) => `${f}:${e[f]}`)
 // Porciones de una comida para una persona.
 // Devuelve [{ food, g, q }] con g en gramos sin redondear y q la cantidad mostrada.
 // escala: { [foodId]: k } de envases.js (latas enteras para el hogar), opcional.
-export function porcionesComida(comida, day, dia, persona, escala = null) {
+export function porcionesComida(comida, day0, dia, persona0, escala = null) {
+  // Lo que la persona no come se cambia solo para ella (persona-dia.js); luego se calcula como a cualquiera.
+  const day = diaDePersona(day0, dia, persona0).day;
+  const persona = sinExclusiones(persona0);
   const sel = comida === 'desayuno' ? COMIDAS.map((c) => claveComida(c, day)).join('/') : claveComida(comida, day);
   const r = REPARTO;
   const key = `${comida}|${clavePorciones(persona)}|${r.desayuno},${r.almuerzo},${r.cena}|${sel}|${claveEscala(escala)}`;

@@ -3,6 +3,7 @@
 import { KCAL_MIN, KCAL_MAX, K0 } from './portions.js';
 import { EDADES, EDAD_DEFECTO, ANIOS_MIN, ANIOS_MAX, ESTADOS, grupoDeAnios, perfilDe } from '../data/targets.js';
 import { ACTIVIDADES, ACTIVIDAD_DEFECTO, OBJETIVOS, admiteObjetivo } from './calorias.js';
+import { validarExclusiones } from '../data/exclusiones.js';
 
 export const PESO_MIN = 15;
 export const PESO_MAX = 250;
@@ -37,7 +38,7 @@ export function personaPorDefecto(genero, id = nuevoId()) {
 }
 
 // Datos opcionales del perfil (calculadora de kcal, embarazo o lactancia, proteína por peso). null = sin dato.
-export const PERFIL_VACIO = Object.freeze({ anios: null, peso: null, estatura: null, actividad: ACTIVIDAD_DEFECTO, objetivo: 'mantener', estado: null, protPorKg: null, fuera: FUERA_VACIO });
+export const PERFIL_VACIO = Object.freeze({ anios: null, peso: null, estatura: null, actividad: ACTIVIDAD_DEFECTO, objetivo: 'mantener', estado: null, protPorKg: null, fuera: FUERA_VACIO, excluye: Object.freeze([]) });
 
 export const HOGAR_POR_DEFECTO = Object.freeze([
   personaPorDefecto('H', 'h1'), personaPorDefecto('H', 'h2'), personaPorDefecto('M', 'm1'), personaPorDefecto('M', 'm2'),
@@ -92,7 +93,7 @@ export function validarPerfil(p, genero) {
   const base = { anios, edad, peso, estatura, actividad, estado };
   const objetivo = OBJETIVOS.includes(p.objetivo) && admiteObjetivo({ genero, ...base }) ? p.objetivo : 'mantener';
   const protPorKg = PROT_POR_KG.includes(p.protPorKg) ? p.protPorKg : null;
-  return { ...base, objetivo, protPorKg, fuera: validarFuera(p.fuera) };
+  return { ...base, objetivo, protPorKg, fuera: validarFuera(p.fuera), excluye: validarExclusiones(p.excluye) };
 }
 
 export function validarHogar(personas) {
@@ -104,5 +105,5 @@ export function validarHogar(personas) {
 export const claveHogar = (h) => h.map((p) => {
   const f = perfilDe(p);
   const fuera = DIAS_SEMANA.map((d) => claveFuera(p, d)).join('');
-  return `${p.genero}${p.kcal}${p.suplementos ? 's' : ''}${f.edad !== EDAD_DEFECTO ? `e${f.edad}` : ''}${f.estado ? `x${f.estado}` : ''}${f.protG ? `p${f.protG}` : ''}${fuera ? `f${DIAS_SEMANA.map((d) => claveFuera(p, d) || '-').join('')}` : ''}`;
+  return `${p.genero}${p.kcal}${p.suplementos ? 's' : ''}${f.edad !== EDAD_DEFECTO ? `e${f.edad}` : ''}${f.estado ? `x${f.estado}` : ''}${f.protG ? `p${f.protG}` : ''}${fuera ? `f${DIAS_SEMANA.map((d) => claveFuera(p, d) || '-').join('')}` : ''}${p.excluye?.length ? `x[${p.excluye.join(',')}]` : ''}`;
 }).join(',');

@@ -8,6 +8,8 @@ import { escalasEnvase } from './envases.js';
 import { nutrientesDia } from './nutrition.js';
 import { FOOD, gramos } from '../data/foods.js';
 import { enCasa } from './household.js';
+import { cambiosComida } from './persona-dia.js';
+import { EXCLUSION_NOMBRE } from '../data/exclusiones.js';
 
 const num = (x) => Math.round(x).toLocaleString('es-CO');
 
@@ -90,7 +92,7 @@ export function textoMenuPorciones({ dias, hogar, diasElegidos = DIAS, modo = 'c
     etiquetaSemana,
     '',
     varias ? '👥 *Hogar*' : '👤 *Persona*',
-    ...todos.map((i) => `• ${nombres[i]}: ${hogar[i].genero === 'M' ? 'mujer' : 'hombre'}, ${num(hogar[i].kcal)} kcal`),
+    ...todos.map((i) => `• ${nombres[i]}: ${hogar[i].genero === 'M' ? 'mujer' : 'hombre'}, ${num(hogar[i].kcal)} kcal${hogar[i].excluye?.length ? ` · ${hogar[i].excluye.map((e) => EXCLUSION_NOMBRE[e].toLowerCase()).join(', ')}` : ''}`),
     conCreatina.length ? `💊 Creatina: 3 g al día (${conCreatina.length === hogar.length ? (varias ? 'todos' : nombres[0]) : listaNombres(conCreatina.map((i) => nombres[i]))})` : null,
     '',
     modo === 'crudo'
@@ -103,6 +105,7 @@ export function textoMenuPorciones({ dias, hogar, diasElegidos = DIAS, modo = 'c
     lineas.push('', '━━━━━━━━━━━━', `*${DIA_NOMBRE[d].toUpperCase()}*`, '━━━━━━━━━━━━');
     for (const c of COMIDAS) {
       lineas.push('', `${EMOJI_COMIDA[c]} *${COMIDA_NOMBRE[c]}*`, `_${nombreSeleccion(c, day).join(' · ')}_`);
+      for (const x of cambiosComida(day, d, hogar, c, nombres)) lineas.push(`↪ _${x.texto}_`);
       const enCasaI = todos.filter((i) => enCasa(hogar[i], d, c));
       const fueraI = todos.filter((i) => !enCasa(hogar[i], d, c));
       if (!enCasaI.length) { lineas.push(varias ? 'Todos comen fuera.' : 'Come fuera.'); continue; }

@@ -4,6 +4,7 @@ import { FOOD, NUTRIENT_KEYS, SUPLEMENTOS } from '../data/foods.js';
 import { SAL_COCINA, SUPLEMENTO_PRENATAL, perfilDe } from '../data/targets.js';
 import { COMIDAS, claveComida } from './menu.js';
 import { porcionesComida, objetivo, acotarKcal, clavePorciones } from './portions.js';
+import { diaDePersona, sinExclusiones } from './persona-dia.js';
 
 const cache = new Map();
 const MAX_CACHE = 50000;
@@ -31,7 +32,9 @@ export function nutrientesDeItems(porciones) {
 
 // Nutrientes de una comida para una persona (cacheada por género, K, comida, T y selección).
 // escala: { [foodId]: k } de envases.js, opcional.
-export function nutrientesComida(comida, day, dia, persona, escala = null) {
+export function nutrientesComida(comida, day0, dia, persona0, escala = null) {
+  const day = diaDePersona(day0, dia, persona0).day; // lo que no come, cambiado (persona-dia.js)
+  const persona = sinExclusiones(persona0);
   const K = acotarKcal(persona.kcal);
   const T = objetivo(comida, dia, persona.genero, K);
   const ek = escala ? Object.entries(escala).map(([f, k]) => `${f}:${k.toFixed(6)}`).join(',') : '';

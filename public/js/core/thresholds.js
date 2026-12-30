@@ -6,7 +6,7 @@ import { acotarKcal } from './portions.js';
 
 const cache = new Map();
 
-export const claveP = (p) => { const f = perfilDe(p); return `${p.genero}|${acotarKcal(p.kcal)}|${p.suplementos ? 1 : 0}|${f.edad}|${f.estado ?? ''}|${f.protG ?? ''}`; };
+export const claveP = (p) => { const f = perfilDe(p); return `${p.genero}|${acotarKcal(p.kcal)}|${p.suplementos ? 1 : 0}|${f.edad}|${f.estado ?? ''}|${f.protG ?? ''}|${p.excluye?.join(',') ?? ''}`; };
 
 export const fraccionGrasa = (v) => (v.kcal > 0 ? (9 * v.grasa) / v.kcal : 0);
 export const fraccionSat = (v) => (v.kcal > 0 ? (9 * v.grasaSat) / v.kcal : 0);

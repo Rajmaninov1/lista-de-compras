@@ -25,6 +25,16 @@ export function setExclusiones(lista) {
   EXCLUIDOS = new Set(ACTIVAS.flatMap((e) => ALIMENTOS_EXCLUIDOS[e]));
 }
 export const exclusiones = () => ACTIVAS;
+// Alimentos excluidos por una lista de exclusiones (la de una persona).
+const cacheLista = new Map();
+export function alimentosDe(lista) {
+  const k = lista.join(',');
+  let s = cacheLista.get(k);
+  if (!s) { s = new Set(lista.flatMap((e) => ALIMENTOS_EXCLUIDOS[e])); cacheLista.set(k, s); }
+  return s;
+}
+// ¿Esta lista deja sin pescado? (la regla semanal de omega-3 no se le exige a esa persona)
+export const listaSinPescado = (lista) => lista.includes('pescado') || lista.includes('vegetariano');
 export const claveExclusiones = () => ACTIVAS.join(',');
 export const alimentoExcluido = (foodId) => EXCLUIDOS.has(foodId);
 // Sin pescado (o vegetariano): la regla semanal de omega-3 de pescado no se exige.

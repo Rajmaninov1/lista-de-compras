@@ -1,6 +1,6 @@
 // Vista Ajustes (§10): personas, kcal, género, creatina, restablecer.
 
-import { EXCLUSIONES, EXCLUSION_NOMBRE } from '../data/exclusiones.js';
+import { EXCLUSIONES, EXCLUSION_NOMBRE, exclusiones as exclusionesHogar } from '../data/exclusiones.js';
 import { h, icon, sr, btn, uid } from './dom.js';
 import { DIAS, DIA_NOMBRE, DIA_CORTO, COMIDAS, COMIDA_NOMBRE, MODO_NOMBRE } from '../core/menu.js';
 import { MAX_PERSONAS, parsearKcal, acotar, PESO_MIN, PESO_MAX, ESTATURA_MIN, ESTATURA_MAX, PROT_POR_KG, enCasa, comidasFuera, nuevoId } from '../core/household.js';
@@ -180,6 +180,7 @@ export function tarjetaPersona(ctx, p, i, total) {
         onclick: () => { mensajes.delete(p.id); if (p.kcal !== k) actualizar({ kcal: k }, `${nombreDe(p, i)} · kcal`, `Calorías de ${nombreDe(p, i)}: ${num(k)}`); },
       }, num(k))))),
     calc,
+    seccionExcluye(p, i, actualizar),
     seccionFuera(p, i, actualizar),
     h('label', { class: 'interruptor' },
       h('input', {
@@ -187,6 +188,48 @@ export function tarjetaPersona(ctx, p, i, total) {
         onchange: (e) => actualizar({ suplementos: e.target.checked }, `${nombreDe(p, i)} · creatina`, `Creatina de ${nombreDe(p, i)}: ${e.target.checked ? 'sí' : 'no'}`),
       }),
       h('span', { text: 'Uso de creatina' })));
+}
+
+// Alimentos que no come esta persona: el menú sigue siendo el del hogar y solo a ella se le cambia lo que
+// no come (core/persona-dia.js). Lo que el hogar entero no come (Ajustes → Menú y comidas) ya no se sirve.
+const excluyeAbierta = new Set();
+const AYUDA_EXCLUYE = {
+  pescado: 'El pescado se le cambia por pollo o cerdo, y la bebida proteica por bebida de almendras o proteína vegetal. Su nota de la semana mostrará la falta de omega-3 (EPA y DHA): un suplemento de algas lo cubre; pregúntale a su médico.',
+  lacteos: 'La leche y el yogur de la cena pasan a agua con proteína vegetal; el queso del desayuno, a huevos o fríjoles.',
+  huevo: 'Los huevos del desayuno pasan a fríjoles o queso.',
+  vegetariano: 'Sin carne ni pescado; con huevo y lácteos. La proteína del almuerzo pasa a lentejas, fríjoles, garbanzos o huevo.',
+};
+function seccionExcluye(p, i, actualizar) {
+  const hogar = exclusionesHogar();
+  const actual = p.excluye ?? [];
+  const alternar = (e) => {
+    const sigue = actual.includes(e) ? actual.filter((x) => x !== e) : [...actual, e];
+    actualizar({ excluye: sigue }, `${nombreDe(p, i)} · ${EXCLUSION_NOMBRE[e].toLowerCase()}`,
+      `${nombreDe(p, i)}: ${EXCLUSION_NOMBRE[e].toLowerCase()} ${actual.includes(e) ? 'quitado' : '(su plato cambia solo para esa persona)'}`);
+  };
+  const resumen = actual.length ? actual.map((e) => EXCLUSION_NOMBRE[e]).join(' · ') : 'Come lo mismo que el hogar';
+  return h('details', {
+    class: 'calculadora excluye', open: excluyeAbierta.has(p.id),
+    ontoggle: (e) => { if (e.target.open) excluyeAbierta.add(p.id); else excluyeAbierta.delete(p.id); },
+  },
+  h('summary', {
+    'data-fk': `excluye-${p.id}`,
+    onclick: (e) => { if (e.currentTarget.parentElement.open) excluyeAbierta.delete(p.id); else excluyeAbierta.add(p.id); },
+  }, h('span', { class: 'plegable-titulo' }, h('span', { class: 'plegable-nombre', text: 'Alimentos que no come' }),
+    h('span', { class: 'plegable-resumen', text: resumen }))),
+  h('div', { class: 'plegable-cuerpo' },
+    h('p', { class: 'nota-campo', text: 'El menú sigue siendo el de todo el hogar: solo a esta persona se le cambia lo que no come por lo más parecido que cumpla sus reglas. El menú y la tabla de porciones muestran cada cambio.' }),
+    h('ul', { class: 'opciones-lista' }, EXCLUSIONES.map((e) => {
+      const delHogar = hogar.includes(e);
+      const idDet = uid('ex');
+      return h('li', {}, h('button', {
+        type: 'button', class: 'opcion-fila opcion-interruptor', role: 'switch', 'aria-checked': String(delHogar || actual.includes(e)),
+        'aria-describedby': idDet, disabled: delHogar, 'data-fk': `excluye-${p.id}-${e}`, onclick: () => alternar(e),
+      },
+      h('span', { class: 'opcion-texto' }, h('span', { class: 'opcion-nombre', text: EXCLUSION_NOMBRE[e] }),
+        h('span', { class: 'opcion-detalle', id: idDet, text: delHogar ? 'Ya no se come en todo el hogar (Ajustes → Alimentos que no se comen).' : AYUDA_EXCLUYE[e] })),
+      h('span', { class: 'switch-marca', 'aria-hidden': 'true' })));
+    }))));
 }
 
 // Comidas fuera de casa: por comida, los días en que la persona no la come en casa (no se sirve ni se compra).
@@ -229,7 +272,7 @@ const ESTADO_CORTO = { embarazo1: 'Embarazo (1.er trim.)', embarazo2: 'Embarazo 
 const resumenPersona = (p) => [p.genero === 'M' ? 'Mujer' : 'Hombre', p.anios !== null ? `${p.anios} años` : null, `${num(p.kcal)} kcal`].filter(Boolean).join(' · ');
 function extrasPersona(p) {
   const fuera = COMIDAS.filter((c) => p.fuera?.[c]?.length).map((c) => `${COMIDA_NOMBRE[c].toLowerCase()} fuera ${p.fuera[c].length} ${p.fuera[c].length === 1 ? 'día' : 'días'}`);
-  const t = [p.estado ? ESTADO_CORTO[p.estado] : null, p.protPorKg ? 'entrena' : null, ...fuera].filter(Boolean).join(' · ');
+  const t = [p.estado ? ESTADO_CORTO[p.estado] : null, ...(p.excluye ?? []).map((e) => EXCLUSION_NOMBRE[e].toLowerCase()), p.protPorKg ? 'entrena' : null, ...fuera].filter(Boolean).join(' · ');
   return t ? t.charAt(0).toUpperCase() + t.slice(1) : '';
 }
 const inicial = (p, i) => (p.nombre.trim() ? p.nombre.trim().charAt(0).toUpperCase() : String(i + 1));

@@ -68,8 +68,8 @@ export function datosExportacion(state) {
   return {
     v: 1,
     config: {
-      personas: config.personas.map(({ id, nombre, genero, kcal, edad, suplementos, anios, peso, estatura, actividad, objetivo, estado, protPorKg, fuera }) => ({
-        id, nombre, genero, kcal, edad, suplementos, anios, peso, estatura, actividad, objetivo, estado, protPorKg, fuera,
+      personas: config.personas.map(({ id, nombre, genero, kcal, edad, suplementos, anios, peso, estatura, actividad, objetivo, estado, protPorKg, fuera, excluye }) => ({
+        id, nombre, genero, kcal, edad, suplementos, anios, peso, estatura, actividad, objetivo, estado, protPorKg, fuera, excluye,
       })),
       menuInicial: config.menuInicial, reparto: config.reparto, exclusiones: config.exclusiones,
     },

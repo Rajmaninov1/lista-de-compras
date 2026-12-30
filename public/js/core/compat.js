@@ -4,7 +4,7 @@ import {
   DIAS, COMIDAS, PLATOS, ranurasDe, seleccionDe, aplicarCambio, diaInicial, claveComida, cambiosRanura, tocarOpcion, idsDe,
   opcionesDe, diaExcluido,
 } from './menu.js';
-import { claveExclusiones, sinPescado } from '../data/exclusiones.js';
+import { claveExclusiones, sinPescado, listaSinPescado } from '../data/exclusiones.js';
 import { nutrientesDia } from './nutrition.js';
 import { cumple, cumpleSemana } from './thresholds.js';
 import { escalasEnvase } from './envases.js';
@@ -24,7 +24,8 @@ export function diaValido(day, dia, hogar) {
 export function faltaOmega3(dias, hogar) {
   if (sinPescado()) return false; // el hogar no come pescado: la regla semanal no se exige
   const esc = Object.fromEntries(DIAS.map((d) => [d, escalasEnvase(dias[d], d, hogar)]));
-  return hogar.some((p) => !cumpleSemana(DIAS.map((d) => nutrientesDia(dias[d], d, p, esc[d]))));
+  // Quien no come pescado (Ajustes → persona) tampoco: su nota de la semana muestra la falta de omega-3.
+  return hogar.some((p) => !listaSinPescado(p.excluye ?? []) && !cumpleSemana(DIAS.map((d) => nutrientesDia(dias[d], d, p, esc[d]))));
 }
 
 // Cambios de 1 paso de `day`. excluir: { comida, ranura } | null; conPlato: incluir cambios de plato.
