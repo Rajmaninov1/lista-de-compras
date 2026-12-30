@@ -57,6 +57,7 @@ const PATHS = {
   pie: 'M12 3a9 9 0 109 9h-9zM15 2.6A9 9 0 0121.4 9H15z',
   info: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v6M12 7.5v.2',
   minus: 'M5 12h14',
+  externo: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
 };
 
 export function icon(name, extra = '') {

@@ -148,10 +148,13 @@ export function huevosEnCubetas(n) {
 
 const TAM_NOMBRE = { mediano: ['mediano', 'medianos'], pequeno: ['pequeño', 'pequeños'] };
 
-// Presentación de un ítem: { texto, mostrada } (mostrada: número o vector por tamaño).
+// Presentación de un ítem: { texto, mostrada, cant, notas, compraG } (mostrada: número o vector por tamaño).
+// texto: todo en una línea (para compartir); cant: lo que se compra; notas: lo demás, frase a frase;
+// compraG: gramos (o ml) que se compran (paquetes enteros), para el costo en caja.
+const mayus = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 export function presentar(item, a) {
   const liq = !!item.liquido;
-  let texto; let mostrada;
+  let texto; let mostrada; let cant; let compraG = a.uso; const notas = [];
   switch (item.modo) {
     case 'paquete': {
       const lista = presentaciones(item);
@@ -165,12 +168,18 @@ export function presentar(item, a) {
         const nota = sobra >= 0.25 * lista[lista.length - 1].cantidad ? `; sobran ~${textoUso(sobra, liq)}: guárdalo tapado en la nevera` : '';
         texto = `${textoCombo(partes)} (se usan ~${textoUso(a.uso, liq)}${nota})`;
         mostrada = varias ? T : n;
+        cant = textoCombo(partes); compraG = T;
+        notas.push(`Se usan ~${textoUso(a.uso, liq)}`);
+        if (nota) notas.push(mayus(nota.slice(2)));
         break;
       }
       const c = mejorCombo(a.uso, lista, MARGEN_PAQUETE);
       const falta = Math.max(0, a.uso - c.T);
       texto = `${textoCombo(c.partes)} (se usan ~${textoUso(a.uso, liq)}${notaFalta(falta, liq)})`;
       mostrada = varias ? c.T : c.n;
+      cant = textoCombo(c.partes); compraG = c.T;
+      notas.push(`Se usan ~${textoUso(a.uso, liq)}`);
+      if (falta) notas.push(mayus(notaFalta(falta, liq).slice(2)));
       break;
     }
     case 'largo': {
@@ -178,10 +187,15 @@ export function presentar(item, a) {
         const semanas = Math.floor(item.pres.cantidad / a.uso);
         texto = `1 ${item.pres.nombre}, alcanza ~${semanas} semanas (compra solo si se acabó)`;
         mostrada = 1;
+        cant = `1 ${item.pres.nombre}`; compraG = item.pres.cantidad;
+        notas.push(`Alcanza ~${semanas} semanas: compra solo si se acabó`);
       } else {
         const { n, falta } = envasesConMargen(a.uso, item.pres.cantidad);
         texto = `${n} ${n === 1 ? item.pres.nombre : item.pres.plural} (se usan ~${textoUso(a.uso, liq)}${notaFalta(falta, liq)})`;
         mostrada = n;
+        cant = `${n} ${n === 1 ? item.pres.nombre : item.pres.plural}`; compraG = n * item.pres.cantidad;
+        notas.push(`Se usan ~${textoUso(a.uso, liq)}`);
+        if (falta) notas.push(mayus(notaFalta(falta, liq).slice(2)));
       }
       break;
     }
@@ -196,17 +210,27 @@ export function presentar(item, a) {
           partes.push(`${n} ${TAM_NOMBRE[tam][n === 1 ? 0 : 1]}`);
         }
         texto = partes.join(' + ');
+        cant = texto;
+        const fr = Object.values(a.tamanos).reduce((x, y) => x + y, 0);
+        compraG = fr > 0 ? a.uso * Object.values(mostrada).reduce((x, y) => x + y, 0) / fr : a.uso;
       } else {
         const n = Math.max(1, Math.ceil(a.unidades - 1e-9));
         mostrada = n;
         texto = `${n} ${n === 1 ? 'unidad' : 'unidades'}`;
+        cant = texto;
+        const porUnidad = a.unidades > 0 ? a.uso / a.unidades : 0;
+        compraG = porUnidad * n;
         if (item.paquetes) {
           const c = huevosEnCubetas(n);
           texto += `: ${textoCombo(c.partes)}`;
-          if (c.T < n) texto += ` (faltan ${n - c.T}: usa los que sobraron o sirve uno menos)`;
+          cant = textoCombo(c.partes);
+          compraG = porUnidad * c.T;
+          notas.push(`${n} ${n === 1 ? 'unidad' : 'unidades'}`);
+          if (c.T < n) { texto += ` (faltan ${n - c.T}: usa los que sobraron o sirve uno menos)`; notas.push(`Faltan ${n - c.T}: usa los que sobraron o sirve uno menos`); }
         } else if (item.equivalencia) {
           const eq = n / item.equivalencia.cada;
           texto += ` (~${conFraccion(eq)} ${eq > 1 ? item.equivalencia.plural : item.equivalencia.nombre})`;
+          notas.push(`~${conFraccion(eq)} ${eq > 1 ? item.equivalencia.plural : item.equivalencia.nombre}`);
         }
       }
       break;
@@ -215,11 +239,15 @@ export function presentar(item, a) {
       const r = redondeoPeso(a.uso);
       mostrada = r;
       texto = `~${textoPeso(r, liq)}`;
+      cant = texto; compraG = r;
     }
   }
-  if (item.venta) texto += ` · ${item.venta}`;
-  if (item.perecedero) texto = texto.endsWith(')') ? `${texto.slice(0, -1)}; mejor en dos compras)` : `${texto} (mejor en dos compras)`;
-  return { texto, mostrada };
+  if (item.venta) { texto += ` · ${item.venta}`; notas.push(mayus(item.venta)); }
+  if (item.perecedero) {
+    texto = texto.endsWith(')') ? `${texto.slice(0, -1)}; mejor en dos compras)` : `${texto} (mejor en dos compras)`;
+    notas.push('Mejor en dos compras');
+  }
+  return { texto, mostrada, cant, notas, compraG };
 }
 
 // Lista agrupada por categorías: [{ cat, nombre, items: [{ id, nombre, texto, mostrada, uso }] }]
@@ -230,8 +258,8 @@ export function generarLista(dias, hogar) {
   for (const item of ITEMS) {
     const a = acc[item.id];
     if (!a || a.uso <= 1e-9) continue;
-    const { texto, mostrada } = presentar(item, a);
-    porCat[item.cat].items.push({ id: item.id, nombre: item.nombre, texto, mostrada, uso: a.uso });
+    const { texto, mostrada, cant, notas, compraG } = presentar(item, a);
+    porCat[item.cat].items.push({ id: item.id, nombre: item.nombre, texto, mostrada, uso: a.uso, cant, notas, compraG });
   }
   for (const g of grupos) g.items.sort((x, y) => x.nombre.localeCompare(y.nombre, 'es'));
   return grupos.filter((g) => g.items.length);

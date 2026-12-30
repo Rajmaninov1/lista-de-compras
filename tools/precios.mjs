@@ -1,4 +1,4 @@
-// Precios (solo desarrollo; la app no los muestra, los usa para desempatar en «Optimizar día»). Los del SIPSA del DANE de la semana
+// Precios (la app los usa para desempatar en «Optimizar día» y los muestra en la lista de compras). Los del SIPSA del DANE de la semana
 // (tools/sipsa.py) donde los hay; la tabla PRECIOS para lo que el SIPSA no cubre.
 
 import { readFileSync } from 'node:fs';
@@ -108,6 +108,9 @@ export function textoPreciosInfo() {
 // Precio por gramo de cada ítem, para la app (core/costs.js).
 export function textoPrecios() {
   const p = Object.fromEntries(Object.keys(PRECIOS).sort().map((k) => [k, Number(precioVigente(k).toFixed(2))]));
+  // De dónde sale cada precio: sipsa (boletín de la semana × margen de tienda), hogar (compra del hogar) o estimado.
+  const f = Object.fromEntries(Object.keys(PRECIOS).sort().map((k) => [k, SIPSA_ACTUAL?.productos?.[k] ? 'sipsa' : PRECIOS[k][1] === 'u' ? 'hogar' : 'estimado']));
   return '// GENERADO por tools/gen-menus.mjs: COP por gramo (o ml) de compra; ver tools/precios.mjs.\n'
-    + `export const PRECIO_G = ${JSON.stringify(p)};\n`;
+    + `export const PRECIO_G = ${JSON.stringify(p)};\n`
+    + `export const PRECIO_FUENTE = ${JSON.stringify(f)};\n`;
 }

@@ -637,3 +637,32 @@ body.modo-super .progreso progress { display: none; }
 .fila-cambio { display: block; margin-top: 0.15rem; font-size: 0.8rem; color: var(--primary); }
 .fila-cambio::before { content: '↪ '; }
 .opcion-fila:disabled { cursor: not-allowed; opacity: 0.65; }
+
+/* ── Lista: costo de la semana, productos y lectura ─────────────────── */
+.costo-semana { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.9rem 1rem; margin-bottom: 0.75rem; }
+.costo-titulo { font-size: 1rem; margin: 0 0 0.6rem; }
+.costo-cifras { display: grid; gap: 0.6rem; }
+.costo-cifra { display: flex; flex-direction: column; margin: 0; }
+.costo-valor { font-size: 1.6rem; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; color: var(--primary); }
+.costo-cifra-2 .costo-valor { font-size: 1.15rem; color: var(--text); }
+.costo-etiqueta { color: var(--muted); font-size: 0.85rem; }
+.costo-nota { color: var(--muted); font-size: 0.82rem; margin-top: 0.6rem; padding-top: 0.25rem; border-top: 1px solid var(--border); }
+.costo-nota summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; color: var(--primary); font-weight: 600; }
+.costo-nota p { margin: 0.25rem 0 0; }
+@media (min-width: 600px) { .costo-cifras { grid-template-columns: 1fr 1fr; align-items: end; } }
+.categoria-nombre { text-align: left; }
+.categoria-datos { display: flex; gap: 0.75rem; align-items: baseline; flex: none; }
+.categoria-costo { font-weight: 600; font-variant-numeric: tabular-nums; }
+.item-textos { flex: 1; gap: 0.1rem; }
+.item-cabeza { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; }
+.item-costo { flex: none; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.9rem; font-weight: 600; }
+.item .item-cant { color: var(--text); font-size: 0.95rem; }
+.item-notas { color: var(--muted); font-size: 0.82rem; line-height: 1.35; }
+.item.marcado .item-cant, .item.marcado .item-costo { color: var(--muted); }
+.item-producto { margin: -0.3rem 0 0; padding: 0 0.25rem 0.6rem calc(1.6rem + 1rem); font-size: 0.82rem; color: var(--muted); line-height: 1.4; }
+.item-producto-txt { display: block; }
+.item-producto-txt::before { content: 'Producto: '; font-weight: 600; color: var(--text); }
+.item-producto-link { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 32px; color: var(--primary); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.icono-mini { width: 0.95rem; height: 0.95rem; }
+body.modo-super .item-producto { padding-left: calc(2rem + 1rem); }
+@media (min-width: 900px) { .vista-lista { max-width: 48rem; margin-inline: auto; } }

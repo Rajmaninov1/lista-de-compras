@@ -9,6 +9,9 @@ import * as S from '../core/state.js';
 import { abrirHoja, cerrarHoja } from './sheet.js';
 import { mostrarAviso } from './toast.js';
 import { cabeceraSemana } from './semana-selector.js';
+import { costosLista, pesos } from '../core/costs.js';
+import { PRODUCTOS } from '../data/purchase.js';
+import { PRECIOS_INFO } from '../data/precios-info.js';
 
 const plegadas = new Set();
 let wakeLock = null;
@@ -39,7 +42,7 @@ function entrarModoSuper(app) {
 
 function compartir(app) {
   const sem = app.semanaElegida();
-  const texto = textoLista(sem.lista, sem.compras, etiquetaSemana(sem.weekId));
+  const texto = textoLista(sem.lista, sem.compras, etiquetaSemana(sem.weekId), costosLista(sem.lista));
   return compartirTexto(texto, { titulo: 'Lista de compras', avisoCopiado: 'Lista copiada', etiqueta: 'Texto de la lista' });
 }
 
@@ -96,6 +99,9 @@ export function renderLista(app, root) {
 
   if (!superM) root.append(franja);
 
+  const costos = costosLista(lista);
+  if (!superM) root.append(resumenCosto(costos, app.hogar().length));
+
   let visibles = 0;
   for (const g of lista) {
     const vis = g.items.filter((i) => !(ocultar && compras[i.id] !== undefined));
@@ -106,21 +112,31 @@ export function renderLista(app, root) {
     bloque.append(h('h2', { class: 'categoria-cab' }, h('button', {
       type: 'button', class: 'categoria-toggle', 'aria-expanded': String(!plegada), 'aria-controls': cid, 'data-fk': `cat-${g.cat}`,
       onclick: () => { if (plegada) plegadas.delete(g.cat); else plegadas.add(g.cat); app.render(); },
-    }, h('span', { text: g.nombre }), h('span', { class: 'categoria-cuenta', text: `${hechosCat}/${g.items.length}` }))));
+    }, h('span', { class: 'categoria-nombre', text: g.nombre }),
+    h('span', { class: 'categoria-datos' },
+      costos.cats[g.cat] ? h('span', { class: 'categoria-costo', text: pesos(costos.cats[g.cat]) }) : null,
+      h('span', { class: 'categoria-cuenta', 'aria-label': `${hechosCat} de ${g.items.length} comprados`, text: `${hechosCat}/${g.items.length}` })))));
     const ul = h('ul', { id: cid, class: 'items', hidden: plegada });
     for (const it of g.items) {
       const marcado = compras[it.id] !== undefined;
       const oculto = ocultar && marcado;
       const cambio = cambiados.includes(it.id);
+      const cst = costos.items[it.id];
+      const notas = [...(it.notas ?? [])];
+      if (cst?.fuente === 'estimado') notas.push('Precio estimado, sin verificar');
       ul.append(h('li', { class: `item ${marcado ? 'marcado' : ''} ${oculto ? 'oculto-pantalla' : ''}` }, h('label', { class: 'item-fila' },
         h('input', {
           type: 'checkbox', checked: marcado, 'data-fk': `item-${it.id}`,
           onchange: (e) => marcarItem(app, it, e.target.checked, e.target),
         }),
         h('span', { class: 'item-textos' },
-          h('span', { class: 'item-nombre', text: it.nombre }),
-          h('span', { class: 'item-cant', text: it.texto }),
-          cambio ? h('span', { class: 'item-cambio', text: 'cantidad cambió' }) : null))));
+          h('span', { class: 'item-cabeza' },
+            h('span', { class: 'item-nombre', text: it.nombre }),
+            cst ? h('span', { class: 'item-costo', text: pesos(cst.consumo) }, h('span', { class: 'sr-only', text: ' esta semana' })) : null),
+          h('span', { class: 'item-cant', text: it.cant ?? it.texto }),
+          notas.length ? h('span', { class: 'item-notas', text: `${notas.join('. ')}.` }) : null,
+          cambio ? h('span', { class: 'item-cambio', text: 'cantidad cambió' }) : null)),
+      productoRef(it.id)));
       if (!oculto) visibles += 1;
     }
     bloque.append(ul);
@@ -152,4 +168,34 @@ function marcarItem(app, it, marcar, input) {
       else restaurarFoco(null, document, document.querySelector('.lista-titulo'));
     });
   }
+}
+
+// Costo de la semana: lo que se come (la cuenta que usa la app) y lo que se paga con paquetes enteros.
+function resumenCosto(c, personas) {
+  const porDia = personas ? c.consumo / (personas * 7) : 0;
+  const fuente = PRECIOS_INFO.fuente
+    ? `Precios: ${PRECIOS_INFO.fuente} (${PRECIOS_INFO.ciudad}, ${PRECIOS_INFO.semana}) con margen de tienda; polvos, semillas, panes y lácteos, a lo que pagó el hogar (Éxito, D1, Dollarcity, Mercado Libre; dic-2026).`
+    : 'Precios de lo que pagó el hogar (Éxito, D1, Dollarcity, Mercado Libre; dic-2026).';
+  return h('section', { class: 'costo-semana', 'aria-labelledby': 'costo-titulo' },
+    h('h2', { id: 'costo-titulo', class: 'costo-titulo', text: 'Costo estimado de la semana' }),
+    h('div', { class: 'costo-cifras' },
+      h('p', { class: 'costo-cifra' }, h('span', { class: 'costo-valor', text: pesos(c.consumo) }),
+        h('span', { class: 'costo-etiqueta', text: `lo que se come · ≈ ${pesos(porDia)} por persona al día` })),
+      h('p', { class: 'costo-cifra costo-cifra-2' }, h('span', { class: 'costo-valor', text: pesos(c.compra) }),
+        h('span', { class: 'costo-etiqueta', text: 'en caja, con paquetes enteros (lo que sobra queda para la semana siguiente)' }))),
+    h('details', { class: 'costo-nota' },
+      h('summary', { 'data-fk': 'costo-como', text: 'Cómo se calcula' }),
+      h('p', { text: `Cada producto muestra lo que cuesta lo que se come de él esta semana: gramos de compra × precio por gramo (la misma cuenta con la que «Optimizar día» desempata entre mejoras parecidas). ${fuente}${c.sinPrecio.length ? ` Sin precio: ${c.sinPrecio.join(', ')}.` : ''}` })));
+}
+
+// Producto concreto (marca, presentación, tienda) donde importa: data/purchase.js, PRODUCTOS.
+function productoRef(id) {
+  const p = PRODUCTOS[id];
+  if (!p) return null;
+  const texto = [p.marca, p.detalle].filter(Boolean).join(': ');
+  const donde = [p.tienda, p.precio].filter(Boolean).join(', ');
+  return h('p', { class: 'item-producto' },
+    h('span', { class: 'item-producto-txt', text: `${texto}${donde ? ` · ${donde}` : ''}` }),
+    p.url ? h('a', { class: 'item-producto-link no-imprimir', href: p.url, target: '_blank', rel: 'noopener noreferrer' },
+      p.etiquetaUrl ?? `Buscar en ${p.tienda}`, icon('externo', 'icono-mini'), h('span', { class: 'sr-only', text: ' (se abre en otra pestaña)' })) : null);
 }

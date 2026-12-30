@@ -61,7 +61,9 @@ node tools/gen-menus.mjs --escribir
 
 **Práctica y variedad**: cena de tazón lácteo con cereal de tazón (avena, granola u hojuelas de maíz; sin plátano ni mazorca) y topes de repetición por semana según el nivel (`tools/gen-menus.mjs`, `NIVELES`). Los polvos fortificados no tienen tope y pueden ir dos en una noche: sin ellos no se cubren los micronutrientes más difíciles. En Muy económico el precio manda sobre la variedad. Lo parecido no va en días seguidos.
 
-**Costo**: lo que se consume en la semana, no paquetes enteros. En la app solo desempata entre mejoras parecidas de «Optimizar día» (`public/js/core/costs.js`). La tarea semanal reemplaza un menú solo si el nuevo cuesta al menos un 3 % menos o el publicado ya no cumple. Precios: SIPSA del DANE de la semana × 1,23; lo que el SIPSA no cubre, precios del hogar (`tools/precios.mjs`).
+**Costo**: lo que se consume en la semana, no paquetes enteros. En la app desempata entre mejoras parecidas de «Optimizar día» (`public/js/core/costs.js`) y se muestra en la lista de compras: arriba, lo que se come en la semana (≈ por persona al día) y lo que se paga en caja con paquetes enteros; cada categoría y cada producto, lo que cuesta lo que se come de él. Los precios sin verificar se marcan; la creatina no tiene precio. La fuente de cada precio (sipsa, hogar o estimado) está en `PRECIO_FUENTE` (`public/js/data/precios.js`).
+
+**Productos de referencia** (`PRODUCTOS`, `public/js/data/purchase.js`): el producto que compró el hogar donde importa la marca o la presentación (proteína vegetal Toning, corn flakes Kellogg's, conservas, panes, semillas…), con tienda, precio pagado y un enlace de búsqueda en Éxito o Mercado Libre (D1 y Dollarcity sin enlace). La lista muestra la cantidad a comprar en primer plano y las notas debajo. La tarea semanal reemplaza un menú solo si el nuevo cuesta al menos un 3 % menos o el publicado ya no cumple. Precios: SIPSA del DANE de la semana × 1,23; lo que el SIPSA no cubre, precios del hogar (`tools/precios.mjs`).
 
 ### Prueba de humo
 

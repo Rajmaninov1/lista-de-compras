@@ -328,6 +328,19 @@ try {
   await page.screenshot({ path: join(SHOTS, 'lista-390-claro.png') });
   paso('lista: marcar al final y «Deshacer» a la vista');
 
+  // Costo de la semana y producto de marca con su enlace
+  assert.match(await page.locator('.costo-semana .costo-valor').first().textContent(), /^\$\d{1,3}(\.\d{3})+$/);
+  {
+    const prot = page.locator('.item', { has: page.locator('.item-nombre', { hasText: 'Proteína vegetal en polvo' }) });
+    if (await prot.count()) {
+      assert.match(await prot.locator('.item-producto').textContent(), /Toning/);
+      assert.match(await prot.locator('.item-producto-link').getAttribute('href'), /^https:\/\/www\.exito\.com\/s\?q=/);
+      assert.equal(await prot.locator('.item-producto-link').getAttribute('target'), '_blank');
+    }
+    assert.ok((await page.locator('.item-costo').count()) > 10);
+  }
+  paso('lista: costo estimado de la semana y productos de marca con enlace');
+
   // La barra queda en el mismo sitio al cambiar de pestaña
   {
     const sitios = [];

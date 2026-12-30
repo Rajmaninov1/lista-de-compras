@@ -103,12 +103,47 @@ export const ITEMS = [
   // Aceites
   { id: 'aceite', nombre: 'Aceite de girasol', cat: 'aceites', modo: 'peso', liquido: true },
   // Polvos y suplementos
-  { id: 'proteina_vegetal', nombre: 'Proteína vegetal en polvo', venta: 'chocolate o vainilla, la que prefieras', cat: 'polvos', modo: 'paquete', pres: P(250, 'bolsa de 250 g', 'bolsas de 250 g') },
+  { id: 'proteina_vegetal', nombre: 'Proteína vegetal en polvo', cat: 'polvos', modo: 'paquete', pres: P(250, 'bolsa de 250 g', 'bolsas de 250 g') },
   { id: 'bebida_almendras', nombre: 'Bebida de almendras en polvo', cat: 'polvos', modo: 'paquete', pres: P(200, 'paquete de 200 g', 'paquetes de 200 g') },
   { id: 'bebida_proteica', nombre: 'Bebida proteica en polvo (suero, coco y colágeno)', cat: 'polvos', modo: 'paquete',
-    presentaciones: PS('bolsa', 'bolsas', 'g', 510), venta: '≈ 17 porciones de 30 g' },
+    presentaciones: PS('bolsa', 'bolsas', 'g', 510) },
   { id: 'cacao', nombre: 'Cacao en polvo sin azúcar', cat: 'polvos', modo: 'peso' },
   { id: 'creatina', nombre: 'Creatina', cat: 'polvos', modo: 'largo', pres: P(300, 'frasco de 300 g', 'frascos de 300 g') },
 ];
+
+// ── Productos de referencia ─────────────────────────────────────────────
+// El producto concreto que compró el hogar (dic-2026) donde importa la marca o la presentación: los
+// polvos y cereales de marca (sus nutrientes salen de su etiqueta, data/foods-base.js) y los que se
+// anotaron con marca. precio: el que pagó el hogar (texto). url: búsqueda de la marca en la tienda en línea
+// (Éxito, Mercado Libre); D1 y Dollarcity sin enlace.
+const exito = (q) => `https://www.exito.com/s?q=${encodeURIComponent(q)}`;
+const meli = (q) => `https://listado.mercadolibre.com.co/${q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
+export const PRODUCTOS = {
+  proteina_vegetal: { marca: 'Toning', detalle: 'proteína vegetal de soya en polvo, bolsa de 250 g; chocolate o vainilla, la que prefieras', tienda: 'Dollarcity', precio: '$8.000', url: exito('proteina toning vegetal soya'), etiquetaUrl: 'Buscar Toning en Éxito' },
+  bebida_almendras: { detalle: 'bebida de almendras en polvo, paquete de 200 g', tienda: 'Dollarcity', precio: '$12.700' },
+  bebida_proteica: { detalle: 'suero de leche, crema de coco y colágeno, fortificada; bolsa de 510 g (≈ 17 porciones de 30 g)', precio: '≈ $18.000 ($1.059 la porción)' },
+  granola: { detalle: 'bolsa de 1 kg', precio: '$21.000' },
+  hojuelas_maiz: { marca: "Kellogg's Corn Flakes", detalle: 'original, no azucaradas (no las escarchadas); caja de 500 g', tienda: 'Éxito', precio: '$20.000', url: exito('corn flakes kelloggs') },
+  sardinas: { marca: 'Carlo Forte', detalle: 'conserva de pescado en salsa de tomate, lata de 400 g (280 g escurridos)', tienda: 'D1', precio: '$6.990' },
+  trucha: { marca: 'Captain Bay', detalle: 'trucha congelada, 800 g', tienda: 'D1', precio: '$23.900' },
+  queso_campesino: { marca: 'Latti', detalle: 'bloque de 350 g', tienda: 'D1', precio: '$9.490' },
+  leche: { detalle: 'deslactosada semidescremada, bolsa de 900 ml', tienda: 'Éxito', precio: '$3.250' },
+  huevos: { marca: 'SMN', detalle: 'tipo A, cubeta de 30', tienda: 'Éxito', precio: '$15.490' },
+  arepa_maiz: { marca: 'Masmaí', detalle: 'arepa blanca, 5 unidades (500 g)', tienda: 'D1', precio: '$1.990' },
+  arroz_integral: { marca: 'Diana', detalle: 'paquete de 1 kg', tienda: 'D1', precio: '$4.500' },
+  avena: { marca: 'Ekono', detalle: 'avena en hojuelas, 500 g', tienda: 'Éxito', precio: '$2.350', url: exito('avena ekono') },
+  pasta_integral: { marca: 'Doria', detalle: 'pasta integral, 500 g', tienda: 'Éxito', precio: '$6.930', url: exito('pasta doria integral') },
+  tortillas: { marca: 'Natri', detalle: 'tortillas integrales, 8 unidades', tienda: 'D1', precio: '$4.050' },
+  tostadas_integrales: { marca: 'Guadalupe', detalle: 'tostadas integrales, 280 g', tienda: 'Éxito', precio: '$8.480', url: exito('tostadas guadalupe integrales') },
+  lentejas: { marca: 'Frescampo', detalle: 'paquete de 500 g', tienda: 'Éxito', precio: '$1.590', url: exito('lenteja frescampo') },
+  frijoles: { marca: 'El Estío', detalle: 'fríjol rojo, 500 g', tienda: 'D1', precio: '$2.990' },
+  almendras: { detalle: 'sin sal, bolsa de 1 kg', tienda: 'Mercado Libre', precio: '$60.000', url: meli('almendras sin sal 1 kg') },
+  mani: { detalle: 'sin sal, bolsa de 1 kg', tienda: 'Mercado Libre', precio: '$20.500', url: meli('mani sin sal 1 kg') },
+  semillas_girasol: { detalle: 'peladas, bolsa de 1 kg', tienda: 'Mercado Libre', precio: '$21.500', url: meli('semillas de girasol peladas 1 kg') },
+  chia: { marca: 'Speciaria', detalle: '150 g', tienda: 'D1', precio: '$5.800' },
+  ajonjoli: { marca: 'Speciaria', detalle: '150 g', tienda: 'D1', precio: '$5.800' },
+  linaza: { detalle: 'linaza molida, 250 g', tienda: 'Éxito', precio: '$7.040', url: exito('linaza molida') },
+  aceite: { marca: 'Frescampo', detalle: 'aceite de girasol, 2 L', tienda: 'Éxito', precio: '$16.990', url: exito('aceite girasol frescampo') },
+};
 
 export const ITEM = Object.freeze(Object.fromEntries(ITEMS.map((i) => [i.id, i])));
