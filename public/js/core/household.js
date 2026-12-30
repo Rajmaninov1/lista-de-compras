@@ -10,6 +10,20 @@ export const ESTATURA_MIN = 90;
 export const ESTATURA_MAX = 230;
 export const PROT_POR_KG = [1.6, 1.8, 2];
 
+// Comidas fuera de casa: { comida: [días] } en que la persona no come esa comida en casa. Esa porción no
+// se sirve ni se compra; la nota y las reglas la cuentan como si fuera la del menú.
+const DIAS_SEMANA = ['lun', 'mar', 'mie', 'jue', 'vie', 'sab', 'dom'];
+const COMIDAS_DIA = ['desayuno', 'almuerzo', 'cena'];
+export const FUERA_VACIO = Object.freeze({ desayuno: [], almuerzo: [], cena: [] });
+export const enCasa = (p, dia, comida) => !p.fuera?.[comida]?.includes(dia);
+export function validarFuera(f) {
+  const o = f && typeof f === 'object' ? f : {};
+  return Object.fromEntries(COMIDAS_DIA.map((c) => [c, DIAS_SEMANA.filter((d) => Array.isArray(o[c]) && o[c].includes(d))]));
+}
+export const comidasFuera = (p) => COMIDAS_DIA.reduce((s, c) => s + (p.fuera?.[c]?.length ?? 0), 0);
+// Clave de lo que una persona come fuera un día (para las cachés por día).
+export const claveFuera = (p, dia) => COMIDAS_DIA.map((c) => (enCasa(p, dia, c) ? '' : c[0])).join('');
+
 export const MAX_PERSONAS = 12;
 
 let seq = 0;
@@ -23,7 +37,7 @@ export function personaPorDefecto(genero, id = nuevoId()) {
 }
 
 // Datos opcionales del perfil (calculadora de kcal, embarazo o lactancia, proteína por peso). null = sin dato.
-export const PERFIL_VACIO = Object.freeze({ anios: null, peso: null, estatura: null, actividad: ACTIVIDAD_DEFECTO, objetivo: 'mantener', estado: null, protPorKg: null });
+export const PERFIL_VACIO = Object.freeze({ anios: null, peso: null, estatura: null, actividad: ACTIVIDAD_DEFECTO, objetivo: 'mantener', estado: null, protPorKg: null, fuera: FUERA_VACIO });
 
 export const HOGAR_POR_DEFECTO = Object.freeze([
   personaPorDefecto('H', 'h1'), personaPorDefecto('H', 'h2'), personaPorDefecto('M', 'm1'), personaPorDefecto('M', 'm2'),
@@ -78,7 +92,7 @@ export function validarPerfil(p, genero) {
   const base = { anios, edad, peso, estatura, actividad, estado };
   const objetivo = OBJETIVOS.includes(p.objetivo) && admiteObjetivo({ genero, ...base }) ? p.objetivo : 'mantener';
   const protPorKg = PROT_POR_KG.includes(p.protPorKg) ? p.protPorKg : null;
-  return { ...base, objetivo, protPorKg };
+  return { ...base, objetivo, protPorKg, fuera: validarFuera(p.fuera) };
 }
 
 export function validarHogar(personas) {
@@ -89,5 +103,6 @@ export function validarHogar(personas) {
 
 export const claveHogar = (h) => h.map((p) => {
   const f = perfilDe(p);
-  return `${p.genero}${p.kcal}${p.suplementos ? 's' : ''}${f.edad !== EDAD_DEFECTO ? `e${f.edad}` : ''}${f.estado ? `x${f.estado}` : ''}${f.protG ? `p${f.protG}` : ''}`;
+  const fuera = DIAS_SEMANA.map((d) => claveFuera(p, d)).join('');
+  return `${p.genero}${p.kcal}${p.suplementos ? 's' : ''}${f.edad !== EDAD_DEFECTO ? `e${f.edad}` : ''}${f.estado ? `x${f.estado}` : ''}${f.protG ? `p${f.protG}` : ''}${fuera ? `f${DIAS_SEMANA.map((d) => claveFuera(p, d) || '-').join('')}` : ''}`;
 }).join(',');

@@ -9,6 +9,7 @@ import { porcionesComida, reparto } from './portions.js';
 import { nutrientesDia } from './nutrition.js';
 import { cumple, claveP } from './thresholds.js';
 import { presentaciones, combosCercanos } from './combos.js';
+import { enCasa, claveFuera } from './household.js';
 
 export const MARGEN_ENVASE = 0.10;
 export const SIN_ESCALAS = Object.freeze({});
@@ -22,6 +23,7 @@ const esUnUso = (foodId) => {
 function usosComida(comida, day, dia, hogar) {
   const tot = {};
   for (const p of hogar) {
+    if (!enCasa(p, dia, comida)) continue; // come fuera: su porción no abre latas
     for (const x of porcionesComida(comida, day, dia, p)) {
       if (esUnUso(x.food)) tot[x.food] = (tot[x.food] || 0) + x.g * (FOOD[x.food].compra.factor ?? 1);
     }
@@ -45,7 +47,7 @@ const valido = (day, dia, hogar, esc) => hogar.every((p) => cumple(nutrientesDia
 const cacheEscalas = new Map();
 export function escalasEnvase(day, dia, hogar) {
   const r = reparto();
-  const key = `${dia}|${COMIDAS.map((c) => claveComida(c, day)).join('/')}|${hogar.map(claveP).join(',')}|${r.desayuno},${r.almuerzo},${r.cena}`;
+  const key = `${dia}|${COMIDAS.map((c) => claveComida(c, day)).join('/')}|${hogar.map((p) => `${claveP(p)}~${claveFuera(p, dia)}`).join(',')}|${r.desayuno},${r.almuerzo},${r.cena}`;
   let esc = cacheEscalas.get(key);
   if (!esc) {
     esc = calcularEscalas(day, dia, hogar);

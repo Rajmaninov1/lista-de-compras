@@ -7,6 +7,7 @@ import { porcionesComida, gramosCrudos } from './portions.js';
 import { escalasEnvase } from './envases.js';
 import { nutrientesDia } from './nutrition.js';
 import { FOOD, gramos } from '../data/foods.js';
+import { enCasa } from './household.js';
 
 const num = (x) => Math.round(x).toLocaleString('es-CO');
 
@@ -55,7 +56,7 @@ export function cantidadesJuntas(cant) {
   const u = partes.find(Boolean) && unidad(partes.find(Boolean));
   if (partes.every((m) => !m || unidad(m) === u)) {
     const pesos = partes.some((m) => m?.[3]) ? ` (~${partes.map((m) => m?.[3] ?? '—').join(' / ')} g)` : '';
-    return `${partes.map((m) => (m ? m[1] : '—')).join(' / ')} ${u}${pesos}`;
+    return `${partes.map((m, i) => (m ? m[1] : cant[i])).join(' / ')} ${u}${pesos}`;
   }
   return cant.join(' / ');
 }
@@ -80,9 +81,12 @@ export function textoMenuPorciones({ dias, hogar, diasElegidos = DIAS, modo = 'c
     for (const c of COMIDAS) {
       lineas.push(`_${COMIDA_NOMBRE[c]}:_ ${nombreSeleccion(c, day).join(' · ')}`);
       const porPersona = hogar.map((p) => porcionesComida(c, day, d, p, esc[c] ?? null));
+      const fuera = hogar.map((p) => !enCasa(p, d, c));
+      if (fuera.every(Boolean)) { lineas.push('• Todos comen fuera'); continue; }
       const foods = [...new Set(porPersona.flatMap((x) => x.map((y) => y.food)))];
       for (const f of foods) {
-        const cant = porPersona.map((lst) => {
+        const cant = porPersona.map((lst, i) => {
+          if (fuera[i]) return 'fuera';
           const x = lst.find((y) => y.food === f);
           return x ? cantidadPorcion(x, modo) : '—';
         });

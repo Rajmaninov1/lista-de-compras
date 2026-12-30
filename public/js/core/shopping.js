@@ -5,6 +5,7 @@ import { ITEM, ITEMS, CATEGORIAS } from '../data/purchase.js';
 import { DIAS, COMIDAS } from './menu.js';
 import { porcionesComida } from './portions.js';
 import { escalasEnvase } from './envases.js';
+import { enCasa } from './household.js';
 import { presentaciones, mejorCombo, combosCercanos, comboQueCubre, textoCombo } from './combos.js';
 
 // Margen de los envases que se guardan (§8.3): si el último solo cubriría ≤ 10 % del uso semanal,
@@ -60,6 +61,7 @@ export function recorrerCompras(dias, hogar, visitar, soloDias = DIAS) {
     const esc = escalasEnvase(dias[dia], dia, hogar);
     for (const comida of COMIDAS) {
       hogar.forEach((p, persona) => {
+        if (!enCasa(p, dia, comida)) return; // come fuera: no se compra
         for (const por of porcionesComida(comida, dias[dia], dia, p, esc[comida] ?? null)) {
           const food = FOOD[por.food];
           const ctx = { dia, comida, persona, por, food, parte: !!food.compra.partes };

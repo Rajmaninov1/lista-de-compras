@@ -9,6 +9,7 @@ import { valorNotaDia, notaSemana, mostrar } from '../core/score.js';
 import { candidatosDia, seleccionarPanel, optimizarDia } from '../core/recommend.js';
 import { porcionesComida } from '../core/portions.js';
 import { textoCantidad, textoCrudo, pesoUnidades } from '../core/portions-text.js';
+import { enCasa } from '../core/household.js';
 import { abrirCompartirMenu } from './menu-share-view.js';
 import { escalasEnvase } from '../core/envases.js';
 import { nutrientesComida, nutrientesDia } from '../core/nutrition.js';
@@ -357,6 +358,7 @@ function abrirPorciones(app, dia) {
     const day = app.dias()[dia];
     const hogar = app.hogar();
     let hayCocido = false;
+    let hayFuera = false;
     const esc = escalasEnvase(day, dia, hogar);
     // Peso de los alimentos que se cocinan: en crudo (para preparar, como la lista de compras) o
     // cocido (servido). Se recuerda en las preferencias.
@@ -378,6 +380,9 @@ function abrirPorciones(app, dia) {
     for (const c of COMIDAS) {
       tb.append(h('tr', { class: 'fila-seccion' }, h('th', { scope: 'rowgroup', colspan: String(hogar.length + 1), text: COMIDA_NOMBRE[c] })));
       const porPersona = hogar.map((p) => porcionesComida(c, day, dia, p, esc[c] ?? null));
+      const fuera = hogar.map((p) => !enCasa(p, dia, c));
+      if (fuera.some(Boolean)) hayFuera = true;
+      const celdaFuera = () => h('td', { class: 'cant cant-fuera', text: 'fuera' });
       const foods = [...new Set(porPersona.flatMap((x) => x.map((y) => y.food)))];
       for (const f of foods) {
         const food = FOOD[f];
@@ -385,7 +390,8 @@ function abrirPorciones(app, dia) {
         const [, base, detalle] = food.nombre.match(/^(.*?)(?:\s*(\(.*\)))?$/);
         tb.append(h('tr', {}, h('th', { scope: 'row' }, `${base}${food.forma === 'cocido' ? '\u00a0*' : ''}`,
           detalle ? h('span', { class: 'alimento-detalle', text: ` ${detalle}` }) : null),
-          porPersona.map((lst) => {
+          porPersona.map((lst, i) => {
+            if (fuera[i]) return celdaFuera();
             const x = lst.find((y) => y.food === f);
             if (!x) return h('td', { class: 'cant', text: '—' });
             const crudo = modo === 'crudo' && food.forma === 'cocido' && x.q.g !== undefined;
@@ -395,7 +401,8 @@ function abrirPorciones(app, dia) {
           })));
       }
       // Energía de la comida (informativa): la misma cuenta que usa el motor para las reglas.
-      tb.append(h('tr', { class: 'fila-energia' }, h('th', { scope: 'row', text: 'Energía' }), hogar.map((p) => {
+      tb.append(h('tr', { class: 'fila-energia' }, h('th', { scope: 'row', text: 'Energía' }), hogar.map((p, i) => {
+        if (fuera[i]) return celdaFuera();
         const v = nutrientesComida(c, day, dia, p, esc[c] ?? null);
         return h('td', { class: 'cant' }, valor(num(v.kcal), 'kcal'),
           trozos([`P ${num(v.prot)} g`, `C ${num(v.carb)} g`, `G ${num(v.grasa)} g`]));
@@ -441,6 +448,7 @@ function abrirPorciones(app, dia) {
     cuerpo.append(h('ul', { class: 'leyenda leyenda-lista' }, [
       nota,
       'ud. = unidad, med. = mediano, peq. = pequeño. Debajo, el peso aproximado con el que la app hace sus cuentas: la parte que se come, sin cáscara ni semillas.',
+      hayFuera ? '«fuera» = esa persona no come esa comida en casa (Ajustes): no se sirve ni se compra. El total del día la cuenta como si fuera la del menú.' : null,
       'P, C y G = proteína, carbohidratos y grasa.',
       'La energía se calcula con las porciones sin redondear y es un dato informativo: proteína y carbohidratos dan 4 kcal por gramo y la grasa 9. Los % pueden sumar algo más de 100 porque los carbohidratos incluyen la fibra, que casi no aporta energía.',
     ].filter(Boolean).map((t) => h('li', { text: t }))));

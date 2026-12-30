@@ -544,3 +544,12 @@ body.modo-super .progreso progress { display: none; }
 .calc-campos { display: flex; gap: 1rem; flex-wrap: wrap; }
 .calc-resultado { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
 .calc-resultado p { margin: 0; }
+.tabla-porciones td.cant-fuera { color: var(--muted); font-style: italic; }
+.summary-cuenta { font-weight: 400; color: var(--muted); margin-left: 0.35rem; }
+.tabla-fuera { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 0.85rem; }
+.tabla-fuera th { font-weight: 600; text-align: center; padding: 0.15rem; }
+.tabla-fuera tbody th { text-align: left; width: 3.25rem; }
+.tabla-fuera abbr { text-decoration: none; }
+.tabla-fuera td { padding: 0.15rem; }
+.dia-fuera { width: 100%; min-height: 44px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: inherit; font: inherit; font-size: 0.75rem; cursor: pointer; }
+.dia-fuera.activo { background: var(--muted); border-color: var(--muted); color: var(--surface); }

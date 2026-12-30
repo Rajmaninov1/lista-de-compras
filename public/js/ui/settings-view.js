@@ -1,8 +1,8 @@
 // Vista Ajustes (§10): personas, kcal, género, suplementos, restablecer.
 
 import { h, icon, sr, btn, uid } from './dom.js';
-import { DIAS, DIA_NOMBRE, MODO_NOMBRE } from '../core/menu.js';
-import { MAX_PERSONAS, parsearKcal, acotar, PESO_MIN, PESO_MAX, ESTATURA_MIN, ESTATURA_MAX, PROT_POR_KG } from '../core/household.js';
+import { DIAS, DIA_NOMBRE, DIA_CORTO, COMIDAS, COMIDA_NOMBRE, MODO_NOMBRE } from '../core/menu.js';
+import { MAX_PERSONAS, parsearKcal, acotar, PESO_MIN, PESO_MAX, ESTATURA_MIN, ESTATURA_MAX, PROT_POR_KG, enCasa, comidasFuera } from '../core/household.js';
 import { kcalSugeridas, admiteObjetivo, ACTIVIDADES, ACTIVIDAD_NOMBRE, OBJETIVOS, OBJETIVO_NOMBRE } from '../core/calorias.js';
 import { KCAL_MIN, KCAL_MAX } from '../core/portions.js';
 import { diaValido } from '../core/compat.js';
@@ -21,6 +21,7 @@ const stepper = new Map(); // id persona → { timer, base, entryId }
 const EDAD_NOMBRE = { '4-8': '4 a 8 años', '9-13': '9 a 13 años', '14-18': '14 a 18 años', '19-50': '19 a 50 años', '51-70': '51 a 70 años', '71+': '71 años o más' };
 const ESTADO_NOMBRE = { embarazo1: 'Embarazo, 1.er trimestre', embarazo2: 'Embarazo, 2.º trimestre', embarazo3: 'Embarazo, 3.er trimestre', lactancia: 'Lactancia' };
 const calculadoraAbierta = new Set(); // ids de persona con la calculadora desplegada
+const fueraAbierta = new Set(); // ids de persona con «Comidas fuera de casa» desplegado
 const decimal = (x) => String(x).replace('.', ',');
 // Número de un campo de texto («72,5» o «72.5»); '' → null; inválido → undefined.
 function leerNumero(texto) {
@@ -175,12 +176,41 @@ export function tarjetaPersona(ctx, p, i, total) {
         onclick: () => { mensajes.delete(p.id); if (p.kcal !== k) actualizar({ kcal: k }, `${nombreDe(p, i)} · kcal`, `Calorías de ${nombreDe(p, i)}: ${num(k)}`); },
       }, num(k))))),
     calc,
+    seccionFuera(p, i, actualizar),
     h('label', { class: 'interruptor' },
       h('input', {
         type: 'checkbox', role: 'switch', checked: p.suplementos, 'data-fk': `sup-${p.id}`,
         onchange: (e) => actualizar({ suplementos: e.target.checked }, `${nombreDe(p, i)} · suplementos`, `Suplementos de ${nombreDe(p, i)}: ${e.target.checked ? 'sí' : 'no'}`),
       }),
       h('span', { text: 'Suplementos (vitamina C y creatina)' })));
+}
+
+// Comidas fuera de casa: por comida, los días en que la persona no la come en casa (no se sirve ni se compra).
+function seccionFuera(p, i, actualizar) {
+  const n = comidasFuera(p);
+  const alternar = (c, d) => {
+    const fuera = { ...p.fuera, [c]: enCasa(p, d, c) ? [...p.fuera[c], d] : p.fuera[c].filter((x) => x !== d) };
+    const en = enCasa(p, d, c);
+    actualizar({ fuera }, `${nombreDe(p, i)} · comidas fuera`, `${nombreDe(p, i)}: ${COMIDA_NOMBRE[c].toLowerCase()} del ${DIA_NOMBRE[d].toLowerCase()} ${en ? 'fuera de casa' : 'en casa'}`);
+  };
+  return h('details', {
+    class: 'calculadora fuera', open: fueraAbierta.has(p.id),
+    ontoggle: (e) => { if (e.target.open) fueraAbierta.add(p.id); else fueraAbierta.delete(p.id); },
+  },
+  h('summary', {
+    'data-fk': `fuera-${p.id}`,
+    onclick: (e) => { if (e.currentTarget.parentElement.open) fueraAbierta.delete(p.id); else fueraAbierta.add(p.id); },
+  }, 'Comidas fuera de casa', n ? h('span', { class: 'summary-cuenta', text: `· ${n} por semana` }) : null),
+  h('p', { class: 'nota-campo', text: 'Marca lo que no come en casa: esa porción no se sirve ni se compra. La nota del día la cuenta como si fuera la del menú.' }),
+  h('table', { class: 'tabla-fuera' },
+    h('thead', {}, h('tr', {}, h('td'), DIAS.map((d) => h('th', { scope: 'col', title: DIA_NOMBRE[d], text: DIA_CORTO[d] })))),
+    h('tbody', {}, COMIDAS.map((c) => h('tr', {}, h('th', { scope: 'row' }, h('abbr', { title: COMIDA_NOMBRE[c], text: { desayuno: 'Desay.', almuerzo: 'Alm.', cena: 'Cena' }[c] })), DIAS.map((d) => {
+      const fuera = !enCasa(p, d, c);
+      return h('td', {}, h('button', {
+        type: 'button', class: `dia-fuera ${fuera ? 'activo' : ''}`, 'aria-pressed': String(fuera), 'data-fk': `fuera-${p.id}-${c}-${d}`,
+        'aria-label': `${COMIDA_NOMBRE[c]} del ${DIA_NOMBRE[d].toLowerCase()} fuera de casa`, onclick: () => alternar(c, d),
+      }, fuera ? icon('close') : null));
+    }))))));
 }
 
 export function renderAjustes(app, root) {
