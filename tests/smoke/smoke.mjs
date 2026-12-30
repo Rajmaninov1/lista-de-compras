@@ -187,10 +187,17 @@ try {
   // «Económico» + «Restablecer semana» dejan la fruta del desayuno del menú económico; «Plan original» ya no está
   await page.locator('[data-fk="nav-ajustes"]').click();
   assert.equal(await page.locator('[data-fk="modo-original"]').count(), 0, 'sin «Plan original»');
+  assert.match(await page.locator('[data-fk="fila-menu"]').textContent(), /Variado/);
+  await page.locator('[data-fk="fila-menu"]').click();
+  await dialogo(page).waitFor();
   await page.locator('[data-fk="modo-economico"]').click();
   await page.locator('.aviso', { hasText: 'Se aplicará en la próxima semana' }).waitFor();
   assert.ok(await page.locator('.aviso button', { hasText: 'Aplicar a esta semana' }).count());
   assert.ok(await page.locator('[data-fk="aplicar-menu"]').isVisible(), 'botón permanente');
+  assert.equal(await page.locator('[data-fk="modo-economico"]').getAttribute('aria-pressed'), 'true');
+  await page.keyboard.press('Escape');
+  await dialogo(page).waitFor({ state: 'detached' });
+  assert.match(await page.locator('[data-fk="fila-menu"]').textContent(), /Económico/);
   await page.locator('[data-fk="rest-semana"]').click();
   await page.locator('[data-fk="nav-menu"]').click();
   for (const [d, dia] of [['Lu', 'lun'], ['Ma', 'mar'], ['Mi', 'mie'], ['Ju', 'jue'], ['Vi', 'vie'], ['Sa', 'sab'], ['Do', 'dom']]) {
@@ -210,7 +217,10 @@ try {
   } else paso('panel «Mejora tu semana»: el menú económico no tiene mejoras pendientes');
   // Vuelta al menú variado para el resto de flujos
   await page.locator('[data-fk="nav-ajustes"]').click();
+  await page.locator('[data-fk="fila-menu"]').click();
   await page.locator('[data-fk="modo-variado"]').click();
+  await page.keyboard.press('Escape');
+  await dialogo(page).waitFor({ state: 'detached' });
   await page.locator('[data-fk="rest-semana"]').click();
   await page.locator('[data-fk="nav-menu"]').click();
 
@@ -413,20 +423,29 @@ try {
   paso('ajustes: edad en años y calculadora de calorías');
 
   // Ajustes: sin pescado → la semana se repara y la lista no lleva pescado; se deshace.
+  await page.locator('[data-fk="fila-exclusiones"]').click();
+  await dialogo(page).waitFor();
   await page.locator('[data-fk="excluir-pescado"]').click();
   await page.locator('.aviso', { hasText: 'Sin pescado: se cambiaron' }).waitFor();
-  assert.equal(await page.locator('[data-fk="excluir-pescado"]').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('[data-fk="excluir-pescado"]').getAttribute('aria-checked'), 'true');
   await page.screenshot({ path: join(SHOTS, 'ajustes-exclusiones-390.png') });
+  await page.keyboard.press('Escape');
+  await dialogo(page).waitFor({ state: 'detached' });
+  assert.match(await page.locator('[data-fk="fila-exclusiones"]').textContent(), /Sin pescado/);
   await page.locator('[data-fk="nav-lista"]').click();
   const listaSinPez = await page.locator('main').innerText();
   assert.ok(!/Salmón|Sardinas|Atún|Trucha|Tilapia/.test(listaSinPez), 'la lista no lleva pescado');
   await page.locator('[data-fk^="deshacer-global"]').first().click();
   await page.locator('[data-fk="nav-ajustes"]').click();
-  assert.equal(await page.locator('[data-fk="excluir-pescado"]').getAttribute('aria-pressed'), 'false');
+  assert.match(await page.locator('[data-fk="fila-exclusiones"]').textContent(), /Ninguno/);
+  await page.locator('[data-fk="fila-exclusiones"]').click();
+  assert.equal(await page.locator('[data-fk="excluir-pescado"]').getAttribute('aria-checked'), 'false');
+  await page.keyboard.press('Escape');
+  await dialogo(page).waitFor({ state: 'detached' });
   paso('ajustes: sin pescado repara la semana y la lista; deshacer lo devuelve');
 
   // Ajustes: lista de personas + hoja de detalle (añadir abre la nueva; ‹ › navega; duplicar; quitar cierra)
-  const nFilas = await page.locator('.persona-fila:not(.persona-fila-nueva)').count();
+  const nFilas = await page.locator('.persona-fila:not(.persona-fila-nueva):not(.fila-ajuste)').count();
   assert.match(await page.locator('.personas-total').textContent(), new RegExp(`^Hogar: ${nFilas} personas`));
   await page.locator('[data-fk="anadir"]').click();
   await dialogo(page).waitFor();
@@ -440,24 +459,32 @@ try {
   await page.screenshot({ path: join(SHOTS, 'ajustes-persona-hoja-390.png') });
   await page.locator('[role="dialog"] [data-fk^="quitar-"]').click();
   await dialogo(page).waitFor({ state: 'detached' });
-  await page.locator('.persona-fila').last().locator('..').waitFor();
-  await page.locator('.persona-fila:not(.persona-fila-nueva)').last().click();
+  await page.locator('.persona-fila:not(.fila-ajuste)').last().locator('..').waitFor();
+  await page.locator('.persona-fila:not(.persona-fila-nueva):not(.fila-ajuste)').last().click();
   await dialogo(page).waitFor();
   await page.locator('[role="dialog"] [data-fk^="quitar-"]').click();
   await dialogo(page).waitFor({ state: 'detached' });
-  assert.equal(await page.locator('.persona-fila:not(.persona-fila-nueva)').count(), nFilas);
+  assert.equal(await page.locator('.persona-fila:not(.persona-fila-nueva):not(.fila-ajuste)').count(), nFilas);
   await page.screenshot({ path: join(SHOTS, 'ajustes-personas-390.png') });
   paso('ajustes: lista de personas con hoja de detalle (añadir, navegar, duplicar y quitar)');
 
   // Ajustes: reparto de las comidas (preset y personalizado, con validación de la suma)
+  await page.locator('[data-fk="fila-reparto"]').click();
+  await dialogo(page).waitFor();
   await page.locator('[data-fk="reparto-almuerzo_fuerte"]').click();
   await page.locator('.aviso', { hasText: 'Reparto de las comidas: 30/45/25 %' }).waitFor();
   assert.equal(await page.locator('[data-fk="reparto-almuerzo_fuerte"]').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('[data-fk="reparto-desayuno"]').count(), 0, 'los campos solo con «Personalizado»');
+  await page.locator('[data-fk="reparto-personalizado"]').click();
   await page.locator('[data-fk="reparto-desayuno"]').fill('40');
   await page.locator('[data-fk="reparto-usar"]').click();
   await page.locator('.reparto .ayuda', { hasText: 'deben sumar 100 %' }).waitFor();
+  await page.screenshot({ path: join(SHOTS, 'ajustes-reparto-390.png') });
   await page.locator('[data-fk="reparto-equilibrado"]').click();
   await page.locator('.aviso', { hasText: 'Reparto de las comidas: 30/40/30 %' }).waitFor();
+  await page.keyboard.press('Escape');
+  await dialogo(page).waitFor({ state: 'detached' });
+  assert.match(await page.locator('[data-fk="fila-reparto"]').textContent(), /Equilibrado · 30\/40\/30 %/);
   paso('ajustes: reparto de las comidas (preset, suma inválida avisada, vuelta a 30/40/30)');
 
   // Ajustes: exportar como texto e importarlo en otro dispositivo (desde la bienvenida), una semana
@@ -540,6 +567,7 @@ try {
     await pl.getByRole('button', { name: 'Ver el menú' }).click();
     await pl.evaluate(() => { Storage.prototype.setItem = () => { throw new Error('lleno'); }; });
     await pl.locator('[data-fk="nav-ajustes"]').click();
+    await pl.locator('[data-fk="fila-menu"]').click();
     await pl.locator('[data-fk="modo-economico"]').click();
     await pl.locator('.aviso', { hasText: 'no deja guardar' }).waitFor();
     assert.ok(await pl.locator('.aviso button', { hasText: 'Deshacer' }).isVisible());
@@ -562,10 +590,22 @@ try {
       await p2.locator('.fila-comida', { hasText: 'Cena' }).click();
       await p2.locator('[role="dialog"]').waitFor();
       await p2.screenshot({ path: join(SHOTS, 'editor-1280-claro.png') });
+      await p2.keyboard.press('Escape');
+      // Ajustes en escritorio: índice a la izquierda y detalle a la derecha (sin hoja)
+      await p2.locator('[data-fk="nav-ajustes"]').click();
+      await p2.locator('.ajustes-md .persona').first().waitFor();
+      await p2.screenshot({ path: join(SHOTS, 'ajustes-1280-claro.png') });
+      await p2.locator('[data-fk="fila-menu"]').click();
+      await p2.locator('.ajuste-detalle [data-fk="modo-variado"][aria-pressed="true"]').waitFor();
+      assert.equal(await p2.locator('[role="dialog"]').count(), 0);
+      assert.equal(await p2.locator('[data-fk="fila-menu"]').getAttribute('aria-current'), 'true');
+      await p2.screenshot({ path: join(SHOTS, 'ajustes-menu-1280-claro.png') });
+      await p2.locator('.persona-fila:not(.persona-fila-nueva):not(.fila-ajuste)').first().click();
+      await p2.locator('.ajustes-md .persona').first().waitFor();
     }
     await c2.close();
   }
-  paso('capturas a 390 y 1.280 px, claro y oscuro, sin errores');
+  paso('capturas a 390 y 1.280 px, claro y oscuro; Ajustes en escritorio con índice y detalle');
 
   assert.deepEqual(errores, [], `errores de consola o CSP:\n${errores.join('\n')}`);
   console.log(`\nPrueba de humo OK: ${pasos} pasos. Capturas en ${SHOTS}`);

@@ -326,35 +326,88 @@ export function renderAjustes(app, root) {
   const abrir = (opener) => abrirHojaPersona(app, ctx, opener);
   const elegir = (id, opener) => {
     personaElegida = id;
+    ajusteElegido = null;
     if (escritorio) refrescarAjustes(); else abrir(opener);
   };
   const anadir = (opener) => {
     app.commit((st) => S.anadirPersona(st), 'Añadir persona', { aviso: avisoHogar('Persona añadida') });
     const ps = app.hogar();
     personaElegida = ps[ps.length - 1].id;
+    ajusteElegido = null;
     if (escritorio) refrescarAjustes(); else abrir(opener);
   };
   root.append(h('h1', { tabindex: '-1', text: 'Ajustes' }));
+  // Lo más usado tras la configuración inicial: pasar los ajustes a los teléfonos del resto del hogar.
   root.append(seccionExportarImportar(app));
-  root.append(h('h2', { class: 'ajustes-sub', id: 'personas-titulo', text: 'Personas del hogar' }));
-  const lista = listaPersonas(personas, iSel, { elegir, anadir, escritorio });
-  root.append(escritorio
-    ? h('div', { class: 'personas-md' }, lista, h('div', { class: 'personas-detalle' },
-      h('ul', { class: 'personas personas-una', 'aria-label': `Datos de ${nombreDe(personas[iSel], iSel)}` }, tarjetaPersona(ctx, personas[iSel], iSel, personas.length))))
-    : lista);
+  if (ajusteElegido && !AJUSTES[ajusteElegido]) ajusteElegido = null;
   const pend = app.pendientes();
-  if (pend.length) {
-    root.append(h('p', { class: 'aviso-pendientes', role: 'note' }, icon('alert'),
+  const indice = h('div', { class: 'ajustes-indice' },
+    h('h2', { class: 'ajustes-sub', id: 'personas-titulo', text: 'Personas del hogar' }),
+    listaPersonas(personas, escritorio && ajusteElegido ? -1 : iSel, { elegir, anadir, escritorio }),
+    pend.length ? h('p', { class: 'aviso-pendientes', role: 'note' }, icon('alert'),
       h('span', { text: `${pend.length} ${pend.length === 1 ? 'día' : 'días'} por revisar` }),
-      h('button', { type: 'button', class: 'btn-enlace', onclick: () => app.irA('menu', { dia: pend[0] }) }, `Ir al ${DIA_NOMBRE[pend[0]].toLowerCase()}`)));
-  }
-  root.append(seccionExclusiones(app));
-  root.append(seccionMenuInicial(app));
-  root.append(seccionReparto(app));
-  root.append(h('p', { class: 'texto-info', text: TEXTO_INFO }));
-  root.append(h('div', { class: 'ajustes-restablecer' },
-    btn('Restablecer semana', { onClick: () => app.commit((st) => S.restablecerSemana(st), 'Restablecer semana', { aviso: 'Semana restablecida' }), attrs: { 'data-fk': 'rest-semana' } }),
-    btn('Restablecer todo', { cls: 'btn-peligro', onClick: (e) => confirmarTodo(app, e.currentTarget), attrs: { 'data-fk': 'rest-todo' } })));
+      h('button', { type: 'button', class: 'btn-enlace', onclick: () => app.irA('menu', { dia: pend[0] }) }, `Ir al ${DIA_NOMBRE[pend[0]].toLowerCase()}`)) : null,
+    h('h2', { class: 'ajustes-sub', id: 'menu-ajustes-titulo', text: 'Menú y comidas' }),
+    h('ul', { class: 'personas-lista ajustes-lista', 'aria-labelledby': 'menu-ajustes-titulo' }, ['exclusiones', 'menu', 'reparto'].map((id) => filaAjuste(app, id, escritorio))),
+    h('h2', { class: 'ajustes-sub', id: 'mas-titulo', text: 'Más información' }),
+    h('ul', { class: 'personas-lista ajustes-lista', 'aria-labelledby': 'mas-titulo' }, filaAjuste(app, 'info', escritorio)),
+    seccionRestablecer(app));
+  root.append(escritorio
+    ? h('div', { class: 'ajustes-md' }, indice, h('div', { class: 'ajustes-detalle' }, ajusteElegido
+      ? detalleAjuste(app, ajusteElegido)
+      : h('ul', { class: 'personas personas-una', 'aria-label': `Datos de ${nombreDe(personas[iSel], iSel)}` }, tarjetaPersona(ctx, personas[iSel], iSel, personas.length))))
+    : indice);
+}
+
+// ── Índice de ajustes: filas con su valor actual que abren el detalle ───
+// Móvil: el detalle en una hoja. Escritorio (≥ 900 px): en el panel derecho, como las personas.
+let ajusteElegido = null; // escritorio: ajuste mostrado a la derecha (null: la persona elegida)
+let repartoAbierto = false; // «Personalizado» desplegado aunque el reparto guardado sea uno de los fijos
+const MODO_CORTO = { variado: 'más variedad', economico: 'más barato, con variedad', muy_economico: 'lo más barato' };
+const AJUSTES = {
+  exclusiones: { titulo: 'Alimentos que no se comen', icono: 'ban', panel: panelExclusiones,
+    valor: (st) => (st.config.exclusiones?.length ? st.config.exclusiones.map((e) => EXCLUSION_NOMBRE[e]).join(' · ') : 'Ninguno: se come de todo') },
+  menu: { titulo: 'Menú inicial', icono: 'plate', panel: panelMenuInicial, valor: (st) => `${MODO_NOMBRE[st.config.menuInicial]} · ${MODO_CORTO[st.config.menuInicial]}` },
+  reparto: { titulo: 'Reparto de las comidas', icono: 'pie', panel: panelReparto,
+    valor: (st) => { const r = st.config.reparto ?? REPARTO_DEFECTO; return `${nombreReparto(r)} · ${pctTexto(r)} %`; } },
+  info: { titulo: 'Cómo se calcula', icono: 'info', panel: panelInfo, valor: () => 'Cantidades, reglas de salud y precios' },
+};
+
+function filaAjuste(app, id, escritorio) {
+  const a = AJUSTES[id];
+  return h('li', {}, h('button', {
+    type: 'button', class: 'persona-fila fila-ajuste', 'data-fk': `fila-${id}`,
+    'aria-current': escritorio && ajusteElegido === id ? 'true' : undefined, 'aria-haspopup': escritorio ? undefined : 'dialog',
+    onclick: (e) => {
+      if (!escritorio) { abrirHojaAjuste(app, id, e.currentTarget); return; }
+      if (ajusteElegido !== id) repartoAbierto = false;
+      ajusteElegido = id;
+      refrescarAjustes();
+    },
+  },
+  h('span', { class: 'persona-avatar fila-ajuste-icono', 'aria-hidden': 'true' }, icon(a.icono)),
+  h('span', { class: 'persona-fila-texto' }, h('span', { class: 'persona-fila-nombre', text: a.titulo }), h('span', { class: 'persona-fila-meta', text: a.valor(app.state) })),
+  icon('right')));
+}
+
+function abrirHojaAjuste(app, id, opener) {
+  abrirHoja((cuerpo) => { cuerpo.append(AJUSTES[id].panel(app)); }, { titulo: AJUSTES[id].titulo, opener, clase: 'hoja-ajuste', onClose: () => { repartoAbierto = false; } });
+}
+
+function detalleAjuste(app, id) {
+  return h('section', { class: 'ajuste-detalle', 'aria-labelledby': 'ajuste-detalle-titulo' },
+    h('h2', { class: 'ajustes-sub', id: 'ajuste-detalle-titulo', text: AJUSTES[id].titulo }), AJUSTES[id].panel(app));
+}
+
+function seccionRestablecer(app) {
+  return h('section', { class: 'ajustes-restablecer', 'aria-labelledby': 'rest-titulo' },
+    h('h2', { class: 'ajustes-sub', id: 'rest-titulo', text: 'Restablecer' }),
+    h('div', { class: 'rest-fila' },
+      btn('Restablecer semana', { onClick: () => app.commit((st) => S.restablecerSemana(st), 'Restablecer semana', { aviso: 'Semana restablecida' }), attrs: { 'data-fk': 'rest-semana' } }),
+      h('p', { class: 'ayuda', text: 'Vuelve a armar el menú de esta semana con el menú inicial. Quita lo fijado y las casillas de la lista; el hogar y los ajustes no cambian. Se puede deshacer.' })),
+    h('div', { class: 'rest-fila' },
+      btn('Restablecer todo', { cls: 'btn-peligro', onClick: (e) => confirmarTodo(app, e.currentTarget), attrs: { 'data-fk': 'rest-todo' } }),
+      h('p', { class: 'ayuda', text: 'Borra todo lo de este dispositivo: el hogar, el menú, la lista y las preferencias. Pide confirmación.' })));
 }
 
 // ── Menú inicial (§14.3) ────────────────────────────────────────────────
@@ -366,19 +419,32 @@ export function aplicarMenuASemana(app) {
 }
 
 const AYUDA_MODO = {
-  variado: 'Variado: la semana con mejor nota y más variedad (ninguna comida ni proteína repetida); el costo solo desempata.',
-  economico: 'Económico: la semana más barata con variedad (ninguna comida igual y menos frutas y verduras repetidas).',
-  muy_economico: 'Muy económico: la semana más barata que cumple todas las reglas de salud. El precio manda sobre la variedad.',
+  variado: 'La semana con mejor nota y más variedad: ninguna comida ni proteína repetida. El costo solo desempata.',
+  economico: 'La semana más barata con variedad: ninguna comida igual y menos frutas y verduras repetidas.',
+  muy_economico: 'La semana más barata que cumple todas las reglas de salud. El precio manda sobre la variedad.',
 };
-
-// ── Alimentos que el hogar no come ─────────────────────────────────────
 const AYUDA_EXCLUSION = {
   pescado: 'Sin pescado falta omega-3 EPA y DHA: la nota de la semana lo muestra. Un suplemento de omega-3 de algas lo cubre; pregúntale a tu médico.',
   lacteos: 'La cena se prepara con agua y proteína vegetal; la bebida de almendras aporta el calcio.',
   huevo: 'El desayuno usa queso o fríjoles (calentado).',
   vegetariano: 'Sin carne ni pescado; con huevo y lácteos. El almuerzo puede llevar legumbre como proteína.',
 };
-function seccionExclusiones(app) {
+
+// Opción con nombre y explicación siempre visibles (tarjeta para elegir una, o interruptor).
+function opcionFila({ fk, nombre, detalle, pulsada, interruptor = false, onClick, extra = null }) {
+  const idDet = uid('op');
+  const boton = h('button', {
+    type: 'button', class: `opcion-fila${interruptor ? ' opcion-interruptor' : ''}`, 'data-fk': fk, 'aria-describedby': idDet,
+    ...(interruptor ? { role: 'switch', 'aria-checked': String(pulsada) } : { 'aria-pressed': String(pulsada) }),
+    onclick: onClick,
+  },
+  interruptor ? null : h('span', { class: 'marca-radio', 'aria-hidden': 'true' }),
+  h('span', { class: 'opcion-texto' }, h('span', { class: 'opcion-nombre', text: nombre }), h('span', { class: 'opcion-detalle', id: idDet, text: detalle })),
+  interruptor ? h('span', { class: 'switch-marca', 'aria-hidden': 'true' }) : null);
+  return h('li', {}, boton, extra);
+}
+
+function panelExclusiones(app) {
   const actual = app.state.config.exclusiones ?? [];
   const alternar = (e) => {
     const sigue = actual.includes(e) ? actual.filter((x) => x !== e) : [...actual, e];
@@ -387,53 +453,47 @@ function seccionExclusiones(app) {
       aviso: activa ? `${EXCLUSION_NOMBRE[e]}: se cambiaron las comidas de la semana que lo llevaban` : `${EXCLUSION_NOMBRE[e]}: quitado`,
     });
   };
-  return h('section', { class: 'exclusiones' },
-    h('h2', { class: 'ajustes-sub', id: 'exclusiones-titulo', text: 'Alimentos que no se comen' }),
-    h('div', { class: 'opciones-exclusion', role: 'group', 'aria-labelledby': 'exclusiones-titulo' }, EXCLUSIONES.map((e) => h('button', {
-      type: 'button', class: 'segmento', 'aria-pressed': String(actual.includes(e)), 'data-fk': `excluir-${e}`, onclick: () => alternar(e),
-    }, EXCLUSION_NOMBRE[e]))),
-    h('p', { class: 'ayuda', text: actual.length
-      ? actual.map((e) => AYUDA_EXCLUSION[e]).join(' ')
-      : 'Para todo el hogar. Lo que se excluye no aparece en el menú ni en la lista, y los menús se ajustan para seguir cumpliendo las reglas.' }),
+  return h('div', { class: 'panel-ajuste exclusiones' },
+    h('p', { class: 'ayuda', text: 'Para todo el hogar. Lo que actives no aparece en el menú ni en la lista, y los menús se ajustan para seguir cumpliendo las reglas.' }),
+    h('ul', { class: 'opciones-lista' }, EXCLUSIONES.map((e) => opcionFila({
+      fk: `excluir-${e}`, nombre: EXCLUSION_NOMBRE[e], detalle: AYUDA_EXCLUSION[e], pulsada: actual.includes(e), interruptor: true, onClick: () => alternar(e),
+    }))),
     actual.length ? h('p', { class: 'ayuda', text: 'Revisa las etiquetas del pan, la granola y los polvos: pueden llevar leche o huevo.' }) : null);
 }
 
-function seccionMenuInicial(app) {
+function panelMenuInicial(app) {
   const actual = app.state.config.menuInicial;
-  const opcion = (m) => h('button', {
-    type: 'button', class: 'segmento', 'aria-pressed': String(actual === m), 'data-fk': `modo-${m}`,
-    onclick: () => {
-      if (actual === m) return;
-      app.commit((st) => S.setMenuInicial(st, m), `Menú inicial: ${MODO_NOMBRE[m]}`, {
-        aviso: `Menú inicial: ${MODO_NOMBRE[m]}. Se aplicará en la próxima semana`,
-        accion: (prev, next) => (S.puedeAplicarMenu(next) ? { texto: 'Aplicar a esta semana', fn: () => aplicarMenuASemana(app) } : null),
-      });
-    },
-  }, MODO_NOMBRE[m]);
-  return h('section', { class: 'menu-inicial' },
-    h('h2', { class: 'ajustes-sub', id: 'menu-inicial-titulo', text: 'Menú inicial' }),
-    h('div', { class: 'segmentado segmentado-3', role: 'group', 'aria-labelledby': 'menu-inicial-titulo' }, opcion('variado'), opcion('economico'), opcion('muy_economico')),
-    h('p', { class: 'ayuda', text: AYUDA_MODO[actual] }),
-    h('p', { class: 'ayuda' }, 'Se usa en las semanas nuevas, al restaurar un día y al restablecer la semana. Lo que fijes con ', icon('pin'), sr('el pin'), ' se conserva al empezar cada semana nueva; restaurar o restablecer lo quita.'),
-    h('details', { class: 'ayuda plegable' }, h('summary', { text: 'Reglas de salud y precios' }), h('p', { text: `Los tres cumplen las mismas reglas de salud cada día (proteína, fibra, hierro, calcio, vitamina C y folato; grasa ≤ 35 %; nota ≥ 97) y en la semana (omega-3: pescado graso 2 días).`
-      + (PRECIOS_INFO.fuente ? ` Precios estimados con datos de ${PRECIOS_INFO.fuente} (${PRECIOS_INFO.ciudad}, ${PRECIOS_INFO.semana}). Fuente: Departamento Administrativo Nacional de Estadística: www.dane.gov.co.` : '') })),
+  const elegir = (m) => {
+    if (actual === m) return;
+    app.commit((st) => S.setMenuInicial(st, m), `Menú inicial: ${MODO_NOMBRE[m]}`, {
+      aviso: `Menú inicial: ${MODO_NOMBRE[m]}. Se aplicará en la próxima semana`,
+      accion: (prev, next) => (S.puedeAplicarMenu(next) ? { texto: 'Aplicar a esta semana', fn: () => aplicarMenuASemana(app) } : null),
+    });
+  };
+  return h('div', { class: 'panel-ajuste menu-inicial' },
+    h('p', { class: 'ayuda', text: 'Cómo se arma cada semana nueva. Los tres cumplen las mismas reglas de salud.' }),
+    h('ul', { class: 'opciones-lista' }, ['variado', 'economico', 'muy_economico'].map((m) => opcionFila({
+      fk: `modo-${m}`, nombre: MODO_NOMBRE[m], detalle: AYUDA_MODO[m], pulsada: actual === m, onClick: () => elegir(m),
+    }))),
     S.puedeAplicarMenu(app.state)
-      ? btn('Aplicar a esta semana', { onClick: () => aplicarMenuASemana(app), attrs: { 'data-fk': 'aplicar-menu' } })
-      : null);
+      ? btn('Aplicar a esta semana', { cls: 'btn-primario', onClick: () => aplicarMenuASemana(app), attrs: { 'data-fk': 'aplicar-menu' } })
+      : null,
+    h('p', { class: 'ayuda' }, 'También se usa al restaurar un día y al restablecer la semana. Lo que fijes con ', icon('pin'), sr('el pin'), ' se conserva al empezar cada semana nueva; restaurar o restablecer lo quita.'));
 }
 
 // ── Reparto de las kcal entre comidas ──────────────────────────────────
 const REPARTO_NOMBRE = { equilibrado: 'Equilibrado', almuerzo_fuerte: 'Almuerzo fuerte', desayuno_fuerte: 'Desayuno fuerte' };
 const pctTexto = (r) => `${Math.round(r.desayuno * 100)}/${Math.round(r.almuerzo * 100)}/${Math.round(r.cena * 100)}`;
+const pctLargo = (r) => `Desayuno ${Math.round(r.desayuno * 100)} %, almuerzo ${Math.round(r.almuerzo * 100)} %, cena ${Math.round(r.cena * 100)} %.`;
 const igual = (a, b) => ['desayuno', 'almuerzo', 'cena'].every((c) => Math.abs(a[c] - b[c]) < 0.005);
+const presetDe = (r) => Object.keys(REPARTOS).find((id) => igual(r, REPARTOS[id])) ?? null;
+const nombreReparto = (r) => REPARTO_NOMBRE[presetDe(r)] ?? 'Personalizado';
 
-function seccionReparto(app) {
+function panelReparto(app) {
   const actual = app.state.config.reparto ?? REPARTO_DEFECTO;
+  const preset = presetDe(actual);
+  const personal = !preset || repartoAbierto;
   const aplicar = (r, nombre) => app.commit((st) => S.setReparto(st, r), `Reparto: ${nombre}`, { aviso: `Reparto de las comidas: ${pctTexto(r)} %` });
-  const opcion = (id) => h('button', {
-    type: 'button', class: 'segmento', 'aria-pressed': String(igual(actual, REPARTOS[id])), 'data-fk': `reparto-${id}`,
-    onclick: () => { if (!igual(actual, REPARTOS[id])) aplicar(REPARTOS[id], REPARTO_NOMBRE[id]); },
-  }, REPARTO_NOMBRE[id]);
   const entradas = {};
   const campo = (c, etiqueta) => {
     entradas[c] = h('input', { type: 'number', class: 'campo', min: '15', max: '60', step: '5', inputmode: 'numeric', value: String(Math.round(actual[c] * 100)), 'data-fk': `reparto-${c}`, 'aria-label': `${etiqueta} (%)` });
@@ -448,13 +508,38 @@ function seccionReparto(app) {
     aviso.textContent = '';
     if (!igual(actual, r)) aplicar(r, 'personalizado');
   };
-  return h('section', { class: 'reparto' },
-    h('h2', { class: 'ajustes-sub', id: 'reparto-titulo', text: 'Reparto de las comidas' }),
-    h('div', { class: 'segmentado segmentado-3', role: 'group', 'aria-labelledby': 'reparto-titulo' }, ...Object.keys(REPARTOS).map(opcion)),
-    h('div', { class: 'reparto-campos' }, campo('desayuno', 'Desayuno'), campo('almuerzo', 'Almuerzo'), campo('cena', 'Cena'),
-      btn('Guardar reparto', { onClick: guardar, attrs: { 'data-fk': 'reparto-usar' } })),
-    aviso,
-    h('p', { class: 'ayuda', text: 'Qué parte de las kcal del día va en cada comida. Con esto se calculan las porciones de cada persona.' }));
+  const campos = personal
+    ? h('div', { class: 'reparto-personal' },
+      h('div', { class: 'reparto-campos' }, campo('desayuno', 'Desayuno'), campo('almuerzo', 'Almuerzo'), campo('cena', 'Cena'),
+        btn('Guardar reparto', { onClick: guardar, attrs: { 'data-fk': 'reparto-usar' } })),
+      aviso)
+    : null;
+  return h('div', { class: 'panel-ajuste reparto' },
+    h('p', { class: 'ayuda', text: 'Qué parte de las kcal del día va en cada comida. Con esto se calculan las porciones de cada persona.' }),
+    h('ul', { class: 'opciones-lista' },
+      Object.keys(REPARTOS).map((id) => opcionFila({
+        fk: `reparto-${id}`, nombre: REPARTO_NOMBRE[id], detalle: pctLargo(REPARTOS[id]), pulsada: !personal && preset === id,
+        onClick: () => {
+          const abierto = repartoAbierto;
+          repartoAbierto = false;
+          if (preset !== id) aplicar(REPARTOS[id], REPARTO_NOMBRE[id]); else if (abierto) refrescarAjustes();
+        },
+      })),
+      opcionFila({
+        fk: 'reparto-personalizado', nombre: 'Personalizado', detalle: preset ? 'Elige tú los tres porcentajes (deben sumar 100 %).' : pctLargo(actual), pulsada: personal,
+        onClick: () => { if (!personal) { repartoAbierto = true; refrescarAjustes(); } },
+        extra: campos,
+      })));
+}
+
+function panelInfo() {
+  return h('div', { class: 'panel-ajuste info-calculo' },
+    h('h3', { text: 'Cantidades y nota' }),
+    h('p', { text: TEXTO_INFO }),
+    h('h3', { text: 'Reglas de salud' }),
+    h('p', { text: 'Los tres menús iniciales cumplen las mismas reglas cada día (proteína, fibra, hierro, calcio, vitamina C y folato; grasa ≤ 35 %; nota ≥ 97) y en la semana (omega-3: pescado graso 2 días, salvo que el hogar no coma pescado).' }),
+    PRECIOS_INFO.fuente ? h('h3', { text: 'Precios' }) : null,
+    PRECIOS_INFO.fuente ? h('p', { text: `Precios estimados con datos de ${PRECIOS_INFO.fuente} (${PRECIOS_INFO.ciudad}, ${PRECIOS_INFO.semana}). Fuente: Departamento Administrativo Nacional de Estadística: www.dane.gov.co.` }) : null);
 }
 
 function confirmarTodo(app, opener) {
