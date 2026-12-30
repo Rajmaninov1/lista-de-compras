@@ -154,6 +154,26 @@ try {
   await dialogo(page).waitFor({ state: 'hidden' });
   paso('compartir por WhatsApp: el día desde la tabla, la semana desde la cabecera (enlace wa.me con el texto)');
 
+  // Imprimir: desde «Compartir» se elige qué imprimir; se arma #impresion (semana + 7 días) y se llama a print().
+  await page.evaluate(() => { window.__impreso = 0; window.__printOriginal = window.print; window.print = () => { window.__impreso++; }; });
+  await page.locator('[data-fk="compartir-menu"]').click();
+  await dialogo(page).locator('[data-fk="compartir-imprimir"]').click();
+  await dialogo(page).getByRole('heading', { name: 'Imprimir el menú' }).waitFor();
+  assert.equal(await dialogo(page).locator('[data-fk="imp-alcance-porciones"]').getAttribute('aria-pressed'), 'true');
+  await dialogo(page).locator('[data-fk="imp-imprimir"]').click();
+  await dialogo(page).waitFor({ state: 'hidden' });
+  assert.equal(await page.evaluate(() => window.__impreso), 1);
+  assert.equal(await page.locator('#impresion .imp-tabla-semana tbody tr').count(), 3, 'tres comidas en la tabla de la semana');
+  assert.equal(await page.locator('#impresion .imp-dia').count(), 7, 'porciones de los 7 días');
+  assert.ok(!(await page.locator('#impresion').isVisible()), 'en pantalla no se ve');
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  assert.equal(await page.locator('#impresion').count(), 0);
+  // Ctrl+P en el menú arma lo mismo (beforeprint) sin pasar por la hoja.
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+  assert.equal(await page.locator('#impresion .imp-semana').count(), 1);
+  await page.evaluate(() => { window.dispatchEvent(new Event('afterprint')); window.print = window.__printOriginal; });
+  paso('imprimir el menú: semana en una hoja y porciones por día; Ctrl+P imprime lo mismo');
+
   // ── Menú inicial variado (§14) ──────────────────────────────────────
   const textoDesayuno = async (corto) => {
     await page.getByRole('button', { name: new RegExp(`^${corto},`) }).click();

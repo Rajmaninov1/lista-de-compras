@@ -7,6 +7,7 @@ import { etiquetaSemana } from '../core/week.js';
 import { textoMenuPorciones, enlaceWhatsApp } from '../core/portions-text.js';
 import { abrirHoja } from './sheet.js';
 import { compartirTexto } from './share.js';
+import { abrirImprimirMenu } from './menu-print.js';
 
 // dia: día con el que abre la opción «Solo …» (por defecto, el día que se está viendo). Desde la tabla
 // de porciones abre con ese día elegido; desde la cabecera, con toda la semana.
@@ -44,7 +45,8 @@ export function abrirCompartirMenu(app, { opener, dia = null } = {}) {
         btn('Copiar texto', {
           icon: 'copy', attrs: { 'data-fk': 'compartir-copiar' },
           onClick: () => compartirTexto(texto(), { titulo: 'Menú y porciones', avisoCopiado: 'Menú copiado', etiqueta: 'Texto del menú', preferirCopiar: true }),
-        })));
+        }),
+        btn('Imprimir…', { icon: 'print', attrs: { 'data-fk': 'compartir-imprimir' }, onClick: () => abrirImprimirMenu(app, { dia: alcance === 'dia' ? diaSolo : null }) })));
     pintar();
   }, { titulo: 'Compartir el menú', opener });
 }

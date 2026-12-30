@@ -17,6 +17,7 @@ import { cerrarHoja, hojaAbierta, refrescarHoja, configurarHojas } from './ui/sh
 import { renderMenu, invalidarPanel } from './ui/menu-view.js';
 import { renderLista, salirModoSuper, aplicarWakeLock } from './ui/shopping-view.js';
 import { renderAjustes } from './ui/settings-view.js';
+import { configurarImpresionMenu } from './ui/menu-print.js';
 import { renderBienvenida } from './ui/onboarding.js';
 
 // ── Almacenamiento ──────────────────────────────────────────────────────
@@ -81,6 +82,7 @@ app.elegirSemana = function elegirSemana(v) {
 };
 window.__lcApp = app; // solo para depurar desde la consola
 configurarHojas(app);
+configurarImpresionMenu(app);
 
 // Exclusiones del hogar y hogar con el que se repara el menú inicial (core/exclusiones.js).
 function fijarContexto(config) {
