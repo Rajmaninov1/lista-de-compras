@@ -8,7 +8,7 @@ import { diaValido, faltaOmega3, almuerzosCompatibles, solucionesDia, toca } fro
 import { valorNotaDia, notaSemana, mostrar } from '../core/score.js';
 import { candidatosDia, seleccionarPanel, optimizarDia } from '../core/recommend.js';
 import { porcionesComida } from '../core/portions.js';
-import { textoCantidad, textoCrudo } from '../core/portions-text.js';
+import { textoCantidad, textoCrudo, pesoUnidades } from '../core/portions-text.js';
 import { abrirCompartirMenu } from './menu-share-view.js';
 import { escalasEnvase } from '../core/envases.js';
 import { nutrientesComida, nutrientesDia } from '../core/nutrition.js';
@@ -389,7 +389,9 @@ function abrirPorciones(app, dia) {
             const x = lst.find((y) => y.food === f);
             if (!x) return h('td', { class: 'cant', text: '—' });
             const crudo = modo === 'crudo' && food.forma === 'cocido' && x.q.g !== undefined;
-            return h('td', { class: 'cant', text: crudo ? textoCrudo(food, x.g) : textoCantidad(food, x.q) });
+            if (crudo) return h('td', { class: 'cant', text: textoCrudo(food, x.g) });
+            const peso = pesoUnidades(food, x.q);
+            return h('td', { class: 'cant' }, textoCantidad(food, x.q), peso ? h('span', { class: 'cant-peso', text: peso }) : null);
           })));
       }
       // Energía de la comida (informativa): la misma cuenta que usa el motor para las reglas.
@@ -438,7 +440,7 @@ function abrirPorciones(app, dia) {
       : '* Se cocina: peso cocido, listo para servir.';
     cuerpo.append(h('ul', { class: 'leyenda leyenda-lista' }, [
       nota,
-      'ud. = unidad, med. = mediano, peq. = pequeño.',
+      'ud. = unidad, med. = mediano, peq. = pequeño. Debajo, el peso aproximado con el que la app hace sus cuentas: la parte que se come, sin cáscara ni semillas.',
       'P, C y G = proteína, carbohidratos y grasa.',
       'La energía se calcula con las porciones sin redondear y es un dato informativo: proteína y carbohidratos dan 4 kcal por gramo y la grasa 9. Los % pueden sumar algo más de 100 porque los carbohidratos incluyen la fibra, que casi no aporta energía.',
     ].filter(Boolean).map((t) => h('li', { text: t }))));

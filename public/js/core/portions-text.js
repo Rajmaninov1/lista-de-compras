@@ -6,7 +6,7 @@ import { DIAS, DIA_NOMBRE, COMIDAS, COMIDA_NOMBRE, nombreSeleccion } from './men
 import { porcionesComida, gramosCrudos } from './portions.js';
 import { escalasEnvase } from './envases.js';
 import { nutrientesDia } from './nutrition.js';
-import { FOOD } from '../data/foods.js';
+import { FOOD, gramos } from '../data/foods.js';
 
 const num = (x) => Math.round(x).toLocaleString('es-CO');
 
@@ -15,9 +15,16 @@ export function textoCantidad(food, q) {
   if (q.u !== undefined) {
     const n = String(q.u).replace('.', ',');
     if (q.tam) return `${n} ${q.tam === 'mediano' ? 'med.' : 'peq.'}`;
-    return `${n} ${q.u === 1 ? 'ud.' : 'uds.'}`;
+    return `${n} ${q.u <= 1 ? 'ud.' : 'uds.'}`; // «0,5 ud.»: media unidad
   }
   return `${q.g} ${food.forma === 'liquido' && food.id !== 'aceite' ? 'ml' : 'g'}`;
+}
+
+// Peso aproximado de lo que se cuenta por unidades (huevos, arepas, tortillas, frutas en piezas): la parte
+// que se come, sin cáscara ni semillas, con el que la app hace sus cuentas. null si va en gramos.
+export function pesoUnidades(food, q) {
+  if (q.u === undefined) return null;
+  return `~${Math.max(5, Math.round(gramos(food, q) / 5) * 5)} g`;
 }
 
 // Peso en crudo de lo que se cocina (arroz, pasta y legumbres en seco; carnes crudas), redondeado.
@@ -29,7 +36,9 @@ export function textoCrudo(food, g) {
 // Texto de la cantidad de una porción x ({ food, g, q }) en el modo 'crudo' | 'cocido'.
 export function cantidadPorcion(x, modo) {
   const food = FOOD[x.food];
-  return modo === 'crudo' && food.forma === 'cocido' && x.q.g !== undefined ? textoCrudo(food, x.g) : textoCantidad(food, x.q);
+  if (modo === 'crudo' && food.forma === 'cocido' && x.q.g !== undefined) return textoCrudo(food, x.g);
+  const peso = pesoUnidades(food, x.q);
+  return peso ? `${textoCantidad(food, x.q)} (${peso})` : textoCantidad(food, x.q);
 }
 
 // Nombre corto del alimento (sin la aclaración entre paréntesis).
@@ -38,12 +47,16 @@ const nombrePersona = (p, i) => p.nombre || `Persona ${i + 1}`;
 
 // Cantidades de varias personas en una línea: «200 g» si todos comen lo mismo; «3 / 3 / 2 / 2 uds.» si
 // comparten la unidad (en el orden de las personas); si no, cada una con su unidad («1 med. / 1 peq.»).
+// El peso aproximado de las unidades se agrupa igual: «3 / 2 uds. (~155 / 105 g)».
 export function cantidadesJuntas(cant) {
   if (cant.every((x) => x === cant[0])) return cant.length > 1 ? `${cant[0]} c/u` : cant[0];
-  const partes = cant.map((x) => x.match(/^([\d.,]+) (.+)$/));
+  const partes = cant.map((x) => x.match(/^([\d.,]+) (.+?)(?: \(~(\d+) g\))?$/));
   const unidad = (m) => (m ? m[2].replace(/^uds?\.$/, 'uds.') : null);
   const u = partes.find(Boolean) && unidad(partes.find(Boolean));
-  if (partes.every((m) => !m || unidad(m) === u)) return `${partes.map((m) => (m ? m[1] : '—')).join(' / ')} ${u}`;
+  if (partes.every((m) => !m || unidad(m) === u)) {
+    const pesos = partes.some((m) => m?.[3]) ? ` (~${partes.map((m) => m?.[3] ?? '—').join(' / ')} g)` : '';
+    return `${partes.map((m) => (m ? m[1] : '—')).join(' / ')} ${u}${pesos}`;
+  }
   return cant.join(' / ');
 }
 

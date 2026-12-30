@@ -14,6 +14,8 @@ test('cantidadesJuntas: una sola si todos igual; en orden si comparten unidad; s
   assert.equal(cantidadesJuntas(['3 uds.', '2 uds.', '1 ud.']), '3 / 2 / 1 uds.');
   assert.equal(cantidadesJuntas(['110 g', '—', '50 g']), '110 / — / 50 g');
   assert.equal(cantidadesJuntas(['1 med.', '1 peq.']), '1 med. / 1 peq.');
+  assert.equal(cantidadesJuntas(['3 uds. (~155 g)', '2 uds. (~105 g)']), '3 / 2 uds. (~155 / 105 g)');
+  assert.equal(cantidadesJuntas(['1 ud. (~100 g)', '1 ud. (~100 g)']), '1 ud. (~100 g) c/u');
 });
 
 test('texto del menú: 7 días con las 3 comidas y las cantidades de la tabla de porciones', () => {
@@ -47,4 +49,13 @@ test('texto del menú: un día y una persona; cocido por defecto', () => {
   assert.match(uno, /peso cocido/);
   assert.match(textoMenuPorciones({ dias, hogar: p, diasElegidos: ['mie'], modo: 'crudo', etiquetaSemana: ETQ }), /peso crudo/);
   for (const d of DIAS) assert.ok(dias[d]);
+});
+
+test('lo que se cuenta por unidades lleva su peso aproximado (parte comestible)', async () => {
+  const { pesoUnidades } = await import('../public/js/core/portions-text.js');
+  const { FOOD } = await import('../public/js/data/foods.js');
+  assert.equal(pesoUnidades(FOOD.huevo, { u: 3 }), '~155 g');
+  assert.equal(pesoUnidades(FOOD.banano, { u: 0.5, tam: 'mediano' }), '~60 g');
+  assert.equal(pesoUnidades(FOOD.guayaba, { g: 100 }), null);
+  assert.equal(cantidadPorcion({ food: 'guayaba', g: 100, q: { u: 1 } }, 'cocido'), '1 ud. (~100 g)');
 });
