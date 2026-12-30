@@ -214,7 +214,7 @@ function tarjetaDia(app, dia) {
     h('button', { type: 'button', class: 'btn btn-icono', 'aria-label': 'Día siguiente', title: 'Día siguiente', disabled: dia === 'dom', onclick: () => moverDia(app, 1), 'data-fk': 'dia-sig' }, icon('right')),
   ));
   card.append(h('div', { class: 'tarjeta-acciones' },
-    insignia(nota, { onClick: (e) => abrirDetalle(app, dia, e.currentTarget), fk: 'insignia-dia', label: `Nota del ${DIA_NOMBRE[dia].toLowerCase()}` }),
+    insignia(nota, { onClick: (e) => abrirDetalle(app, dia, e.currentTarget), fk: 'insignia-dia', label: `Nota del ${DIA_NOMBRE[dia].toLowerCase()}`, etiqueta: DIA_NOMBRE[dia] }),
     btn('Optimizar día', { cls: 'btn-primario', onClick: (e) => optimizar(app, dia, e.currentTarget), attrs: { 'data-fk': 'optimizar' } }),
     btn('Más acciones del día', { icon: 'menu', soloIcono: true, cls: 'btn-icono', onClick: (e) => abrirAcciones(app, dia, e.currentTarget), attrs: { 'data-fk': 'acciones-dia' } }),
   ));
@@ -272,7 +272,7 @@ export function renderMenu(app, root) {
   root.append(h('header', { class: 'menu-cab' },
     h('h1', { tabindex: '-1', text: etiquetaSemana(app.state.semana.weekId) }),
     btn('Compartir menú', { icon: 'share', soloIcono: true, cls: 'btn-icono menu-compartir', onClick: (e) => abrirCompartirMenu(app, { opener: e.currentTarget }), attrs: { 'data-fk': 'compartir-menu' } }),
-    insignia(sem.nota, { onClick: (e) => abrirDetalle(app, null, e.currentTarget), fk: 'insignia-semana', label: 'Nota de la semana' })));
+    insignia(sem.nota, { onClick: (e) => abrirDetalle(app, null, e.currentTarget), fk: 'insignia-semana', label: 'Nota de la semana (los 7 días)', etiqueta: 'Semana', semana: true })));
   root.append(h('div', { class: 'menu-cuerpo' }, tiraDias(app), h('div', { class: 'menu-detalle' }, tarjetaDia(app, app.dia), avisoOmega3(app), renderPanel(app))));
 }
 

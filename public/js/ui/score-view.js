@@ -1,7 +1,8 @@
 // Insignia de nota y hoja de detalle (§7A, §10). Única vista que nombra nutrientes; sin cifras salvo la nota.
 
 import { h, sr } from './dom.js';
-import { mostrar, notaDia, notaSemana } from '../core/score.js';
+import { mostrar, notaDia, notaSemana, plantasSemana } from '../core/score.js';
+import { VARIEDAD } from '../data/nutrients.js';
 import { DIA_NOMBRE } from '../core/menu.js';
 import { abrirHoja } from './sheet.js';
 
@@ -9,16 +10,21 @@ export const TEXTO_INFO = 'Las cantidades y la nota se calculan según el númer
 
 export function letraDe(nota) { return mostrar(nota); }
 
-// Insignia: círculo con la letra y número al lado. Si onClick, es un botón.
-export function insignia(nota, { onClick, fk, label, pequena = false } = {}) {
+// Insignia: círculo con la letra y número al lado. Si onClick, es un botón. etiqueta: texto visible
+// sobre el número («Semana», «Jueves») para distinguir la nota de la semana de la del día.
+export function insignia(nota, { onClick, fk, label, pequena = false, etiqueta = null, semana = false } = {}) {
   const { numero, letra } = mostrar(nota);
+  const num = h('span', { class: 'insignia-num', 'aria-hidden': 'true', text: String(numero) });
   const contenido = [
     h('span', { class: `insignia-letra nota-${letra}`, 'aria-hidden': 'true', text: letra }),
-    pequena ? null : h('span', { class: 'insignia-num', 'aria-hidden': 'true', text: String(numero) }),
+    pequena ? null : etiqueta
+      ? h('span', { class: 'insignia-texto', 'aria-hidden': 'true' }, h('span', { class: 'insignia-etiqueta', text: etiqueta }), num)
+      : num,
     sr(`${label ? `${label}: ` : ''}nota ${letra}, ${numero}`),
   ];
-  if (!onClick) return h('span', { class: `insignia ${pequena ? 'insignia-pequena' : ''}` }, contenido);
-  return h('button', { type: 'button', class: `insignia insignia-boton ${pequena ? 'insignia-pequena' : ''}`, 'data-fk': fk, onclick: onClick }, contenido);
+  const cls = `insignia ${pequena ? 'insignia-pequena' : ''} ${semana ? 'insignia-semana' : ''}`.trim();
+  if (!onClick) return h('span', { class: cls }, contenido);
+  return h('button', { type: 'button', class: `${cls} insignia-boton`, 'data-fk': fk, onclick: onClick }, contenido);
 }
 
 // «vitamina D (−57 %)»: cuánto se aleja de su meta o límite (media de las personas afectadas).
@@ -41,8 +47,12 @@ export function abrirDetalle(app, dia, opener) {
   const titulo = dia ? `Nota del ${DIA_NOMBRE[dia].toLowerCase()}` : 'Nota de la semana';
   abrirHoja((cuerpo) => {
     const r = dia ? notaDia(app.dias()[dia], dia, app.hogar()) : notaSemana(app.dias(), app.hogar());
+    const plantas = dia ? 0 : plantasSemana(app.dias()).size;
     cuerpo.append(
-      h('div', { class: 'det-general' }, insignia(r.nota, { label: dia ? 'Día' : 'Semana' }), h('div', {}, lineaListas(r.bajoDet, r.altoDet))),
+      h('p', { class: 'det-alcance', text: dia
+        ? `Solo las tres comidas del ${DIA_NOMBRE[dia].toLowerCase()}. La nota de la semana cuenta los 7 días.`
+        : `Cuenta los 7 días, de lunes a domingo: la media de las notas de cada día, el omega-3 de pescado (media de la semana) y la variedad de plantas (${plantas} distintas; la meta es ${VARIEDAD.meta}). Por eso puede ser distinta de la nota del día que estás viendo.` }),
+      h('div', { class: 'det-general' }, insignia(r.nota, { label: dia ? 'Día' : 'Semana', etiqueta: dia ? DIA_NOMBRE[dia] : 'Semana', semana: !dia }), h('div', {}, lineaListas(r.bajoDet, r.altoDet))),
       h('h3', { class: 'det-sub', text: 'Por persona' }),
       h('ul', { class: 'det-personas' }, r.personas.map((p, i, todas) => h('li', { class: 'det-persona' },
         h('div', { class: 'det-persona-cab' }, insignia(p.nota, { pequena: true, label: p.nombre || `Persona ${i + 1}` }),

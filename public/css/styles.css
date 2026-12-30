@@ -558,3 +558,8 @@ body.modo-super .progreso progress { display: none; }
 .opciones-exclusion .segmento:nth-child(even) { border-left: 1px solid var(--border); }
 .opciones-exclusion .segmento:nth-child(n+3) { border-top: 1px solid var(--border); }
 .exclusiones .opciones-exclusion { align-self: stretch; }
+/* Etiqueta visible de la insignia: «Semana» (los 7 días) frente al nombre del día. */
+.insignia-texto { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.05; }
+.insignia-etiqueta { font-size: 0.7rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.insignia-semana.insignia-boton { border-width: 2px; border-color: var(--primary); }
+.det-alcance { margin: 0 0 0.75rem; color: var(--muted); font-size: 0.9rem; }
