@@ -114,15 +114,18 @@ export const ITEMS = [
 // ── Productos de referencia ─────────────────────────────────────────────
 // El producto concreto que compró el hogar (dic-2026) donde importa la marca o la presentación: los
 // polvos y cereales de marca (sus nutrientes salen de su etiqueta, data/foods-base.js) y los que se
-// anotaron con marca. precio: el que pagó el hogar (texto). url: búsqueda de la marca en la tienda en línea
-// (Éxito, Mercado Libre); D1 y Dollarcity sin enlace.
+// anotaron con marca. precio: el que pagó el hogar (texto). url: la página del producto que dio el hogar o, si
+// no la hay, la búsqueda de la marca en la tienda en línea (Éxito, Mercado Libre).
 const exito = (q) => `https://www.exito.com/s?q=${encodeURIComponent(q)}`;
 const meli = (q) => `https://listado.mercadolibre.com.co/${q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
 export const PRODUCTOS = {
   proteina_vegetal: { marca: 'Toning', detalle: 'proteína vegetal de soya en polvo, bolsa de 250 g; chocolate o vainilla, la que prefieras', tienda: 'Dollarcity', precio: '$8.000', url: exito('proteina toning vegetal soya'), etiquetaUrl: 'Buscar Toning en Éxito' },
-  bebida_almendras: { detalle: 'bebida de almendras en polvo, paquete de 200 g', tienda: 'Dollarcity', precio: '$12.700' },
-  bebida_proteica: { detalle: 'suero de leche, crema de coco y colágeno, fortificada; bolsa de 510 g (≈ 17 porciones de 30 g)', precio: '≈ $18.000 ($1.059 la porción)' },
-  granola: { detalle: 'bolsa de 1 kg', precio: '$21.000' },
+  bebida_almendras: { marca: 'Toning', detalle: 'Forza Almendras original, bebida de almendras en polvo, 200 g', tienda: 'Dollarcity', precio: '$12.700',
+    url: 'https://toning.com.co/bebidas-de-almendras/forza-almendras-original-200gr', etiquetaUrl: 'Ver en Toning' },
+  bebida_proteica: { marca: 'ZOI', detalle: 'colágeno marino hidrolizado con proteína de suero, fortificado; 510 g (≈ 17 porciones de 30 g), vainilla o coco', tienda: 'D1', precio: '$17.950',
+    url: 'https://www.d1.com.co/colageno-hodrolizado-marino-zoi-510-g-12009813/p', etiquetaUrl: 'Ver en D1' },
+  granola: { marca: 'Toning', detalle: 'granola, bolsa de 1 kg', precio: '$21.000', url: 'https://toning.com.co/granolas/granola-precio-especial2012-11-16-20-48-00', etiquetaUrl: 'Ver en Toning' },
+  creatina: { marca: 'Vitanas', detalle: 'Creatine Time, creatina monohidratada en polvo', url: 'https://vitanas.com.co/producto/creatine-time/', etiquetaUrl: 'Ver en Vitanas' },
   hojuelas_maiz: { marca: "Kellogg's Corn Flakes", detalle: 'original, no azucaradas (no las escarchadas); caja de 500 g', tienda: 'Éxito', precio: '$20.000', url: exito('corn flakes kelloggs') },
   sardinas: { marca: 'Carlo Forte', detalle: 'conserva de pescado en salsa de tomate, lata de 400 g (280 g escurridos)', tienda: 'D1', precio: '$6.990' },
   trucha: { marca: 'Captain Bay', detalle: 'trucha congelada, 800 g', tienda: 'D1', precio: '$23.900' },

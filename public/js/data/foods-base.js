@@ -160,7 +160,7 @@ export const FOODS = [
       analogoFdc: 170567, analogoDesc: 'Nuts, almonds', analogoEscala: 'grasa',
     } },
   // Bebida en polvo con proteína de suero, crema de coco y colágeno (contiene leche y pescado),
-  // fortificada. Etiqueta por porción de 30 g (1 ½ cucharadas dosificadoras); sin azúcares añadidos.
+  // fortificada: colágeno marino hidrolizado ZOI, 510 g (D1). Etiqueta por porción de 30 g (1 ½ cucharadas dosificadoras); sin azúcares añadidos.
   { id: 'bebida_proteica', nombre: 'Bebida proteica en polvo (suero, coco y colágeno)', rol: 'energetico', forma: 'seco', gran: 5,
     compra: { item: 'bebida_proteica' },
     fuente: {

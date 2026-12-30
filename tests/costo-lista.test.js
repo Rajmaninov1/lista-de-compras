@@ -39,7 +39,7 @@ test('productos de referencia: ítems que existen, enlaces https y fuente de pre
   for (const [id, p] of Object.entries(PRODUCTOS)) {
     assert.ok(ITEM[id], id);
     assert.ok(p.detalle, id);
-    if (p.url) assert.match(p.url, /^https:\/\/(www\.exito\.com\/s\?q=|listado\.mercadolibre\.com\.co\/)/, id);
+    if (p.url) assert.match(p.url, /^https:\/\/(www\.exito\.com\/s\?q=|listado\.mercadolibre\.com\.co\/|toning\.com\.co\/|www\.d1\.com\.co\/|vitanas\.com\.co\/)/, id);
   }
   assert.equal(PRODUCTOS.proteina_vegetal.marca, 'Toning');
   for (const id of Object.keys(PRECIO_G)) assert.ok(['sipsa', 'hogar', 'estimado'].includes(PRECIO_FUENTE[id]), id);
