@@ -668,6 +668,40 @@ try {
     paso('móvil: la hoja resiste un «Atrás» espurio y un toque fantasma; «Atrás» real la cierra');
   }
 
+  // Bienvenida con la lista de Ajustes: «Somos 2», detalle en una hoja, menú inicial aplicado en el acto
+  {
+    const { ctx: cb, page: pb } = await nuevaPagina();
+    await pb.goto(URL);
+    await pb.getByRole('heading', { name: '¿Quiénes comen en casa?' }).waitFor();
+    await pb.screenshot({ path: join(SHOTS, 'bienvenida-lista-390.png') });
+    await pb.locator('[data-fk="b-somos-2"]').click();
+    await pb.locator('.personas-total', { hasText: 'Hogar: 2 personas' }).waitFor();
+    assert.equal(await pb.locator('.bienvenida-pie strong').textContent(), '2 personas');
+    await pb.locator('.persona-fila').nth(1).click();
+    await dialogo(pb).getByRole('heading', { name: 'Persona 2 · 2 de 2' }).waitFor();
+    await dialogo(pb).getByPlaceholder('Nombre (opcional)').fill('Ana');
+    await dialogo(pb).getByPlaceholder('Nombre (opcional)').blur();
+    await pb.keyboard.press('Escape');
+    await dialogo(pb).waitFor({ state: 'hidden' });
+    await pb.locator('.persona-fila', { hasText: 'Ana' }).waitFor();
+    await pb.locator('[data-fk="fila-menu"]').click();
+    await dialogo(pb).locator('[data-fk="modo-muy_economico"]').click();
+    assert.equal(await dialogo(pb).locator('[data-fk="aplicar-menu"]').count(), 0, 'en la bienvenida se aplica sin botón');
+    await pb.keyboard.press('Escape');
+    await pb.locator('[data-fk="fila-menu"]', { hasText: 'Muy económico' }).waitFor();
+    await pb.locator('[data-fk="b-listo"]').click();
+    await pb.getByRole('heading', { name: /Semana del/ }).waitFor();
+    // El menú de esta semana ya es el muy económico (sin pasar por «Aplicar a esta semana»).
+    assert.equal(semanaInicial('muy_economico').mar.almuerzo.ranuras.proteina, 'sardinas');
+    await pb.getByRole('button', { name: /^Ma,/ }).click();
+    assert.match((await pb.locator('.fila-comida', { hasText: 'Almuerzo' }).locator('.fila-valor').allTextContents()).join(' · '), /Sardinas/);
+    await pb.reload();
+    await pb.getByRole('heading', { name: /Semana del/ }).waitFor();
+    assert.equal(await pb.getByRole('heading', { name: '¿Quiénes comen en casa?' }).count(), 0);
+    await cb.close();
+    paso('bienvenida: «Somos 2», detalle de la persona en una hoja y menú inicial aplicado a esta semana');
+  }
+
   // Almacenamiento lleno: el aviso de que no se guarda no lo tapa el del cambio
   {
     const { ctx: cl, page: pl } = await nuevaPagina();

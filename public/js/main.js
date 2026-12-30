@@ -263,13 +263,19 @@ function render() {
   document.body.classList.toggle('en-bienvenida', app.bienvenida);
   if (app.bienvenida) {
     clear(root);
-    nav.hidden = true; barra.hidden = true;
+    // Sin la navegación inferior, pero con la misma barra de arriba (título y deshacer).
+    nav.hidden = true; barra.hidden = false;
+    renderBarra(barra);
+    medirBarra();
     root.append(renderBienvenida(app, () => {
+      if (hojaAbierta()) cerrarHoja({ foco: false });
       app.bienvenida = false;
       window.scrollTo(0, 0);
       app.commitPrefs('bienvenidaVista', true);
       restaurarFoco(null, document, document.querySelector('main h1'));
     }));
+    if (hojaAbierta()) refrescarHoja();
+    restaurarFoco(fk, document);
     return;
   }
   nav.hidden = !!app.state.prefs.modoSuper && app.vista === 'lista';

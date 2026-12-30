@@ -1,54 +1,56 @@
-// Bienvenida (§10): «¿Quiénes comen en casa?». Los cambios son un borrador hasta «Ver el menú».
+// Bienvenida (§10): «¿Quiénes comen en casa?», con la misma lista de personas y filas que Ajustes. Lo que se
+// cambia aquí se guarda al momento (y se puede deshacer); «Ver el menú» solo cierra la bienvenida.
 
 import { h, btn } from './dom.js';
-import { MAX_PERSONAS, nuevoId, validarPerfil, PERFIL_VACIO } from '../core/household.js';
-import { EDADES, EDAD_DEFECTO } from '../data/targets.js';
-import { tarjetaPersona } from './settings-view.js';
-import { TEXTO_INFO } from './score-view.js';
+import * as S from '../core/state.js';
+import { num } from '../core/shopping.js';
+import { vistaHogar } from './settings-view.js';
 import { abrirImportar } from './config-share-view.js';
 
-let borrador = null;
+const RAPIDO = [1, 2, 3, 4, 5];
+
+// «Somos…»: deja el hogar con n personas (quita las últimas o añade copias de la última).
+function ajustarPersonas(st, n) {
+  let s = st;
+  while (s.config.personas.length < n) s = S.anadirPersona(s);
+  while (s.config.personas.length > n) s = S.quitarPersona(s, s.config.personas[s.config.personas.length - 1].id);
+  return s;
+}
 
 export function renderBienvenida(app, alTerminar) {
-  if (!borrador) borrador = app.hogar().map((p) => ({ ...p }));
-  const ctx = {
-    refrescar: () => app.render(),
-    actualizar: (id, campos) => {
-      borrador = borrador.map((p) => {
-        if (p.id !== id) return p;
-        const q = { ...p, ...campos, revisar: false };
-        return { ...q, ...validarPerfil(q, q.genero) };
-      });
-      app.render();
-    },
-    paso: (p, nuevo) => { borrador = borrador.map((x) => (x.id === p.id ? { ...x, kcal: nuevo } : x)); app.render(); },
-    quitar: (p) => { if (borrador.length > 1) { borrador = borrador.filter((x) => x.id !== p.id); app.render(); } },
-  };
-  const sec = h('section', { class: 'vista vista-bienvenida' },
-    h('h1', { tabindex: '-1', text: '¿Quiénes comen en casa?' }),
-    h('p', { class: 'bienvenida-intro', text: 'Ya cargamos el hogar del plan. Ajústalo si quieres; lo puedes cambiar después en Ajustes.' }),
-    h('p', { class: 'bienvenida-pegar' }, '¿Ya usas la app en otro dispositivo? ', h('button', {
-      type: 'button', class: 'btn-enlace', 'data-fk': 'b-importar',
-      onclick: (e) => abrirImportar(app, { opener: e.currentTarget, enBienvenida: true, alAplicar: () => { borrador = null; alTerminar(); } }),
-    }, 'Importa desde texto')),
-    h('ul', { class: 'personas' }, borrador.map((p, i) => tarjetaPersona(ctx, p, i, borrador.length))),
-    btn('Añadir persona', {
-      icon: 'plus', attrs: { disabled: borrador.length >= MAX_PERSONAS, 'data-fk': 'b-anadir' },
-      onClick: () => {
-        const u = borrador[borrador.length - 1];
-        borrador = [...borrador, { id: nuevoId(), nombre: '', genero: u.genero, kcal: u.kcal, suplementos: u.suplementos, revisar: false, ...PERFIL_VACIO, edad: EDADES.includes(u.edad) ? u.edad : EDAD_DEFECTO }];
-        app.render();
-      },
-    }),
-    h('p', { class: 'texto-info', text: TEXTO_INFO }),
+  const personas = app.hogar();
+  const n = personas.length;
+  const kcal = personas.reduce((t, p) => t + p.kcal, 0);
+  const somos = h('div', { class: 'bienvenida-somos' },
+    h('p', { class: 'bienvenida-somos-titulo', id: 'somos-titulo', text: 'Somos' }),
+    h('div', { class: 'chips', role: 'group', 'aria-labelledby': 'somos-titulo' }, RAPIDO.map((k) => h('button', {
+      type: 'button', class: 'chip chip-numero', 'aria-pressed': String(n === k), 'data-fk': `b-somos-${k}`,
+      'aria-label': `${k} ${k === 1 ? 'persona' : 'personas'}`,
+      onclick: () => { if (k !== n) app.commit((st) => ajustarPersonas(st, k), `Hogar de ${k}`, { aviso: `Hogar de ${k} ${k === 1 ? 'persona' : 'personas'}` }); },
+    }, String(k)))),
+    h('p', { class: 'texto-ayuda', text: 'Luego toca a cada persona para ajustar su nombre, edad, calorías y lo que no come.' }));
+  const importar = h('section', { class: 'pasar-config bienvenida-importar', 'aria-labelledby': 'b-importar-titulo' },
+    h('div', { class: 'pasar-config-texto' },
+      h('h2', { class: 'pasar-config-titulo', id: 'b-importar-titulo', text: '¿Ya usas la app en otro teléfono o computador?' }),
+      h('p', { class: 'texto-ayuda', text: 'Trae el hogar, los ajustes y el menú con el código que da «Exportar» en Ajustes.' })),
+    h('div', { class: 'pasar-config-botones' },
+      btn('Importar', {
+        icon: 'import', cls: 'btn-grande', attrs: { 'data-fk': 'b-importar' },
+        onClick: (e) => abrirImportar(app, { opener: e.currentTarget, enBienvenida: true, alAplicar: () => alTerminar() }),
+      })));
+  const pie = h('div', { class: 'bienvenida-pie' },
+    h('p', { class: 'bienvenida-pie-resumen', 'aria-live': 'polite' },
+      h('strong', { text: `${n} ${n === 1 ? 'persona' : 'personas'}` }), h('span', { text: `${num(kcal)} kcal al día` })),
     btn('Ver el menú', {
-      cls: 'btn-primario btn-grande', attrs: { 'data-fk': 'b-listo' },
-      onClick: () => {
-        const personas = borrador;
-        borrador = null;
-        app.commit((st) => ({ ...st, config: { ...st.config, personas } }), 'Bienvenida', { sinPila: true });
-        alTerminar();
-      },
+      cls: 'btn-primario btn-grande', icon: 'right', attrs: { 'data-fk': 'b-listo' },
+      onClick: () => alTerminar(),
     }));
-  return sec;
+  return h('section', { class: 'vista vista-ajustes vista-bienvenida' },
+    h('h1', { tabindex: '-1', text: '¿Quiénes comen en casa?' }),
+    h('p', { class: 'bienvenida-intro', text: 'Esta app arma el menú de la semana con las porciones de cada persona y la lista de compras con precios.' }),
+    h('p', { class: 'bienvenida-intro', text: 'Cargamos un hogar de ejemplo: cámbialo o déjalo así. Todo se puede cambiar después en Ajustes.' }),
+    somos,
+    vistaHogar(app, { filas: ['exclusiones', 'menu'], bienvenida: true, final: importar }),
+    pie);
 }
+

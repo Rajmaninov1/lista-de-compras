@@ -350,6 +350,27 @@ ESCRITORIO.addEventListener('change', () => {
 });
 
 export function renderAjustes(app, root) {
+  enBienvenida = false;
+  root.append(h('h1', { tabindex: '-1', text: 'Ajustes' }));
+  // Lo más usado tras la configuración inicial: pasar los ajustes a los teléfonos del resto del hogar.
+  root.append(seccionExportarImportar(app));
+  const pend = app.pendientes();
+  root.append(vistaHogar(app, {
+    trasPersonas: pend.length ? h('p', { class: 'aviso-pendientes', role: 'note' }, icon('alert'),
+      h('span', { text: `${pend.length} ${pend.length === 1 ? 'día' : 'días'} por revisar` }),
+      h('button', { type: 'button', class: 'btn-enlace', onclick: () => app.irA('menu', { dia: pend[0] }) }, `Ir al ${DIA_NOMBRE[pend[0]].toLowerCase()}`)) : null,
+    final: seccionRestablecer(app),
+  }));
+}
+
+// En la bienvenida, el menú inicial elegido se aplica en el acto a esta semana (aún no se ha visto).
+let enBienvenida = false;
+
+// Personas del hogar y filas de ajustes, con el detalle en una hoja (móvil) o a la derecha (escritorio).
+// La usan Ajustes y la bienvenida. filas: ajustes de «Menú y comidas»; trasPersonas y final: lo que
+// va tras la lista de personas y al final del índice.
+export function vistaHogar(app, { filas = ['exclusiones', 'menu', 'reparto'], trasPersonas = null, final = null, bienvenida = false } = {}) {
+  enBienvenida = bienvenida;
   refrescarAjustes = () => app.render();
   const personas = app.hogar();
   const ctx = {
@@ -406,23 +427,17 @@ export function renderAjustes(app, root) {
     ajusteElegido = null;
     if (escritorio) refrescarAjustes(); else abrir(opener);
   };
-  root.append(h('h1', { tabindex: '-1', text: 'Ajustes' }));
-  // Lo más usado tras la configuración inicial: pasar los ajustes a los teléfonos del resto del hogar.
-  root.append(seccionExportarImportar(app));
-  if (ajusteElegido && !AJUSTES[ajusteElegido]) ajusteElegido = null;
-  const pend = app.pendientes();
+  if (ajusteElegido && (!AJUSTES[ajusteElegido] || !(ajusteElegido === 'info' || filas.includes(ajusteElegido)))) ajusteElegido = null;
   const indice = h('div', { class: 'ajustes-indice' },
     h('h2', { class: 'ajustes-sub', id: 'personas-titulo', text: 'Personas del hogar' }),
     listaPersonas(personas, escritorio && ajusteElegido ? -1 : iSel, { elegir, anadir, escritorio }),
-    pend.length ? h('p', { class: 'aviso-pendientes', role: 'note' }, icon('alert'),
-      h('span', { text: `${pend.length} ${pend.length === 1 ? 'día' : 'días'} por revisar` }),
-      h('button', { type: 'button', class: 'btn-enlace', onclick: () => app.irA('menu', { dia: pend[0] }) }, `Ir al ${DIA_NOMBRE[pend[0]].toLowerCase()}`)) : null,
+    trasPersonas,
     h('h2', { class: 'ajustes-sub', id: 'menu-ajustes-titulo', text: 'Menú y comidas' }),
-    h('ul', { class: 'personas-lista ajustes-lista', 'aria-labelledby': 'menu-ajustes-titulo' }, ['exclusiones', 'menu', 'reparto'].map((id) => filaAjuste(app, id, escritorio))),
+    h('ul', { class: 'personas-lista ajustes-lista', 'aria-labelledby': 'menu-ajustes-titulo' }, filas.map((id) => filaAjuste(app, id, escritorio))),
     h('h2', { class: 'ajustes-sub', id: 'mas-titulo', text: 'Más información' }),
     h('ul', { class: 'personas-lista ajustes-lista', 'aria-labelledby': 'mas-titulo' }, filaAjuste(app, 'info', escritorio)),
-    seccionRestablecer(app));
-  root.append(escritorio
+    final);
+  return (escritorio
     ? h('div', { class: 'ajustes-md' }, indice, h('div', { class: 'ajustes-detalle' }, ajusteElegido
       ? detalleAjuste(app, ajusteElegido)
       : h('section', { class: 'persona-detalle', 'aria-labelledby': 'persona-detalle-titulo' },
@@ -548,17 +563,21 @@ function panelMenuInicial(app) {
   const actual = app.state.config.menuInicial;
   const elegir = (m) => {
     if (actual === m) return;
+    if (enBienvenida) {
+      app.commit((st) => S.aplicarMenuInicial(S.setMenuInicial(st, m)), `Menú inicial: ${MODO_NOMBRE[m]}`, { aviso: `Menú inicial: ${MODO_NOMBRE[m]}` });
+      return;
+    }
     app.commit((st) => S.setMenuInicial(st, m), `Menú inicial: ${MODO_NOMBRE[m]}`, {
       aviso: `Menú inicial: ${MODO_NOMBRE[m]}. Se aplicará en la próxima semana`,
       accion: (prev, next) => (S.puedeAplicarMenu(next) ? { texto: 'Aplicar a esta semana', fn: () => aplicarMenuASemana(app) } : null),
     });
   };
   return h('div', { class: 'panel-ajuste menu-inicial' },
-    h('p', { class: 'ayuda', text: 'Cómo se arma cada semana nueva. Los tres cumplen las mismas reglas de salud.' }),
+    h('p', { class: 'ayuda', text: enBienvenida ? 'Cómo se arma el menú de esta semana y de las siguientes. Los tres cumplen las mismas reglas de salud.' : 'Cómo se arma cada semana nueva. Los tres cumplen las mismas reglas de salud.' }),
     h('ul', { class: 'opciones-lista' }, ['variado', 'economico', 'muy_economico'].map((m) => opcionFila({
       fk: `modo-${m}`, nombre: MODO_NOMBRE[m], detalle: AYUDA_MODO[m], pulsada: actual === m, onClick: () => elegir(m),
     }))),
-    S.puedeAplicarMenu(app.state)
+    !enBienvenida && S.puedeAplicarMenu(app.state)
       ? btn('Aplicar a esta semana', { cls: 'btn-primario', onClick: () => aplicarMenuASemana(app), attrs: { 'data-fk': 'aplicar-menu' } })
       : null,
     h('p', { class: 'ayuda' }, 'También se usa al restaurar un día y al restablecer la semana. Lo que fijes con ', icon('pin'), sr('el pin'), ' se conserva al empezar cada semana nueva; restaurar o restablecer lo quita.'));
