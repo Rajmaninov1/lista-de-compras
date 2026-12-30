@@ -402,12 +402,15 @@ function detalleAjuste(app, id) {
 function seccionRestablecer(app) {
   return h('section', { class: 'ajustes-restablecer', 'aria-labelledby': 'rest-titulo' },
     h('h2', { class: 'ajustes-sub', id: 'rest-titulo', text: 'Restablecer' }),
-    h('div', { class: 'rest-fila' },
-      btn('Restablecer semana', { onClick: () => app.commit((st) => S.restablecerSemana(st), 'Restablecer semana', { aviso: 'Semana restablecida' }), attrs: { 'data-fk': 'rest-semana' } }),
-      h('p', { class: 'ayuda', text: 'Vuelve a armar el menú de esta semana con el menú inicial. Quita lo fijado y las casillas de la lista; el hogar y los ajustes no cambian. Se puede deshacer.' })),
-    h('div', { class: 'rest-fila' },
-      btn('Restablecer todo', { cls: 'btn-peligro', onClick: (e) => confirmarTodo(app, e.currentTarget), attrs: { 'data-fk': 'rest-todo' } }),
-      h('p', { class: 'ayuda', text: 'Borra todo lo de este dispositivo: el hogar, el menú, la lista y las preferencias. Pide confirmación.' })));
+    h('ul', { class: 'personas-lista rest-lista', 'aria-labelledby': 'rest-titulo' },
+      h('li', { class: 'rest-fila' },
+        h('p', { class: 'rest-texto' }, h('strong', { text: 'Esta semana' }),
+          h('span', { class: 'ayuda', text: 'Vuelve a armar el menú con el menú inicial. Quita lo fijado y las casillas de la lista; el hogar y los ajustes no cambian. Se puede deshacer.' })),
+        btn('Restablecer semana', { onClick: () => app.commit((st) => S.restablecerSemana(st), 'Restablecer semana', { aviso: 'Semana restablecida' }), attrs: { 'data-fk': 'rest-semana' } })),
+      h('li', { class: 'rest-fila' },
+        h('p', { class: 'rest-texto' }, h('strong', { text: 'Todo' }),
+          h('span', { class: 'ayuda', text: 'Borra todo lo de este dispositivo: el hogar, el menú, la lista y las preferencias. Pide confirmación.' })),
+        btn('Restablecer todo', { cls: 'btn-peligro', onClick: (e) => confirmarTodo(app, e.currentTarget), attrs: { 'data-fk': 'rest-todo' } }))));
 }
 
 // ── Menú inicial (§14.3) ────────────────────────────────────────────────

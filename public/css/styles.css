@@ -593,7 +593,12 @@ body.modo-super .progreso progress { display: none; }
 .ajustes-lista { margin-bottom: 0.25rem; }
 .fila-ajuste-icono .icon { width: 1.15rem; height: 1.15rem; }
 .ajustes-md { display: grid; grid-template-columns: minmax(18rem, 24rem) minmax(0, 46rem); gap: 1.25rem; align-items: start; }
-.ajustes-detalle { position: sticky; top: calc(var(--barra-h, 56px) + 0.75rem); }
+/* El detalle es un panel del alto de la ventana (como una app de ajustes): no queda corto ni vacío
+   debajo mientras se recorre el índice; si su contenido es más alto, se desplaza por dentro. */
+.ajustes-detalle { position: sticky; top: calc(var(--barra-h, 56px) + 0.75rem); height: calc(100dvh - var(--barra-h, 56px) - 1.5rem); min-height: 24rem; display: flex; flex-direction: column; }
+.ajustes-detalle > .ajuste-detalle, .ajustes-detalle > .personas-una { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.ajustes-detalle > .personas-una { flex-direction: column; }
+.ajustes-detalle > .personas-una > .persona { flex: 1 0 auto; }
 .ajuste-detalle { padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
 .ajuste-detalle > .ajustes-sub { margin: 0 0 0.6rem; }
 .opciones-lista { list-style: none; margin: 0; padding: 0; align-self: stretch; display: flex; flex-direction: column; gap: 0.5rem; }
@@ -614,9 +619,10 @@ body.modo-super .progreso progress { display: none; }
 .info-calculo h3 { margin: 0.5rem 0 0; font-size: 1rem; }
 .info-calculo h3:first-child { margin-top: 0; }
 .info-calculo p { margin: 0; }
-.ajustes-restablecer { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 0.75rem; }
+.ajustes-restablecer { margin-top: 1.75rem; display: flex; flex-direction: column; gap: 0.5rem; }
 .ajustes-restablecer > .ajustes-sub { margin: 0; }
-.rest-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.75rem; }
-.rest-fila .btn { flex: none; }
-.rest-fila .ayuda { flex: 1 1 14rem; margin: 0; }
+.rest-fila { display: flex; flex-direction: column; align-items: stretch; gap: 0.6rem; padding: 0.75rem; }
+.rest-texto { margin: 0; display: flex; flex-direction: column; gap: 0.15rem; }
+.rest-texto .ayuda { margin: 0; }
+.rest-fila .btn { width: 100%; justify-content: center; }
 @media (prefers-reduced-motion: reduce) { .switch-marca, .switch-marca::after { transition: none; } }
