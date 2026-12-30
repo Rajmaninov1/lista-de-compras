@@ -131,9 +131,11 @@ export function tarjetaPersona(ctx, p, i, total) {
   },
   // El estado se guarda ya en el clic (antes del evento toggle), por si la vista se vuelve a dibujar entre medias.
   h('summary', {
-    'data-fk': `calc-${p.id}`, text: 'Calcular calorías y proteína',
+    'data-fk': `calc-${p.id}`,
     onclick: (e) => { if (e.currentTarget.parentElement.open) calculadoraAbierta.delete(p.id); else calculadoraAbierta.add(p.id); },
-  }),
+  }, h('span', { class: 'plegable-titulo' }, h('span', { class: 'plegable-nombre', text: 'Calcular calorías y proteína' }),
+    h('span', { class: 'plegable-resumen', text: sug ? `Sugeridas: ${num(sugA)} kcal${p.protPorKg ? ' · entrena' : ''}` : 'Con peso, estatura y actividad física' }))),
+  h('div', { class: 'plegable-cuerpo' },
   h('div', { class: 'calc-campos' },
     campoNumero('peso', 'Peso', 'kg', PESO_MIN, PESO_MAX),
     campoNumero('estatura', 'Estatura', 'cm', ESTATURA_MIN, ESTATURA_MAX, { entero: true })),
@@ -150,7 +152,7 @@ export function tarjetaPersona(ctx, p, i, total) {
       }))
     : h('p', { class: 'nota-campo', text: 'Para calcular, escribe la edad, el peso y la estatura.' }),
   h('label', { class: 'campo-select' }, h('span', { text: 'Meta de proteína' }), protSel),
-  p.protPorKg ? h('p', { class: 'nota-campo', text: protDia ? `≈ ${num(protDia)} g de proteína al día (hasta un 33 % de las calorías).` : 'Escribe el peso para usar esta meta.' }) : null);
+  p.protPorKg ? h('p', { class: 'nota-campo', text: protDia ? `≈ ${num(protDia)} g de proteína al día (hasta un 33 % de las calorías).` : 'Escribe el peso para usar esta meta.' }) : null));
   const nombreInput = h('input', { type: 'text', class: 'nombre-input', placeholder: `Persona ${i + 1}`, maxlength: '40', 'data-fk': `nombre-${p.id}`, 'aria-label': `Nombre de la persona ${i + 1}` });
   nombreInput.value = p.nombre;
   nombreInput.addEventListener('change', () => {
@@ -202,8 +204,10 @@ function seccionFuera(p, i, actualizar) {
   h('summary', {
     'data-fk': `fuera-${p.id}`,
     onclick: (e) => { if (e.currentTarget.parentElement.open) fueraAbierta.delete(p.id); else fueraAbierta.add(p.id); },
-  }, 'Comidas fuera de casa', n ? h('span', { class: 'summary-cuenta', text: `· ${n} por semana` }) : null),
-  h('p', { class: 'nota-campo', text: 'Marca lo que no come en casa: esa porción no se sirve ni se compra. La nota del día la cuenta como si fuera la del menú.' }),
+  }, h('span', { class: 'plegable-titulo' }, h('span', { class: 'plegable-nombre', text: 'Comidas fuera de casa' }),
+    h('span', { class: 'plegable-resumen summary-cuenta', text: n ? `${n} ${n === 1 ? 'comida' : 'comidas'} por semana` : 'Todas en casa' }))),
+  h('div', { class: 'plegable-cuerpo' },
+  h('p', { class: 'nota-campo', text: 'Toca las comidas que no come en casa: esa porción no se sirve ni se compra. La nota del día la cuenta como si fuera la del menú.' }),
   h('table', { class: 'tabla-fuera' },
     h('thead', {}, h('tr', {}, h('td'), DIAS.map((d) => h('th', { scope: 'col', title: DIA_NOMBRE[d], text: DIA_CORTO[d] })))),
     h('tbody', {}, COMIDAS.map((c) => h('tr', {}, h('th', { scope: 'row' }, h('abbr', { title: COMIDA_NOMBRE[c], text: { desayuno: 'Desay.', almuerzo: 'Alm.', cena: 'Cena' }[c] })), DIAS.map((d) => {
@@ -212,7 +216,7 @@ function seccionFuera(p, i, actualizar) {
         type: 'button', class: `dia-fuera ${fuera ? 'activo' : ''}`, 'aria-pressed': String(fuera), 'data-fk': `fuera-${p.id}-${c}-${d}`,
         'aria-label': `${COMIDA_NOMBRE[c]} del ${DIA_NOMBRE[d].toLowerCase()} fuera de casa`, onclick: () => alternar(c, d),
       }, fuera ? icon('close') : null));
-    }))))));
+    })))))));
 }
 
 // ── Personas: lista resumida + detalle (como la vista Menú). En escritorio, la lista a la izquierda y la

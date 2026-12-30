@@ -535,21 +535,33 @@ body.modo-super .progreso progress { display: none; }
 .fila-edad { display: flex; flex-direction: column; gap: 0.25rem; }
 .select { min-height: 44px; padding: 0 0.5rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: inherit; font: inherit; max-width: 100%; }
 .campo-estado, .campo-select { display: flex; flex-direction: column; gap: 0.25rem; }
-.calculadora { border-top: 1px solid var(--border); padding-top: 0.5rem; }
-.calculadora summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
-.calculadora[open] { display: flex; flex-direction: column; gap: 0.6rem; }
-.calc-campos { display: flex; gap: 1rem; flex-wrap: wrap; }
-.calc-resultado { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+/* Secciones plegables de la persona (calculadora, comidas fuera): cabecera con resumen y flecha;
+   al abrirse, el contenido va en un recuadro propio con más aire entre los campos. */
+.calculadora { border-top: 1px solid var(--border); padding-top: 0.25rem; }
+.calculadora > summary { list-style: none; min-height: 52px; display: flex; align-items: center; gap: 0.75rem; padding: 0.35rem 0; cursor: pointer; }
+.calculadora > summary::-webkit-details-marker { display: none; }
+.calculadora > summary::after { content: ''; flex: none; width: 0.55rem; height: 0.55rem; margin-right: 0.35rem; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-2px, -2px); transition: transform 0.15s; }
+.calculadora[open] > summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
+.plegable-titulo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; }
+.plegable-nombre { font-weight: 700; }
+.plegable-resumen { font-size: 0.85rem; color: var(--muted); font-weight: 400; margin: 0; }
+.calculadora[open] > summary .plegable-nombre { color: var(--primary); }
+.plegable-cuerpo { display: flex; flex-direction: column; gap: 1rem; margin: 0.25rem 0 0.75rem; padding: 1rem; border: 1px solid color-mix(in srgb, var(--primary) 25%, var(--border)); border-radius: var(--radius); background: color-mix(in srgb, var(--primary) 4%, var(--surface)); }
+.plegable-cuerpo .num-input, .plegable-cuerpo .select { background: var(--surface); }
+.plegable-cuerpo .campo-num, .plegable-cuerpo .campo-select { gap: 0.4rem; }
+.plegable-cuerpo .campo-num > span:first-child, .plegable-cuerpo .campo-select > span:first-child { font-weight: 600; }
+.calc-campos { display: flex; gap: 1rem 1.5rem; flex-wrap: wrap; }
+.calc-resultado { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding: 0.75rem; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); }
+@media (prefers-reduced-motion: reduce) { .calculadora > summary::after { transition: none; } }
 .calc-resultado p { margin: 0; }
 .tabla-porciones td.cant-fuera { color: var(--muted); font-style: italic; }
-.summary-cuenta { font-weight: 400; color: var(--muted); margin-left: 0.35rem; }
-.tabla-fuera { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 0.85rem; }
-.tabla-fuera th { font-weight: 600; text-align: center; padding: 0.15rem; }
-.tabla-fuera tbody th { text-align: left; width: 3.25rem; }
+.tabla-fuera { border-collapse: separate; border-spacing: 0.3rem; margin: -0.3rem; width: calc(100% + 0.6rem); table-layout: fixed; font-size: 0.85rem; }
+.tabla-fuera th { font-weight: 600; text-align: center; padding: 0 0 0.15rem; }
+.tabla-fuera tbody th { text-align: left; width: 3.6rem; padding-right: 0.25rem; }
 .tabla-fuera abbr { text-decoration: none; }
-.tabla-fuera td { padding: 0.15rem; }
+.tabla-fuera td { padding: 0; }
 .dia-fuera { width: 100%; min-height: 44px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: inherit; font: inherit; font-size: 0.75rem; cursor: pointer; }
-.dia-fuera.activo { background: var(--muted); border-color: var(--muted); color: var(--surface); }
+.dia-fuera.activo { background: var(--text, #1d1d1b); border-color: var(--text, #1d1d1b); color: var(--surface); font-weight: 600; }
 /* Etiqueta visible de la insignia: «Semana» (los 7 días) frente al nombre del día. */
 .insignia-texto { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.05; }
 .insignia-etiqueta { font-size: 0.7rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
