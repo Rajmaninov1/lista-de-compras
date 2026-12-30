@@ -175,7 +175,21 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
   min-height: 60px; padding: 0.6rem 0.75rem; margin-top: 0.5rem; border: 0; border-radius: 8px;
   background: var(--surface-2); cursor: pointer; color: var(--text);
 }
-.fila-titulo { font-weight: 700; display: inline-flex; align-items: center; gap: 0.25rem; }
+.fila-titulo { font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%; }
+.fila-titulo-texto { display: inline-flex; align-items: center; gap: 0.35rem; }
+/* Que se note que la comida se puede cambiar: «✎ Cambiar» a la derecha del título. */
+.fila-editar { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.8rem; font-weight: 600; color: var(--primary); }
+.fila-editar .icon { width: 0.95rem; height: 0.95rem; }
+.fila-comida:hover .fila-editar { text-decoration: underline; }
+/* La comida que toca a esta hora (solo hoy). */
+.etiqueta-ahora { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--primary-text); background: var(--primary); border-radius: 999px; padding: 0.1rem 0.45rem; }
+.fila-comida.es-ahora, .bloque-comida.es-ahora { box-shadow: inset 0 0 0 2px var(--primary); scroll-margin-top: calc(var(--barra-h, 56px) + 0.75rem); }
+.bloque-comida.es-ahora .fila-comida { box-shadow: none; }
+.dia-resumen-linea.es-ahora { margin: -0.15rem -0.3rem; padding: 0.15rem 0.3rem; border-radius: 6px; background: color-mix(in srgb, var(--primary) 12%, transparent); box-shadow: inset 2px 0 0 var(--primary); }
+.para-manana { margin-top: 0.5rem; padding: 0.6rem 0.75rem; border-radius: 8px; border: 1px dashed var(--border); }
+.para-manana-titulo { font-size: 0.9rem; margin: 0 0 0.25rem; }
+.para-manana ul { margin: 0; padding-left: 1.1rem; font-size: 0.9rem; }
+.para-manana li + li { margin-top: 0.15rem; }
 .fila-partes { display: grid; grid-template-columns: 6.4rem minmax(0, 1fr); column-gap: 0.75rem; row-gap: 0.2rem; width: 100%; font-size: 0.9rem; line-height: 1.35; }
 .fila-parte { display: contents; }
 .fila-etiqueta { color: var(--muted); font-size: 0.8rem; padding-top: 0.08rem; }
@@ -379,6 +393,8 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .porciones-contenido .tabla-porciones .cant-peso, .porciones-contenido .persona-meta, .porciones-contenido .energia-macros { font-size: 0.8rem; }
 .porciones-contenido .persona-nombre { font-size: 1rem; }
 .porciones-contenido .fila-energia > * { border-top: 2px solid var(--border); }
+.tabla-porciones .col-todos { font-weight: 700; border-left: 2px solid var(--border); }
+.porciones-contenido .tabla-porciones tr > .col-todos, .porciones-contenido .tabla-porciones tbody tr:nth-child(even):not(.fila-seccion) > .col-todos { background: color-mix(in srgb, var(--primary) 7%, var(--surface)); }
 .porciones-cambios { list-style: none; margin: 0.75rem 0 0; padding: 0.6rem 0.8rem; border-radius: 8px; background: var(--surface-2); font-size: 0.95rem; }
 .porciones-cambios li + li { margin-top: 0.3rem; }
 .cambio-flecha { color: var(--primary); font-weight: 700; }
@@ -920,6 +936,13 @@ body.modo-super .progreso progress { display: none; }
   .imp-notas { margin-top: 2pt; font-size: 8pt; font-style: italic; color: #333; }
   .imp-fijo { margin-right: 14pt; }
   .imp-pie { margin: 5pt 0 0; font-size: 9pt; }
+  .imp-fila-vispera th, .imp-fila-vispera td { font-size: 8.5pt; background: #f2f2f2 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .imp-sub { display: block; font-size: 7.5pt; font-weight: 400; color: #444; }
+  /* La semana llena la hoja: la caja de notas toma el alto que sobra. */
+  .imp-semana { display: flex; flex-direction: column; min-height: 100vh; }
+  .imp-notas-caja { flex: 1 1 auto; min-height: 14mm; margin-top: 6pt; border: 0.8pt solid #888; border-radius: 3pt; padding: 3pt 6pt;
+    background-image: repeating-linear-gradient(to bottom, transparent 0 7mm, #ccc 7mm calc(7mm + 0.5pt)); background-position: 0 4mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .imp-notas-caja-titulo { font-size: 9pt; font-weight: 700; background: #fff; padding-right: 4pt; }
   /* Porciones: dos días por página, sin cortar un día. */
   .imp-porciones { break-before: page; }
   .imp-porciones.dos-por-pagina { page: semana; }

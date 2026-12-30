@@ -47,6 +47,7 @@ const PATHS = {
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
   import: 'M12 4v11M8 11l4 4 4-4M5 13v6h14v-6',
   print: 'M7 9V4h10v5M7 17H5v-7h14v7h-2M7 14h10v6H7z',
+  edit: 'M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4',
   cart: 'M4 5h2l2 10h10l2-7H7M9 19.5h.01M17 19.5h.01',
   list: 'M8 7h11M8 12h11M8 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01',
   plate: 'M12 4a8 8 0 100 16 8 8 0 000-16zM12 8a4 4 0 100 8 4 4 0 000-8z',

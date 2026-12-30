@@ -44,6 +44,28 @@ export function cantidadPorcion(x, modo) {
   return peso ? `${textoCantidad(food, x.q)} (${peso})` : textoCantidad(food, x.q);
 }
 
+// Cantidad para todo el hogar de un alimento (porciones x de quienes lo comen en casa), para cocinar de una
+// vez: gramos en crudo de lo que se cocina (modo 'crudo'), unidades sumadas («9 uds.», «2 med. + 1 peq.»)
+// o gramos/ml sumados. null si no hay porciones.
+export function cantidadTotal(food, xs, modo) {
+  if (!xs.length) return null;
+  const unidad = food.forma === 'liquido' && food.id !== 'aceite' ? 'ml' : 'g';
+  const redondear = (g, step) => Math.max(step, Math.round(g / step) * step);
+  if (modo === 'crudo' && food.forma === 'cocido' && xs.every((x) => x.q.g !== undefined)) {
+    const step = food.gran === 0.5 ? 5 : food.gran;
+    return `${redondear(xs.reduce((t, x) => t + gramosCrudos(food, x.g), 0), step)} g`;
+  }
+  if (xs.every((x) => x.q.u !== undefined)) {
+    const porTam = new Map();
+    for (const x of xs) porTam.set(x.q.tam ?? '', (porTam.get(x.q.tam ?? '') ?? 0) + x.q.u);
+    const n = (u) => String(Math.round(u * 2) / 2).replace('.', ',');
+    const partes = [...porTam].map(([tam, u]) => (tam ? `${n(u)} ${tam === 'mediano' ? 'med.' : 'peq.'}` : `${n(u)} ${u <= 1 ? 'ud.' : 'uds.'}`));
+    return partes.join(' + ');
+  }
+  if (xs.every((x) => x.q.g !== undefined)) return `${xs.reduce((t, x) => t + x.q.g, 0)} ${unidad}`;
+  return `~${redondear(xs.reduce((t, x) => t + gramos(food, x.q), 0), 5)} g`;
+}
+
 // Nombre corto del alimento (sin la aclaración entre paréntesis).
 const nombreCorto = (food) => food.nombre.replace(/\s*\(.*\)$/, '');
 const nombrePersona = (p, i) => p.nombre || `Persona ${i + 1}`;

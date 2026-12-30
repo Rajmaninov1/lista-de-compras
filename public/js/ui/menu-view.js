@@ -8,12 +8,13 @@ import { diaValido, faltaOmega3, almuerzosCompatibles, solucionesDia, toca } fro
 import { valorNotaDia, notaSemana, mostrar } from '../core/score.js';
 import { candidatosDia, seleccionarPanel, optimizarDia } from '../core/recommend.js';
 import { porcionesComida } from '../core/portions.js';
-import { textoCantidad, textoCrudo, pesoUnidades } from '../core/portions-text.js';
+import { textoCantidad, textoCrudo, pesoUnidades, cantidadTotal } from '../core/portions-text.js';
 import { enCasa } from '../core/household.js';
 import { cambiosComida, diaDePersona } from '../core/persona-dia.js';
 import { partesComida, fijosSemana, rangoSemana } from '../core/menu-lectura.js';
 import { abrirCompartirMenu } from './menu-share-view.js';
 import { escalasEnvase } from '../core/envases.js';
+import { vispera, textoVispera } from '../core/preparacion.js';
 import { nutrientesComida, nutrientesDia } from '../core/nutrition.js';
 import { FOOD, SUPLEMENTOS } from '../data/foods.js';
 import { etiquetaSemana, diaActual } from '../core/week.js';
@@ -156,13 +157,14 @@ function descartarMejora(app, x, i) {
 
 // ── Tarjeta del día ─────────────────────────────────────────────────────
 // Lo que cambia de una comida ese día (nombres cortos, sin lo que se repite toda la semana).
+// La principal (proteína o base) en negrita.
 function textoComida(app, dia, comida, fijos) {
-  return partesComida(comida, app.dias()[dia]).filter((p) => !fijos?.[comida]?.has(p.ranura)).map((p) => p.nombre)
-    .join('\u00a0· '); // el punto queda al final de la línea, nunca al principio
+  const ps = partesComida(comida, app.dias()[dia]).filter((p) => !fijos?.[comida]?.has(p.ranura));
+  return ps.flatMap((p, i) => [i ? '\u00a0· ' : null, p.principal ? h('strong', { text: p.nombre }) : p.nombre]).filter(Boolean); // el punto queda al final de la línea, nunca al principio
 }
 
 // Una comida por partes: etiqueta y elección (la principal resaltada); lo que se repite toda la semana, aparte.
-function filaComida(app, dia, comida, fijos) {
+function filaComida(app, dia, comida, fijos, { ahora = false } = {}) {
   const day = app.dias()[dia];
   const pines = (app.state.semana.fijadas[dia] || []).filter((k) => k.startsWith(`${comida}.`));
   const partes = partesComida(comida, day);
@@ -171,10 +173,14 @@ function filaComida(app, dia, comida, fijos) {
   const hogar = app.hogar();
   const cs = cambiosComida(day, dia, hogar, comida, hogar.map((p, i) => p.nombre || `Persona ${i + 1}`));
   return h('button', {
-    type: 'button', class: 'fila-comida', 'data-fk': `fila-${dia}-${comida}`,
+    type: 'button', class: `fila-comida${ahora ? ' es-ahora' : ''}`, 'data-fk': `fila-${dia}-${comida}`,
     onclick: (e) => abrirEditor(app, dia, comida, { opener: e.currentTarget }),
   },
-  h('span', { class: 'fila-titulo' }, COMIDA_NOMBRE[comida], pines.length ? [icon('pin', 'pin-mini'), sr(`, ${pines.length === 1 ? '1 ranura fijada' : `${pines.length} ranuras fijadas`}`)] : null),
+  h('span', { class: 'fila-titulo' },
+    h('span', { class: 'fila-titulo-texto' }, COMIDA_NOMBRE[comida],
+      ahora ? h('span', { class: 'etiqueta-ahora', text: 'Ahora' }) : null,
+      pines.length ? [icon('pin', 'pin-mini'), sr(`, ${pines.length === 1 ? '1 ranura fijada' : `${pines.length} ranuras fijadas`}`)] : null),
+    h('span', { class: 'fila-editar', 'aria-hidden': 'true' }, icon('edit'), 'Cambiar')),
   h('span', { class: 'fila-partes' }, varian.map((p) => h('span', { class: `fila-parte ${p.principal ? 'principal' : ''}` },
     h('span', { class: 'fila-etiqueta', text: p.etiqueta }), sr(': '), h('span', { class: 'fila-valor', text: p.nombre }), sr('. ')))),
   iguales.length ? h('span', { class: 'fila-iguales', text: `Toda la semana: ${iguales.map((p) => p.nombre).join(' · ')}` }) : null,
@@ -216,6 +222,8 @@ function tarjetaDia(app, dia) {
   const valido = diaValido(day, dia, hogar);
   const nota = valorNotaDia(day, dia, hogar);
   const compatibles = almuerzosCompatibles(day, dia, hogar);
+  const enA = mostrar(nota).letra === 'A';
+  const ahora = dia === diaActual(app.now()) ? comidaDeLaHora(app, dia) : null;
   const card = h('article', { class: `tarjeta-dia ${valido ? '' : 'pendiente'}`, 'aria-labelledby': 'tarjeta-titulo' });
   card.append(h('div', { class: 'tarjeta-cab' },
     h('button', { type: 'button', class: 'btn btn-icono', 'aria-label': 'Día anterior', title: 'Día anterior', disabled: dia === 'lun', onclick: () => moverDia(app, -1), 'data-fk': 'dia-ant' }, icon('left')),
@@ -225,9 +233,10 @@ function tarjetaDia(app, dia) {
   card.append(h('div', { class: 'tarjeta-acciones' },
     insignia(nota, { onClick: (e) => abrirDetalle(app, dia, e.currentTarget), fk: 'insignia-dia', label: `Nota del ${DIA_NOMBRE[dia].toLowerCase()}` }),
     // En pantallas estrechas se lee «Optimizar» (el día ya está en el título de la tarjeta).
-    h('button', { type: 'button', class: 'btn btn-primario', 'data-fk': 'optimizar', onclick: (e) => optimizar(app, dia, e.currentTarget) },
+    // Con el día en A, «Optimizar» pasa a segundo plano y «Porciones» es la acción principal.
+    h('button', { type: 'button', class: `btn ${enA ? '' : 'btn-primario'}`, 'data-fk': 'optimizar', onclick: (e) => optimizar(app, dia, e.currentTarget) },
       h('span', { class: 'btn-text' }, 'Optimizar', h('span', { class: 'solo-ancho' }, ' día'))),
-    btn('Porciones', { icon: 'list', cls: 'btn-porciones', onClick: () => abrirPorciones(app, dia), attrs: { 'data-fk': 'porciones-dia', 'aria-label': `Porciones del ${DIA_NOMBRE[dia].toLowerCase()}` } }),
+    btn('Porciones', { icon: 'list', cls: `btn-porciones ${enA ? 'btn-primario' : ''}`, onClick: () => abrirPorciones(app, dia), attrs: { 'data-fk': 'porciones-dia', 'aria-label': `Porciones del ${DIA_NOMBRE[dia].toLowerCase()}` } }),
     btn('Más acciones del día', { icon: 'menu', soloIcono: true, cls: 'btn-icono', onClick: (e) => abrirAcciones(app, dia, e.currentTarget), attrs: { 'data-fk': 'acciones-dia' } }),
   ));
   if (!valido) {
@@ -237,14 +246,22 @@ function tarjetaDia(app, dia) {
   }
   const fijos = fijosSemana(app.dias());
   for (const c of COMIDAS) {
-    if (c !== 'almuerzo') { card.append(filaComida(app, dia, c, fijos)); continue; }
+    if (c !== 'almuerzo') { card.append(filaComida(app, dia, c, fijos, { ahora: c === ahora })); continue; }
     // El enlace a los otros almuerzos va dentro del bloque del almuerzo (no puede ir dentro del botón).
     const t = compatibles === 0 ? 'Ningún otro almuerzo compatible' : compatibles === 1 ? 'Ver 1 almuerzo compatible' : `Ver ${compatibles} almuerzos compatibles`;
-    card.append(h('div', { class: 'bloque-comida' }, filaComida(app, dia, c, fijos),
+    card.append(h('div', { class: `bloque-comida${c === ahora ? ' es-ahora' : ''}` }, filaComida(app, dia, c, fijos, { ahora: c === ahora }),
       compatibles === 0 ? h('p', { class: 'compatibles sin-compatibles', text: t }) : h('button', {
         type: 'button', class: 'btn-enlace compatibles', 'data-fk': 'compatibles',
         onclick: (e) => abrirEditor(app, dia, 'almuerzo', { opener: e.currentTarget, platoAbierto: true }),
       }, t)));
+  }
+  // Lo que hay que dejar listo hoy para el menú de mañana.
+  const manana = DIAS[DIAS.indexOf(dia) + 1];
+  const prep = manana ? textoVispera(vispera(app.dias()[manana], manana, hogar)) : [];
+  if (prep.length) {
+    card.append(h('section', { class: 'para-manana', 'aria-labelledby': 'para-manana-titulo', 'data-fk': 'para-manana' },
+      h('h3', { id: 'para-manana-titulo', class: 'para-manana-titulo', text: `Para mañana (${DIA_NOMBRE[manana].toLowerCase()})` }),
+      h('ul', {}, prep.map((t) => h('li', { text: t })))));
   }
   card.append(energiaDia(app, dia));
   swipe(card, app);
@@ -272,6 +289,7 @@ function energiaDia(app, dia) {
 
 function tiraDias(app) {
   const hoy = diaActual(app.now());
+  const comidaAhora = hoy ? comidaDeLaHora(app, hoy) : null;
   const hogar = app.hogar();
   const cabecera = h('div', { class: 'tira-cabecera', 'aria-hidden': 'true' },
     h('span'), COMIDAS.map((c) => h('span', { text: COMIDA_NOMBRE[c] })));
@@ -280,7 +298,7 @@ function tiraDias(app) {
   const textoFijo = (c) => partesComida(c, app.dias().lun).filter((p) => fijos[c].has(p.ranura)).map((p) => p.nombre).join('\u00a0· ');
   const filaFijos = COMIDAS.some((c) => fijos[c].size) ? h('div', { class: 'tira-fijos' },
     h('span', { class: 'tira-fijos-titulo', text: 'Toda la semana' }),
-    COMIDAS.map((c) => h('span', { class: 'tira-fijos-texto' }, sr(`${COMIDA_NOMBRE[c]}: `), textoFijo(c) || '—'))) : null;
+    COMIDAS.map((c) => h('span', { class: 'tira-fijos-texto' }, textoFijo(c) ? [sr(`${COMIDA_NOMBRE[c]}: `), textoFijo(c)] : null))) : null;
   return h('div', { class: 'tira-dias', role: 'group', 'aria-label': 'Días de la semana' }, cabecera, filaFijos, DIAS.map((d) => {
     const day = app.dias()[d];
     const pend = !diaValido(day, d, hogar);
@@ -297,7 +315,8 @@ function tiraDias(app) {
       // La nota solo se muestra cuando dice algo: si no es A (la de la semana y la del día están arriba).
       m.letra !== 'A' ? h('span', { class: `insignia-mini nota-${m.letra}`, text: m.letra }) : null),
     pend ? h('span', { class: 'dia-alerta' }, icon('alert')) : null,
-    h('span', { class: 'dia-resumen' }, COMIDAS.map((c) => h('span', { class: 'dia-resumen-linea', text: textoComida(app, d, c, fijos) }))));
+    h('span', { class: 'dia-resumen' }, COMIDAS.map((c) => h('span', { class: `dia-resumen-linea${d === hoy && c === comidaAhora ? ' es-ahora' : ''}` },
+      d === hoy && c === comidaAhora ? sr('Ahora: ') : null, textoComida(app, d, c, fijos)))));
   }));
 }
 
@@ -316,7 +335,13 @@ export function renderMenu(app, root) {
     btn('Compartir menú', { icon: 'share', soloIcono: true, cls: 'btn-icono menu-compartir', onClick: (e) => abrirCompartirMenu(app, { opener: e.currentTarget }), attrs: { 'data-fk': 'compartir-menu' } }),
     insignia(sem.nota, { onClick: (e) => abrirDetalle(app, null, e.currentTarget), fk: 'insignia-semana', label: 'Nota de la semana (los 7 días)', etiqueta: 'Semana', semana: true })));
   root.append(h('div', { class: 'menu-cuerpo' }, tiraDias(app), h('div', { class: 'menu-detalle' }, tarjetaDia(app, app.dia), avisoOmega3(app), renderPanel(app))));
+  // Móvil: la primera vez que se abre hoy, la pantalla baja hasta la comida que toca (el desayuno ya se ve).
+  if (!yaFueAhora && app.dia === diaActual(app.now()) && typeof matchMedia === 'function' && matchMedia('(max-width: 1023px)').matches) {
+    yaFueAhora = true;
+    if (comidaDeLaHora(app, app.dia) !== 'desayuno') requestAnimationFrame(() => root.querySelector('.tarjeta-dia .es-ahora')?.scrollIntoView({ block: 'start' }));
+  }
 }
+let yaFueAhora = false;
 
 // ── Hojas de acciones ───────────────────────────────────────────────────
 function abrirAcciones(app, dia, opener) {
@@ -458,7 +483,7 @@ function abrirPorciones(app, dia) {
         t = tablaPorciones(day, dia, hogar, modo, { comidas, total: c === 'total', seccion: false, resumen: c === 'total' });
         t.tabla.setAttribute('aria-label', `${nombrePestana(c)}: porciones por persona`);
         // Móvil, hasta 5 personas: cada alimento en su línea y las cantidades debajo, una columna por persona.
-        if (hogar.length <= 5) { t.tabla.classList.add('apilable'); t.tabla.style.setProperty('--n', String(hogar.length)); }
+        if (hogar.length <= 4) { t.tabla.classList.add('apilable'); t.tabla.style.setProperty('--n', String(hogar.length + (hogar.length > 1 ? 1 : 0))); }
         contenido.append(marcoDesplazable(t.tabla));
       } else {
         t = listaPersona(day, dia, hogar, k, modo, c);
@@ -564,17 +589,22 @@ function listaPersona(day, dia, hogar, i, modo, c) {
 // compacta: sin la energía de cada comida ni los macronutrientes del total (solo las calorías del día).
 // comidas: las que se muestran; total: suplementos y total del día; seccion: un rótulo por comida;
 // resumen: en el total, las kcal de cada comida antes de las del día.
-export function tablaPorciones(day, dia, hogar, modo, { compacta = false, comidas = COMIDAS, total = true, seccion = true, resumen = false } = {}) {
+// paraTodos: una última columna con la suma del hogar (lo que se cocina de una vez).
+export function tablaPorciones(day, dia, hogar, modo, { compacta = false, comidas = COMIDAS, total = true, seccion = true, resumen = false, paraTodos = hogar.length > 1 } = {}) {
+  const cols = String(hogar.length + 1 + (paraTodos ? 1 : 0));
+  const vacia = () => (paraTodos ? h('td', { class: 'cant col-todos' }) : null);
   let hayCocido = false;
   let hayFuera = false;
   const esc = escalasEnvase(day, dia, hogar);
   const tabla = h('table', { class: 'tabla-porciones' });
   tabla.append(h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: comidas.length ? 'Alimento' : '' }), hogar.map((p, i) => h('th', { scope: 'col', class: 'col-persona' },
     h('span', { class: 'persona-nombre', text: p.nombre || `Persona ${i + 1}` }),
-    trozos([p.genero, p.kcal.toLocaleString('es-CO')], 'persona-meta'))))));
+    trozos([p.genero, p.kcal.toLocaleString('es-CO')], 'persona-meta'))),
+    paraTodos ? h('th', { scope: 'col', class: 'col-persona col-todos' }, h('span', { class: 'persona-nombre', text: 'Para todos' }),
+      h('span', { class: 'persona-meta', text: 'en casa' })) : null)));
   const tb = h('tbody');
   for (const c of comidas) {
-    if (seccion) tb.append(h('tr', { class: 'fila-seccion' }, h('th', { scope: 'rowgroup', colspan: String(hogar.length + 1), text: COMIDA_NOMBRE[c] })));
+    if (seccion) tb.append(h('tr', { class: 'fila-seccion' }, h('th', { scope: 'rowgroup', colspan: cols, text: COMIDA_NOMBRE[c] })));
     const porPersona = hogar.map((p) => porcionesComida(c, day, dia, p, esc[c] ?? null));
     const fuera = hogar.map((p) => !enCasa(p, dia, c));
     if (fuera.some(Boolean)) hayFuera = true;
@@ -592,7 +622,8 @@ export function tablaPorciones(day, dia, hogar, modo, { compacta = false, comida
           if (!x) return h('td', { class: 'cant', text: '—' });
           const { texto, peso } = cantidadDe(food, x, modo);
           return h('td', { class: 'cant' }, texto, peso ? h('span', { class: 'cant-peso', text: peso }) : null);
-        })));
+        }),
+        paraTodos ? h('td', { class: 'cant col-todos', text: cantidadTotal(food, porPersona.flatMap((lst, i) => (fuera[i] ? [] : lst.filter((y) => y.food === f))), modo) ?? '—' }) : null));
     }
     // Energía de la comida (informativa): la misma cuenta que usa el motor para las reglas.
     if (!compacta) tb.append(h('tr', { class: 'fila-energia' }, h('th', { scope: 'row', text: 'Energía' }), hogar.map((p, i) => {
@@ -600,40 +631,41 @@ export function tablaPorciones(day, dia, hogar, modo, { compacta = false, comida
       const v = nutrientesComida(c, day, dia, p, esc[c] ?? null);
       return h('td', { class: 'cant' }, valor(num(v.kcal), 'kcal'),
         trozos([`P ${num(v.prot)} g`, `C ${num(v.carb)} g`, `G ${num(v.grasa)} g`]));
-    })));
+    }), vacia()));
   }
   // Suplementos (Ajustes → «Uso de creatina»): la dosis del día de quien lo tiene activo; no suma energía.
   const conSup = hogar.some((p) => p.suplementos);
   if (!total) { tabla.append(tb); return { tabla, hayCocido, hayFuera, conSup }; }
   if (resumen) {
-    tb.append(h('tr', { class: 'fila-seccion' }, h('th', { scope: 'rowgroup', colspan: String(hogar.length + 1), text: 'Energía de cada comida' })));
+    tb.append(h('tr', { class: 'fila-seccion' }, h('th', { scope: 'rowgroup', colspan: cols, text: 'Energía de cada comida' })));
     for (const c of COMIDAS) {
       tb.append(h('tr', { class: 'fila-resumen' }, h('th', { scope: 'row', text: COMIDA_NOMBRE[c] }), hogar.map((p) => (enCasa(p, dia, c)
         ? h('td', { class: 'cant', text: `${num(nutrientesComida(c, day, dia, p, esc[c] ?? null).kcal)} kcal` })
-        : h('td', { class: 'cant cant-fuera', text: 'fuera' })))));
+        : h('td', { class: 'cant cant-fuera', text: 'fuera' }))), vacia()));
     }
   }
   if (conSup) {
-    tb.append(h('tr', { class: 'fila-seccion' }, h('th', { scope: 'rowgroup', colspan: String(hogar.length + 1), text: 'Suplementos' })));
+    tb.append(h('tr', { class: 'fila-seccion' }, h('th', { scope: 'rowgroup', colspan: cols, text: 'Suplementos' })));
     for (const s of SUPLEMENTOS) {
       tb.append(h('tr', { class: 'fila-suplemento' }, h('th', { scope: 'row', text: s.nombre }),
-        hogar.map((p) => h('td', { class: 'cant', text: p.suplementos ? `${num(s.gramosDia)} g` : '—' }))));
+        hogar.map((p) => h('td', { class: 'cant', text: p.suplementos ? `${num(s.gramosDia)} g` : '—' })),
+        paraTodos ? h('td', { class: 'cant col-todos', text: `${num(s.gramosDia * hogar.filter((p) => p.suplementos).length)} g` }) : null));
     }
   }
   // Total del día: kcal frente a la meta de cada persona y cada macronutriente en g, kcal y % de las kcal.
   const totales = hogar.map((p) => nutrientesDia(day, dia, p, esc));
-  tb.append(h('tr', { class: 'fila-seccion' }, h('th', { scope: 'rowgroup', colspan: String(hogar.length + 1), text: 'Total del día' })));
+  tb.append(h('tr', { class: 'fila-seccion' }, h('th', { scope: 'rowgroup', colspan: cols, text: 'Total del día' })));
   tb.append(h('tr', { class: 'fila-total' }, h('th', { scope: 'row', text: 'Calorías' }), totales.map((v, i) => {
     const dif = Math.round((v.kcal / hogar[i].kcal - 1) * 100);
     return h('td', { class: 'cant' }, valor(num(v.kcal), 'kcal'),
       trozos([`meta ${num(hogar[i].kcal)}`, `${dif > 0 ? '+' : dif < 0 ? '−' : '±'}${Math.abs(dif)} %`]));
-  })));
+  }), vacia()));
   for (const [clave, nombre, kcalG] of compacta ? [] : [['prot', 'Proteína', 4], ['carb', 'Carbo\u00adhidratos', 4], ['grasa', 'Grasa', 9]]) {
     tb.append(h('tr', { class: 'fila-total' }, h('th', { scope: 'row', text: nombre }), totales.map((v) => {
       const k = v[clave] * kcalG;
       return h('td', { class: 'cant' }, valor(num(v[clave]), 'g'),
         trozos([`${num(k)} kcal`, `${num(v.kcal > 0 ? (100 * k) / v.kcal : 0)} %`]));
-    })));
+    }), vacia()));
   }
   tabla.append(tb);
   return { tabla, hayCocido, hayFuera, conSup };
@@ -649,6 +681,7 @@ export function leyendaPorciones(day, dia, hogar, modo, { hayCocido, hayFuera, c
   return [
     cambiosDia.length ? `Para quien no come algo (Ajustes → persona): ${cambiosDia.join('; ')}.` : null,
     nota,
+    hogar.length > 1 ? '«Para todos»: la suma de quienes comen en casa, para cocinar de una vez.' : null,
     'ud. = unidad, med. = mediano, peq. = pequeño. Debajo, el peso aproximado con el que la app hace sus cuentas: la parte que se come, sin cáscara ni semillas.',
     hayFuera ? '«fuera» = esa persona no come esa comida en casa (Ajustes): no se sirve ni se compra. El total del día la cuenta como si fuera la del menú.' : null,
     conSup ? 'Creatina: la dosis del día de quien la usa (Ajustes → «Uso de creatina»), a cualquier hora, con agua o en la bebida. No aporta energía ni cuenta en las metas.' : null,

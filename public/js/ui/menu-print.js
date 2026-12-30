@@ -7,6 +7,7 @@ import { DIAS, DIA_NOMBRE, COMIDAS, COMIDA_NOMBRE } from '../core/menu.js';
 import { partesComida, fijosSemana } from '../core/menu-lectura.js';
 import { cambiosComida } from '../core/persona-dia.js';
 import { enCasa } from '../core/household.js';
+import { vispera, textoVispera } from '../core/preparacion.js';
 import { etiquetaSemana } from '../core/week.js';
 import { SUPLEMENTOS } from '../data/foods.js';
 import { abrirHoja, cerrarHoja } from './sheet.js';
@@ -56,6 +57,8 @@ function hojaSemana(app) {
   const fijos = fijosSemana(dias);
   const hayFijos = COMIDAS.some((c) => fijos[c].size);
   const conSup = hogar.filter((p) => p.suplementos);
+  const prep = DIAS.map((d, j) => (DIAS[j + 1] ? textoVispera(vispera(dias[DIAS[j + 1]], DIAS[j + 1], hogar)) : []));
+  const hayVispera = prep.some((x) => x.length);
   return h('section', { class: 'imp-semana' },
     encabezado(app, `Menú · ${etiquetaSemana(app.state.semana.weekId)}`),
     h('table', { class: 'imp-tabla-semana' },
@@ -68,12 +71,17 @@ function hojaSemana(app) {
           return h('td', {},
             h('ul', { class: 'imp-partes' }, partes(partesComida(c, day).filter((p) => !fijos[c].has(p.ranura)))),
             notas.length ? h('ul', { class: 'imp-notas' }, notas.map((t) => h('li', { text: t }))) : null);
-        })))),
+        }))),
+        // Lo que se deja listo ese día para el siguiente (remojo, descongelar).
+        hayVispera ? h('tr', { class: 'imp-fila-vispera' }, h('th', { scope: 'row' }, 'La víspera', h('span', { class: 'imp-sub', text: 'para mañana' })),
+          DIAS.map((d, j) => h('td', {}, prep[j].length ? h('ul', { class: 'imp-partes' }, prep[j].map((t) => h('li', { text: t }))) : null))) : null),
       hayFijos ? h('tfoot', {}, h('tr', {}, h('th', { scope: 'row', text: 'Toda la semana' }),
         h('td', { colspan: '7' }, COMIDAS.filter((c) => fijos[c].size).map((c) => h('span', { class: 'imp-fijo' },
           h('strong', { text: `${COMIDA_NOMBRE[c]}: ` }),
           partesComida(c, dias.lun).filter((p) => fijos[c].has(p.ranura)).map((p) => p.nombre).join(' · ')))))) : null),
-    conSup.length ? h('p', { class: 'imp-pie', text: `Creatina: ${SUPLEMENTOS[0].gramosDia} g al día para ${conSup.map((p) => p.nombre || `Persona ${hogar.indexOf(p) + 1}`).join(', ')}.` }) : null);
+    conSup.length ? h('p', { class: 'imp-pie', text: `Creatina: ${SUPLEMENTOS[0].gramosDia} g al día para ${conSup.map((p) => p.nombre || `Persona ${hogar.indexOf(p) + 1}`).join(', ')}.` }) : null,
+    // Para escribir a mano en la nevera; ocupa lo que quede de la hoja.
+    h('div', { class: 'imp-notas-caja' }, h('span', { class: 'imp-notas-caja-titulo', text: 'Notas' })));
 }
 
 // Porciones de un día: tabla alimentos × personas (compacta) y, debajo, lo distinto por persona.

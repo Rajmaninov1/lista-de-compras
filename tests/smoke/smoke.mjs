@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { iniciar } from './serve.mjs';
 import { semanaInicial, aplicarCambio, nombreOpcion, DIA_NOMBRE } from '../../public/js/core/menu.js';
+import { vispera, textoVispera } from '../../public/js/core/preparacion.js';
 import { panelSemana, optimizarDia } from '../../public/js/core/recommend.js';
 import { estadosComida, OK } from '../../public/js/core/compat.js';
 import { mostrar, valorNotaDia } from '../../public/js/core/score.js';
@@ -116,6 +117,19 @@ try {
   assert.equal(await page.getByRole('heading', { name: '¿Quiénes comen en casa?' }).count(), 0);
   paso('bienvenida aparece solo la primera vez');
 
+  // Tarjeta del día: «Cambiar» en cada comida, «Para mañana» con la víspera del martes, «Optimizar» secundario en A.
+  await page.getByRole('button', { name: /^Lu,/ }).click();
+  assert.equal(await page.locator('.tarjeta-dia .fila-editar').count(), 3);
+  const prepMar = textoVispera(vispera(VAR.mar, 'mar', HG));
+  if (prepMar.length) assert.deepEqual(await page.locator('[data-fk="para-manana"] li').allTextContents(), prepMar);
+  if (mostrar(valorNotaDia(VAR.lun, 'lun', HG)).letra === 'A') {
+    assert.ok(!(await page.locator('[data-fk="optimizar"]').getAttribute('class')).includes('btn-primario'));
+    assert.ok((await page.locator('[data-fk="porciones-dia"]').getAttribute('class')).includes('btn-primario'));
+  }
+  await page.getByRole('button', { name: /^Do,/ }).click();
+  assert.equal(await page.locator('[data-fk="para-manana"]').count(), 0, 'el domingo no hay «mañana» en la semana');
+  paso(`tarjeta del día: «Cambiar» en cada comida y «Para mañana» (${prepMar.join('; ') || 'nada'})`);
+
   // Porciones: energía por comida y total del día, con la misma cuenta del motor
   await page.getByRole('button', { name: /^Lu,/ }).click();
   await page.locator('[data-fk="porciones-dia"]').click();
@@ -137,8 +151,10 @@ try {
   const celdaTotal = await dialogo(page).locator('.fila-total').first().locator('td').first().textContent();
   assert.ok(celdaTotal.startsWith(`${kcalLun} kcal`), `total del día: ${celdaTotal} (esperado ${kcalLun} kcal)`);
   // Creatina: la dosis de quien la usa (en el hogar por defecto, los hombres) y «—» para el resto
-  const creatina = await dialogo(page).locator('.fila-suplemento td').allTextContents();
+  const creatina = await dialogo(page).locator('.fila-suplemento td:not(.col-todos)').allTextContents();
   assert.deepEqual(creatina, HG.map((p) => (p.suplementos ? '3 g' : '—')));
+  // «Para todos»: la suma del hogar (aquí, la creatina de quienes la usan).
+  assert.equal(await dialogo(page).locator('.fila-suplemento .col-todos').textContent(), `${3 * HG.filter((p) => p.suplementos).length} g`);
   await dialogo(page).locator('.fila-total').last().scrollIntoViewIfNeeded();
   await page.screenshot({ path: join(SHOTS, 'porciones-energia-390.png') });
   paso(`porciones: energía de cada comida, creatina y total del día (${kcalLun} kcal para la persona 1 el lunes)`);
@@ -175,7 +191,10 @@ try {
   await dialogo(page).locator('[data-fk="imp-imprimir"]').click();
   await dialogo(page).waitFor({ state: 'hidden' });
   assert.equal(await page.evaluate(() => window.__impreso), 1);
-  assert.equal(await page.locator('#impresion .imp-tabla-semana tbody tr').count(), 3, 'tres comidas en la tabla de la semana');
+  assert.equal(await page.locator('#impresion .imp-tabla-semana tbody tr:not(.imp-fila-vispera)').count(), 3, 'tres comidas en la tabla de la semana');
+  assert.equal(await page.locator('#impresion .imp-fila-vispera').count(), 1, 'fila de la víspera');
+  assert.equal(await page.locator('#impresion .imp-notas-caja').count(), 1);
+  assert.ok(await page.locator('#impresion .imp-dia .col-todos').count() > 0, 'columna «Para todos» en las porciones');
   assert.equal(await page.locator('#impresion .imp-dia').count(), 7, 'porciones de los 7 días');
   assert.ok(!(await page.locator('#impresion').isVisible()), 'en pantalla no se ve');
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
