@@ -16,6 +16,121 @@ export { PLATOS, PLATO, DIA_PLATO };
 
 const TEMPLATE = { desayuno: DESAYUNO, cena: CENA };
 
+// ── Opciones y mezclas ──────────────────────────────────────────────────
+// Una ranura con `mezcla: { max }` (verduras, pan o cereal del desayuno, carbohidrato del almuerzo)
+// admite varios componentes a la vez. La selección sigue siendo un solo valor: los ids de los
+// componentes unidos con «+» en el orden del catálogo («tomate+calabacin»). Cada componente recibe su
+// parte de la porción de referencia (partes iguales, o según `peso`: los aromáticos 0,3); como las
+// opciones de una ranura son equivalentes (mismos gramos o mismas kcal), la mezcla también lo es.
+// `soloMezcla`: no se elige solo (cebollín, puerro). `sinMezcla`: solo se elige solo (pasta, tortillas).
+// `grupo`: dos del mismo grupo no se mezclan (las dos avenas; un aromático por mezcla).
+export const SEP = '+';
+export const idsDe = (id) => (typeof id === 'string' ? id.split(SEP) : []);
+const r5 = (x) => Math.max(5, Math.round(x / 5) * 5);
+const rMedio = (x) => Math.max(0.5, Math.round(x * 2) / 2);
+const minus = (t) => (t ? t.charAt(0).toLowerCase() + t.slice(1) : t);
+export function unirNombres(ns) {
+  const n = ns.map((x, i) => (i ? minus(x) : x));
+  return n.length > 1 ? `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}` : n[0];
+}
+
+function construirMezcla(r, id) {
+  const ids = idsDe(id);
+  if (ids.length < 2 || ids.length > r.mezcla.max) return undefined;
+  const partes = ids.map((x) => r.opciones.find((o) => o.id === x));
+  if (partes.some((p) => !p || p.vacia || p.sinMezcla)) return undefined;
+  const pos = partes.map((p) => r.opciones.indexOf(p));
+  if (pos.some((x, i) => i && x <= pos[i - 1])) return undefined; // orden del catálogo, sin repetir
+  if (partes.every((p) => p.soloMezcla)) return undefined;
+  const grupos = partes.map((p) => p.grupo).filter(Boolean);
+  if (new Set(grupos).size !== grupos.length) return undefined;
+  const total = partes.reduce((s, p) => s + (p.peso ?? 1), 0);
+  const porFood = new Map();
+  for (const p of partes) {
+    const f = (p.peso ?? 1) / total;
+    for (const x of p.items) {
+      const q = x.q.u !== undefined ? { ...x.q, u: x.q.u * f } : { g: x.q.g * f };
+      const prev = porFood.get(x.food);
+      if (prev && prev.u !== undefined && q.u !== undefined) prev.u += q.u;
+      else if (prev && prev.g !== undefined && q.g !== undefined) prev.g += q.g;
+      else porFood.set(x.food, q);
+    }
+  }
+  const items = [...porFood].map(([food, q]) => ({ food, q: q.u !== undefined ? { ...q, u: rMedio(q.u) } : { g: r5(q.g) } }));
+  return Object.freeze({ id, nombre: unirNombres(partes.map((p) => p.nombre)), items, partes: ids });
+}
+
+const cacheMezcla = new WeakMap();
+// Opción de una ranura por id (componente o mezcla válida), o undefined.
+export function buscarOpcion(r, id) {
+  if (!r || typeof id !== 'string') return undefined;
+  if (!r.mezcla || !id.includes(SEP)) {
+    const o = r.opciones.find((x) => x.id === id);
+    return o && !o.soloMezcla ? o : undefined;
+  }
+  let m = cacheMezcla.get(r);
+  if (!m) { m = new Map(); cacheMezcla.set(r, m); }
+  if (!m.has(id)) m.set(id, construirMezcla(r, id) ?? null);
+  return m.get(id) ?? undefined;
+}
+
+// Id canónico: alias de las mezclas fijas de antes y componentes en el orden del catálogo.
+export function normalizarOpcion(r, id) {
+  if (typeof id !== 'string' || !r) return id;
+  if (r.alias && Object.hasOwn(r.alias, id)) return r.alias[id];
+  if (!r.mezcla || !id.includes(SEP)) return id;
+  const pos = (x) => r.opciones.findIndex((o) => o.id === x);
+  const ids = [...new Set(idsDe(id))];
+  if (ids.some((x) => pos(x) < 0)) return id;
+  return ids.sort((a, b) => pos(a) - pos(b)).join(SEP);
+}
+
+export const opcionValida = (r, id) => !!buscarOpcion(r, normalizarOpcion(r, id));
+
+// Selección que resulta de marcar o desmarcar el componente `base` en una ranura con mezcla.
+// null si no se puede (quedaría vacía, pasaría del máximo o la mezcla no vale).
+export function alternarOpcion(r, actual, base) {
+  const ids = idsDe(actual);
+  const sig = ids.includes(base) ? ids.filter((x) => x !== base) : [...ids, base];
+  if (!sig.length || sig.length > r.mezcla.max) return null;
+  const id = normalizarOpcion(r, sig.join(SEP));
+  return buscarOpcion(r, id) ? id : null;
+}
+
+// Lo que hace tocar el componente `base` en el editor: marcarlo o desmarcarlo; si no se puede mezclar
+// con lo elegido (y no es por el máximo), pasa a ser la única elección. null si no hace nada.
+export function tocarOpcion(r, actual, base) {
+  const t = alternarOpcion(r, actual, base);
+  if (t) return t;
+  const ids = idsDe(actual);
+  if (ids.includes(base) || ids.length >= r.mezcla.max) return null;
+  return buscarOpcion(r, base) ? base : null;
+}
+
+// Clave de variedad de una selección: sin los aromáticos (calabacín con cebollín cuenta como calabacín).
+export function rasgoOpcion(r, id) {
+  if (!r?.mezcla || typeof id !== 'string' || !id.includes(SEP)) return id;
+  return idsDe(id).filter((x) => !r.opciones.find((o) => o.id === x)?.aroma).join(SEP);
+}
+
+export function rasgoDe(comida, day, ranura) {
+  return rasgoOpcion(ranurasDe(comida, day).find((x) => x.id === ranura), seleccionDe(comida, day)[ranura]);
+}
+
+// Selecciones a un paso de `actual` en una ranura: las demás opciones; con mezcla, cada componente
+// solo y marcar o desmarcar cada uno.
+export function cambiosRanura(r, actual) {
+  if (!r.mezcla) return r.opciones.filter((o) => o.id !== actual && !o.soloMezcla).map((o) => o.id);
+  const out = new Set();
+  for (const o of r.opciones) {
+    if (!o.soloMezcla) out.add(o.id);
+    const t = alternarOpcion(r, actual, o.id);
+    if (t) out.add(t);
+  }
+  out.delete(actual);
+  return [...out];
+}
+
 function defaultsOf(ranuras) {
   return Object.fromEntries(ranuras.map((r) => [r.id, r.porDefecto]));
 }
@@ -54,18 +169,24 @@ export function aplicarMenu(day, dia, def) {
   let d = day;
   if (!def) return d;
   // Una opción que ya no existe (retirada del catálogo) se ignora: queda la del día de partida.
-  const existe = (comida, x, ranura, opcion) => ranurasDe(comida, x).find((r) => r.id === ranura)?.opciones.some((o) => o.id === opcion);
+  const norm = (comida, x, ranura, opcion) => {
+    const r = ranurasDe(comida, x).find((y) => y.id === ranura);
+    const id = normalizarOpcion(r, opcion);
+    return buscarOpcion(r, id) ? id : null;
+  };
   for (const comida of ['desayuno', 'cena']) {
-    for (const [ranura, opcion] of Object.entries(def[comida]?.[dia] ?? {})) {
-      if (existe(comida, d, ranura, opcion)) d = aplicarCambio(d, { comida, ranura, opcion });
+    for (const [ranura, opcion0] of Object.entries(def[comida]?.[dia] ?? {})) {
+      const opcion = norm(comida, d, ranura, opcion0);
+      if (opcion) d = aplicarCambio(d, { comida, ranura, opcion });
     }
   }
   const alm = def.almuerzo?.[dia];
   if (alm) {
     const plato = ALIAS_PLATO[alm.plato] ?? alm.plato;
     if (PLATO[plato] && d.almuerzo.plato !== plato) d = aplicarCambio(d, { comida: 'almuerzo', ranura: 'plato', opcion: plato });
-    for (const [ranura, opcion] of Object.entries(alm.ranuras ?? {})) {
-      if (d.almuerzo.ranuras[ranura] !== opcion && existe('almuerzo', d, ranura, opcion)) d = aplicarCambio(d, { comida: 'almuerzo', ranura, opcion });
+    for (const [ranura, opcion0] of Object.entries(alm.ranuras ?? {})) {
+      const opcion = norm('almuerzo', d, ranura, opcion0);
+      if (opcion && d.almuerzo.ranuras[ranura] !== opcion) d = aplicarCambio(d, { comida: 'almuerzo', ranura, opcion });
     }
   }
   return d;
@@ -75,8 +196,7 @@ export function aplicarMenu(day, dia, def) {
 // tilapia y lentejas». El preset solo es el punto de partida al cambiar de plato.
 export function nombreAlmuerzo(day) {
   const rs = PLATO[day.almuerzo.plato].ranuras;
-  const nom = (id) => rs.find((r) => r.id === id)?.opciones.find((o) => o.id === day.almuerzo.ranuras[id])?.nombre;
-  const minus = (t) => (t ? t.charAt(0).toLowerCase() + t.slice(1) : t);
+  const nom = (id) => buscarOpcion(rs.find((r) => r.id === id), day.almuerzo.ranuras[id])?.nombre;
   const leg = day.almuerzo.ranuras.legumbre;
   const base = `${nom('carbohidrato')} con ${minus(nom('proteina'))}`;
   return leg && leg !== 'sin_legumbre' ? `${base} y ${minus(nom('legumbre'))}` : base;
@@ -123,8 +243,7 @@ export function seleccionDe(comida, day) {
 
 export function opcionDe(comida, day, ranuraId) {
   const r = ranurasDe(comida, day).find((x) => x.id === ranuraId);
-  const sel = seleccionDe(comida, day)[ranuraId];
-  return r.opciones.find((o) => o.id === sel);
+  return buscarOpcion(r, seleccionDe(comida, day)[ranuraId]);
 }
 
 // Ítems ({ food, H, M }) de una comida según el estado del día.
@@ -132,7 +251,7 @@ export function itemsDe(comida, day) {
   const sel = seleccionDe(comida, day);
   const out = [];
   for (const r of ranurasDe(comida, day)) {
-    const o = r.opciones.find((x) => x.id === sel[r.id]);
+    const o = buscarOpcion(r, sel[r.id]);
     if (o) out.push(...o.items);
   }
   return out;
@@ -157,7 +276,7 @@ export function claveComida(comida, day) {
 export function nombreSeleccion(comida, day) {
   return ranurasDe(comida, day)
     .filter((r) => r.editable !== false)
-    .map((r) => r.opciones.find((o) => o.id === seleccionDe(comida, day)[r.id]))
+    .map((r) => buscarOpcion(r, seleccionDe(comida, day)[r.id]))
     .filter((o) => o && !o.vacia)
     .map((o) => o.nombre);
 }
@@ -183,7 +302,7 @@ export function aplicarCambio(day, cambio) {
 export function nombreOpcion(comida, day, ranura, opcionId) {
   if (ranura === 'plato') return PLATO[opcionId]?.nombre ?? opcionId;
   const r = ranurasDe(comida, day).find((x) => x.id === ranura);
-  return r?.opciones.find((o) => o.id === opcionId)?.nombre ?? opcionId;
+  return buscarOpcion(r, opcionId)?.nombre ?? opcionId;
 }
 
 export function etiquetaRanura(comida, day, ranura) {

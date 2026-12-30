@@ -18,6 +18,7 @@ import { nutrientesDia } from '../../public/js/core/nutrition.js';
 import { escalasEnvase } from '../../public/js/core/envases.js';
 import { FOOD } from '../../public/js/data/foods.js';
 import { ITEM } from '../../public/js/data/purchase.js';
+import { destino } from '../escenario.mjs';
 
 // Lo esperado se calcula con los mismos módulos, porque los menús por precio se regeneran cada semana.
 const HG = HOGAR_POR_DEFECTO;
@@ -31,17 +32,24 @@ const MAR = VAR.mar;
 const FRUTA0 = nomD(MAR, 'fruta', MAR.desayuno.fruta);
 const frutaId = okDe(MAR, 'fruta')[0];
 const MAR1 = aplicarCambio(MAR, { comida: 'desayuno', ranura: 'fruta', opcion: frutaId });
-const verduraId = okDe(MAR1, 'verdura').find((o) => !/\(/.test(nomD(MAR1, 'verdura', o)));
+// La verdura admite mezcla: se marca un componente que no está (la selección pasa a incluirlo) o, si la
+// mezcla ya está completa, se desmarca uno.
+const enMezcla = (o) => MAR1.desayuno.verdura.split('+').includes(o);
+const okVerdura = okDe(MAR1, 'verdura').filter((o) => !/\(/.test(nomD(MAR1, 'verdura', o)));
+const verduraId = okVerdura.find((o) => !enMezcla(o)) ?? okVerdura[0];
+const MARCA = enMezcla(verduraId) ? 'false' : 'true'; // aria-pressed del componente tras tocarlo
 const FRUTA = nomD(MAR, 'fruta', frutaId);
-const VERDURA = nomD(MAR1, 'verdura', verduraId);
-const ITEM_VERDURA = FOOD[verduraId] && !FOOD[verduraId].compra.partes ? ITEM[FOOD[verduraId].compra.item]?.nombre : null;
+const VERDURA = nomD(MAR1, 'verdura', verduraId); // chip del componente
+const VERDURA_DEST = destino(MAR1, 'desayuno', 'verdura', verduraId);
+const VERDURA_SEL = nomD(MAR1, 'verdura', VERDURA_DEST); // nombre de la selección resultante
+const ITEM_VERDURA = MARCA === 'true' && FOOD[verduraId] && !FOOD[verduraId].compra.partes ? ITEM[FOOD[verduraId].compra.item]?.nombre : null;
 const N_PANEL_VAR = panelSemana(VAR, HG).tarjetas.length;
 const CARTA_ECO = panelSemana(ECO, HG).tarjetas[0] ?? null;
 // Un día y una opción peor (queda fijada al elegirla) que «Optimizar» compensa cambiando
 // la nota mostrada. Se evita el martes, que el flujo del editor ya cambió.
 const CORTO = { lun: 'Lu', mar: 'Ma', mie: 'Mi', jue: 'Ju', vie: 'Vi', sab: 'Sa', dom: 'Do' };
 // La semana en ese momento: la variada con el martes ya cambiado (fruta y verdura del flujo del editor).
-const SEMANA_PEOR = { ...VAR, mar: aplicarCambio(MAR1, { comida: 'desayuno', ranura: 'verdura', opcion: verduraId }) };
+const SEMANA_PEOR = { ...VAR, mar: aplicarCambio(MAR1, { comida: 'desayuno', ranura: 'verdura', opcion: VERDURA_DEST }) };
 const PEOR = (() => {
   for (const dia of ['mie', 'jue', 'vie', 'sab', 'dom', 'lun']) {
     const base = VAR[dia];
@@ -52,7 +60,7 @@ const PEOR = (() => {
         for (const [o, e] of Object.entries(ops)) {
           const nombre = nombreOpcion(comida, base, ranura, o);
           if (e !== OK || /\(/.test(nombre)) continue;
-          const x = aplicarCambio(base, { comida, ranura, opcion: o });
+          const x = aplicarCambio(base, { comida, ranura, opcion: destino(base, comida, ranura, o) });
           const r = optimizarDia(x, dia, HG, [`${comida}.${ranura}`], { ...SEMANA_PEOR, [dia]: x });
           if (r.cambios.length && mostrar(valorNotaDia(r.day, dia, HG)).numero !== mostrar(valorNotaDia(x, dia, HG)).numero) {
             return { dia, comida, nombre };
@@ -218,14 +226,14 @@ try {
   await chip(page, esc(FRUTA)).click();
   await page.locator('[role="dialog"] .aviso', { hasText: 'Nota del día' }).waitFor();
   await chip(page, esc(VERDURA)).click();
-  assert.equal(await chip(page, esc(VERDURA)).getAttribute('aria-pressed'), 'true');
+  assert.equal(await chip(page, esc(VERDURA)).getAttribute('aria-pressed'), MARCA);
   assert.ok(await deshacerHoja.isEnabled());
   await page.screenshot({ path: join(SHOTS, 'editor-desayuno-390.png') });
-  paso(`editor: elegir ${FRUTA.toLowerCase()} y ${VERDURA.toLowerCase()}, aviso dentro del diálogo`);
+  paso(`editor: elegir ${FRUTA.toLowerCase()} y ${MARCA === 'true' ? 'agregar' : 'quitar'} ${VERDURA.toLowerCase()}, aviso dentro del diálogo`);
 
   // Ctrl+Z dentro del editor solo deshace lo hecho desde que se abrió
   await page.keyboard.press('Control+z');
-  assert.equal(await chip(page, esc(VERDURA)).getAttribute('aria-pressed'), 'false');
+  assert.equal(await chip(page, esc(VERDURA)).getAttribute('aria-pressed'), MARCA === 'true' ? 'false' : 'true');
   await page.keyboard.press('Control+z');
   await page.keyboard.press('Control+z'); // no hay más en el alcance del editor
   assert.equal(await chip(page, esc(FRUTA0)).getAttribute('aria-pressed'), 'true');
@@ -407,7 +415,7 @@ try {
   await otro.page.locator('[data-fk="importar-aplicar"]').click();
   await otro.page.getByRole('heading', { name: 'Semana del 14 al 20 de dic.' }).waitFor();
   await otro.page.getByRole('button', { name: /^Ma, martes/ }).click();
-  assert.match(await otro.page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), new RegExp(`${esc(VERDURA)}.*${esc(FRUTA)}`));
+  assert.match(await otro.page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), new RegExp(`${esc(VERDURA_SEL)}.*${esc(FRUTA)}`));
   await otro.page.locator('[data-fk="nav-ajustes"]').click();
   assert.equal(await otro.page.locator('.kcal-input').first().inputValue(), '1.900');
   await otro.ctx.close();
@@ -424,7 +432,7 @@ try {
   assert.match(await page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), new RegExp(esc(nomD(VAR.lun, 'fruta', VAR.lun.desayuno.fruta))));
   // El martes conserva lo que se fijó en el editor (fruta y verdura)
   await page.getByRole('button', { name: /^Ma, martes/ }).click();
-  assert.match(await page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), new RegExp(`${esc(VERDURA)}.*${esc(FRUTA)}`));
+  assert.match(await page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), new RegExp(`${esc(VERDURA_SEL)}.*${esc(FRUTA)}`));
   assert.equal(await page.locator('.kcal-input').count(), 0);
   paso('el lunes 03:00 reinicia el menú, conserva el hogar y los elementos fijados');
   await ctx.close();

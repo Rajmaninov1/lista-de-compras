@@ -1,7 +1,7 @@
 // Persistencia en localStorage con versión, migración y validación campo por campo (§9).
 // `store` se inyecta (window.localStorage en la app; un doble en las pruebas).
 
-import { DIAS, PLATO, ranurasDe, platoDefaults, diaInicial, aplicarCambio, MODOS, MENUS_ID } from './menu.js';
+import { DIAS, PLATO, ranurasDe, platoDefaults, diaInicial, aplicarCambio, MODOS, MENUS_ID, buscarOpcion, normalizarOpcion } from './menu.js';
 import { ALIAS_PLATO } from '../data/lunches.js';
 import { validarReparto, REPARTO_DEFECTO } from './portions.js';
 import { validarHogar } from './household.js';
@@ -98,8 +98,8 @@ function validarComida(ranuras, sel, defs) {
   const desconocidas = [];
   for (const r of ranuras) {
     const raw = sel && typeof sel === 'object' ? sel[r.id] : undefined;
-    const v = Object.hasOwn(ALIAS_OPCION, raw) ? ALIAS_OPCION[raw] : raw;
-    if (r.opciones.some((o) => o.id === v)) out[r.id] = v;
+    const v = normalizarOpcion(r, Object.hasOwn(ALIAS_OPCION, raw) ? ALIAS_OPCION[raw] : raw);
+    if (buscarOpcion(r, v)) out[r.id] = v;
     else { out[r.id] = defs?.[r.id] ?? r.porDefecto; desconocidas.push(r.id); }
   }
   return { sel: out, desconocidas };
@@ -134,7 +134,7 @@ function clavesValidas(day) {
   return set;
 }
 
-const RE_CAMBIO = /^(lun|mar|mie|jue|vie|sab|dom)\|(desayuno|cena)\.([a-z_]+)\|([a-z_0-9]+)$|^(lun|mar|mie|jue|vie|sab|dom)\|almuerzo\.(?:plato|([a-z_0-9]+)\.([a-z_]+))\|([a-z_0-9]+)$/;
+const RE_CAMBIO = /^(lun|mar|mie|jue|vie|sab|dom)\|(desayuno|cena)\.([a-z_]+)\|([a-z_0-9+]+)$|^(lun|mar|mie|jue|vie|sab|dom)\|almuerzo\.(?:plato|([a-z_0-9]+)\.([a-z_]+))\|([a-z_0-9+]+)$/;
 
 function claveCambioValida(k) {
   if (typeof k !== 'string') return false;
@@ -142,12 +142,12 @@ function claveCambioValida(k) {
   if (!m) return false;
   if (m[2]) {
     const r = (m[2] === 'desayuno' ? DESAYUNO : CENA).ranuras.find((x) => x.id === m[3]);
-    return !!r && r.opciones.some((o) => o.id === m[4]);
+    return !!buscarOpcion(r, m[4]);
   }
   const [, , , , , , platoId, ranura, destino] = m;
   if (!platoId) return !!PLATO[destino]; // cambio de plato
   const r = PLATO[platoId]?.ranuras.find((x) => x.id === ranura);
-  return !!r && r.opciones.some((o) => o.id === destino);
+  return !!buscarOpcion(r, destino);
 }
 
 function compraValida(id, v) {
@@ -234,9 +234,9 @@ export function heredarFijadas(nueva, vieja) {
     for (const k of pines) {
       if (k === 'almuerzo.plato') continue;
       const [comida, ranura] = k.split('.');
-      const valor = comida === 'almuerzo' ? v.almuerzo.ranuras?.[ranura] : v[comida]?.[ranura];
       const r = ranurasDe(comida, day).find((x) => x.id === ranura);
-      if (!r || r.editable === false || !r.opciones.some((o) => o.id === valor)) continue;
+      const valor = normalizarOpcion(r, comida === 'almuerzo' ? v.almuerzo.ranuras?.[ranura] : v[comida]?.[ranura]);
+      if (!r || r.editable === false || !buscarOpcion(r, valor)) continue;
       const actual = comida === 'almuerzo' ? day.almuerzo.ranuras[ranura] : day[comida][ranura];
       if (actual !== valor) day = aplicarCambio(day, { comida, ranura, opcion: valor });
       quedan.push(k);

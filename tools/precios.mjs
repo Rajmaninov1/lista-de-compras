@@ -47,7 +47,7 @@ export const PRECIOS = {
   semillas_girasol: [21.5, 'u'], aceite: [8.5, 'u'], semillas_calabaza: [60, 'u'],
   cacao: [60, 'u'], // en polvo sin azúcar: $60.000/kg (hogar)
   // Añadidos dic-2026, sin precio del hogar todavía (estimaciones):
-  platano: [3, 'e'], yuca: [2.5, 'e'], mazorca: [5, 'e'], ahuyama: [3, 'e'],
+  arepa_amarilla: [12, 'e'], platano: [3, 'e'], yuca: [2.5, 'e'], mazorca: [5, 'e'], ahuyama: [3, 'e'],
   bebida_almendras: [63.5, 'u'],
   proteina_vegetal: [32, 'u'], // chocolate o vainilla (Dollarcity)
   bebida_proteica: [1059 / 30, 'u'], // $1.059 por porción de 30 g

@@ -4,7 +4,7 @@
 //   verduras y hojas → mismos gramos · fruta, pan, frutos secos → mismas kcal ·
 //   proteínas → mismos gramos de proteína.
 
-import { VERDURAS_COMUNES, itemsVerdura } from './verduras.js';
+import { opcionesVerdura, MEZCLA_VERDURA, ALIAS_VERDURA } from './verduras.js';
 import { g, u, it, opt } from './cantidades.js';
 
 export const DESAYUNO = {
@@ -12,11 +12,11 @@ export const DESAYUNO = {
   nombre: 'Desayuno',
   ranuras: [
     {
-      id: 'verdura', etiqueta: 'Verdura', porDefecto: 'tomate_calabacin', editable: true,
+      id: 'verdura', etiqueta: 'Verdura', porDefecto: 'tomate+calabacin', editable: true,
       criterio: 'mismos gramos (100 g)',
-      // Lista común con almuerzo y cena (verduras.js); las hojas tienen su propia ranura.
-      opciones: VERDURAS_COMUNES.filter((v) => !v.soloAlmuerzoCena)
-        .map((v) => ({ id: v.id, nombre: v.nombre, items: itemsVerdura(v, 100) })),
+      // Componentes comunes con el almuerzo (verduras.js), mezclables; las hojas tienen su propia ranura.
+      mezcla: MEZCLA_VERDURA, alias: ALIAS_VERDURA,
+      opciones: opcionesVerdura(100, { conHojas: false }),
     },
     {
       id: 'hoja', etiqueta: 'Hoja verde', porDefecto: 'espinaca', editable: true,
@@ -37,15 +37,19 @@ export const DESAYUNO = {
       ],
     },
     {
-      id: 'pan', etiqueta: 'Pan', porDefecto: 'pan_integral', editable: true,
+      id: 'pan', etiqueta: 'Pan o cereal', porDefecto: 'pan_integral', editable: true,
       criterio: 'mismas kcal',
+      // Hasta dos, mitad y mitad de las kcal (p. ej. arepa y avena). No se mezclan entre sí las dos avenas
+      // ni los panes de trigo (pan tajado, tostadas, tortilla).
+      mezcla: { max: 2, reparto: 'mismas kcal' },
       opciones: [
-        opt('pan_integral', 'Pan tajado integral', it('pan_integral', g(69))),
+        { ...opt('pan_integral', 'Pan tajado integral', it('pan_integral', g(69))), grupo: 'trigo' },
         opt('arepa_maiz', 'Arepa de maíz blanco', it('arepa_maiz', g(80))),
-        opt('tostadas_integrales', 'Tostadas integrales', it('tostadas_integrales', g(57))),
-        opt('tortilla_integral', 'Tortilla integral', it('tortilla_integral', u(1.5))),
-        opt('avena', 'Avena en hojuelas', it('avena', g(46))),
-        opt('avena_cacao', 'Avena con cacao', it('avena', g(40)), it('cacao', g(10))),
+        opt('arepa_amarilla', 'Arepa de maíz amarillo artesanal', it('arepa_amarilla', g(80))),
+        { ...opt('tostadas_integrales', 'Tostadas integrales', it('tostadas_integrales', g(57))), grupo: 'trigo' },
+        { ...opt('tortilla_integral', 'Tortilla integral', it('tortilla_integral', u(1.5))), grupo: 'trigo' },
+        { ...opt('avena', 'Avena en hojuelas', it('avena', g(46))), grupo: 'avena' },
+        { ...opt('avena_cacao', 'Avena con cacao', it('avena', g(40)), it('cacao', g(10))), grupo: 'avena' },
         opt('platano', 'Plátano maduro', it('platano', g(145))),
         opt('mazorca', 'Mazorca', it('mazorca', g(200))),
       ],

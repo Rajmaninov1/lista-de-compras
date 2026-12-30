@@ -77,6 +77,7 @@ export const ITEMS = [
   // Granos, cereales y panes
   { id: 'pan_integral', nombre: 'Pan tajado integral', cat: 'granos', modo: 'paquete', pres: P(570, 'bolsa de ~570 g', 'bolsas de ~570 g') },
   { id: 'arepa_maiz', nombre: 'Arepas de maíz blanco', cat: 'granos', modo: 'unidad' },
+  { id: 'arepa_amarilla', nombre: 'Arepas de maíz amarillo artesanales', cat: 'granos', modo: 'unidad' },
   { id: 'tostadas_integrales', nombre: 'Tostadas integrales', cat: 'granos', modo: 'paquete', pres: P(250, 'paquete de 250 g', 'paquetes de 250 g') },
   { id: 'tortillas', nombre: 'Tortillas de trigo integral', cat: 'granos', modo: 'unidad' },
   { id: 'avena', nombre: 'Avena en hojuelas', cat: 'granos', modo: 'paquete', pres: P(500, 'paquete de 500 g', 'paquetes de 500 g') },

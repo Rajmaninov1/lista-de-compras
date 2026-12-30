@@ -6,7 +6,7 @@ import {
   diaValido, estadoOpcion, estadosComida, solucionesDia, cambiosDe, almuerzosCompatibles, OK, CAMBIO, BLOQ,
 } from '../public/js/core/compat.js';
 import { HOGAR_POR_DEFECTO } from '../public/js/core/household.js';
-import { cambioQueRompe, cambioPermitido } from './escenario.mjs';
+import { cambioQueRompe, cambioPermitido, destino } from './escenario.mjs';
 
 const H = HOGAR_POR_DEFECTO;
 
@@ -40,7 +40,7 @@ test('T3: volver a la opción del menú inicial nunca está 🔒 (tras cambiar c
         if (r.editable === false) continue;
         const propia = c === 'almuerzo' ? def.almuerzo.ranuras[r.id] : def[c][r.id];
         for (const o of r.opciones) {
-          if (o.id === propia) continue;
+          if (o.id === propia || o.soloMezcla) continue;
           const otro = aplicarCambio(def, { comida: c, ranura: r.id, opcion: o.id });
           assert.equal(estadoOpcion(otro, d, H, c, r.id, propia).estado, OK, `${d} ${c}.${r.id}`);
         }
@@ -50,7 +50,7 @@ test('T3: volver a la opción del menú inicial nunca está 🔒 (tras cambiar c
 });
 
 test('T5: escenario del usuario (naranja + champiñón o calabacín y champiñón)', () => {
-  for (const verdura of ['calabacin_champinon', 'champinon']) {
+  for (const verdura of ['calabacin+champinon', 'champinon']) {
     let day = aplicarCambio(diaInicial('lun'), cambioPermitido(diaInicial('lun'), 'lun', H));
     day = aplicarCambio(day, { comida: 'desayuno', ranura: 'verdura', opcion: verdura });
     const est = estadosComida(day, 'lun', H, 'almuerzo').plato;
@@ -73,9 +73,10 @@ test('T6: propiedades de compatibilidad en toda la semana por defecto', () => {
     const day = diaInicial(d);
     for (const c of COMIDAS) {
       for (const [ranura, ops] of Object.entries(estadosComida(day, d, H, c))) {
-        for (const [opcion, e] of Object.entries(ops)) {
+        for (const [clave, e] of Object.entries(ops)) {
           if (!e) continue;
           hay[e]++;
+          const opcion = destino(day, c, ranura, clave);
           const r = estadoOpcion(day, d, H, c, ranura, opcion, { conSoluciones: true });
           if (e === OK) assert.ok(diaValido(r.dia, d, H));
           if (e === CAMBIO) {

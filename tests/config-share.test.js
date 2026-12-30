@@ -9,7 +9,7 @@ import { importarTexto } from '../public/js/core/state.js';
 const WID = '2026-12-28';
 function estado() {
   const semana = semanaNueva(WID, 'economico');
-  semana.dias.mar = aplicarCambio(semana.dias.mar, { comida: 'almuerzo', ranura: 'carbohidrato', opcion: 'quinua_arroz_integral' });
+  semana.dias.mar = aplicarCambio(semana.dias.mar, { comida: 'almuerzo', ranura: 'carbohidrato', opcion: 'arroz_integral+quinua' });
   semana.fijadas.mar = ['almuerzo.carbohidrato'];
   semana.compras = { huevos: 1 };
   return {
@@ -30,7 +30,7 @@ test('ida y vuelta: hogar, menú inicial, reparto, preferencias y menú de la se
   const t = textoExportacion(st, 'Semana del 28 de dic. al 3 de ene.');
   assert.match(t, /^Menú y lista de compras · exportación/);
   assert.match(t, /Ñaña 👩 M 1\.400 kcal/);
-  assert.match(t, /Martes\n• Desayuno: .+\n• Almuerzo: Quinua y arroz integral \(mitad y mitad\)/);
+  assert.match(t, /Martes\n• Desayuno: .+\n• Almuerzo: Arroz integral y quinua · /);
   assert.match(t, /Importar desde texto/);
   const r = leerTexto(t, WID);
   assert.ok(r.ok, r.error);

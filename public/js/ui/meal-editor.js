@@ -3,7 +3,7 @@
 
 import { h, icon, sr, rovingGroup, setRovingTabindex, uid } from './dom.js';
 import {
-  DIA_NOMBRE, COMIDA_NOMBRE, ranurasDe, seleccionDe, PLATOS, PLATO, nombreAlmuerzo,
+  DIA_NOMBRE, COMIDA_NOMBRE, ranurasDe, seleccionDe, PLATOS, PLATO, nombreAlmuerzo, idsDe, tocarOpcion,
 } from '../core/menu.js';
 import { estadosComida, estadoOpcion, diaValido, solucionesDia, OK, CAMBIO, BLOQ } from '../core/compat.js';
 import { sugeridos } from '../core/recommend.js';
@@ -14,6 +14,11 @@ import { insignia } from './score-view.js';
 import { etiquetaCambio, avisoNota, listaSoluciones } from './menu-view.js';
 
 const MOTIVO = 'No combina con lo elegido hoy';
+const LLENO = 'lleno'; // ranura con mezcla completa: hay que quitar un componente para elegir otro
+// Texto de ayuda de una ranura con mezcla.
+const ayudaMezcla = (r) => (r.mezcla.reparto === 'mismas kcal'
+  ? `Puedes combinar ${r.mezcla.max}, mitad y mitad.`
+  : `Puedes combinar hasta ${r.mezcla.max}, en partes iguales.`);
 
 function ordenarIds(opciones, estados, sugs) {
   const grupo = (id) => (sugs.includes(id) ? 0 : estados[id] === OK || estados[id] === null ? 1 : estados[id] === CAMBIO ? 2 : 3);
@@ -69,17 +74,18 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
       }, icon('pin'));
     };
 
-    const chip = (ranura, o, est, sug, seleccionada) => {
+    const chip = (ranura, o, est, sug, seleccionada, { alClic, motivo = MOTIVO } = {}) => {
       const motivoId = uid('motivo');
-      const estTexto = seleccionada ? 'elegida' : est === OK ? (pendiente ? 'lo resuelve' : 'permitida') : est === CAMBIO ? 'requiere cambio' : 'bloqueada';
-      // Sin icono = combina; el ✓ queda solo en la opción elegida.
-      const ic = seleccionada ? 'check' : est === OK ? null : est === CAMBIO ? 'alert' : 'lock';
+      const lleno = est === LLENO && !seleccionada;
+      const estTexto = seleccionada ? 'elegida' : lleno ? 'quita otra para elegirla' : est === OK ? (pendiente ? 'lo resuelve' : 'permitida') : est === CAMBIO ? 'requiere cambio' : 'bloqueada';
+      // Sin icono = combina; el ✓ queda solo en la opción elegida. Con la mezcla completa, las demás van sin icono (atenuadas).
+      const ic = seleccionada ? 'check' : est === OK || lleno ? null : est === CAMBIO ? 'alert' : 'lock';
       const b = h('button', {
         type: 'button', class: `chip estado-${seleccionada ? 'elegida' : est} ${sug ? 'sugerida' : ''}`,
         'aria-pressed': String(seleccionada), 'data-roving': '', 'data-fk': `op-${comida}-${ranura}-${o.id}`,
-        'aria-disabled': est === BLOQ && !seleccionada ? 'true' : undefined,
+        'aria-disabled': (est === BLOQ || est === LLENO) && !seleccionada ? 'true' : undefined,
         'aria-describedby': est === BLOQ && !seleccionada ? motivoId : undefined,
-        onclick: () => elegir(ranura, o.id, seleccionada ? null : est),
+        onclick: alClic ?? (() => elegir(ranura, o.id, seleccionada ? null : est)),
       },
       ic ? icon(ic, 'chip-icono') : null,
       h('span', { class: 'chip-nombre' }, o.nombre,
@@ -87,7 +93,7 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
       sug ? h('span', { class: 'chip-sugerido', 'aria-hidden': 'true', text: 'Sugerido' }) : null,
       sr(`, ${estTexto}${sug ? ', sugerida' : ''}`));
       const wrap = [b];
-      if (est === BLOQ && !seleccionada) wrap.push(h('span', { id: motivoId, class: 'chip-motivo', text: MOTIVO }));
+      if (est === BLOQ && !seleccionada) wrap.push(h('span', { id: motivoId, class: 'chip-motivo', text: motivo }));
       return wrap;
     };
 
@@ -124,16 +130,33 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
         continue;
       }
       const k = clave(r.id);
-      const est = estados[r.id];
       const sel = seleccionDe(comida, day)[r.id];
+      const elegidas = new Set(r.mezcla ? idsDe(sel) : [sel]);
+      // Con mezcla: con el máximo elegido, las demás quedan atenuadas (una sola línea lo explica); un
+      // aromático que no puede entrar se muestra bloqueado con su motivo; la única elegida no se quita.
+      const lleno = r.mezcla && elegidas.size >= r.mezcla.max;
+      const est = r.mezcla
+        ? Object.fromEntries(Object.entries(estados[r.id]).map(([id, e]) => [id, e === null && !elegidas.has(id) ? (lleno ? LLENO : BLOQ) : e]))
+        : estados[r.id];
+      const motivoDe = (id) => (!r.mezcla || estados[r.id][id] !== null ? MOTIVO : 'Acompaña a otra verdura (un aromático por mezcla)');
+      const opcionesChip = (id) => {
+        if (!r.mezcla) return { motivo: motivoDe(id) };
+        return {
+          motivo: motivoDe(id),
+          alClic: () => {
+            const t = tocarOpcion(r, sel, id);
+            if (t) elegir(r.id, t, est[id]);
+          },
+        };
+      };
       const sugs = sugeridos(day, dia, hogar, comida, r.id, est, app.dias());
       if (!ed.orden[k]) {
         ed.orden[k] = ordenarIds(r.opciones, est, sugs);
-        ed.plegadas[k] = new Set(r.opciones.filter((o) => est[o.id] === BLOQ && o.id !== sel).map((o) => o.id));
+        ed.plegadas[k] = new Set(r.opciones.filter((o) => est[o.id] === BLOQ && !elegidas.has(o.id) && estados[r.id][o.id] !== null).map((o) => o.id));
       }
       // Excepciones: deja de ser 🔒 o es la seleccionada → sale del pliegue al final de las visibles.
       for (const id of [...ed.plegadas[k]]) {
-        if (est[id] !== BLOQ || id === sel) {
+        if (est[id] !== BLOQ || elegidas.has(id)) {
           ed.plegadas[k].delete(id);
           ed.orden[k] = [...ed.orden[k].filter((x) => x !== id), id];
           const visibles = ed.orden[k].filter((x) => !ed.plegadas[k].has(x) && x !== id);
@@ -145,11 +168,12 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
       for (const id of ed.orden[k]) {
         if (ed.plegadas[k].has(id)) continue;
         const o = r.opciones.find((x) => x.id === id);
-        grupo.append(...chip(r.id, o, est[id], sugs.includes(id), id === sel));
+        grupo.append(...chip(r.id, o, est[id], sugs.includes(id), elegidas.has(id), opcionesChip(id)));
       }
       const bloq = [...ed.plegadas[k]];
       const seccion = h('section', { class: 'ranura' },
         h('div', { class: 'ranura-cab' }, h('h3', { id: tituloId, class: 'ranura-titulo', text: r.etiqueta }), pinBtn(r.id, r.etiqueta)),
+        r.mezcla ? h('p', { class: 'ranura-ayuda', text: lleno ? `Ya hay ${r.mezcla.max}: quita una para elegir otra.` : ayudaMezcla(r) }) : null,
         grupo);
       if (bloq.length) {
         const plegId = uid('bloq');
@@ -159,7 +183,7 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
         }, ed.verBloq[k] ? 'Ocultar bloqueadas' : `Ver ${bloq.length} ${bloq.length === 1 ? 'bloqueada' : 'bloqueadas'}`));
         if (ed.verBloq[k]) {
           const gb = h('div', { id: plegId, class: 'chips chips-bloqueadas', role: 'group', 'aria-label': `${r.etiqueta}: bloqueadas` });
-          for (const id of bloq) gb.append(...chip(r.id, r.opciones.find((x) => x.id === id), BLOQ, false, false));
+          for (const id of bloq) gb.append(...chip(r.id, r.opciones.find((x) => x.id === id), BLOQ, false, false, opcionesChip(id)));
           rovingGroup(gb); setRovingTabindex(gb);
           seccion.append(gb);
         }

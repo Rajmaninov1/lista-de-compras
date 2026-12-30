@@ -1,7 +1,14 @@
 // Escenarios de prueba que no dependen de un menú concreto: los menús por precio se regeneran
 // cada semana, así que las pruebas buscan sobre el día que toque un cambio con la propiedad pedida.
 import { cambiosDe, estadoOpcion, diaValido, CAMBIO } from '../public/js/core/compat.js';
-import { aplicarCambio } from '../public/js/core/menu.js';
+import { aplicarCambio, ranurasDe, seleccionDe, tocarOpcion } from '../public/js/core/menu.js';
+
+// estadosComida da, en una ranura con mezcla, el estado de marcar o desmarcar cada componente:
+// la selección que resulta de tocar `clave`.
+export function destino(day, comida, ranura, clave) {
+  const r = ranura === 'plato' ? null : ranurasDe(comida, day).find((x) => x.id === ranura);
+  return r?.mezcla ? tocarOpcion(r, seleccionDe(comida, day)[ranura], clave) : clave;
+}
 
 // Un cambio que deja el día pendiente (🟡: no cumple, pero otro cambio lo arregla). Se prefiere la
 // cena, luego el desayuno y por último el almuerzo.

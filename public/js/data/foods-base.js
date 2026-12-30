@@ -54,6 +54,14 @@ export const FOODS = [
       completar: Object.fromEntries(['vitC', 'vitD', 'folato'].map((n) =>
         [n, { fdc: 175036, desc: 'Tortillas, ready-to-bake or -fry, corn' }])),
     }) },
+  // Arepa artesanal de maíz amarillo: USDA no tiene un registro propio; se usa el de la arepa latina
+  // (el mismo que la blanca). El maíz amarillo aporta además algo de carotenos, que aquí no se cuentan.
+  { id: 'arepa_amarilla', nombre: 'Arepa de maíz amarillo artesanal', rol: 'energetico', forma: 'seco', gran: 5, gPorUnidad: 90,
+    compra: { item: 'arepa_amarilla' }, analogo: 'arepa artesanal de maíz amarillo ≈ arepa latina (USDA)',
+    fuente: RAW(168070, 'Restaurant, Latino, arepa (unleavened cornmeal bread)', {
+      completar: Object.fromEntries(['vitC', 'vitD', 'folato'].map((n) =>
+        [n, { fdc: 175036, desc: 'Tortillas, ready-to-bake or -fry, corn' }])),
+    }) },
   { id: 'tostadas_integrales', nombre: 'Tostadas integrales', rol: 'energetico', forma: 'seco', gran: 5,
     compra: { item: 'tostadas_integrales' },
     fuente: RAW(172689, 'Bread, whole-wheat, commercially prepared, toasted') },

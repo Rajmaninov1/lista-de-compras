@@ -1,31 +1,41 @@
-// Verduras comunes a desayuno, almuerzo y cena (§5.3): una sola lista para poder intercambiarlas y
-// repetirlas entre comidas. partes: [alimento, fracción de los gramos de la ranura]. Cada comida pone
-// sus gramos (desayuno 100 g más 50 g de hoja; almuerzo 200 g).
-// soloAlmuerzoCena: hojas que en el desayuno ya tienen su propia ranura («Hoja verde»).
+// Verduras comunes a desayuno y almuerzo (§5.3): una sola lista de componentes que se mezclan a gusto
+// (hasta MEZCLA_VERDURA.max), en partes iguales de los gramos de la ranura. Cada comida pone sus
+// gramos (desayuno 100 g más 50 g de hoja; almuerzo 200 g).
+// aroma: cebollín y puerro acompañan (peso 0,3 en la mezcla: 100 g de tomate con cebollín → 75 + 25 g),
+//   no se eligen solos, va uno por mezcla y no cuentan para la variedad de la semana.
+// soloAlmuerzo: hojas que en el desayuno ya tienen su propia ranura («Hoja verde»).
 
-export const VERDURAS_COMUNES = [
-  { id: 'tomate_calabacin', nombre: 'Tomate y calabacín', partes: [['tomate', 4 / 7], ['calabacin', 3 / 7]] },
-  { id: 'tomate', nombre: 'Tomate', partes: [['tomate', 1]] },
-  { id: 'tomate_cebollin', nombre: 'Tomate y cebollín', partes: [['tomate', 11 / 14], ['cebollin', 3 / 14]] },
-  { id: 'tomate_puerro', nombre: 'Tomate y puerro', partes: [['tomate', 11 / 14], ['puerro', 3 / 14]] },
-  { id: 'champinon', nombre: 'Champiñón', partes: [['champinon', 1]] },
-  { id: 'champinon_tomate', nombre: 'Champiñón y tomate', partes: [['champinon', 1 / 2], ['tomate', 1 / 2]] },
-  { id: 'tomate_pimenton', nombre: 'Tomate y pimentón', partes: [['tomate', 4 / 7], ['pimenton', 3 / 7]] },
-  { id: 'calabacin_champinon', nombre: 'Calabacín y champiñón', partes: [['calabacin', 1 / 2], ['champinon', 1 / 2]] },
-  { id: 'brocoli_tomate', nombre: 'Brócoli y tomate', partes: [['brocoli', 3 / 7], ['tomate', 4 / 7]] },
-  { id: 'brocoli', nombre: 'Brócoli', partes: [['brocoli', 1]] },
-  { id: 'calabacin', nombre: 'Calabacín', partes: [['calabacin', 1]] },
-  { id: 'ahuyama', nombre: 'Ahuyama', partes: [['ahuyama', 1]] },
-  { id: 'ensalada', nombre: 'Ensalada (lechuga, pepino, tomate, zanahoria)', partes: [['ensalada', 1]] },
-  { id: 'verduras_cocidas', nombre: 'Verduras (zanahoria, brócoli, habichuela)', partes: [['verduras_cocidas', 1]] },
-  { id: 'espinaca', nombre: 'Espinaca', partes: [['espinaca', 1]], soloAlmuerzoCena: true },
-  { id: 'acelga', nombre: 'Acelga', partes: [['acelga', 1]], soloAlmuerzoCena: true },
-  { id: 'repollo', nombre: 'Repollo', partes: [['repollo', 1]], soloAlmuerzoCena: true },
+import { g, it } from './cantidades.js';
+
+export const VERDURAS_BASE = [
+  { id: 'tomate', nombre: 'Tomate' },
+  { id: 'calabacin', nombre: 'Calabacín' },
+  { id: 'champinon', nombre: 'Champiñón' },
+  { id: 'pimenton', nombre: 'Pimentón' },
+  { id: 'brocoli', nombre: 'Brócoli' },
+  { id: 'ahuyama', nombre: 'Ahuyama' },
+  { id: 'cebollin', nombre: 'Cebollín', aroma: true },
+  { id: 'puerro', nombre: 'Puerro', aroma: true },
+  { id: 'ensalada', nombre: 'Ensalada (lechuga, pepino, tomate, zanahoria)' },
+  { id: 'verduras_cocidas', nombre: 'Verduras (zanahoria, brócoli, habichuela)' },
+  { id: 'espinaca', nombre: 'Espinaca', soloAlmuerzo: true },
+  { id: 'acelga', nombre: 'Acelga', soloAlmuerzo: true },
+  { id: 'repollo', nombre: 'Repollo', soloAlmuerzo: true },
 ];
 
-const r5 = (x) => Math.max(5, Math.round(x / 5) * 5);
+export const MEZCLA_VERDURA = Object.freeze({ max: 3, reparto: 'mismos gramos' });
 
-// Ítems de una verdura para una porción de `gr` gramos en total.
-export function itemsVerdura(v, gr) {
-  return v.partes.map(([food, frac]) => ({ food, q: { g: r5(gr * frac) } }));
+// Mezclas fijas de antes (semanas guardadas, menús): la mezcla equivalente.
+export const ALIAS_VERDURA = {
+  tomate_calabacin: 'tomate+calabacin', tomate_cebollin: 'tomate+cebollin', tomate_puerro: 'tomate+puerro',
+  champinon_tomate: 'tomate+champinon', tomate_pimenton: 'tomate+pimenton', calabacin_champinon: 'calabacin+champinon',
+  brocoli_tomate: 'tomate+brocoli',
+};
+
+// Opciones (componentes) de la ranura de verdura para una porción de `gr` gramos.
+export function opcionesVerdura(gr, { conHojas }) {
+  return VERDURAS_BASE.filter((v) => conHojas || !v.soloAlmuerzo).map((v) => ({
+    id: v.id, nombre: v.nombre, items: [it(v.id, g(gr))],
+    ...(v.aroma ? { peso: 0.3, soloMezcla: true, grupo: 'aroma', aroma: true } : {}),
+  }));
 }

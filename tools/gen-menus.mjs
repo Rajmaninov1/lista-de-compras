@@ -35,7 +35,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DIAS, COMIDAS, defaultDay, diaInicial, semanaInicial, aplicarCambio, ranurasDe, itemsDe, MODOS, platoCercano } from '../public/js/core/menu.js';
+import { DIAS, COMIDAS, defaultDay, diaInicial, semanaInicial, aplicarCambio, ranurasDe, itemsDe, MODOS, platoCercano, cambiosRanura, rasgoDe } from '../public/js/core/menu.js';
 import { PLATOS } from '../public/js/data/lunches.js';
 import { FOOD } from '../public/js/data/foods.js';
 import { EDADES } from '../public/js/data/targets.js';
@@ -108,12 +108,12 @@ export function rasgos(day, topes) {
   const { desayuno: de, cena: ce, almuerzo: al } = day;
   const p = al.ranuras.proteina;
   const out = [
-    [`D:${JSON.stringify(de)}`, topes.comida], [`A:${composicion(day)}`, topes.comida],
+    [`D:${JSON.stringify({ ...de, verdura: rasgoDe('desayuno', day, 'verdura') })}`, topes.comida], [`A:${composicion(day)}`, topes.comida],
     [`C:${JSON.stringify(ce)}`, topes.comida], [`P:${p}`, topes.proteina],
     [`fruta-d:${de.fruta}`, topes.detalle], [`fruta-c:${ce.fruta}`, topes.detalle], [`pan:${de.pan}`, topes.detalle],
     [`fruto:${de.fruto_seco}`, topes.detalle], [`carbo:${al.ranuras.carbohidrato}`, topes.detalle],
-    [`verdura-d:${de.verdura}`, topes.detalle], [`cereal-c:${ce.cereal}`, topes.detalle + 2], [`semilla-c:${ce.semilla}`, topes.detalle + 2],
-    [`verdura-a:${al.ranuras.verdura}`, topes.verduraAlmuerzo], [`hoja:${de.hoja}`, topes.hoja],
+    [`verdura-d:${rasgoDe('desayuno', day, 'verdura')}`, topes.detalle], [`cereal-c:${ce.cereal}`, topes.detalle + 2], [`semilla-c:${ce.semilla}`, topes.detalle + 2],
+    [`verdura-a:${rasgoDe('almuerzo', day, 'verdura')}`, topes.verduraAlmuerzo], [`hoja:${de.hoja}`, topes.hoja],
     [`proteina-d:${de.proteina}`, topes.proteinaDesayuno], [`base:${ce.base}`, topes.base],
   ];
   if (al.ranuras.legumbre !== 'sin_legumbre') out.push([`legumbre:${al.ranuras.legumbre}`, topes.legumbre]);
@@ -394,9 +394,7 @@ function movimientos(day) {
     for (const r of ranurasDe(comida, day)) {
       if (r.editable === false || r.id === 'aceite') continue;
       const actual = comida === 'almuerzo' ? day.almuerzo.ranuras[r.id] : day[comida][r.id];
-      for (const o of r.opciones) {
-        if (o.id !== actual) out.push({ comida, ranura: r.id, opcion: o.id });
-      }
+      for (const id of cambiosRanura(r, actual)) out.push({ comida, ranura: r.id, opcion: id });
     }
   }
   return out;

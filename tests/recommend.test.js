@@ -6,7 +6,7 @@ import { estadosComida, diaValido, OK, toca } from '../public/js/core/compat.js'
 import { sugeridos, panelSemana, mejorCambioDia, optimizarDia, claveCambio } from '../public/js/core/recommend.js';
 import { valorNotaDia } from '../public/js/core/score.js';
 import { HOGAR_POR_DEFECTO } from '../public/js/core/household.js';
-import { cambioQueRompe, cambioPermitido, empeorar } from './escenario.mjs';
+import { cambioQueRompe, cambioPermitido, empeorar, destino } from './escenario.mjs';
 
 const H = HOGAR_POR_DEFECTO;
 
@@ -26,15 +26,15 @@ test('T14: «Sugerido» marca ✅ que suben ≥ 1 punto, las 2 mejores, ignorand
         assert.ok(s.length <= 2);
         for (const o of s) {
           assert.equal(ops[o], OK);
-          assert.ok(valorNotaDia(aplicarCambio(day, { comida: c, ranura, opcion: o }), d, H) - base >= 1);
+          assert.ok(valorNotaDia(aplicarCambio(day, { comida: c, ranura, opcion: destino(day, c, ranura, o) }), d, H) - base >= 1);
           probadas++;
         }
         // Ninguna no marcada supera a la peor marcada.
         if (s.length === 2) {
-          const peor = Math.min(...s.map((o) => valorNotaDia(aplicarCambio(day, { comida: c, ranura, opcion: o }), d, H)));
+          const peor = Math.min(...s.map((o) => valorNotaDia(aplicarCambio(day, { comida: c, ranura, opcion: destino(day, c, ranura, o) }), d, H)));
           for (const [o, e] of Object.entries(ops)) {
             if (e !== OK || s.includes(o)) continue;
-            assert.ok(valorNotaDia(aplicarCambio(day, { comida: c, ranura, opcion: o }), d, H) <= peor + 1e-9);
+            assert.ok(valorNotaDia(aplicarCambio(day, { comida: c, ranura, opcion: destino(day, c, ranura, o) }), d, H) <= peor + 1e-9);
           }
         }
       }

@@ -527,3 +527,4 @@ body.modo-super .progreso progress { display: none; }
   .tarjeta-acciones .btn-primario { flex: 1; padding: 0.5rem 0.25rem; }
   .menu-cab { gap: 0.5rem; }
 }
+.ranura-ayuda { margin: -0.25rem 0 0.5rem; font-size: 0.85rem; color: var(--muted); }

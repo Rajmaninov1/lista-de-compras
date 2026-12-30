@@ -3,7 +3,7 @@
 import { h, icon, sr, btn, restaurarFoco } from './dom.js';
 import {
   DIAS, DIA_NOMBRE, DIA_CORTO, COMIDAS, COMIDA_NOMBRE, ranurasDe, seleccionDe, nombreOpcion, etiquetaRanura,
-  aplicarCambio, nombreAlmuerzo } from '../core/menu.js';
+  aplicarCambio, nombreAlmuerzo, buscarOpcion } from '../core/menu.js';
 import { diaValido, faltaOmega3, almuerzosCompatibles, solucionesDia, toca } from '../core/compat.js';
 import { valorNotaDia, notaSemana, mostrar } from '../core/score.js';
 import { candidatosDia, seleccionarPanel, optimizarDia } from '../core/recommend.js';
@@ -154,7 +154,7 @@ function textoComida(app, dia, comida) {
   const day = app.dias()[dia];
   const sel = seleccionDe(comida, day);
   const partes = ranurasDe(comida, day).filter((r) => r.editable !== false).map((r) => {
-    const o = r.opciones.find((x) => x.id === sel[r.id]);
+    const o = buscarOpcion(r, sel[r.id]);
     return o && !o.vacia ? o.nombre : null;
   }).filter(Boolean);
   return partes.join('\u00a0· '); // el punto queda al final de la línea, nunca al principio

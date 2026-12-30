@@ -23,6 +23,7 @@ import {
 import { reparto, REPARTO_DEFECTO } from '../public/js/core/portions.js';
 import { costoDia, costoSemana, precioVigente, PRECIOS } from '../tools/precios.mjs';
 import { PRECIO_G } from '../public/js/data/precios.js';
+import { destino } from './escenario.mjs';
 
 const H = HOGAR_POR_DEFECTO;
 
@@ -232,7 +233,7 @@ test('T19: «Sugerido» no marca opciones repetitivas', () => {
     const est = estadosComida(dias[d], d, H, 'almuerzo');
     for (const [r, ops] of Object.entries(est)) {
       for (const o of sugeridos(dias[d], d, H, 'almuerzo', r, ops, dias)) {
-        const d2 = aplicarCambio(dias[d], { comida: 'almuerzo', ranura: r, opcion: o });
+        const d2 = aplicarCambio(dias[d], { comida: 'almuerzo', ranura: r, opcion: destino(dias[d], 'almuerzo', r, o) });
         assert.ok(!esRepetitivo(dias, d, d2), `${d} ${r}=${o}`);
       }
     }

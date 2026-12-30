@@ -8,6 +8,7 @@ import { NUTRIENTS } from '../public/js/data/nutrients.js';
 import { DESAYUNO } from '../public/js/data/breakfast.js';
 import { CENA } from '../public/js/data/dinner.js';
 import { PLATOS, DIA_PLATO, PLATO } from '../public/js/data/lunches.js';
+import { buscarOpcion } from '../public/js/core/menu.js';
 
 const COMIDAS = [
   ['desayuno', DESAYUNO.ranuras],
@@ -21,7 +22,7 @@ test('ids referenciados existen y cada ranura tiene su opción por defecto', () 
     for (const it of o.items) assert.ok(FOOD[it.food], `${c}.${r.id}.${o.id}: alimento ${it.food}`);
   }
   for (const [c, rs] of COMIDAS) {
-    for (const r of rs) assert.ok(r.opciones.some((o) => o.id === r.porDefecto), `${c}.${r.id} sin opción por defecto`);
+    for (const r of rs) assert.ok(buscarOpcion(r, r.porDefecto), `${c}.${r.id} sin opción por defecto`);
   }
   for (const pid of Object.values(DIA_PLATO)) assert.ok(PLATO[pid]);
 });

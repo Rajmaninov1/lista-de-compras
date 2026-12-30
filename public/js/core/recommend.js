@@ -2,7 +2,7 @@
 // Todas comparan notas sin redondear, solo proponen días válidos y respetan los límites
 // de variedad de la semana (cambios repetitivos).
 
-import { DIAS, aplicarCambio, ranurasDe, seleccionDe, PLATOS } from './menu.js';
+import { DIAS, aplicarCambio, ranurasDe, seleccionDe, PLATOS, tocarOpcion, rasgoDe } from './menu.js';
 import { diaValido, cambiosDe, compararCatalogo, toca, OK } from './compat.js';
 import { valorNotaDia } from './score.js';
 import { costoDia } from './costs.js';
@@ -30,13 +30,13 @@ const EDITABLES = {
 
 // Composición del almuerzo: la tupla de opciones elegidas, sea cual sea el id del plato.
 export function composicion(day) {
-  return RANURAS_COMPOSICION.map((k) => day.almuerzo.ranuras[k]).join('|');
+  return RANURAS_COMPOSICION.map((k) => rasgoDe('almuerzo', day, k)).join('|');
 }
 
 // Claves que un día aporta a los recuentos semanales.
 export function clavesDia(day) {
   const k = [`A:${composicion(day)}`, `P:${day.almuerzo.ranuras.proteina}`];
-  for (const c of ['desayuno', 'cena']) for (const r of EDITABLES[c]) if (!POLVOS.has(day[c][r])) k.push(`O:${c}.${r}=${day[c][r]}`);
+  for (const c of ['desayuno', 'cena']) for (const r of EDITABLES[c]) if (!POLVOS.has(day[c][r])) k.push(`O:${c}.${r}=${rasgoDe(c, day, r)}`);
   return k;
 }
 
@@ -88,9 +88,13 @@ export function sugeridos(day, dia, hogar, comida, ranura, estados, dias = null)
   const base = valorNotaDia(day, dia, hogar);
   const pendiente = !diaValido(day, dia, hogar);
   const cands = [];
-  for (const [opcion, e] of Object.entries(estados)) {
+  const r = ranura === 'plato' ? null : ranurasDe(comida, day).find((x) => x.id === ranura);
+  const destino = (clave) => (r?.mezcla ? tocarOpcion(r, seleccionDe(comida, day)[ranura], clave) : clave);
+  for (const [clave, e] of Object.entries(estados)) {
     if (e !== OK) continue;
-    const c = { comida, ranura, opcion };
+    const opcion = destino(clave);
+    if (!opcion) continue;
+    const c = { comida, ranura, opcion, clave };
     const d2 = aplicarCambio(day, c);
     const n = valorNotaDia(d2, dia, hogar);
     const rep = dias ? esRepetitivo({ ...dias, [dia]: day }, dia, d2) : false;
@@ -101,9 +105,9 @@ export function sugeridos(day, dia, hogar, comida, ranura, estados, dias = null)
     const noRep = cands.filter((x) => !x.rep);
     const lista = noRep.length ? noRep : cands;
     if (!lista.length) return [];
-    return [ordenar(day, lista)[0].c.opcion];
+    return [ordenar(day, lista)[0].c.clave];
   }
-  return ordenar(day, cands.filter((x) => !x.rep && x.ganancia >= 1)).slice(0, 2).map((x) => x.c.opcion);
+  return ordenar(day, cands.filter((x) => !x.rep && x.ganancia >= 1)).slice(0, 2).map((x) => x.c.clave);
 }
 
 // Candidatos del panel para un día: válidos, ≥ 2 puntos, no descartados, respetando pines.

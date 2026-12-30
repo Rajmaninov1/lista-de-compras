@@ -1,7 +1,7 @@
 // Motor de compatibilidad (§7): validez del día, vecinos de 1 paso, estados ✅/🟡/🔒 y soluciones.
 
 import {
-  DIAS, COMIDAS, PLATOS, ranurasDe, seleccionDe, aplicarCambio, diaInicial, claveComida,
+  DIAS, COMIDAS, PLATOS, ranurasDe, seleccionDe, aplicarCambio, diaInicial, claveComida, cambiosRanura, tocarOpcion, idsDe,
 } from './menu.js';
 import { nutrientesDia } from './nutrition.js';
 import { cumple, cumpleSemana } from './thresholds.js';
@@ -36,7 +36,7 @@ export function cambiosDe(day, { excluir = null, conPlato = true } = {}) {
     for (const r of ranurasDe(comida, day)) {
       if (r.editable === false) continue;
       if (excluir && excluir.comida === comida && excluir.ranura === r.id) continue;
-      for (const o of r.opciones) if (o.id !== sel[r.id]) out.push({ comida, ranura: r.id, opcion: o.id });
+      for (const id of cambiosRanura(r, sel[r.id])) out.push({ comida, ranura: r.id, opcion: id });
     }
   }
   return out;
@@ -69,7 +69,9 @@ function ordenCatalogo(day, c) {
   if (c.ranura === 'plato') return [ci, -1, PLATOS.findIndex((p) => p.id === c.opcion)];
   const rs = ranurasDe(c.comida, day);
   const ri = rs.findIndex((r) => r.id === c.ranura);
-  const oi = rs[ri].opciones.findIndex((o) => o.id === c.opcion);
+  // Mezcla: el lugar de su primer componente, después de él solo.
+  const ids = idsDe(c.opcion);
+  const oi = rs[ri].opciones.findIndex((o) => o.id === ids[0]) + (ids.length - 1) * 0.01;
   return [ci, ri, oi];
 }
 
@@ -130,7 +132,11 @@ export function estadosComida(day, dia, hogar, comida) {
     if (r.editable === false) continue;
     res[r.id] = {};
     for (const o of r.opciones) {
-      res[r.id][o.id] = o.id === sel[r.id] ? null : estadoOpcion(day, dia, hogar, comida, r.id, o.id).estado;
+      if (r.mezcla) {
+        // Con mezcla, el estado de un componente es el de marcarlo o desmarcarlo (null: no se puede).
+        const t = tocarOpcion(r, sel[r.id], o.id);
+        res[r.id][o.id] = t ? estadoOpcion(day, dia, hogar, comida, r.id, t).estado : null;
+      } else res[r.id][o.id] = o.id === sel[r.id] ? null : estadoOpcion(day, dia, hogar, comida, r.id, o.id).estado;
     }
   }
   return res;
