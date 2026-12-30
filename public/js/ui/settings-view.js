@@ -1,7 +1,7 @@
 // Vista Ajustes (§10): personas, kcal, género, suplementos, restablecer.
 
 import { EXCLUSIONES, EXCLUSION_NOMBRE } from '../data/exclusiones.js';
-import { h, icon, sr, btn, uid } from './dom.js';
+import { h, icon, sr, btn, uid, rovingGroup } from './dom.js';
 import { DIAS, DIA_NOMBRE, DIA_CORTO, COMIDAS, COMIDA_NOMBRE, MODO_NOMBRE } from '../core/menu.js';
 import { MAX_PERSONAS, parsearKcal, acotar, PESO_MIN, PESO_MAX, ESTATURA_MIN, ESTATURA_MAX, PROT_POR_KG, enCasa, comidasFuera } from '../core/household.js';
 import { kcalSugeridas, admiteObjetivo, ACTIVIDADES, ACTIVIDAD_NOMBRE, OBJETIVOS, OBJETIVO_NOMBRE } from '../core/calorias.js';
@@ -214,7 +214,40 @@ function seccionFuera(p, i, actualizar) {
     }))))));
 }
 
+// ── Selector de personas: una pestaña por persona (nombre y resumen) y «Añadir» al final; debajo, una
+// sola tarjeta con la persona elegida. La elección se guarda mientras la página esté abierta.
+let personaElegida = null;
+let elegirNueva = false; // tras «Añadir persona», se elige la nueva
+
+const resumenPersona = (p) => [p.genero === 'M' ? 'Mujer' : 'Hombre', p.anios !== null ? `${p.anios} años` : null, `${num(p.kcal)} kcal`].filter(Boolean).join(' · ');
+
+function selectorPersonas(personas, iSel, anadir) {
+  const tabs = h('div', { class: 'personas-tabs', role: 'tablist', 'aria-labelledby': 'personas-titulo' },
+    personas.map((p, i) => h('button', {
+      type: 'button', role: 'tab', id: `tab-persona-${p.id}`, class: 'persona-tab', 'aria-selected': String(i === iSel),
+      'aria-controls': 'persona-panel', tabindex: i === iSel ? '0' : '-1', 'data-roving': '', 'data-fk': `elegir-persona-${p.id}`,
+      onclick: () => { if (personaElegida !== p.id) { personaElegida = p.id; refrescarAjustes(); } },
+    },
+    h('span', { class: 'persona-tab-nombre' }, p.revisar ? icon('alert') : null, nombreDe(p, i)),
+    h('span', { class: 'persona-tab-meta', text: resumenPersona(p) }))));
+  rovingGroup(tabs);
+  const lleno = personas.length >= MAX_PERSONAS;
+  const nueva = h('button', {
+    type: 'button', class: 'persona-tab persona-tab-nueva', disabled: lleno, 'data-fk': 'anadir-tab', onclick: anadir,
+    title: lleno ? `Máximo ${MAX_PERSONAS} personas` : undefined,
+  }, icon('plus'), h('span', { text: 'Añadir' }));
+  const marco = h('div', { class: 'personas-selector' }, tabs, nueva);
+  // La pestaña elegida queda a la vista cuando hay muchas personas.
+  requestAnimationFrame(() => marco.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+  return h('div', { class: 'personas-cabecera' }, marco,
+    personas.length > 1 ? h('p', { class: 'nota-campo' }, `${personas.length} personas. Elige una para ver y cambiar sus datos`,
+      personas.length > 2 ? h('span', { class: 'solo-movil', text: '; desliza para ver todas' }) : null, '.') : null);
+}
+
+let refrescarAjustes = () => {};
+
 export function renderAjustes(app, root) {
+  refrescarAjustes = () => app.render();
   const personas = app.hogar();
   const ctx = {
     refrescar: () => app.render(),
@@ -234,14 +267,27 @@ export function renderAjustes(app, root) {
       });
       stepper.set(p.id, { entryId, prevPila, timer: setTimeout(() => stepper.delete(p.id), 1000) });
     },
-    quitar: (p, i) => app.commit((st) => S.quitarPersona(st, p.id), `Quitar ${nombreDe(p, i)}`, { aviso: avisoHogar(`${nombreDe(p, i)} quitada`) }),
+    quitar: (p, i) => {
+      // Al quitar, queda elegida la persona anterior (o la siguiente si era la primera).
+      const vecina = personas[i - 1] ?? personas[i + 1];
+      if (vecina) personaElegida = vecina.id;
+      app.commit((st) => S.quitarPersona(st, p.id), `Quitar ${nombreDe(p, i)}`, { aviso: avisoHogar(`${nombreDe(p, i)} quitada`) });
+    },
   };
+  const anadir = () => {
+    elegirNueva = true;
+    app.commit((st) => S.anadirPersona(st), 'Añadir persona', { aviso: avisoHogar('Persona añadida') });
+  };
+  if (elegirNueva) { personaElegida = personas[personas.length - 1].id; elegirNueva = false; }
+  if (!personas.some((p) => p.id === personaElegida)) personaElegida = personas[0].id;
+  const iSel = personas.findIndex((p) => p.id === personaElegida);
   root.append(h('h1', { tabindex: '-1', text: 'Ajustes' }));
-  root.append(h('h2', { class: 'ajustes-sub', text: 'Personas del hogar' }));
-  root.append(h('ul', { class: 'personas' }, personas.map((p, i) => tarjetaPersona(ctx, p, i, personas.length))));
+  root.append(h('h2', { class: 'ajustes-sub', id: 'personas-titulo', text: 'Personas del hogar' }));
+  root.append(selectorPersonas(personas, iSel, anadir));
+  root.append(h('ul', { class: 'personas personas-una', id: 'persona-panel', role: 'tabpanel', 'aria-labelledby': `tab-persona-${personaElegida}` },
+    tarjetaPersona(ctx, personas[iSel], iSel, personas.length)));
   root.append(btn('Añadir persona', {
-    icon: 'plus', attrs: { disabled: personas.length >= MAX_PERSONAS, 'data-fk': 'anadir' },
-    onClick: () => app.commit((st) => S.anadirPersona(st), 'Añadir persona', { aviso: avisoHogar('Persona añadida') }),
+    icon: 'plus', attrs: { disabled: personas.length >= MAX_PERSONAS, 'data-fk': 'anadir' }, onClick: anadir,
   }));
   const pend = app.pendientes();
   if (pend.length) {

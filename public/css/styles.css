@@ -563,3 +563,26 @@ body.modo-super .progreso progress { display: none; }
 .insignia-etiqueta { font-size: 0.7rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .insignia-semana.insignia-boton { border-width: 2px; border-color: var(--primary); }
 .det-alcance { margin: 0 0 0.75rem; color: var(--muted); font-size: 0.9rem; }
+/* Selector de personas (Ajustes): pestañas que se desplazan en horizontal si hay muchas. */
+.personas-cabecera { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.75rem; }
+.personas-selector { display: flex; gap: 0.5rem; overflow-x: auto; padding: 2px 2px 0.4rem; scroll-snap-type: x proximity; }
+.personas-tabs { display: flex; gap: 0.5rem; }
+.persona-tab { flex: 0 0 auto; scroll-snap-align: start; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.1rem;
+  min-height: 52px; max-width: 11rem; padding: 0.4rem 0.8rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.persona-tab-nombre { display: inline-flex; align-items: center; gap: 0.3rem; font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.persona-tab-nombre .icon { width: 1rem; height: 1rem; flex: none; }
+.persona-tab-meta { font-size: 0.75rem; color: var(--muted); white-space: nowrap; }
+.persona-tab[aria-selected="true"] { border: 2px solid var(--primary); padding: calc(0.4rem - 1px) calc(0.8rem - 1px); background: color-mix(in srgb, var(--primary) 10%, var(--surface)); }
+.persona-tab-nueva { flex-direction: row; align-items: center; gap: 0.35rem; border-style: dashed; color: var(--primary); font-weight: 600; }
+.persona-tab-nueva:disabled { color: var(--muted); cursor: not-allowed; }
+.vista-ajustes .personas.personas-una { display: flex; }
+@media (min-width: 900px) {
+  .personas-selector { flex-wrap: wrap; overflow-x: visible; }
+  .personas-tabs { display: contents; }
+  .vista-ajustes .personas.personas-una { max-width: 46rem; }
+}
+/* Móvil: un degradado en el borde derecho indica que hay más pestañas al desplazar. */
+@media (max-width: 899px) {
+  .personas-selector { mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent); padding-right: 1.5rem; }
+}
+@media (min-width: 900px) { .solo-movil { display: none; } }

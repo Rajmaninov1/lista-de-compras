@@ -421,6 +421,24 @@ try {
   assert.equal(await page.locator('[data-fk="excluir-pescado"]').getAttribute('aria-pressed'), 'false');
   paso('ajustes: sin pescado repara la semana y la lista; deshacer lo devuelve');
 
+  // Ajustes: selector de personas (una sola tarjeta; añadir desde el selector la elige; quitar elige la vecina)
+  const nTabs = await page.locator('.persona-tab[role="tab"]').count();
+  assert.equal(await page.locator('.persona').count(), 1, 'una sola tarjeta');
+  await page.locator('[data-fk="anadir-tab"]').click();
+  await page.locator('.aviso', { hasText: 'Persona añadida' }).waitFor();
+  assert.equal(await page.locator('.persona-tab[role="tab"]').count(), nTabs + 1);
+  assert.equal(await page.locator('.persona-tab[role="tab"]').last().getAttribute('aria-selected'), 'true', 'la nueva queda elegida');
+  await page.locator('.persona-tab[role="tab"]').nth(1).click();
+  assert.equal(await page.locator('.persona-tab[role="tab"]').nth(1).getAttribute('aria-selected'), 'true');
+  await page.locator('.persona-tab[role="tab"]').last().click();
+  await page.screenshot({ path: join(SHOTS, 'ajustes-personas-390.png') });
+  await page.locator('.persona [data-fk^="quitar-"]').click();
+  await page.locator('.aviso', { hasText: 'quitada' }).waitFor();
+  assert.equal(await page.locator('.persona-tab[role="tab"]').count(), nTabs);
+  assert.equal(await page.locator('.persona-tab[role="tab"]').last().getAttribute('aria-selected'), 'true', 'queda elegida la anterior');
+  await page.locator('.persona-tab[role="tab"]').first().click();
+  paso('ajustes: selector de personas (añadir, elegir y quitar)');
+
   // Ajustes: reparto de las comidas (preset y personalizado, con validación de la suma)
   await page.locator('[data-fk="reparto-almuerzo_fuerte"]').click();
   await page.locator('.aviso', { hasText: 'Reparto de las comidas: 30/45/25 %' }).waitFor();
