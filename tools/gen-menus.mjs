@@ -35,7 +35,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DIAS, COMIDAS, defaultDay, diaInicial, semanaInicial, aplicarCambio, ranurasDe, itemsDe, MODOS, platoCercano, cambiosRanura, rasgoDe } from '../public/js/core/menu.js';
+import { DIAS, COMIDAS, defaultDay, diaInicial, semanaInicial, aplicarCambio, ranurasDe, itemsDe, MODOS, platoCercano, cambiosRanura, rasgoDe, idsDe } from '../public/js/core/menu.js';
 import { PLATOS } from '../public/js/data/lunches.js';
 import { FOOD } from '../public/js/data/foods.js';
 import { EDADES } from '../public/js/data/targets.js';
@@ -117,7 +117,8 @@ export function rasgos(day, topes) {
     [`proteina-d:${de.proteina}`, topes.proteinaDesayuno], [`base:${ce.base}`, topes.base],
   ];
   if (al.ranuras.legumbre !== 'sin_legumbre') out.push([`legumbre:${al.ranuras.legumbre}`, topes.legumbre]);
-  if (de.fruta === ce.fruta) out.push(['fruta-doble', topes.frutaDoble]);
+  // La misma fruta en el desayuno y en la cena (también si va dentro de una mezcla).
+  if (idsDe(de.fruta).some((x) => idsDe(ce.fruta).includes(x))) out.push(['fruta-doble', topes.frutaDoble]);
   if (topes.verduraSemana !== Infinity) for (const x of verdurasDia(day)) out.push([`verdura:${x}`, topes.verduraSemana]);
   return out.filter(([, tope]) => tope !== Infinity);
 }

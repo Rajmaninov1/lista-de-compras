@@ -7,3 +7,6 @@ export const g = (x) => ({ q: { g: x } });
 export const u = (x, tam) => ({ q: tam ? { u: x, tam } : { u: x } });
 export const it = (food, q) => ({ food, ...q });
 export const opt = (id, nombre, ...items) => ({ id, nombre, items });
+
+// Fruta del desayuno y de la cena: hasta tres, en partes iguales de las kcal (core/menu.js).
+export const MEZCLA_FRUTA = Object.freeze({ max: 3, reparto: 'mismas kcal' });

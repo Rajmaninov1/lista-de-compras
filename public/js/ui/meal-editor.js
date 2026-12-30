@@ -16,9 +16,7 @@ import { etiquetaCambio, avisoNota, listaSoluciones } from './menu-view.js';
 const MOTIVO = 'No combina con lo elegido hoy';
 const LLENO = 'lleno'; // ranura con mezcla completa: hay que quitar un componente para elegir otro
 // Texto de ayuda de una ranura con mezcla.
-const ayudaMezcla = (r) => (r.mezcla.reparto === 'mismas kcal'
-  ? `Puedes combinar ${r.mezcla.max}, mitad y mitad.`
-  : `Puedes combinar hasta ${r.mezcla.max}, en partes iguales.`);
+const ayudaMezcla = (r) => `Puedes combinar hasta ${r.mezcla.max}, en partes iguales.`;
 
 function ordenarIds(opciones, estados, sugs) {
   const grupo = (id) => (sugs.includes(id) ? 0 : estados[id] === OK || estados[id] === null ? 1 : estados[id] === CAMBIO ? 2 : 3);

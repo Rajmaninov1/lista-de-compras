@@ -1,7 +1,7 @@
 // Cena: tazón lácteo con proteína, cereal, semilla y fruta (sin verdura).
 // Cada opción trae la porción de referencia para un adulto de REF_KCAL (core/portions.js).
 
-import { g, u, it, opt } from './cantidades.js';
+import { g, u, it, opt, MEZCLA_FRUTA } from './cantidades.js';
 
 export const CENA = {
   id: 'cena',
@@ -57,6 +57,7 @@ export const CENA = {
     {
       id: 'fruta', etiqueta: 'Fruta', porDefecto: 'banano', editable: true,
       criterio: 'mismas kcal',
+      mezcla: MEZCLA_FRUTA,
       opciones: [
         opt('banano', 'Banano', it('banano', u(1, 'mediano'))),
         opt('fresa', 'Fresa', it('fresa', g(335))),

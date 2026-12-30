@@ -5,7 +5,7 @@
 //   proteínas → mismos gramos de proteína.
 
 import { opcionesVerdura, MEZCLA_VERDURA, ALIAS_VERDURA } from './verduras.js';
-import { g, u, it, opt } from './cantidades.js';
+import { g, u, it, opt, MEZCLA_FRUTA } from './cantidades.js';
 
 export const DESAYUNO = {
   id: 'desayuno',
@@ -39,9 +39,9 @@ export const DESAYUNO = {
     {
       id: 'pan', etiqueta: 'Pan o cereal', porDefecto: 'pan_integral', editable: true,
       criterio: 'mismas kcal',
-      // Hasta dos, mitad y mitad de las kcal (p. ej. arepa y avena). No se mezclan entre sí las dos avenas
-      // ni los panes de trigo (pan tajado, tostadas, tortilla).
-      mezcla: { max: 2, reparto: 'mismas kcal' },
+      // Hasta tres, en partes iguales de las kcal (p. ej. arepa y avena). No se mezclan entre sí las dos
+      // avenas ni los panes de trigo (pan tajado, tostadas, tortilla).
+      mezcla: { max: 3, reparto: 'mismas kcal' },
       opciones: [
         { ...opt('pan_integral', 'Pan tajado integral', it('pan_integral', g(69))), grupo: 'trigo' },
         opt('arepa_maiz', 'Arepa de maíz blanco', it('arepa_maiz', g(80))),
@@ -67,6 +67,7 @@ export const DESAYUNO = {
     {
       id: 'fruta', etiqueta: 'Fruta', porDefecto: 'guayaba', editable: true,
       criterio: 'mismas kcal',
+      mezcla: MEZCLA_FRUTA,
       opciones: [
         opt('guayaba', 'Guayaba', it('guayaba', g(100))),
         opt('naranja', 'Naranja', it('naranja', g(145))),

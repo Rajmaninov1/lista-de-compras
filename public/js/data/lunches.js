@@ -18,7 +18,7 @@ export const RANURAS_ALMUERZO = [
   { id: 'aceite', etiqueta: 'Aceite', editable: false },
 ];
 
-// Catálogo de opciones por ranura. El carbohidrato admite mezcla de dos, mitad y mitad de las kcal
+// Catálogo de opciones por ranura. El carbohidrato admite mezcla de hasta tres, en partes iguales de las kcal
 // (arroz integral y papa, quinua y arroz…): ver MEZCLA_CARBO. La pasta y las tortillas van solas.
 const CARBOS = [
   { id: 'arroz_integral', nombre: 'Arroz integral', food: 'arroz_integral' },
@@ -32,8 +32,8 @@ const CARBOS = [
   { id: 'platano', nombre: 'Plátano maduro', food: 'platano' },
   { id: 'yuca', nombre: 'Yuca', food: 'yuca' },
 ];
-export const MEZCLA_CARBO = Object.freeze({ max: 2, reparto: 'mismas kcal' });
-// Mezclas fijas de antes (semanas guardadas, menús): la mezcla equivalente (ahora mitad y mitad).
+export const MEZCLA_CARBO = Object.freeze({ max: 3, reparto: 'mismas kcal' });
+// Mezclas fijas de antes (semanas guardadas, menús): la mezcla equivalente (ahora en partes iguales).
 export const ALIAS_CARBO = {
   quinua_arroz_integral: 'arroz_integral+quinua', arroz_integral_papa: 'arroz_integral+papa',
   arroz_blanco_papa: 'arroz_blanco+papa', arroz_blanco_platano: 'arroz_blanco+platano',

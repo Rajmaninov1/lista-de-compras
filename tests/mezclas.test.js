@@ -19,13 +19,20 @@ test('una mezcla reparte la porción: verduras en partes iguales, aromáticos 0,
   const mix = gramosDe(buscarOpcion(CARBO, 'arroz_integral+papa'));
   assert.ok(Math.abs(mix.arroz_integral - solo.arroz_integral / 2) <= 5);
   assert.ok(buscarOpcion(PAN, 'arepa_amarilla+avena'), 'arepa amarilla con avena');
+  assert.ok(buscarOpcion(PAN, 'arepa_maiz+avena+mazorca'), 'tres cereales');
+  assert.ok(buscarOpcion(CARBO, 'arroz_integral+papa+yuca'), 'tres carbohidratos');
+  const FD = ranura('desayuno', 'fruta');
+  const FC = ranura('cena', 'fruta');
+  assert.deepEqual(gramosDe(buscarOpcion(FD, 'guayaba+papaya')), { guayaba: 50, papaya: 80 });
+  assert.equal(buscarOpcion(FC, 'banano+fresa+mora').nombre, 'Banano, fresa y mora');
+  assert.equal(buscarOpcion(FC, 'banano+fresa+mango+mora'), undefined);
 });
 
 test('mezclas no válidas: más del máximo, desordenadas, aromático solo o doble, pasta, dos avenas', () => {
   for (const id of ['tomate+calabacin+champinon+brocoli', 'calabacin+tomate', 'cebollin', 'tomate+cebollin+puerro']) {
     assert.equal(buscarOpcion(VD, id), undefined, id);
   }
-  for (const id of ['arroz_integral+papa+yuca', 'arroz_integral+pasta_integral', 'tortillas+papa']) assert.equal(buscarOpcion(CARBO, id), undefined, id);
+  for (const id of ['arroz_integral+papa+platano+yuca', 'arroz_integral+pasta_integral', 'tortillas+papa']) assert.equal(buscarOpcion(CARBO, id), undefined, id);
   assert.equal(buscarOpcion(PAN, 'avena+avena_cacao'), undefined);
   assert.equal(buscarOpcion(PAN, 'pan_integral+tostadas_integrales'), undefined);
 });

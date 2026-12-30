@@ -29,16 +29,18 @@ const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // Martes: una fruta y una verdura del desayuno distintas de las del menú que dejan el día válido.
 const okDe = (day, ranura) => Object.entries(estadosComida(day, 'mar', HG, 'desayuno')[ranura]).filter(([, e]) => e === OK).map(([o]) => o);
 const MAR = VAR.mar;
-const FRUTA0 = nomD(MAR, 'fruta', MAR.desayuno.fruta);
+// La fruta también admite mezcla: FRUTA0 es el chip de un componente del menú; tocar frutaId la cambia.
+const FRUTA0 = nomD(MAR, 'fruta', MAR.desayuno.fruta.split('+')[0]);
 const frutaId = okDe(MAR, 'fruta')[0];
-const MAR1 = aplicarCambio(MAR, { comida: 'desayuno', ranura: 'fruta', opcion: frutaId });
+const MAR1 = aplicarCambio(MAR, { comida: 'desayuno', ranura: 'fruta', opcion: destino(MAR, 'desayuno', 'fruta', frutaId) });
+const FRUTA_SEL = nomD(MAR1, 'fruta', MAR1.desayuno.fruta); // nombre de la fruta resultante
 // La verdura admite mezcla: se marca un componente que no está (la selección pasa a incluirlo) o, si la
 // mezcla ya está completa, se desmarca uno.
 const enMezcla = (o) => MAR1.desayuno.verdura.split('+').includes(o);
 const okVerdura = okDe(MAR1, 'verdura').filter((o) => !/\(/.test(nomD(MAR1, 'verdura', o)));
 const verduraId = okVerdura.find((o) => !enMezcla(o)) ?? okVerdura[0];
 const MARCA = enMezcla(verduraId) ? 'false' : 'true'; // aria-pressed del componente tras tocarlo
-const FRUTA = nomD(MAR, 'fruta', frutaId);
+const FRUTA = nomD(MAR, 'fruta', frutaId); // chip del componente
 const VERDURA = nomD(MAR1, 'verdura', verduraId); // chip del componente
 const VERDURA_DEST = destino(MAR1, 'desayuno', 'verdura', verduraId);
 const VERDURA_SEL = nomD(MAR1, 'verdura', VERDURA_DEST); // nombre de la selección resultante
@@ -245,10 +247,11 @@ try {
   // Teclado: las flechas solo mueven el foco
   const grupoFruta = page.locator('[role="dialog"] section.ranura', { hasText: 'Fruta' }).locator('.chips').first();
   await grupoFruta.locator('[tabindex="0"]').focus();
-  const antes = await grupoFruta.locator('[aria-pressed="true"]').textContent();
+  const elegidas = async () => (await grupoFruta.locator('[aria-pressed="true"]').allTextContents()).join('|');
+  const antes = await elegidas();
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
-  assert.equal(await grupoFruta.locator('[aria-pressed="true"]').textContent(), antes);
+  assert.equal(await elegidas(), antes);
   paso('teclado: flechas mueven el foco sin elegir');
 
   // Esc cierra y el foco vuelve a la fila
@@ -364,7 +367,7 @@ try {
   await page.reload();
   await page.locator('[data-fk="nav-menu"]').click();
   await page.getByRole('button', { name: /^Ma, martes/ }).click();
-  assert.match(await page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), new RegExp(esc(FRUTA)));
+  assert.match(await page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), new RegExp(esc(FRUTA_SEL)));
   paso('persistencia tras recargar');
 
   // Ajustes: kcal con separador de miles
@@ -415,7 +418,7 @@ try {
   await otro.page.locator('[data-fk="importar-aplicar"]').click();
   await otro.page.getByRole('heading', { name: 'Semana del 14 al 20 de dic.' }).waitFor();
   await otro.page.getByRole('button', { name: /^Ma, martes/ }).click();
-  assert.match(await otro.page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), new RegExp(`${esc(VERDURA_SEL)}.*${esc(FRUTA)}`));
+  assert.match(await otro.page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), new RegExp(`${esc(VERDURA_SEL)}.*${esc(FRUTA_SEL)}`));
   await otro.page.locator('[data-fk="nav-ajustes"]').click();
   assert.equal(await otro.page.locator('.kcal-input').first().inputValue(), '1.900');
   await otro.ctx.close();
@@ -432,7 +435,7 @@ try {
   assert.match(await page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), new RegExp(esc(nomD(VAR.lun, 'fruta', VAR.lun.desayuno.fruta))));
   // El martes conserva lo que se fijó en el editor (fruta y verdura)
   await page.getByRole('button', { name: /^Ma, martes/ }).click();
-  assert.match(await page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), new RegExp(`${esc(VERDURA_SEL)}.*${esc(FRUTA)}`));
+  assert.match(await page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), new RegExp(`${esc(VERDURA_SEL)}.*${esc(FRUTA_SEL)}`));
   assert.equal(await page.locator('.kcal-input').count(), 0);
   paso('el lunes 03:00 reinicia el menú, conserva el hogar y los elementos fijados');
   await ctx.close();

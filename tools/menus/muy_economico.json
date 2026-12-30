@@ -2,60 +2,60 @@
  "menu": {
   "desayuno": {
    "lun": {
-    "verdura": "ahuyama+cebollin",
+    "verdura": "brocoli+puerro",
     "hoja": "repollo",
     "proteina": "huevos",
     "pan": "avena_cacao",
-    "fruto_seco": "semillas_girasol",
+    "fruto_seco": "mani",
     "fruta": "banano"
    },
    "mar": {
-    "verdura": "calabacin+cebollin",
+    "verdura": "calabacin",
     "hoja": "repollo",
     "proteina": "huevos",
-    "pan": "arepa_maiz",
-    "fruto_seco": "mani",
-    "fruta": "guayaba"
+    "pan": "avena",
+    "fruto_seco": "semillas_girasol",
+    "fruta": "guayaba+banano"
    },
    "mie": {
-    "verdura": "calabacin+cebollin+ensalada",
+    "verdura": "calabacin+ensalada",
     "hoja": "repollo",
     "proteina": "huevos",
-    "pan": "arepa_maiz+avena",
-    "fruto_seco": "mani",
-    "fruta": "banano"
+    "pan": "pan_integral+avena",
+    "fruto_seco": "semillas_calabaza",
+    "fruta": "naranja+banano"
    },
    "jue": {
     "verdura": "calabacin+cebollin",
     "hoja": "repollo",
     "proteina": "huevos",
-    "pan": "arepa_maiz+avena",
-    "fruto_seco": "semillas_calabaza",
-    "fruta": "guayaba"
-   },
-   "vie": {
-    "verdura": "calabacin",
-    "hoja": "repollo",
-    "proteina": "huevos",
     "pan": "arepa_maiz",
     "fruto_seco": "mani",
-    "fruta": "naranja"
+    "fruta": "guayaba+banano"
    },
-   "sab": {
-    "verdura": "calabacin+cebollin+ensalada",
-    "hoja": "repollo",
-    "proteina": "huevos",
-    "pan": "arepa_maiz",
-    "fruto_seco": "semillas_girasol",
-    "fruta": "banano"
-   },
-   "dom": {
-    "verdura": "ahuyama+cebollin",
+   "vie": {
+    "verdura": "brocoli+puerro",
     "hoja": "repollo",
     "proteina": "huevos",
     "pan": "avena_cacao",
+    "fruto_seco": "mani",
+    "fruta": "banano"
+   },
+   "sab": {
+    "verdura": "calabacin+ensalada",
+    "hoja": "repollo",
+    "proteina": "huevos",
+    "pan": "arepa_maiz",
     "fruto_seco": "semillas_girasol",
-    "fruta": "naranja"
+    "fruta": "guayaba+banano"
+   },
+   "dom": {
+    "verdura": "calabacin+cebollin",
+    "hoja": "repollo",
+    "proteina": "huevos",
+    "pan": "pan_integral+arepa_maiz",
+    "fruto_seco": "semillas_girasol",
+    "fruta": "banano"
    }
   },
   "cena": {
@@ -64,8 +64,8 @@
     "proteina": "proteina_vegetal",
     "complemento": "bebida_proteica",
     "cereal": "avena",
-    "semilla": "chia",
-    "fruta": "naranja"
+    "semilla": "linaza",
+    "fruta": "banano"
    },
    "mar": {
     "base": "leche",
@@ -80,24 +80,24 @@
     "proteina": "proteina_vegetal",
     "complemento": "bebida_proteica",
     "cereal": "granola",
-    "semilla": "linaza",
-    "fruta": "banano"
+    "semilla": "chia",
+    "fruta": "banano+mango+naranja"
    },
    "jue": {
     "base": "leche",
     "proteina": "proteina_vegetal",
     "complemento": "bebida_proteica",
     "cereal": "granola",
-    "semilla": "chia",
-    "fruta": "guayaba"
-   },
-   "vie": {
-    "base": "leche",
-    "proteina": "proteina_vegetal",
-    "complemento": "bebida_proteica",
-    "cereal": "granola",
     "semilla": "linaza",
     "fruta": "banano"
+   },
+   "vie": {
+    "base": "yogur_griego",
+    "proteina": "proteina_vegetal",
+    "complemento": "bebida_proteica",
+    "cereal": "avena",
+    "semilla": "linaza",
+    "fruta": "banano+naranja"
    },
    "sab": {
     "base": "leche",
@@ -105,72 +105,72 @@
     "complemento": "bebida_proteica",
     "cereal": "granola",
     "semilla": "linaza",
-    "fruta": "guayaba"
+    "fruta": "banano+mango+guayaba"
    },
    "dom": {
-    "base": "yogur_griego",
+    "base": "leche",
     "proteina": "proteina_vegetal",
     "complemento": "bebida_proteica",
-    "cereal": "avena",
-    "semilla": "linaza",
+    "cereal": "granola",
+    "semilla": "chia",
     "fruta": "banano"
    }
   },
   "almuerzo": {
    "lun": {
-    "plato": "pasta_atun",
+    "plato": "pasta_sardinas",
     "ranuras": {
-     "carbohidrato": "pasta_integral",
-     "proteina": "pernil",
-     "legumbre": "sin_legumbre",
-     "verdura": "repollo",
+     "carbohidrato": "arroz_integral+arroz_blanco+papa",
+     "proteina": "sardinas",
+     "legumbre": "lentejas",
+     "verdura": "calabacin",
      "acompanamiento": "ninguno"
     }
    },
    "mar": {
     "plato": "quinua_tilapia",
     "ranuras": {
-     "carbohidrato": "arroz_integral+arepa_maiz",
+     "carbohidrato": "arepa_maiz",
      "proteina": "tilapia",
      "legumbre": "frijoles",
-     "verdura": "calabacin+repollo",
+     "verdura": "repollo",
      "acompanamiento": "ninguno"
     }
    },
    "mie": {
+    "plato": "pasta_atun",
+    "ranuras": {
+     "carbohidrato": "pasta_integral",
+     "proteina": "pernil",
+     "legumbre": "sin_legumbre",
+     "verdura": "calabacin+cebollin+repollo",
+     "acompanamiento": "ninguno"
+    }
+   },
+   "jue": {
     "plato": "garbanzos_pechuga",
     "ranuras": {
-     "carbohidrato": "arepa_maiz",
+     "carbohidrato": "arroz_integral+arepa_maiz",
      "proteina": "pechuga",
      "legumbre": "garbanzos",
      "verdura": "repollo",
      "acompanamiento": "ninguno"
     }
    },
-   "jue": {
-    "plato": "arroz_lentejas_pernil",
-    "ranuras": {
-     "carbohidrato": "arroz_blanco",
-     "proteina": "pernil",
-     "legumbre": "lentejas",
-     "verdura": "repollo",
-     "acompanamiento": "ninguno"
-    }
-   },
    "vie": {
-    "plato": "pasta_atun",
+    "plato": "pasta_sardinas",
     "ranuras": {
-     "carbohidrato": "pasta_integral",
-     "proteina": "trucha",
-     "legumbre": "frijoles",
-     "verdura": "calabacin+cebollin+repollo",
+     "carbohidrato": "arroz_integral+arroz_blanco",
+     "proteina": "sardinas",
+     "legumbre": "lentejas",
+     "verdura": "calabacin",
      "acompanamiento": "ninguno"
     }
    },
    "sab": {
     "plato": "garbanzos_pechuga",
     "ranuras": {
-     "carbohidrato": "arroz_integral+arroz_blanco",
+     "carbohidrato": "arroz_integral+arepa_maiz",
      "proteina": "pechuga",
      "legumbre": "garbanzos",
      "verdura": "repollo",
@@ -178,20 +178,20 @@
     }
    },
    "dom": {
-    "plato": "arepa_pernil",
+    "plato": "arroz_lentejas_pernil",
     "ranuras": {
-     "carbohidrato": "arepa_maiz",
-     "proteina": "trucha",
-     "legumbre": "lentejas",
-     "verdura": "calabacin+repollo",
+     "carbohidrato": "pasta_integral",
+     "proteina": "pernil",
+     "legumbre": "frijoles",
+     "verdura": "repollo",
      "acompanamiento": "ninguno"
     }
    }
   }
  },
- "notas": "99.3 / 99.7 / 99.5 / 99.7 / 99.7 / 99.9 / 99.7",
- "notaSemana": "97.67",
+ "notas": "99.6 / 99.8 / 99.5 / 99.7 / 99.6 / 99.9 / 99.8",
+ "notaSemana": "98.58",
  "precios": "19 al 24 de diciembre de 2026",
- "costo": 305776,
+ "costo": 300787,
  "cumple": true
 }
