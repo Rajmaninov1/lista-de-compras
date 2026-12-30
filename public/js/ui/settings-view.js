@@ -326,51 +326,42 @@ export function renderAjustes(app, root) {
   const abrir = (opener) => abrirHojaPersona(app, ctx, opener);
   const elegir = (id, opener) => {
     personaElegida = id;
+    ajusteElegido = null;
     if (escritorio) refrescarAjustes(); else abrir(opener);
   };
   const anadir = (opener) => {
     app.commit((st) => S.anadirPersona(st), 'Añadir persona', { aviso: avisoHogar('Persona añadida') });
     const ps = app.hogar();
     personaElegida = ps[ps.length - 1].id;
+    ajusteElegido = null;
     if (escritorio) refrescarAjustes(); else abrir(opener);
   };
   root.append(h('h1', { tabindex: '-1', text: 'Ajustes' }));
   // Lo más usado tras la configuración inicial: pasar los ajustes a los teléfonos del resto del hogar.
   root.append(seccionExportarImportar(app));
+  if (ajusteElegido && !AJUSTES[ajusteElegido]) ajusteElegido = null;
   const pend = app.pendientes();
-  const avisoPend = pend.length ? h('p', { class: 'aviso-pendientes', role: 'note' }, icon('alert'),
-    h('span', { text: `${pend.length} ${pend.length === 1 ? 'día' : 'días'} por revisar` }),
-    h('button', { type: 'button', class: 'btn-enlace', onclick: () => app.irA('menu', { dia: pend[0] }) }, `Ir al ${DIA_NOMBRE[pend[0]].toLowerCase()}`)) : null;
-  const tituloPersonas = h('h2', { class: 'ajustes-sub', id: 'personas-titulo', text: 'Personas del hogar' });
-  const lista = listaPersonas(personas, iSel, { elegir, anadir, escritorio });
-  if (!escritorio) {
-    // Móvil: índice; cada fila abre su hoja.
-    root.append(h('div', { class: 'ajustes-indice' }, tituloPersonas, lista, avisoPend,
-      h('h2', { class: 'ajustes-sub', id: 'menu-ajustes-titulo', text: 'Menú y comidas' }),
-      h('ul', { class: 'personas-lista ajustes-lista', 'aria-labelledby': 'menu-ajustes-titulo' }, ['exclusiones', 'menu', 'reparto'].map((id) => filaAjuste(app, id))),
-      h('h2', { class: 'ajustes-sub', id: 'mas-titulo', text: 'Más información' }),
-      h('ul', { class: 'personas-lista ajustes-lista', 'aria-labelledby': 'mas-titulo' }, filaAjuste(app, 'info')),
-      seccionRestablecer(app)));
-    return;
-  }
-  // Escritorio: todo a la vista en dos columnas de largo parecido. Izquierda, el hogar (lista + tarjeta
-  // de la persona), «Cómo se calcula» plegable y Restablecer; derecha, una tarjeta por ajuste con sus opciones.
-  root.append(h('div', { class: 'ajustes-md' },
-    h('div', { class: 'ajustes-hogar' }, tituloPersonas,
-      h('div', { class: 'personas-md' }, lista,
-        h('ul', { class: 'personas personas-una', 'aria-label': `Datos de ${nombreDe(personas[iSel], iSel)}` }, tarjetaPersona(ctx, personas[iSel], iSel, personas.length))),
-      avisoPend,
-      h('h2', { class: 'ajustes-sub', text: 'Más información' }),
-      h('details', { class: 'ajuste-tarjeta ajuste-plegable' },
-        h('summary', {}, h('span', { class: 'ajuste-tarjeta-titulo' }, icon(AJUSTES.info.icono), AJUSTES.info.titulo), h('span', { class: 'ayuda', text: AJUSTES.info.valor() })), panelInfo()),
-      seccionRestablecer(app)),
-    h('div', { class: 'ajustes-menu' },
-      h('h2', { class: 'ajustes-sub', text: 'Menú y comidas' }),
-      ...['exclusiones', 'menu', 'reparto'].map((id) => tarjetaAjuste(app, id)))));
+  const indice = h('div', { class: 'ajustes-indice' },
+    h('h2', { class: 'ajustes-sub', id: 'personas-titulo', text: 'Personas del hogar' }),
+    listaPersonas(personas, escritorio && ajusteElegido ? -1 : iSel, { elegir, anadir, escritorio }),
+    pend.length ? h('p', { class: 'aviso-pendientes', role: 'note' }, icon('alert'),
+      h('span', { text: `${pend.length} ${pend.length === 1 ? 'día' : 'días'} por revisar` }),
+      h('button', { type: 'button', class: 'btn-enlace', onclick: () => app.irA('menu', { dia: pend[0] }) }, `Ir al ${DIA_NOMBRE[pend[0]].toLowerCase()}`)) : null,
+    h('h2', { class: 'ajustes-sub', id: 'menu-ajustes-titulo', text: 'Menú y comidas' }),
+    h('ul', { class: 'personas-lista ajustes-lista', 'aria-labelledby': 'menu-ajustes-titulo' }, ['exclusiones', 'menu', 'reparto'].map((id) => filaAjuste(app, id, escritorio))),
+    h('h2', { class: 'ajustes-sub', id: 'mas-titulo', text: 'Más información' }),
+    h('ul', { class: 'personas-lista ajustes-lista', 'aria-labelledby': 'mas-titulo' }, filaAjuste(app, 'info', escritorio)),
+    seccionRestablecer(app));
+  root.append(escritorio
+    ? h('div', { class: 'ajustes-md' }, indice, h('div', { class: 'ajustes-detalle' }, ajusteElegido
+      ? detalleAjuste(app, ajusteElegido)
+      : h('ul', { class: 'personas personas-una', 'aria-label': `Datos de ${nombreDe(personas[iSel], iSel)}` }, tarjetaPersona(ctx, personas[iSel], iSel, personas.length))))
+    : indice);
 }
 
 // ── Índice de ajustes: filas con su valor actual que abren el detalle ───
-// Móvil: el detalle en una hoja. Escritorio (≥ 900 px): una tarjeta por ajuste, con las opciones a la vista.
+// Móvil: el detalle en una hoja. Escritorio (≥ 900 px): en el panel derecho, como las personas.
+let ajusteElegido = null; // escritorio: ajuste mostrado a la derecha (null: la persona elegida)
 let repartoAbierto = false; // «Personalizado» desplegado aunque el reparto guardado sea uno de los fijos
 const MODO_CORTO = { variado: 'más variedad', economico: 'más barato, con variedad', muy_economico: 'lo más barato' };
 const AJUSTES = {
@@ -382,11 +373,17 @@ const AJUSTES = {
   info: { titulo: 'Cómo se calcula', icono: 'info', panel: panelInfo, valor: () => 'Cantidades, reglas de salud y precios' },
 };
 
-function filaAjuste(app, id) {
+function filaAjuste(app, id, escritorio) {
   const a = AJUSTES[id];
   return h('li', {}, h('button', {
-    type: 'button', class: 'persona-fila fila-ajuste', 'data-fk': `fila-${id}`, 'aria-haspopup': 'dialog',
-    onclick: (e) => abrirHojaAjuste(app, id, e.currentTarget),
+    type: 'button', class: 'persona-fila fila-ajuste', 'data-fk': `fila-${id}`,
+    'aria-current': escritorio && ajusteElegido === id ? 'true' : undefined, 'aria-haspopup': escritorio ? undefined : 'dialog',
+    onclick: (e) => {
+      if (!escritorio) { abrirHojaAjuste(app, id, e.currentTarget); return; }
+      if (ajusteElegido !== id) repartoAbierto = false;
+      ajusteElegido = id;
+      refrescarAjustes();
+    },
   },
   h('span', { class: 'persona-avatar fila-ajuste-icono', 'aria-hidden': 'true' }, icon(a.icono)),
   h('span', { class: 'persona-fila-texto' }, h('span', { class: 'persona-fila-nombre', text: a.titulo }), h('span', { class: 'persona-fila-meta', text: a.valor(app.state) })),
@@ -397,9 +394,9 @@ function abrirHojaAjuste(app, id, opener) {
   abrirHoja((cuerpo) => { cuerpo.append(AJUSTES[id].panel(app)); }, { titulo: AJUSTES[id].titulo, opener, clase: 'hoja-ajuste', onClose: () => { repartoAbierto = false; } });
 }
 
-function tarjetaAjuste(app, id) {
-  return h('section', { class: 'ajuste-tarjeta', 'aria-labelledby': `ajuste-${id}-titulo` },
-    h('h3', { class: 'ajuste-tarjeta-titulo', id: `ajuste-${id}-titulo` }, icon(AJUSTES[id].icono), AJUSTES[id].titulo), AJUSTES[id].panel(app));
+function detalleAjuste(app, id) {
+  return h('section', { class: 'ajuste-detalle', 'aria-labelledby': 'ajuste-detalle-titulo' },
+    h('h2', { class: 'ajustes-sub', id: 'ajuste-detalle-titulo', text: AJUSTES[id].titulo }), AJUSTES[id].panel(app));
 }
 
 function seccionRestablecer(app) {

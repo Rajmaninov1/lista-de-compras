@@ -595,20 +595,17 @@ try {
       await p2.locator('[data-fk="nav-ajustes"]').click();
       await p2.locator('.ajustes-md .persona').first().waitFor();
       await p2.screenshot({ path: join(SHOTS, 'ajustes-1280-claro.png') });
-      // Las opciones están a la vista (sin filas que abrir) y se cambian en su tarjeta
-      assert.equal(await p2.locator('[data-fk="fila-menu"]').count(), 0);
-      await p2.locator('.ajustes-menu [data-fk="modo-variado"][aria-pressed="true"]').waitFor();
-      await p2.locator('[data-fk="reparto-almuerzo_fuerte"]').click();
-      await p2.locator('.aviso', { hasText: 'Reparto de las comidas: 30/45/25 %' }).waitFor();
+      await p2.locator('[data-fk="fila-menu"]').click();
+      await p2.locator('.ajuste-detalle [data-fk="modo-variado"][aria-pressed="true"]').waitFor();
       assert.equal(await p2.locator('[role="dialog"]').count(), 0);
-      await p2.locator('[data-fk="reparto-equilibrado"]').click();
-      await p2.locator('.persona-fila:not(.persona-fila-nueva)').nth(1).click();
-      assert.equal(await p2.locator('.persona-fila').nth(1).getAttribute('aria-current'), 'true');
-      await p2.screenshot({ path: join(SHOTS, 'ajustes-1280-claro-2.png'), fullPage: true });
+      assert.equal(await p2.locator('[data-fk="fila-menu"]').getAttribute('aria-current'), 'true');
+      await p2.screenshot({ path: join(SHOTS, 'ajustes-menu-1280-claro.png') });
+      await p2.locator('.persona-fila:not(.persona-fila-nueva):not(.fila-ajuste)').first().click();
+      await p2.locator('.ajustes-md .persona').first().waitFor();
     }
     await c2.close();
   }
-  paso('capturas a 390 y 1.280 px, claro y oscuro; Ajustes en escritorio con todo a la vista');
+  paso('capturas a 390 y 1.280 px, claro y oscuro; Ajustes en escritorio con índice y detalle');
 
   assert.deepEqual(errores, [], `errores de consola o CSP:\n${errores.join('\n')}`);
   console.log(`\nPrueba de humo OK: ${pasos} pasos. Capturas en ${SHOTS}`);
