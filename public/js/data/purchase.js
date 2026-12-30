@@ -107,7 +107,7 @@ export const ITEMS = [
   { id: 'bebida_proteica', nombre: 'Bebida proteica en polvo (suero, coco y colágeno)', cat: 'polvos', modo: 'paquete',
     presentaciones: PS('bolsa', 'bolsas', 'g', 510), venta: '≈ 17 porciones de 30 g' },
   { id: 'cacao', nombre: 'Cacao en polvo sin azúcar', cat: 'polvos', modo: 'peso' },
-  { id: 'vitamina_c', nombre: 'Vitamina C en polvo', cat: 'polvos', modo: 'largo', pres: P(100, 'frasco de 100 g', 'frascos de 100 g') },
+  { id: 'vitamina_c', nombre: 'Vitamina C en polvo', cat: 'polvos', modo: 'largo', pres: P(500, 'tarro de 500 g', 'tarros de 500 g') },
   { id: 'creatina', nombre: 'Creatina', cat: 'polvos', modo: 'largo', pres: P(300, 'frasco de 300 g', 'frascos de 300 g') },
 ];
 

@@ -12,8 +12,7 @@ import { HOGAR_POR_DEFECTO } from '../public/js/core/household.js';
 // Libre; dic-2026; lista del 12-dic donde la hay); «e»: estimación sin verificar. Lo que se vende por
 // unidad se pasa a gramos con el peso por unidad del catálogo (o un peso típico, anotado).
 // Para regenerar con otros precios basta con cambiar esta tabla.
-const LECHE = 3.61; // de aquí sale también el yogur casero
-export const PRECIOS_FECHA = '2026-12-29'; // última revisión de la tabla: actualízala al cambiar precios
+export const PRECIOS_FECHA = '2026-12-30'; // última revisión de la tabla: actualízala al cambiar precios
 export const PRECIOS = {
   // Frutas
   aguacate: [1800 / 150, 'u'], banano: [602 / 100, 'u'], mango: [2388 / 200, 'u'], naranja: [3.6, 'u'],
@@ -27,8 +26,8 @@ export const PRECIOS = {
   puerro: [3168 / 250, 'u'], // unidad de ~250 g (peso típico)
   calabacin: [18.76, 'u'], acelga: [2.8, 'u'], champinon: [24.86, 'u'], repollo: [2, 'e'],
   pimenton: [1680 / 180, 'u'], // unidad de ~180 g (peso típico)
-  // Huevos y lácteos (yogur griego casero: 1 kg con ~2,5 L de leche)
-  huevos: [15490 / 30 / 52, 'u'], leche: [LECHE, 'u'], yogur_griego: [LECHE * 2.5, 'u'], queso_campesino: [27.11, 'u'],
+  // Huevos y lácteos (yogur griego de supermercado: Parmalat sin azúcar, $21.000 los 850 g)
+  huevos: [15490 / 30 / 52, 'u'], leche: [3.61, 'u'], yogur_griego: [21000 / 850, 'u'], queso_campesino: [27.11, 'u'],
   // Carnes y pescados (peso de compra: crudo, con hueso en el pernil; conservas por peso neto)
   pechuga: [13.2, 'u'], pernil: [7.92, 'u'], cerdo: [17.86, 'u'], trucha: [29.88, 'u'],
   sardinas: [6990 / 280, 'u'], // conserva de pescado Carlo Forte (D1): 400 g brutos, 280 g escurridos, $6.990
