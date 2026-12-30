@@ -6,7 +6,7 @@ import { DIAS, PLATO, ranurasDe, platoDefaults, diaInicial, aplicarCambio, MODOS
 import { ALIAS_PLATO } from '../data/lunches.js';
 import { validarReparto, REPARTO_DEFECTO } from './portions.js';
 import { validarHogar } from './household.js';
-import { ITEM } from '../data/purchase.js';
+import { ITEM, TENGO } from '../data/purchase.js';
 import { DESAYUNO } from '../data/breakfast.js';
 import { CENA } from '../data/dinner.js';
 
@@ -71,7 +71,7 @@ export function cargarConfig(store) {
 }
 
 // ── Preferencias ────────────────────────────────────────────────────────
-export const PREFS_DEF = { bienvenidaVista: false, ocultarComprados: false, modoSuper: false };
+export const PREFS_DEF = { bienvenidaVista: false, ocultarComprados: false, modoSuper: false, listaPorTienda: false };
 // Peso que muestra la tabla de porciones para lo que se cocina: crudo (como la lista) o cocido.
 export const PESOS_PORCIONES = ['crudo', 'cocido'];
 
@@ -153,6 +153,7 @@ function claveCambioValida(k) {
 
 function compraValida(id, v) {
   if (!ITEM[id]) return false;
+  if (v === TENGO) return true;
   if (typeof v === 'number') return Number.isFinite(v) && v >= 0;
   if (id === 'banano' && v && typeof v === 'object') {
     return Object.entries(v).every(([k, x]) => (k === 'mediano' || k === 'pequeno') && typeof x === 'number' && x >= 0);

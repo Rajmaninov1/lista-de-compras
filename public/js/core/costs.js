@@ -4,6 +4,7 @@
 
 import { PRECIO_G, PRECIO_FUENTE } from '../data/precios.js';
 import { recorrerCompras } from './shopping.js';
+import { TENGO } from '../data/purchase.js';
 
 export function costoDia(day, dia, hogar, precio = (item) => PRECIO_G[item] ?? 0) {
   let c = 0;
@@ -12,22 +13,26 @@ export function costoDia(day, dia, hogar, precio = (item) => PRECIO_G[item] ?? 0
 }
 
 // Costos de la lista (generarLista): por ítem { consumo, compra, fuente } (null si no tiene precio),
-// por categoría y totales. consumo: lo que se come esta semana; compra: los paquetes enteros que se compran.
-export function costosLista(lista) {
+// por categoría (en caja) y totales. consumo: lo que se come esta semana; compra: los paquetes enteros que se
+// compran, sin lo marcado «Ya lo tengo» (enCasa: lo que eso ahorra). envase: precio del envase entero de lo
+// que dura varias semanas (en caja cuenta solo lo de esta semana).
+export function costosLista(lista, compras = {}) {
   const items = {};
   const cats = {};
-  let consumo = 0; let compra = 0; const sinPrecio = [];
+  let consumo = 0; let compra = 0; let enCasa = 0; const sinPrecio = [];
   for (const g of lista) {
     let c = 0;
     for (const it of g.items) {
       const p = PRECIO_G[it.id];
       if (p === undefined) { items[it.id] = null; sinPrecio.push(it.nombre); continue; }
-      const x = { consumo: it.uso * p, compra: (it.compraG ?? it.uso) * p, fuente: PRECIO_FUENTE[it.id] };
-      items[it.id] = x; c += x.consumo; consumo += x.consumo; compra += x.compra;
+      const x = { consumo: it.uso * p, compra: (it.compraG ?? it.uso) * p, fuente: PRECIO_FUENTE[it.id], envase: it.envase ? it.envase * p : null };
+      items[it.id] = x; consumo += x.consumo;
+      if (compras[it.id] === TENGO) { enCasa += x.compra; continue; }
+      c += x.compra; compra += x.compra;
     }
     cats[g.cat] = c;
   }
-  return { items, cats, consumo, compra, sinPrecio };
+  return { items, cats, consumo, compra, enCasa, sinPrecio };
 }
 
 // Pesos colombianos redondeados a la centena: $12.300.

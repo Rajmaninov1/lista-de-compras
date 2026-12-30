@@ -4,7 +4,7 @@ import { DIAS, semanaInicial } from '../public/js/core/menu.js';
 import { HOGAR_POR_DEFECTO } from '../public/js/core/household.js';
 import { generarLista } from '../public/js/core/shopping.js';
 import { costoDia, costosLista, pesos } from '../public/js/core/costs.js';
-import { PRODUCTOS, ITEM } from '../public/js/data/purchase.js';
+import { PRODUCTOS, ITEM, TENGO, tiendaDe, TIENDAS_ORDEN, enlaceProducto } from '../public/js/data/purchase.js';
 import { PRECIO_G, PRECIO_FUENTE } from '../public/js/data/precios.js';
 import { textoLista } from '../public/js/core/share-text.js';
 
@@ -17,7 +17,7 @@ test('el costo de la lista es la cuenta de la app (lo que se come) y en caja cue
     const creatina = HOGAR_POR_DEFECTO.filter((p) => p.suplementos).length * 7 * 3 * PRECIO_G.creatina;
     const app = DIAS.reduce((s, d) => s + costoDia(sem[d], d, HOGAR_POR_DEFECTO), 0) + creatina;
     assert.ok(Math.abs(c.consumo - app) < 1, `${modo}: ${c.consumo} vs ${app}`);
-    assert.ok(Math.abs(Object.values(c.cats).reduce((a, b) => a + b, 0) - c.consumo) < 1e-6);
+    assert.ok(Math.abs(Object.values(c.cats).reduce((a, b) => a + b, 0) - c.compra) < 1e-6, 'categorías: en caja');
     assert.ok(c.compra >= c.consumo * 0.97, `${modo}: en caja ${c.compra} frente a ${c.consumo}`);
     assert.deepEqual(c.sinPrecio, []);
   }
@@ -50,7 +50,46 @@ test('productos de referencia: ítems que existen, enlaces https y fuente de pre
 test('el texto para compartir lleva el costo estimado', () => {
   const lista = generarLista(semanaInicial('variado'), HOGAR_POR_DEFECTO);
   const t = textoLista(lista, {}, 'Semana', costosLista(lista));
-  assert.match(t.split('\n')[1], /^Costo estimado: \$[\d.]+ lo que se come; ~\$[\d.]+ en caja con paquetes enteros$/);
+  assert.match(t.split('\n')[1], /^Costo estimado: ~\$[\d.]+ en caja \(paquetes enteros\); se come \$[\d.]+$/);
+  const t2 = textoLista(lista, { huevos: TENGO }, 'Semana', costosLista(lista, { huevos: TENGO }));
+  assert.match(t2, /sin lo que ya hay en casa/);
+  assert.match(t2, /• Huevos: .*\(ya en casa\)/);
+});
+
+test('«Ya lo tengo» no se paga: sale de la caja y de su categoría, no de lo que se come', () => {
+  const lista = generarLista(semanaInicial('variado'), HOGAR_POR_DEFECTO);
+  const a = costosLista(lista);
+  const b = costosLista(lista, { huevos: TENGO, aceite: 120 });
+  const h = a.items.huevos.compra;
+  assert.ok(h > 0);
+  assert.ok(Math.abs(a.compra - b.compra - h) < 1e-6);
+  assert.ok(Math.abs(b.enCasa - h) < 1e-6);
+  assert.equal(b.consumo, a.consumo);
+  assert.ok(Math.abs(a.cats.huevos_lacteos - b.cats.huevos_lacteos - h) < 1e-6);
+});
+
+test('lo que dura varias semanas trae el precio del envase entero aparte', () => {
+  const lista = generarLista(semanaInicial('variado'), HOGAR_POR_DEFECTO);
+  const c = costosLista(lista);
+  assert.equal(pesos(c.items.creatina.envase), '$150.000');
+  assert.ok(c.items.creatina.compra < 30000);
+  assert.equal(c.items.huevos.envase, null);
+});
+
+test('cada artículo tiene tienda y los enlaces dicen a dónde llevan', () => {
+  const lista = generarLista(semanaInicial('variado'), HOGAR_POR_DEFECTO);
+  for (const g of lista) for (const it of g.items) assert.ok(TIENDAS_ORDEN.includes(tiendaDe(it.id, g.cat)), it.id);
+  assert.equal(tiendaDe('banano', 'frutas'), 'Plaza o fruver');
+  for (const [id, p] of Object.entries(PRODUCTOS)) {
+    assert.ok(p.pres, `${id}: presentación corta`);
+    const e = enlaceProducto(p);
+    if (!e) continue;
+    // «Ver/Buscar en X» solo si X es la tienda del precio; si no, es la ficha de la marca.
+    const m = e.texto.match(/^(Ver|Buscar) en (.+)$/);
+    if (m) assert.equal(m[2], p.tienda, id);
+    else assert.match(e.texto, /^Ficha en /, id);
+  }
+  assert.equal(enlaceProducto(PRODUCTOS.proteina_vegetal), null, 'sin búsqueda en una tienda distinta a la del precio');
 });
 
 test('lo que se compra por unidad aclara el peso por unidad y el total', () => {

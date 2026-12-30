@@ -529,6 +529,8 @@ body.modo-super .avisos { bottom: calc(var(--safe-b) + 8px); }
   .item.marcado .item-nombre { text-decoration: none; color: #000; }
   .categoria-toggle { padding: 4px 0; min-height: 0; }
   .categoria-cuenta { display: none; }
+  .lista-grupos { columns: 2; }
+  .item-producto-det summary::before { content: none; }
   .item-cambio { background: none; padding: 0; }
 }
 
@@ -682,15 +684,12 @@ body.modo-super .progreso progress { display: none; }
 /* ── Lista: costo de la semana, productos y lectura ─────────────────── */
 .costo-semana { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.9rem 1rem; margin-bottom: 0.75rem; }
 .costo-titulo { font-size: 1rem; margin: 0 0 0.6rem; }
-.costo-cifras { display: grid; gap: 0.6rem; }
 .costo-cifra { display: flex; flex-direction: column; margin: 0; }
 .costo-valor { font-size: 1.6rem; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; color: var(--primary); }
-.costo-cifra-2 .costo-valor { font-size: 1.15rem; color: var(--text); }
 .costo-etiqueta { color: var(--muted); font-size: 0.85rem; }
 .costo-nota { color: var(--muted); font-size: 0.82rem; margin-top: 0.6rem; padding-top: 0.25rem; border-top: 1px solid var(--border); }
 .costo-nota summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; color: var(--primary); font-weight: 600; }
 .costo-nota p { margin: 0.25rem 0 0; }
-@media (min-width: 600px) { .costo-cifras { grid-template-columns: 1fr 1fr; align-items: end; } }
 .categoria-nombre { text-align: left; }
 .categoria-datos { display: flex; gap: 0.75rem; align-items: baseline; flex: none; }
 .categoria-costo { font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -700,13 +699,55 @@ body.modo-super .progreso progress { display: none; }
 .item .item-cant { color: var(--text); font-size: 0.95rem; }
 .item-notas { color: var(--muted); font-size: 0.82rem; line-height: 1.35; }
 .item.marcado .item-cant, .item.marcado .item-costo { color: var(--muted); }
-.item-producto { margin: -0.3rem 0 0; padding: 0 0.25rem 0.6rem calc(1.6rem + 1rem); font-size: 0.82rem; color: var(--muted); line-height: 1.4; }
-.item-producto-txt { display: block; }
-.item-producto-txt::before { content: 'Producto: '; font-weight: 600; color: var(--text); }
+.item-costo { display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.2; }
+.item-costo-sub { font-size: 0.72rem; font-weight: 500; }
+.item-en-casa { color: var(--primary); }
+.item.tengo .item-nombre { color: var(--muted); }
+/* Cantidad y «Ya lo tengo» en la misma línea; producto en una línea que se abre al tocarla. */
+.item-cabeza, .item-cant, .item-notas { cursor: pointer; }
+.item-linea { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.item-producto { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.75rem; font-size: 0.82rem; color: var(--muted); line-height: 1.4; }
+.item-producto-det { min-width: 0; }
+.item-producto-det summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; gap: 0.3rem; color: var(--text); }
+.item-producto-det summary::before { content: '›'; display: inline-block; color: var(--muted); transition: transform 0.15s; }
+.item-producto-det[open] summary::before { transform: rotate(90deg); }
+.item-producto-txt { margin: 0 0 0.25rem; }
 .item-producto-link { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 32px; color: var(--primary); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.item-tengo {
+  flex: none; display: inline-flex; align-items: center; gap: 0.25rem; min-height: 32px; padding: 0.1rem 0.6rem;
+  border: 1px solid transparent; border-radius: 999px; background: none; color: var(--muted); font-size: 0.78rem; cursor: pointer;
+  text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 3px;
+}
+.item-tengo:hover, .item-tengo:focus-visible { border-color: var(--border); text-decoration: none; }
+.item-tengo[aria-pressed="true"] { text-decoration: none; }
+.item-tengo[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); font-weight: 600; }
+/* Navegación de la lista: agrupar por categoría o por tienda e índice de secciones. */
+.lista-navegacion { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.75rem; }
+.lista-orden .segmento { min-height: 40px; }
+.lista-indice { display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.lista-indice::-webkit-scrollbar { display: none; }
+.indice-chip {
+  flex: none; display: inline-flex; align-items: center; gap: 0.35rem; min-height: 36px; padding: 0.2rem 0.75rem;
+  border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font-size: 0.85rem; cursor: pointer; white-space: nowrap;
+}
+.indice-cuenta { color: var(--muted); font-variant-numeric: tabular-nums; }
+.indice-chip.completa { color: var(--primary); border-color: var(--primary); }
+.categoria-cab { scroll-margin-top: 80px; }
+.categoria-nombre { display: inline-flex; align-items: center; gap: 0.35rem; }
+.categoria-ok { color: var(--primary); }
+.costo-come { margin: 0.35rem 0 0; font-size: 0.9rem; color: var(--text); }
 .icono-mini { width: 0.95rem; height: 0.95rem; }
-body.modo-super .item-producto { padding-left: calc(2rem + 1rem); }
 @media (min-width: 900px) { .vista-lista { max-width: 48rem; margin-inline: auto; } }
+/* Pantalla ancha: dos columnas de secciones; costo, progreso e índice a todo el ancho. */
+@media (min-width: 1100px) {
+  .vista-lista { max-width: 74rem; }
+  .lista-grupos { columns: 2; column-gap: 0.75rem; }
+  .lista-grupos .categoria { break-inside: avoid; display: inline-block; width: 100%; }
+  .lista-grupos .categoria-vacia { display: none; }
+  .lista-navegacion { flex-direction: row; align-items: center; }
+  .lista-orden { flex: none; }
+  .lista-indice { flex-wrap: wrap; overflow: visible; }
+}
 /* Cabecera de la lista: en móvil, apilada; desde 600 px, filas a todo el ancho. */
 .cabecera-fila { display: flex; flex-direction: column; align-items: stretch; }
 .cabecera-fila .lista-botones { margin-top: 0.25rem; }

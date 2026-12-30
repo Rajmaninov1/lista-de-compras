@@ -337,13 +337,41 @@ try {
   {
     const prot = page.locator('.item', { has: page.locator('.item-nombre', { hasText: 'Proteína vegetal en polvo' }) });
     if (await prot.count()) {
-      assert.match(await prot.locator('.item-producto').textContent(), /Toning/);
-      assert.match(await prot.locator('.item-producto-link').getAttribute('href'), /^https:\/\/www\.exito\.com\/s\?q=/);
-      assert.equal(await prot.locator('.item-producto-link').getAttribute('target'), '_blank');
+      // Una línea («Toning 250 g · Dollarcity · $8.000»); el detalle se abre al tocarla. Sin enlace a otra tienda.
+      assert.match(await prot.locator('.item-producto summary').textContent(), /^Toning 250 g · Dollarcity · \$8\.000$/);
+      assert.equal(await prot.locator('.item-producto-txt').isVisible(), false);
+      await prot.locator('.item-producto summary').click();
+      assert.ok(await prot.locator('.item-producto-txt').isVisible());
+      assert.equal(await prot.locator('.item-producto-link').count(), 0);
     }
+    for (const t of await page.locator('.item-producto-link').allTextContents()) assert.match(t, /^(Ver en|Buscar en|Ficha en) /, t);
+    assert.equal(await page.locator('.item-producto-link').first().getAttribute('target'), '_blank');
     assert.ok((await page.locator('.item-costo').count()) > 10);
   }
-  paso('lista: costo estimado de la semana y productos de marca con enlace');
+  paso('lista: costo en caja y productos de marca en una línea, con enlace a la misma tienda');
+
+  // «Ya lo tengo»: cuenta como hecho, sale de la caja y se deshace; agrupar por tienda e índice de secciones
+  {
+    const caja = async () => Number((await page.locator('.costo-semana .costo-valor').textContent()).replace(/\D/g, ''));
+    const antes = await caja();
+    const prog = await page.locator('.progreso-num').textContent();
+    await page.locator('[data-fk="tengo-huevos"]').click();
+    await page.locator('.costo-etiqueta', { hasText: 'sin lo que ya tienes en casa' }).waitFor();
+    assert.ok(await caja() < antes, 'la caja baja');
+    assert.equal(await page.locator('[data-fk="tengo-huevos"]').getAttribute('aria-pressed'), 'true');
+    assert.ok(await page.locator('[data-fk="item-huevos"]').isChecked());
+    assert.notEqual(await page.locator('.progreso-num').textContent(), prog);
+    await page.locator('[data-fk="tengo-huevos"]').click();
+    assert.equal(await caja(), antes);
+    await page.locator('[data-fk="orden-tienda"]').click();
+    assert.match(await page.locator('.categoria-nombre').first().textContent(), /Plaza o fruver/);
+    assert.ok(await page.locator('.categoria[data-cat="tienda-d1"]').count());
+    await page.locator('[data-fk="ir-tienda-d1"]').click();
+    await page.waitForFunction(() => document.activeElement?.dataset.fk === 'cat-tienda-d1');
+    await page.locator('[data-fk="orden-categoria"]').click();
+    assert.match(await page.locator('.categoria-nombre').first().textContent(), /Frutas/);
+  }
+  paso('lista: «Ya lo tengo» descuenta de la caja; por tienda y con índice de secciones');
 
   // La barra queda en el mismo sitio al cambiar de pestaña
   {

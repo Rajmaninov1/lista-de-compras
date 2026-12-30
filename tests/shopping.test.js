@@ -71,6 +71,10 @@ test('T9: casillas — se desmarcan solo si la cantidad mostrada aumenta; «camb
   assert.ok(!('inexistente' in r.compras));
   assert.ok(!r.cambiados.includes('otro'));
   assert.ok(aumento(3, 4) && !aumento(4, 4) && aumento({ a: 1 }, { a: 1, b: 1 }));
+  // «Ya lo tengo» sigue marcado aunque la cantidad suba (no se compra).
+  const r2 = reconciliar(lista, { huevos: 'tengo' }, []);
+  assert.equal(r2.compras.huevos, 'tengo');
+  assert.ok(!r2.cambiados.includes('huevos'));
 });
 
 test('T12: texto para compartir con categorías y ✓', () => {

@@ -62,7 +62,7 @@ test('semana: ids desconocidos, pines, descartadas, compras y cambiados inválid
   s.fijadas.mie = ['almuerzo.proteina', 'almuerzo.tortillas'];
   s.fijadas.mar = ['almuerzo.proteina'];
   s.descartadas = ['lun|cena.fruta|fresa', 'mal', 'lun|almuerzo.arroz_papa_pechuga.proteina|res', 'mar|almuerzo.plato|papa_res', 'lun|cena.fruta|durian'];
-  s.compras = { huevos: 70, banano: { mediano: 3 }, espinaca: -1, nada: 2, tomate: 'x' };
+  s.compras = { huevos: 70, banano: { mediano: 3 }, espinaca: -1, nada: 2, tomate: 'x', aceite: 'tengo' };
   s.cambiados = ['calabacin', 'huevos', 'nada'];
   const v = validarSemana(JSON.parse(JSON.stringify(s)), W, 'economico');
   assert.equal(v.dias.lun.desayuno.fruta, diaInicial('lun', 'economico').desayuno.fruta);
@@ -72,7 +72,7 @@ test('semana: ids desconocidos, pines, descartadas, compras y cambiados inválid
   assert.deepEqual(v.fijadas.mie, ['almuerzo.proteina']);
   assert.deepEqual(v.fijadas.mar, [], 'plato desconocido: sin pines de sus ranuras');
   assert.deepEqual(v.descartadas, ['lun|cena.fruta|fresa', 'lun|almuerzo.arroz_papa_pechuga.proteina|res', 'mar|almuerzo.plato|papa_res']);
-  assert.deepEqual(v.compras, { huevos: 70, banano: { mediano: 3 } });
+  assert.deepEqual(v.compras, { huevos: 70, banano: { mediano: 3 }, aceite: 'tengo' }, '«Ya lo tengo» se conserva; otros textos no');
   assert.deepEqual(v.cambiados, ['calabacin']);
   // Otra semana: se descarta todo
   assert.deepEqual(validarSemana(s, '2026-12-14').compras, {});

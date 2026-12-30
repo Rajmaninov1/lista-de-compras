@@ -120,34 +120,53 @@ export const ITEMS = [
 const exito = (q) => `https://www.exito.com/s?q=${encodeURIComponent(q)}`;
 const meli = (q) => `https://listado.mercadolibre.com.co/${q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
 export const PRODUCTOS = {
-  proteina_vegetal: { marca: 'Toning', detalle: 'proteína vegetal de soya en polvo, bolsa de 250 g; chocolate o vainilla, la que prefieras', tienda: 'Dollarcity', precio: '$8.000', url: exito('proteina toning vegetal soya'), etiquetaUrl: 'Buscar Toning en Éxito' },
-  bebida_almendras: { marca: 'Toning', detalle: 'Forza Almendras original, bebida de almendras en polvo, 200 g', tienda: 'Dollarcity', precio: '$12.700',
-    url: 'https://toning.com.co/bebidas-de-almendras/forza-almendras-original-200gr', etiquetaUrl: 'Ver en Toning' },
-  bebida_proteica: { marca: 'ZOI', detalle: 'colágeno marino hidrolizado con proteína de suero, fortificado; 510 g (≈ 17 porciones de 30 g), vainilla o coco', tienda: 'D1', precio: '$17.950',
-    url: 'https://www.d1.com.co/colageno-hodrolizado-marino-zoi-510-g-12009813/p', etiquetaUrl: 'Ver en D1' },
-  granola: { marca: 'Toning', detalle: 'granola, bolsa de 1 kg', precio: '$21.000', url: 'https://toning.com.co/granolas/granola-precio-especial2012-11-16-20-48-00', etiquetaUrl: 'Ver en Toning' },
-  creatina: { marca: 'Vitanas', detalle: 'Creatine Time, creatina monohidratada en polvo, frasco de 300 g (300 porciones de 1 g; la dosis de la app es 3 g al día)', precio: '$150.000', url: 'https://vitanas.com.co/producto/creatine-time/', etiquetaUrl: 'Ver en Vitanas' },
-  hojuelas_maiz: { marca: "Kellogg's Corn Flakes", detalle: 'original, no azucaradas (no las escarchadas); caja de 500 g', tienda: 'Éxito', precio: '$20.000', url: exito('corn flakes kelloggs') },
-  sardinas: { marca: 'Carlo Forte', detalle: 'conserva de pescado en salsa de tomate, lata de 400 g (280 g escurridos)', tienda: 'D1', precio: '$6.990' },
-  trucha: { marca: 'Captain Bay', detalle: 'trucha congelada, 800 g', tienda: 'D1', precio: '$23.900' },
-  queso_campesino: { marca: 'Latti', detalle: 'bloque de 350 g', tienda: 'D1', precio: '$9.490' },
-  leche: { detalle: 'deslactosada semidescremada, bolsa de 900 ml', tienda: 'Éxito', precio: '$3.250' },
-  huevos: { marca: 'SMN', detalle: 'tipo A, cubeta de 30', tienda: 'Éxito', precio: '$15.490' },
-  arepa_maiz: { marca: 'Masmaí', detalle: 'arepa blanca, 5 unidades (500 g)', tienda: 'D1', precio: '$1.990' },
-  arroz_integral: { marca: 'Diana', detalle: 'paquete de 1 kg', tienda: 'D1', precio: '$4.500' },
-  avena: { marca: 'Ekono', detalle: 'avena en hojuelas, 500 g', tienda: 'Éxito', precio: '$2.350', url: exito('avena ekono') },
-  pasta_integral: { marca: 'Doria', detalle: 'pasta integral, 500 g', tienda: 'Éxito', precio: '$6.930', url: exito('pasta doria integral') },
-  tortillas: { marca: 'Natri', detalle: 'tortillas integrales, 8 unidades', tienda: 'D1', precio: '$4.050' },
-  tostadas_integrales: { marca: 'Guadalupe', detalle: 'tostadas integrales, 280 g', tienda: 'Éxito', precio: '$8.480', url: exito('tostadas guadalupe integrales') },
-  lentejas: { marca: 'Frescampo', detalle: 'paquete de 500 g', tienda: 'Éxito', precio: '$1.590', url: exito('lenteja frescampo') },
-  frijoles: { marca: 'El Estío', detalle: 'fríjol rojo, 500 g', tienda: 'D1', precio: '$2.990' },
-  almendras: { detalle: 'sin sal, bolsa de 1 kg', tienda: 'Mercado Libre', precio: '$60.000', url: meli('almendras sin sal 1 kg') },
-  mani: { detalle: 'sin sal, bolsa de 1 kg', tienda: 'Mercado Libre', precio: '$20.500', url: meli('mani sin sal 1 kg') },
-  semillas_girasol: { detalle: 'peladas, bolsa de 1 kg', tienda: 'Mercado Libre', precio: '$21.500', url: meli('semillas de girasol peladas 1 kg') },
-  chia: { marca: 'Speciaria', detalle: '150 g', tienda: 'D1', precio: '$5.800' },
-  ajonjoli: { marca: 'Speciaria', detalle: '150 g', tienda: 'D1', precio: '$5.800' },
-  linaza: { detalle: 'linaza molida, 250 g', tienda: 'Éxito', precio: '$7.040', url: exito('linaza molida') },
-  aceite: { marca: 'Frescampo', detalle: 'aceite de girasol, 2 L', tienda: 'Éxito', precio: '$16.990', url: exito('aceite girasol frescampo') },
+  proteina_vegetal: { marca: 'Toning', pres: '250 g', detalle: 'proteína vegetal de soya en polvo, bolsa de 250 g; chocolate o vainilla, la que prefieras', tienda: 'Dollarcity', precio: '$8.000' },
+  bebida_almendras: { marca: 'Toning', pres: '200 g', detalle: 'Forza Almendras original, bebida de almendras en polvo, 200 g', tienda: 'Dollarcity', precio: '$12.700',
+    url: 'https://toning.com.co/bebidas-de-almendras/forza-almendras-original-200gr' },
+  bebida_proteica: { marca: 'ZOI', pres: '510 g', detalle: 'colágeno marino hidrolizado con proteína de suero, fortificado; 510 g (≈ 17 porciones de 30 g), vainilla o coco', tienda: 'D1', precio: '$17.950',
+    url: 'https://www.d1.com.co/colageno-hodrolizado-marino-zoi-510-g-12009813/p' },
+  granola: { marca: 'Toning', pres: '1 kg', detalle: 'granola, bolsa de 1 kg', precio: '$21.000', url: 'https://toning.com.co/granolas/granola-precio-especial2012-11-16-20-48-00' },
+  creatina: { marca: 'Vitanas', pres: '300 g', detalle: 'Creatine Time, creatina monohidratada en polvo, frasco de 300 g (300 porciones de 1 g; la dosis de la app es 3 g al día)', tienda: 'Vitanas', precio: '$150.000', url: 'https://vitanas.com.co/producto/creatine-time/' },
+  hojuelas_maiz: { pres: '500 g', marca: "Kellogg's Corn Flakes", detalle: 'original, no azucaradas (no las escarchadas); caja de 500 g', tienda: 'Éxito', precio: '$20.000', url: exito('corn flakes kelloggs') },
+  sardinas: { pres: '400 g', marca: 'Carlo Forte', detalle: 'conserva de pescado en salsa de tomate, lata de 400 g (280 g escurridos)', tienda: 'D1', precio: '$6.990' },
+  trucha: { pres: '800 g', marca: 'Captain Bay', detalle: 'trucha congelada, 800 g', tienda: 'D1', precio: '$23.900' },
+  queso_campesino: { pres: '350 g', marca: 'Latti', detalle: 'bloque de 350 g', tienda: 'D1', precio: '$9.490' },
+  leche: { pres: '900 ml', detalle: 'deslactosada semidescremada, bolsa de 900 ml', tienda: 'Éxito', precio: '$3.250' },
+  huevos: { pres: '30 und.', marca: 'SMN', detalle: 'tipo A, cubeta de 30', tienda: 'Éxito', precio: '$15.490' },
+  arepa_maiz: { pres: '5 und.', marca: 'Masmaí', detalle: 'arepa blanca, 5 unidades (500 g)', tienda: 'D1', precio: '$1.990' },
+  arroz_integral: { pres: '1 kg', marca: 'Diana', detalle: 'paquete de 1 kg', tienda: 'D1', precio: '$4.500' },
+  avena: { pres: '500 g', marca: 'Ekono', detalle: 'avena en hojuelas, 500 g', tienda: 'Éxito', precio: '$2.350', url: exito('avena ekono') },
+  pasta_integral: { pres: '500 g', marca: 'Doria', detalle: 'pasta integral, 500 g', tienda: 'Éxito', precio: '$6.930', url: exito('pasta doria integral') },
+  tortillas: { pres: '8 und.', marca: 'Natri', detalle: 'tortillas integrales, 8 unidades', tienda: 'D1', precio: '$4.050' },
+  tostadas_integrales: { pres: '280 g', marca: 'Guadalupe', detalle: 'tostadas integrales, 280 g', tienda: 'Éxito', precio: '$8.480', url: exito('tostadas guadalupe integrales') },
+  lentejas: { pres: '500 g', marca: 'Frescampo', detalle: 'paquete de 500 g', tienda: 'Éxito', precio: '$1.590', url: exito('lenteja frescampo') },
+  frijoles: { pres: '500 g', marca: 'El Estío', detalle: 'fríjol rojo, 500 g', tienda: 'D1', precio: '$2.990' },
+  almendras: { pres: '1 kg', detalle: 'sin sal, bolsa de 1 kg', tienda: 'Mercado Libre', precio: '$60.000', url: meli('almendras sin sal 1 kg') },
+  mani: { pres: '1 kg', detalle: 'sin sal, bolsa de 1 kg', tienda: 'Mercado Libre', precio: '$20.500', url: meli('mani sin sal 1 kg') },
+  semillas_girasol: { pres: '1 kg', detalle: 'peladas, bolsa de 1 kg', tienda: 'Mercado Libre', precio: '$21.500', url: meli('semillas de girasol peladas 1 kg') },
+  chia: { pres: '150 g', marca: 'Speciaria', detalle: '150 g', tienda: 'D1', precio: '$5.800' },
+  ajonjoli: { pres: '150 g', marca: 'Speciaria', detalle: '150 g', tienda: 'D1', precio: '$5.800' },
+  linaza: { pres: '250 g', detalle: 'linaza molida, 250 g', tienda: 'Éxito', precio: '$7.040', url: exito('linaza molida') },
+  aceite: { pres: '2 L', marca: 'Frescampo', detalle: 'aceite de girasol, 2 L', tienda: 'Éxito', precio: '$16.990', url: exito('aceite girasol frescampo') },
 };
+
+// Dónde se compra cada ítem (agrupar la lista por tienda): la del producto de referencia; si no hay, las
+// frutas y verduras en la plaza o el fruver (sus precios son los de la central mayorista) y el resto en el
+// supermercado.
+export const TIENDAS_ORDEN = ['Plaza o fruver', 'D1', 'Éxito', 'Dollarcity', 'Supermercado', 'Mercado Libre', 'Vitanas'];
+export const tiendaDe = (id, cat) => PRODUCTOS[id]?.tienda ?? (cat === 'frutas' || cat === 'verduras' ? 'Plaza o fruver' : 'Supermercado');
+
+// Enlace de un producto: «Ver en D1» si la página es de la tienda donde se compra; si no, la ficha de la marca.
+const SITIO = { 'www.d1.com.co': 'D1', 'www.exito.com': 'Éxito', 'listado.mercadolibre.com.co': 'Mercado Libre', 'vitanas.com.co': 'Vitanas', 'toning.com.co': 'Toning' };
+export function enlaceProducto(p) {
+  if (!p?.url) return null;
+  const sitio = SITIO[new URL(p.url).host] ?? new URL(p.url).host;
+  const busqueda = /\/s\?q=|listado\./.test(p.url);
+  if (p.tienda && sitio === p.tienda) return { url: p.url, texto: busqueda ? `Buscar en ${sitio}` : `Ver en ${sitio}` };
+  return { url: p.url, texto: `Ficha en ${sitio}` };
+}
+
+// Marca en la casilla de la lista para «Ya lo tengo» (en casa): cuenta como hecho y no se paga.
+export const TENGO = 'tengo';
 
 export const ITEM = Object.freeze(Object.fromEntries(ITEMS.map((i) => [i.id, i])));

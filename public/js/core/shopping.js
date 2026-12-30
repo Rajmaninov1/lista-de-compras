@@ -1,7 +1,7 @@
 // Lista de compras semanal (§8).
 
 import { FOOD, SUPLEMENTOS } from '../data/foods.js';
-import { ITEM, ITEMS, CATEGORIAS } from '../data/purchase.js';
+import { ITEM, ITEMS, CATEGORIAS, TENGO } from '../data/purchase.js';
 import { DIAS, COMIDAS } from './menu.js';
 import { porcionesComida } from './portions.js';
 import { escalasEnvase } from './envases.js';
@@ -161,7 +161,7 @@ const g5 = (g) => Math.round(g / 10) * 10;
 const mayus = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 export function presentar(item, a) {
   const liq = !!item.liquido;
-  let texto; let mostrada; let cant; let compraG = a.uso; const notas = [];
+  let texto; let mostrada; let cant; let compraG = a.uso; let envase = null; const notas = [];
   switch (item.modo) {
     case 'paquete': {
       const lista = presentaciones(item);
@@ -195,6 +195,7 @@ export function presentar(item, a) {
         texto = `1 ${item.pres.nombre}, alcanza ~${semanas} semanas (compra solo si se acabó)`;
         mostrada = 1;
         cant = `1 ${item.pres.nombre}`; compraG = a.uso; // dura varias semanas: en caja cuenta solo lo de esta
+        envase = item.pres.cantidad; // el precio del envase entero se muestra aparte
         notas.push(`Alcanza ~${semanas} semanas: compra solo si se acabó`);
       } else {
         const { n, falta } = envasesConMargen(a.uso, item.pres.cantidad);
@@ -261,7 +262,7 @@ export function presentar(item, a) {
     texto = texto.endsWith(')') ? `${texto.slice(0, -1)}; mejor en dos compras)` : `${texto} (mejor en dos compras)`;
     notas.push('Mejor en dos compras');
   }
-  return { texto, mostrada, cant, notas, compraG };
+  return { texto, mostrada, cant, notas, compraG, envase };
 }
 
 // Lista agrupada por categorías: [{ cat, nombre, items: [{ id, nombre, texto, mostrada, uso }] }]
@@ -272,8 +273,8 @@ export function generarLista(dias, hogar) {
   for (const item of ITEMS) {
     const a = acc[item.id];
     if (!a || a.uso <= 1e-9) continue;
-    const { texto, mostrada, cant, notas, compraG } = presentar(item, a);
-    porCat[item.cat].items.push({ id: item.id, nombre: item.nombre, texto, mostrada, uso: a.uso, cant, notas, compraG });
+    const { texto, mostrada, cant, notas, compraG, envase } = presentar(item, a);
+    porCat[item.cat].items.push({ id: item.id, nombre: item.nombre, texto, mostrada, uso: a.uso, cant, notas, compraG, envase });
   }
   for (const g of grupos) g.items.sort((x, y) => x.nombre.localeCompare(y.nombre, 'es'));
   return grupos.filter((g) => g.items.length);
@@ -281,6 +282,7 @@ export function generarLista(dias, hogar) {
 
 // ¿La cantidad mostrada aumentó respecto de la marcada? (vector: cualquier componente)
 export function aumento(marcada, ahora) {
+  if (marcada === TENGO) return false;
   if (typeof marcada === 'number' && typeof ahora === 'number') return ahora > marcada;
   if (marcada && typeof marcada === 'object' && ahora && typeof ahora === 'object') {
     return Object.keys(ahora).some((k) => (ahora[k] || 0) > (marcada[k] || 0));
