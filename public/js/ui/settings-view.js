@@ -15,6 +15,8 @@ import { PRECIOS_INFO } from '../data/precios-info.js';
 import { REPARTOS, REPARTO_DEFECTO } from '../core/portions.js';
 import { ESTADOS, ANIOS_MIN, ANIOS_MAX, perfilDe, protConPeso, META_PROT } from '../data/targets.js';
 import { seccionExportarImportar } from './config-share-view.js';
+import { SUPLEMENTOS } from '../data/foods.js';
+import { PRODUCTOS } from '../data/purchase.js';
 
 const mensajes = new Map(); // id persona → mensaje en línea de kcal
 const stepper = new Map(); // id persona → { timer, base, entryId }
@@ -81,7 +83,7 @@ export function tarjetaPersona(ctx, p, i, total) {
     const msg = mensajes.get(`${p.id}:${clave}`);
     const input = h('input', {
       id, type: 'text', inputmode: entero ? 'numeric' : 'decimal', autocomplete: 'off', class: 'num-input', 'data-fk': `${clave}-${p.id}`,
-      placeholder: clave === 'anios' && p.anios === null ? EDAD_NOMBRE[p.edad].replace(' años', '') : '',
+      placeholder: clave === 'anios' ? 'Opcional' : '',
     });
     input.value = p[clave] === null ? '' : decimal(p[clave]);
     input.addEventListener('change', () => {
@@ -153,20 +155,18 @@ export function tarjetaPersona(ctx, p, i, total) {
     : h('p', { class: 'nota-campo', text: 'Para calcular, escribe la edad, el peso y la estatura.' }),
   h('label', { class: 'campo-select' }, h('span', { text: 'Meta de proteína' }), protSel),
   p.protPorKg ? h('p', { class: 'nota-campo', text: protDia ? `≈ ${num(protDia)} g de proteína al día (hasta un 33 % de las calorías).` : 'Escribe el peso para usar esta meta.' }) : null));
-  const nombreInput = h('input', { type: 'text', class: 'nombre-input', placeholder: `Persona ${i + 1}`, maxlength: '40', 'data-fk': `nombre-${p.id}`, 'aria-label': `Nombre de la persona ${i + 1}` });
+  const nombreInput = h('input', { type: 'text', class: 'nombre-input', placeholder: 'Nombre (opcional)', maxlength: '40', 'data-fk': `nombre-${p.id}`, 'aria-label': `Nombre de la persona ${i + 1}` });
   nombreInput.value = p.nombre;
   nombreInput.addEventListener('change', () => {
     const v = nombreInput.value.trim().slice(0, 40);
     if (v !== p.nombre) actualizar({ nombre: v }, `Nombre de ${nombreDe(p, i)}`, null);
   });
   return h('li', { class: 'persona' },
-    h('div', { class: 'persona-cab' }, nombreInput,
-      ctx.duplicar ? btn(`Duplicar a ${nombreDe(p, i)}`, { icon: 'copy', soloIcono: true, cls: 'btn-icono', onClick: () => ctx.duplicar(p, i), attrs: { disabled: total >= MAX_PERSONAS, 'data-fk': `duplicar-${p.id}` } }) : null,
-      ctx.quitar ? btn(`Quitar a ${nombreDe(p, i)}`, { icon: 'close', soloIcono: true, cls: 'btn-icono', onClick: () => ctx.quitar(p, i), attrs: { disabled: total <= 1, 'data-fk': `quitar-${p.id}` } }) : null),
+    h('div', { class: 'persona-cab' }, nombreInput),
     p.revisar ? h('p', { class: 'revisar', role: 'note' }, icon('alert'), ' Revisa estos datos') : null,
     h('div', { class: 'segmentado', role: 'group', 'aria-label': 'Género' }, genero('H'), genero('M')),
     h('div', { class: 'fila-edad' }, campoNumero('anios', 'Edad', 'años', ANIOS_MIN, ANIOS_MAX, { entero: true }),
-      p.anios === null ? h('p', { class: 'nota-campo', text: `Sin la edad se usan las metas de ${EDAD_NOMBRE[p.edad]}.` }) : null),
+      p.anios === null ? h('p', { class: 'nota-campo', text: `Sin edad: se usan las metas de ${EDAD_NOMBRE[p.edad]}.` }) : null),
     seccionEstado,
     h('div', { class: 'kcal-fila' },
       h('label', { for: kid, class: 'kcal-label', text: 'Calorías diarias' }),
@@ -175,10 +175,16 @@ export function tarjetaPersona(ctx, p, i, total) {
         kcalInput,
         btn('Sumar 50 kcal', { icon: 'plus', soloIcono: true, cls: 'btn-icono', onClick: () => paso(50), attrs: { 'data-fk': `mas-${p.id}` } })),
       mensajes.has(p.id) ? h('p', { id: msgId, class: 'mensaje-linea', text: mensajes.get(p.id) }) : null,
-      h('div', { class: 'atajos', role: 'group', 'aria-label': 'Atajos de calorías' }, [1500, 1900, 2400].map((k) => h('button', {
-        type: 'button', class: 'chip chip-mini', 'aria-pressed': String(p.kcal === k), 'data-fk': `atajo-${p.id}-${k}`,
-        onclick: () => { mensajes.delete(p.id); if (p.kcal !== k) actualizar({ kcal: k }, `${nombreDe(p, i)} · kcal`, `Calorías de ${nombreDe(p, i)}: ${num(k)}`); },
-      }, num(k))))),
+      h('div', { class: 'atajos', role: 'group', 'aria-label': 'Atajos de calorías' },
+        // Con peso y estatura, la cifra de la calculadora es una opción más (y la primera).
+        [...(sugA && ![1500, 1900, 2400].includes(sugA) ? [sugA] : []), 1500, 1900, 2400].map((k) => h('button', {
+          type: 'button', class: `chip chip-mini ${k === sugA ? 'chip-calculada' : ''}`, 'aria-pressed': String(p.kcal === k), 'data-fk': k === sugA ? `atajo-${p.id}-calc` : `atajo-${p.id}-${k}`,
+          'aria-label': k === sugA ? `${num(k)}, calculadas con peso y estatura` : undefined,
+          onclick: () => { mensajes.delete(p.id); if (p.kcal !== k) actualizar({ kcal: k }, `${nombreDe(p, i)} · kcal`, `Calorías de ${nombreDe(p, i)}: ${num(k)}`); },
+        }, k === sugA ? [h('span', { class: 'chip-etiqueta', text: 'Calculadas' }), num(k)] : num(k)))),
+      h('p', { class: 'nota-campo', text: sugA
+        ? (p.kcal === sugA ? 'Calculadas con su peso, estatura, edad y actividad.' : `Con su peso, estatura, edad y actividad le corresponden unas ${num(sugA)} kcal.`)
+        : 'Cifras de referencia. Para una a su medida, abre «Calcular calorías y proteína».' })),
     calc,
     seccionExcluye(p, i, actualizar),
     seccionFuera(p, i, actualizar),
@@ -187,7 +193,11 @@ export function tarjetaPersona(ctx, p, i, total) {
         type: 'checkbox', role: 'switch', checked: p.suplementos, 'data-fk': `sup-${p.id}`,
         onchange: (e) => actualizar({ suplementos: e.target.checked }, `${nombreDe(p, i)} · creatina`, `Creatina de ${nombreDe(p, i)}: ${e.target.checked ? 'sí' : 'no'}`),
       }),
-      h('span', { text: 'Uso de creatina' })));
+      h('span', { text: 'Uso de creatina' })),
+    h('p', { class: 'nota-campo nota-creatina', text: `${num(SUPLEMENTOS[0].gramosDia)} g al día. Sale en la tabla de porciones y en la lista (frasco de 300 g${PRODUCTOS.creatina?.precio ? `, ~${PRODUCTOS.creatina.precio}` : ''}; dura unas ${Math.floor(300 / (SUPLEMENTOS[0].gramosDia * 7))} semanas por persona).` }),
+    ctx.duplicar || ctx.quitar ? h('div', { class: 'persona-acciones' },
+      ctx.duplicar ? btn('Duplicar', { icon: 'copy', onClick: () => ctx.duplicar(p, i), attrs: { disabled: total >= MAX_PERSONAS, 'data-fk': `duplicar-${p.id}`, 'aria-label': `Duplicar a ${nombreDe(p, i)}` } }) : null,
+      ctx.quitar ? btn('Quitar del hogar', { cls: 'btn-peligro', onClick: () => ctx.quitar(p, i), attrs: { disabled: total <= 1, 'data-fk': `quitar-${p.id}`, 'aria-label': `Quitar a ${nombreDe(p, i)} del hogar` } }) : null) : null);
 }
 
 // Alimentos que no come esta persona: el menú sigue siendo el del hogar y solo a ella se le cambia lo que
@@ -215,7 +225,7 @@ function seccionExcluye(p, i, actualizar) {
   h('summary', {
     'data-fk': `excluye-${p.id}`,
     onclick: (e) => { if (e.currentTarget.parentElement.open) excluyeAbierta.delete(p.id); else excluyeAbierta.add(p.id); },
-  }, h('span', { class: 'plegable-titulo' }, h('span', { class: 'plegable-nombre', text: 'Alimentos que no come' }),
+  }, h('span', { class: 'plegable-titulo' }, h('span', { class: 'plegable-nombre', text: 'Solo esta persona no come' }),
     h('span', { class: 'plegable-resumen', text: resumen }))),
   h('div', { class: 'plegable-cuerpo' },
     h('p', { class: 'nota-campo', text: 'El menú sigue siendo el de todo el hogar: solo a esta persona se le cambia lo que no come por lo más parecido que cumpla sus reglas. El menú y la tabla de porciones muestran cada cambio.' }),
@@ -227,7 +237,7 @@ function seccionExcluye(p, i, actualizar) {
         'aria-describedby': idDet, disabled: delHogar, 'data-fk': `excluye-${p.id}-${e}`, onclick: () => alternar(e),
       },
       h('span', { class: 'opcion-texto' }, h('span', { class: 'opcion-nombre', text: EXCLUSION_NOMBRE[e] }),
-        h('span', { class: 'opcion-detalle', id: idDet, text: delHogar ? 'Ya no se come en todo el hogar (Ajustes → Alimentos que no se comen).' : AYUDA_EXCLUYE[e] })),
+        h('span', { class: 'opcion-detalle', id: idDet, text: delHogar ? 'Ya no se come en todo el hogar (Ajustes → No se come en todo el hogar).' : AYUDA_EXCLUYE[e] })),
       h('span', { class: 'switch-marca', 'aria-hidden': 'true' })));
     }))));
 }
@@ -248,7 +258,7 @@ function seccionFuera(p, i, actualizar) {
     'data-fk': `fuera-${p.id}`,
     onclick: (e) => { if (e.currentTarget.parentElement.open) fueraAbierta.delete(p.id); else fueraAbierta.add(p.id); },
   }, h('span', { class: 'plegable-titulo' }, h('span', { class: 'plegable-nombre', text: 'Comidas fuera de casa' }),
-    h('span', { class: 'plegable-resumen summary-cuenta', text: n ? `${n} ${n === 1 ? 'comida' : 'comidas'} por semana` : 'Todas en casa' }))),
+    h('span', { class: 'plegable-resumen summary-cuenta', text: n ? COMIDAS.filter((c) => p.fuera[c]?.length).map((c) => `${COMIDA_NOMBRE[c]} ${textoDias(p.fuera[c])}`).join(' · ') : 'Todas en casa' }))),
   h('div', { class: 'plegable-cuerpo' },
   h('p', { class: 'nota-campo', text: 'Toca las comidas que no come en casa: esa porción no se sirve ni se compra. La nota del día la cuenta como si fuera la del menú.' }),
   h('table', { class: 'tabla-fuera' },
@@ -270,9 +280,17 @@ let hojaPersonaAbierta = false;
 
 const ESTADO_CORTO = { embarazo1: 'Embarazo (1.er trim.)', embarazo2: 'Embarazo (2.º trim.)', embarazo3: 'Embarazo (3.er trim.)', lactancia: 'Lactancia' };
 const resumenPersona = (p) => [p.genero === 'M' ? 'Mujer' : 'Hombre', p.anios !== null ? `${p.anios} años` : null, `${num(p.kcal)} kcal`].filter(Boolean).join(' · ');
+// Días en rangos: «Lu–Vi», «Lu, Mi y Vi», «Sa–Do».
+export function textoDias(ds) {
+  const idx = DIAS.map((d, j) => (ds.includes(d) ? j : -1)).filter((j) => j >= 0);
+  const tramos = [];
+  for (const j of idx) { const t = tramos[tramos.length - 1]; if (t && t[1] === j - 1) t[1] = j; else tramos.push([j, j]); }
+  const partes = tramos.flatMap(([a, b]) => (b - a >= 2 ? [`${DIA_CORTO[DIAS[a]]}–${DIA_CORTO[DIAS[b]]}`] : DIAS.slice(a, b + 1).map((d) => DIA_CORTO[d])));
+  return partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}` : partes[0];
+}
 function extrasPersona(p) {
-  const fuera = COMIDAS.filter((c) => p.fuera?.[c]?.length).map((c) => `${COMIDA_NOMBRE[c].toLowerCase()} fuera ${p.fuera[c].length} ${p.fuera[c].length === 1 ? 'día' : 'días'}`);
-  const t = [p.estado ? ESTADO_CORTO[p.estado] : null, ...(p.excluye ?? []).map((e) => EXCLUSION_NOMBRE[e].toLowerCase()), p.protPorKg ? 'entrena' : null, ...fuera].filter(Boolean).join(' · ');
+  const fuera = COMIDAS.filter((c) => p.fuera?.[c]?.length).map((c) => `${COMIDA_NOMBRE[c].toLowerCase()} fuera ${textoDias(p.fuera[c])}`);
+  const t = [p.estado ? ESTADO_CORTO[p.estado] : null, ...(p.excluye ?? []).map((e) => EXCLUSION_NOMBRE[e].toLowerCase()), p.protPorKg ? 'entrena' : null, ...fuera, p.suplementos ? 'creatina' : null].filter(Boolean).join(' · ');
   return t ? t.charAt(0).toUpperCase() + t.slice(1) : '';
 }
 const inicial = (p, i) => (p.nombre.trim() ? p.nombre.trim().charAt(0).toUpperCase() : String(i + 1));
@@ -371,6 +389,11 @@ export function renderAjustes(app, root) {
   const iSel = personas.findIndex((p) => p.id === personaElegida);
   const escritorio = ESCRITORIO.matches;
   const abrir = (opener) => abrirHojaPersona(app, ctx, opener);
+  const irPersona = (d) => {
+    personaElegida = personas[iSel + d].id;
+    refrescarAjustes();
+    requestAnimationFrame(() => document.getElementById('persona-detalle-titulo')?.focus());
+  };
   const elegir = (id, opener) => {
     personaElegida = id;
     ajusteElegido = null;
@@ -402,7 +425,12 @@ export function renderAjustes(app, root) {
   root.append(escritorio
     ? h('div', { class: 'ajustes-md' }, indice, h('div', { class: 'ajustes-detalle' }, ajusteElegido
       ? detalleAjuste(app, ajusteElegido)
-      : h('ul', { class: 'personas personas-una', 'aria-label': `Datos de ${nombreDe(personas[iSel], iSel)}` }, tarjetaPersona(ctx, personas[iSel], iSel, personas.length))))
+      : h('section', { class: 'persona-detalle', 'aria-labelledby': 'persona-detalle-titulo' },
+        h('div', { class: 'persona-detalle-cab' },
+          h('h2', { class: 'ajustes-sub', id: 'persona-detalle-titulo', tabindex: '-1', text: `${nombreDe(personas[iSel], iSel)} · ${iSel + 1} de ${personas.length}` }),
+          btn('Persona anterior', { icon: 'left', soloIcono: true, cls: 'btn-icono', onClick: () => irPersona(-1), attrs: { disabled: iSel === 0, 'data-fk': 'persona-ant' } }),
+          btn('Persona siguiente', { icon: 'right', soloIcono: true, cls: 'btn-icono', onClick: () => irPersona(1), attrs: { disabled: iSel === personas.length - 1, 'data-fk': 'persona-sig' } })),
+        h('ul', { class: 'personas personas-una', 'aria-label': `Datos de ${nombreDe(personas[iSel], iSel)}` }, tarjetaPersona(ctx, personas[iSel], iSel, personas.length)))))
     : indice);
 }
 
@@ -412,8 +440,13 @@ let ajusteElegido = null; // escritorio: ajuste mostrado a la derecha (null: la 
 let repartoAbierto = false; // «Personalizado» desplegado aunque el reparto guardado sea uno de los fijos
 const MODO_CORTO = { variado: 'más variedad', economico: 'más barato, con variedad', muy_economico: 'lo más barato' };
 const AJUSTES = {
-  exclusiones: { titulo: 'Alimentos que no se comen', icono: 'ban', panel: panelExclusiones,
-    valor: (st) => (st.config.exclusiones?.length ? st.config.exclusiones.map((e) => EXCLUSION_NOMBRE[e]).join(' · ') : 'Ninguno: se come de todo') },
+  exclusiones: { titulo: 'No se come en todo el hogar', icono: 'ban', panel: panelExclusiones,
+    // Lo del hogar y, aparte, lo de cada persona: así no se confunden las dos listas.
+    valor: (st) => {
+      const hogar = st.config.exclusiones?.length ? st.config.exclusiones.map((e) => EXCLUSION_NOMBRE[e]).join(', ') : 'Nada excluido para el hogar';
+      const pers = st.config.personas.map((p, i) => (p.excluye?.length ? `${nombreDe(p, i)}: ${p.excluye.map((e) => EXCLUSION_NOMBRE[e].toLowerCase()).join(', ')}` : null)).filter(Boolean);
+      return [hogar, ...pers].join(' · ');
+    } },
   menu: { titulo: 'Menú inicial', icono: 'plate', panel: panelMenuInicial, valor: (st) => `${MODO_NOMBRE[st.config.menuInicial]} · ${MODO_CORTO[st.config.menuInicial]}` },
   reparto: { titulo: 'Reparto de las comidas', icono: 'pie', panel: panelReparto,
     valor: (st) => { const r = st.config.reparto ?? REPARTO_DEFECTO; return `${nombreReparto(r)} · ${pctTexto(r)} %`; } },

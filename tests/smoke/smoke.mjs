@@ -445,7 +445,7 @@ try {
   const anios = persona1.locator('[data-fk^="anios-"]');
   await anios.fill('55');
   await anios.press('Tab');
-  await persona1.locator('.nota-campo', { hasText: 'Sin la edad' }).waitFor({ state: 'detached' });
+  await persona1.locator('.nota-campo', { hasText: 'Sin edad' }).waitFor({ state: 'detached' });
   await persona1.locator('[data-fk^="calc-"]').click();
   await page.locator('.persona').first().locator('[data-fk^="peso-"]').waitFor();
   for (const [campo, v] of [['peso', '80'], ['estatura', '178']]) {
@@ -455,9 +455,13 @@ try {
   }
   await page.locator('.persona').first().locator('.calc-resultado', { hasText: 'Sugeridas: 2.250 kcal' }).waitFor();
   await page.screenshot({ path: join(SHOTS, 'ajustes-calculadora-390.png') });
+  // La cifra calculada también es una opción junto a las de referencia.
+  const chipCalc = page.locator('.persona').first().locator('[data-fk$="-calc"]');
+  assert.match(await chipCalc.textContent(), /^Calculadas2\.250$/);
   await page.locator('.persona').first().locator('[data-fk^="usar-kcal-"]').click();
   await page.locator('.aviso', { hasText: 'Calorías de' }).waitFor();
   assert.equal(await page.locator('.kcal-input').first().inputValue(), '2.250');
+  assert.equal(await chipCalc.getAttribute('aria-pressed'), 'true');
   // Vuelta a como estaba (2.100 kcal, sin edad, peso ni estatura) para los pasos siguientes.
   for (const campo of ['anios', 'peso', 'estatura']) {
     const c = page.locator('.persona').first().locator(`[data-fk^="${campo}-"]`);
@@ -466,7 +470,7 @@ try {
   }
   await page.locator('.kcal-input').first().fill('2.100');
   await page.locator('.kcal-input').first().press('Tab');
-  await page.locator('.persona').first().locator('.nota-campo', { hasText: 'Sin la edad' }).waitFor();
+  await page.locator('.persona').first().locator('.nota-campo', { hasText: 'Sin edad' }).waitFor();
   await page.keyboard.press('Escape');
   await dialogo(page).waitFor({ state: 'detached' });
   paso('ajustes: edad en años y calculadora de calorías');
@@ -486,7 +490,7 @@ try {
   assert.ok(!/Salmón|Sardinas|Atún|Trucha|Tilapia/.test(listaSinPez), 'la lista no lleva pescado');
   await page.locator('[data-fk^="deshacer-global"]').first().click();
   await page.locator('[data-fk="nav-ajustes"]').click();
-  assert.match(await page.locator('[data-fk="fila-exclusiones"]').textContent(), /Ninguno/);
+  assert.match(await page.locator('[data-fk="fila-exclusiones"]').textContent(), /Nada excluido para el hogar$/);
   await page.locator('[data-fk="fila-exclusiones"]').click();
   assert.equal(await page.locator('[data-fk="excluir-pescado"]').getAttribute('aria-checked'), 'false');
   await page.keyboard.press('Escape');
@@ -522,6 +526,9 @@ try {
   await page.locator('[data-fk="persona-ant"]').click();
   assert.match(await page.locator('.hoja-titulo').textContent(), new RegExp(`· ${nFilas} de ${nFilas + 1}$`));
   await page.locator('[data-fk="persona-sig"]').click();
+  // Duplicar y quitar van al final de la ficha, con su nombre; la creatina explica su dosis.
+  assert.equal((await page.locator('[role="dialog"] [data-fk^="quitar-"]').textContent()).trim(), 'Quitar del hogar');
+  assert.match(await page.locator('[role="dialog"] .nota-creatina').textContent(), /^3 g al día\./);
   await page.locator('[role="dialog"] [data-fk^="duplicar-"]').click();
   await page.locator('.aviso', { hasText: 'duplicada' }).waitFor();
   assert.match(await page.locator('.hoja-titulo').textContent(), new RegExp(`· ${nFilas + 2} de ${nFilas + 2}$`));

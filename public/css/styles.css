@@ -431,6 +431,13 @@ body.modo-super .item-fila input { width: 2rem; height: 2rem; }
 .kcal-control .btn { flex: none; }
 .kcal-control { display: flex; align-items: center; gap: 0.5rem; }
 .atajos { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.chip-calculada { display: inline-flex; align-items: center; gap: 0.35rem; }
+.chip-etiqueta { font-size: 0.72rem; font-weight: 600; opacity: 0.85; }
+.nota-creatina { margin-top: -0.35rem; }
+/* Duplicar y quitar: al final de la ficha, con su nombre (no iconos junto al nombre). */
+.persona-acciones { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--border); }
+.persona-detalle-cab { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+.persona-detalle-cab h2 { flex: 1; min-width: 0; margin: 0; outline: none; }
 .mensaje-linea { color: var(--warn-text); font-size: 0.85rem; margin: 0; }
 .revisar { color: var(--warn-text); background: var(--warn-bg); border-radius: 8px; padding: 0.2rem 0.5rem; font-weight: 600; margin: 0; }
 .panel-ajuste { display: flex; flex-direction: column; gap: 0.6rem; align-items: flex-start; }
