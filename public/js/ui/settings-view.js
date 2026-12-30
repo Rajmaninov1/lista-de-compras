@@ -207,7 +207,7 @@ function seccionExcluye(p, i, actualizar) {
     actualizar({ excluye: sigue }, `${nombreDe(p, i)} · ${EXCLUSION_NOMBRE[e].toLowerCase()}`,
       `${nombreDe(p, i)}: ${EXCLUSION_NOMBRE[e].toLowerCase()} ${actual.includes(e) ? 'quitado' : '(su plato cambia solo para esa persona)'}`);
   };
-  const resumen = actual.length ? actual.map((e) => EXCLUSION_NOMBRE[e]).join(' · ') : 'Come lo mismo que el hogar';
+  const resumen = actual.length ? actual.map((e) => EXCLUSION_NOMBRE[e]).join(' · ') : 'Sin restricciones: come el mismo menú que el resto del hogar';
   return h('details', {
     class: 'calculadora excluye', open: excluyeAbierta.has(p.id),
     ontoggle: (e) => { if (e.target.open) excluyeAbierta.add(p.id); else excluyeAbierta.delete(p.id); },
