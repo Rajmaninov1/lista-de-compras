@@ -866,6 +866,71 @@ body.modo-super .progreso progress { display: none; }
   .cabecera-semana .lista-semana, .cabecera-semana .selector-semana { margin: 0; }
 }
 
+/* ── Lista: cabecera compacta, ir de compras, costo plegable, compra dividida, cosas propias, tengo parte ── */
+.ayuda-texto { display: block; color: var(--muted); font-size: 0.85rem; font-weight: 400; line-height: 1.35; margin: 0.15rem 0 0; }
+.cabecera-titulo { flex-direction: row; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.cabecera-titulo h1 { margin: 0; }
+.cabecera-fila .lista-botones { margin: 0; flex-wrap: nowrap; gap: 0.35rem; }
+/* Teléfono: Compartir e Imprimir solo con icono. */
+@media (max-width: 599px) {
+  .lista-botones .btn-compacto { min-width: 44px; padding-inline: 0.6rem; }
+  .lista-botones .btn-compacto .btn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .vista-lista .cabecera-semana { margin-top: 0.25rem; }
+  .vista-lista .selector-semana { margin: 0.5rem 0 0.25rem; }
+  .vista-lista .lista-semana { margin-bottom: 0.5rem; font-size: 0.9rem; }
+  /* El progreso queda como una línea fina en el borde de la franja: deja sitio a «Ir de compras». */
+  body:not(.modo-super) .franja-lista { flex-wrap: nowrap; padding-bottom: 0.5rem; }
+  body:not(.modo-super) .franja-lista .progreso { flex: 0 0 auto; min-width: 0; }
+  body:not(.modo-super) .franja-lista .progreso progress { position: absolute; left: 0.75rem; right: 0.75rem; bottom: 0.3rem; width: auto; height: 3px; }
+  body:not(.modo-super) .franja-lista .interruptor { flex: 1 1 0; min-width: 0; line-height: 1.2; }
+  .btn-ir-compras { padding-inline: 0.7rem; white-space: nowrap; }
+}
+.btn-ir-compras { margin-left: auto; min-height: 40px; }
+/* Costo: una línea plegable en el teléfono; abierta en pantallas anchas. */
+.costo-semana > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.5rem; min-height: 32px; }
+.costo-semana > summary::-webkit-details-marker { display: none; }
+.costo-semana .costo-titulo { margin: 0; font-weight: 700; flex: 1 1 100%; }
+.costo-linea { color: var(--muted); font-size: 0.9rem; }
+.costo-valor-corto { color: var(--primary); font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.costo-ver { margin-left: auto; color: var(--primary); font-weight: 600; font-size: 0.85rem; }
+.costo-semana:not([open]) { padding-block: 0.55rem; }
+.costo-semana:not([open]) .costo-titulo { flex: 0 1 auto; font-size: 0.9rem; font-weight: 600; }
+.costo-semana:not([open]) .costo-titulo::after { content: ':'; }
+.costo-semana[open] .costo-linea, .costo-semana[open] .costo-ver { display: none; }
+.costo-semana[open] > summary { margin-bottom: 0.6rem; }
+/* Compra dividida: primera (lun a mié) o segunda (jue a dom). */
+.selector-compra { display: flex; margin: 0 0 0.75rem; }
+.selector-compra .segmento { display: flex; flex-direction: column; align-items: center; line-height: 1.2; flex: 1; white-space: nowrap; }
+@media (min-width: 600px) { .selector-compra { max-width: 26rem; } }
+.segmento-sub { font-size: 0.78rem; font-weight: 400; opacity: 0.85; }
+.lista-dividir { align-items: flex-start; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--border); }
+.lista-dividir input { margin-top: 0.15rem; }
+.compartir-grupo { border: 0; padding: 0; margin: 0 0 0.75rem; }
+.compartir-grupo legend { font-weight: 600; margin-bottom: 0.35rem; padding: 0; }
+.compartir-grupo .segmentado { display: flex; }
+.compartir-grupo .segmento { flex: 1; }
+/* Botones de cada artículo: «Tengo parte» y «Ya lo tengo». */
+.item-botones { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 0.15rem; flex: none; }
+.item-pie { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 1rem; font-size: 0.82rem; color: var(--muted); line-height: 1.4; }
+.item-pie .item-producto { flex: 1 1 auto; min-width: 0; }
+.item-usos { flex: none; max-width: 100%; }
+.item-usos[open] { flex-basis: 100%; }
+.item-usos-txt { margin: 0 0 0.25rem; }
+.parte-control { display: flex; align-items: center; justify-content: center; gap: 1rem; margin: 0.75rem 0; }
+.parte-valor { min-width: 8rem; text-align: center; font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.parte-resumen { color: var(--muted); text-align: center; margin: 0 0 1rem; }
+/* Cosas propias, al final de la lista. */
+.categoria-fija { cursor: default; }
+.item-extra .item-fila { align-items: center; }
+.item-extra .btn-quitar { flex: none; min-height: 36px; min-width: 36px; color: var(--muted); }
+.extra-form { display: flex; gap: 0.5rem; padding: 0.5rem 0.75rem 0.75rem; }
+.extra-form .campo { flex: 1; min-width: 0; }
+.extra-ayuda { margin: -0.25rem 0.75rem 0.75rem; color: var(--muted); font-size: 0.82rem; }
+.categoria-extras .items:empty { display: none; }
+/* Índice: las secciones terminadas, en verde y al final. */
+.indice-chip.completa { background: color-mix(in srgb, var(--primary) 10%, var(--surface)); font-weight: 600; }
+.indice-chip.completa .indice-cuenta { color: inherit; }
+
 /* ── Impresión de la lista: una columna y una fila por artículo ───────
    ☐ Nombre ............ cantidad ............ precio, con las notas y el producto debajo en letra pequeña.
    Va al final del archivo para ganar a las reglas de pantalla con la misma especificidad. */
@@ -878,6 +943,14 @@ body.modo-super .progreso progress { display: none; }
   /* Costo: una línea, sin tarjeta ni explicación. */
   .costo-semana { border: 0; padding: 0; margin: 2pt 0 8pt; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10pt; }
   .costo-titulo, .costo-nota { display: none; }
+  .costo-ver, .item-usos, .item-botones, .extra-form, .extra-ayuda, .sin-extras { display: none !important; }
+  .costo-semana[open] > summary { display: none; }
+  .costo-semana:not([open]) > summary { display: flex; min-height: 0; }
+  .item-pie { display: contents; }
+  .item-extra .item-textos { display: block; }
+  .selector-compra { border: 0; margin: 0 0 4pt; }
+  .selector-compra .segmento[aria-pressed="false"] { display: none; }
+  .selector-compra .segmento { flex-direction: row; gap: 4pt; padding: 0; min-height: 0; background: none !important; color: #000 !important; font-weight: 700; }
   .costo-cifra { flex-direction: row; align-items: baseline; gap: 4pt; }
   .costo-valor { font-size: 12pt; color: #000; }
   .costo-etiqueta, .costo-come { font-size: 9pt; color: #333; margin: 0; }

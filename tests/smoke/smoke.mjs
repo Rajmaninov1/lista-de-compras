@@ -407,7 +407,7 @@ try {
     const antes = await caja();
     const prog = await page.locator('.progreso-num').textContent();
     await page.locator('[data-fk="tengo-huevos"]').click();
-    await page.locator('.costo-etiqueta', { hasText: 'sin lo que ya tienes en casa' }).waitFor();
+    await page.locator('.costo-etiqueta', { hasText: 'sin lo que ya tienes en casa' }).waitFor({ state: 'attached' });
     assert.ok(await caja() < antes, 'la caja baja');
     assert.equal(await page.locator('[data-fk="tengo-huevos"]').getAttribute('aria-pressed'), 'true');
     assert.ok(await page.locator('[data-fk="item-huevos"]').isChecked());
@@ -439,6 +439,9 @@ try {
   await page.evaluate(() => { try { delete Navigator.prototype.share; } catch { /* */ } });
   await page.locator('[data-fk="compartir"]').scrollIntoViewIfNeeded();
   await page.locator('[data-fk="compartir"]').click();
+  // Hoja de opciones: toda la lista o solo lo que falta.
+  await page.locator('[data-fk="compartir-que-true"]').click();
+  await page.locator('[data-fk="compartir-enviar"]').click();
   await Promise.race([
     page.locator('.aviso', { hasText: 'Lista copiada' }).waitFor({ timeout: 4000 }),
     page.getByRole('heading', { name: 'Copia el texto' }).waitFor({ timeout: 4000 }),
@@ -450,15 +453,59 @@ try {
   await page.locator('[data-fk="ocultar"]').check();
   assert.ok(await page.locator('.item.marcado').first().isHidden());
   await page.locator('[data-fk="ocultar"]').uncheck();
-  await page.locator('[data-fk="menu-lista"]').click();
-  await page.locator('[role="dialog"] button', { hasText: 'Modo supermercado' }).click();
+  // En el teléfono, la tarjeta del costo es una línea que se abre al tocarla.
+  assert.equal(await page.locator('.costo-come').isVisible(), false);
+  await page.locator('[data-fk="costo-resumen"]').click();
+  assert.ok(await page.locator('.costo-come').isVisible());
+  await page.locator('[data-fk="costo-resumen"]').click();
+  await page.locator('[data-fk="ir-compras"]').click();
   await page.waitForTimeout(100);
   assert.ok(await page.locator('#nav').isHidden());
   assert.ok(await page.locator('[data-fk="salir-super"]').isVisible());
   await page.screenshot({ path: join(SHOTS, 'super-390.png') });
   await page.locator('[data-fk="salir-super"]').click();
   assert.ok(await page.locator('#nav').isVisible());
-  paso('«Ocultar comprados» y modo supermercado funcionan');
+  paso('«Ocultar comprados», «Ir de compras» y la tarjeta del costo plegable');
+
+  // «Tengo parte», «Para qué es», cosas propias y compra dividida
+  {
+    const caja = async () => Number((await page.locator('.costo-semana .costo-valor').textContent()).replace(/\D/g, ''));
+    const total = async () => Number((await page.locator('.progreso-num').textContent()).split('/')[1]);
+    const antes = await caja();
+    const n0 = await total();
+    const boton = page.locator('[data-fk^="parte-"]').first();
+    const id = (await boton.getAttribute('data-fk')).slice('parte-'.length);
+    await boton.click();
+    await page.locator('[data-fk="parte-guardar"]').click();
+    await page.locator(`[data-fk="parte-${id}"][aria-pressed="true"]`).waitFor();
+    assert.match(await page.locator(`[data-fk="parte-${id}"]`).textContent(), /^Tengo 1$/);
+    assert.ok(await caja() < antes, 'con «Tengo parte» la caja baja');
+    await page.locator(`[data-fk="usos-${id}"]`).click();
+    assert.match(await page.locator('.item-usos[open] .item-usos-txt').first().textContent(), /^(Desayuno|Almuerzo|Cena): /);
+    const conParte = await caja();
+    await page.locator('[data-fk="extra-nombre"]').fill('Café');
+    await page.locator('[data-fk="extra-nombre"]').press('Enter');
+    await page.locator('[data-fk="extra-x1"]').waitFor();
+    assert.equal(await total(), n0 + 1, 'la cosa propia cuenta en el progreso');
+    assert.equal(await caja(), conParte, 'no suma al costo');
+    await page.locator('[data-fk="menu-lista"]').click();
+    await page.locator('[data-fk="dos-compras"]').click();
+    await page.locator('[data-fk="compra-2"]').click();
+    await page.locator('[data-fk="compra-2"][aria-pressed="true"]').waitFor();
+    assert.ok(await page.locator('[data-fk^="item-"][data-fk$="@2"]').count() > 0, 'la segunda compra tiene sus filas');
+    assert.equal(await page.locator('.categoria[data-cat="granos"]').count(), 0, 'los granos van en la primera compra');
+    assert.ok(await page.locator('[data-fk="extra-x1"]').count(), 'las cosas propias se ven en las dos compras');
+    await page.locator('[data-fk="menu-lista"]').click();
+    await page.locator('[data-fk="dos-compras"]').click();
+    await page.locator('[data-fk="compra-1"]').waitFor({ state: 'detached' });
+    await page.locator('[data-fk="quitar-x1"]').click();
+    await page.locator('[data-fk="extra-x1"]').waitFor({ state: 'detached' });
+    await page.locator(`[data-fk="parte-${id}"]`).click();
+    await page.locator('[data-fk="parte-quitar"]').click();
+    await page.locator(`[data-fk="parte-${id}"][aria-pressed="false"]`).waitFor();
+    assert.equal(await caja(), antes);
+  }
+  paso('lista: «Tengo parte», «Para qué es», cosas propias y compra dividida');
 
   // La sección va en la dirección: recargar la conserva y «Atrás» vuelve a la anterior
   await page.locator('[data-fk="nav-ajustes"]').click();

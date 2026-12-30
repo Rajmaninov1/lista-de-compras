@@ -2,7 +2,7 @@
 
 import { FOOD, SUPLEMENTOS } from '../data/foods.js';
 import { ITEM, ITEMS, CATEGORIAS, TENGO } from '../data/purchase.js';
-import { DIAS, COMIDAS } from './menu.js';
+import { DIAS, COMIDAS, DIA_NOMBRE } from './menu.js';
 import { porcionesComida } from './portions.js';
 import { escalasEnvase } from './envases.js';
 import { enCasa } from './household.js';
@@ -77,7 +77,7 @@ export function recorrerCompras(dias, hogar, visitar, soloDias = DIAS) {
 // ── Agregación ──────────────────────────────────────────────────────────
 // Devuelve { [itemId]: { uso, unidades, tamanos, envases? } } (uso en g/ml de compra; unidades
 // fraccionarias; envases: latas contadas comida a comida para los ítems de un solo uso).
-export function agregar(dias, hogar) {
+export function agregar(dias, hogar, soloDias = DIAS) {
   const acc = {};
   const get = (id) => (acc[id] ||= { uso: 0, unidades: 0, tamanos: {} });
   const usoPorComida = {}; // `${dia}.${comida}` → { item: g } de los ítems de un solo uso
@@ -100,7 +100,7 @@ export function agregar(dias, hogar) {
         a.tamanos[tam] = (a.tamanos[tam] || 0) + por.g / food.tamanos[tam];
       } else a.unidades += por.g / food.gPorUnidad;
     }
-  });
+  }, soloDias);
   for (const usoComida of Object.values(usoPorComida)) {
     for (const [id, uso] of Object.entries(usoComida)) {
       const a = get(id);
@@ -161,7 +161,7 @@ const g5 = (g) => Math.round(g / 10) * 10;
 const mayus = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 export function presentar(item, a) {
   const liq = !!item.liquido;
-  let texto; let mostrada; let cant; let compraG = a.uso; let envase = null; const notas = [];
+  let texto; let mostrada; let cant; let compraG = a.uso; let envase = null; let fraccionable = null; const notas = [];
   switch (item.modo) {
     case 'paquete': {
       const lista = presentaciones(item);
@@ -182,6 +182,7 @@ export function presentar(item, a) {
       }
       const c = mejorCombo(a.uso, lista, MARGEN_PAQUETE);
       const falta = Math.max(0, a.uso - c.T);
+      if (c.partes.length === 1 && c.n >= 2) fraccionable = { n: c.n, nombre: c.partes[0].pres.nombre, plural: c.partes[0].pres.plural };
       texto = `${textoCombo(c.partes)} (se usan ~${textoUso(a.uso, liq)}${notaFalta(falta, liq)})`;
       mostrada = varias ? c.T : c.n;
       cant = textoCombo(c.partes); compraG = c.T;
@@ -202,6 +203,7 @@ export function presentar(item, a) {
         texto = `${n} ${n === 1 ? item.pres.nombre : item.pres.plural} (se usan ~${textoUso(a.uso, liq)}${notaFalta(falta, liq)})`;
         mostrada = n;
         cant = `${n} ${n === 1 ? item.pres.nombre : item.pres.plural}`; compraG = n * item.pres.cantidad;
+        if (n >= 2) fraccionable = { n, nombre: item.pres.nombre, plural: item.pres.plural };
         notas.push(`Se usan ~${textoUso(a.uso, liq)}`);
         if (falta) notas.push(mayus(notaFalta(falta, liq).slice(2)));
       }
@@ -242,10 +244,12 @@ export function presentar(item, a) {
           notas.push(`${n} ${n === 1 ? 'unidad' : 'unidades'}`);
           if (c.T < n) { texto += ` (faltan ${n - c.T}: usa los que sobraron o sirve uno menos)`; notas.push(`Faltan ${n - c.T}: usa los que sobraron o sirve uno menos`); }
         } else if (item.equivalencia) {
+          if (n >= 2) fraccionable = { n, nombre: 'unidad', plural: 'unidades' };
           const eq = n / item.equivalencia.cada;
           texto += ` (~${conFraccion(eq)} ${eq > 1 ? item.equivalencia.plural : item.equivalencia.nombre})`;
           notas.push(`~${conFraccion(eq)} ${eq > 1 ? item.equivalencia.plural : item.equivalencia.nombre}`);
         }
+        if (!item.paquetes && !item.equivalencia && n >= 2) fraccionable = { n, nombre: 'unidad', plural: 'unidades' };
         if (notaPeso) notas.push(notaPeso);
       }
       break;
@@ -262,22 +266,101 @@ export function presentar(item, a) {
     texto = texto.endsWith(')') ? `${texto.slice(0, -1)}; mejor en dos compras)` : `${texto} (mejor en dos compras)`;
     notas.push('Mejor en dos compras');
   }
-  return { texto, mostrada, cant, notas, compraG, envase };
+  return { texto, mostrada, cant, notas, compraG, envase, fraccionable };
 }
 
-// Lista agrupada por categorías: [{ cat, nombre, items: [{ id, nombre, texto, mostrada, uso }] }]
-export function generarLista(dias, hogar) {
+// ── Compras en dos veces ────────────────────────────────────────────────
+// Con «Dividir en dos compras», lo que se daña pronto (frutas, hojas, carne y pescado frescos) se parte:
+// la primera compra lleva lo de lunes a miércoles y la segunda lo de jueves a domingo, cada una con la
+// cantidad que piden esos días. Lo demás (granos, polvos, latas, congelados) va entero en la primera.
+export const DIAS_COMPRA = { 1: ['lun', 'mar', 'mie'], 2: ['jue', 'vie', 'sab', 'dom'] };
+export const SUF_COMPRA2 = '@2';
+const DURADEROS = new Set(['mora', 'papa', 'yuca', 'zanahoria', 'ahuyama']);
+const CARNE_FRESCA = new Set(['pechuga', 'pernil', 'tilapia', 'trucha', 'cerdo', 'res']);
+export const esPerecible = (item) => !!item && (item.perecedero === true || CARNE_FRESCA.has(item.id)
+  || ((item.cat === 'frutas' || item.cat === 'verduras') && !DURADEROS.has(item.id)));
+// Ítem de compra de una fila de la lista (la segunda compra lleva el sufijo «@2»).
+export const baseId = (id) => (typeof id === 'string' && id.endsWith(SUF_COMPRA2) ? id.slice(0, -SUF_COMPRA2.length) : id);
+
+// Días y comidas en que se usa cada ítem: { [itemId]: Set('lun.desayuno', …) }.
+export function usosItems(dias, hogar, soloDias = DIAS) {
+  const out = {};
+  recorrerCompras(dias, hogar, (id, g, { dia, comida }) => { if (g > 1e-9) (out[id] ||= new Set()).add(`${dia}.${comida}`); }, soloDias);
+  return out;
+}
+
+const DIA_CORTO = { lun: 'lun', mar: 'mar', mie: 'mié', jue: 'jue', vie: 'vie', sab: 'sáb', dom: 'dom' };
+const COMIDA_NOMBRE = { desayuno: 'Desayuno', almuerzo: 'Almuerzo', cena: 'Cena' };
+// «lun a mié, sáb»: los días seguidos (3 o más) van como tramo.
+export function textoDias(ds) {
+  const pos = DIAS.map((d) => ds.includes(d));
+  if (pos.every(Boolean)) return 'todos los días';
+  const tramos = [];
+  for (let i = 0; i < 7; i += 1) {
+    if (!pos[i]) continue;
+    let j = i;
+    while (j + 1 < 7 && pos[j + 1]) j += 1;
+    if (j - i >= 2) tramos.push(`${DIA_CORTO[DIAS[i]]} a ${DIA_CORTO[DIAS[j]]}`);
+    else for (let k = i; k <= j; k += 1) tramos.push(DIA_CORTO[DIAS[k]]);
+    i = j;
+  }
+  return tramos.length === 1 && !tramos[0].includes(' a ') ? DIA_NOMBRE[DIAS[pos.indexOf(true)]].toLowerCase() : tramos.join(', ');
+}
+// «¿Para qué es?»: «Desayuno: lun a mié · Cena: viernes».
+export function textoUsos(usos) {
+  if (!usos?.size) return 'Suplemento de todos los días';
+  return COMIDAS.map((c) => {
+    const ds = DIAS.filter((d) => usos.has(`${d}.${c}`));
+    return ds.length ? `${COMIDA_NOMBRE[c]}: ${textoDias(ds)}` : null;
+  }).filter(Boolean).join(' · ');
+}
+
+const sinNotaDos = (p) => ({
+  ...p,
+  texto: p.texto.replace('; mejor en dos compras)', ')').replace(' (mejor en dos compras)', ''),
+  notas: p.notas.filter((n) => n !== 'Mejor en dos compras'),
+});
+
+// Lista agrupada por categorías: [{ cat, nombre, items: [{ id, item, compra, nombre, texto, mostrada, uso, usos, … }] }]
+// id: el ítem de compra (o «ítem@2» en la segunda compra); compra: 0 (sin dividir), 1 o 2.
+export function generarLista(dias, hogar, { dosCompras = false } = {}) {
   const acc = agregar(dias, hogar);
+  const usos = usosItems(dias, hogar);
+  const partes = dosCompras ? [1, 2].map((k) => ({ k, acc: agregar(dias, hogar, DIAS_COMPRA[k]), usos: usosItems(dias, hogar, DIAS_COMPRA[k]) })) : null;
   const grupos = CATEGORIAS.map((c) => ({ cat: c.id, nombre: c.nombre, items: [] }));
   const porCat = Object.fromEntries(grupos.map((g) => [g.cat, g]));
+  const fila = (item, a, id, compra, us) => {
+    const p = presentar(item, a);
+    const { texto, mostrada, cant, notas, compraG, envase, fraccionable } = compra ? sinNotaDos(p) : p;
+    return { id, item: item.id, compra, nombre: item.nombre, texto, mostrada, uso: a.uso, cant, notas, compraG, envase, fraccionable, usos: us ?? new Set() };
+  };
   for (const item of ITEMS) {
     const a = acc[item.id];
     if (!a || a.uso <= 1e-9) continue;
-    const { texto, mostrada, cant, notas, compraG, envase } = presentar(item, a);
-    porCat[item.cat].items.push({ id: item.id, nombre: item.nombre, texto, mostrada, uso: a.uso, cant, notas, compraG, envase });
+    if (partes && esPerecible(item)) {
+      for (const { k, acc: ak, usos: uk } of partes) {
+        const b = ak[item.id];
+        if (b && b.uso > 1e-9) porCat[item.cat].items.push(fila(item, b, k === 2 ? item.id + SUF_COMPRA2 : item.id, k, uk[item.id]));
+      }
+    } else porCat[item.cat].items.push(fila(item, a, item.id, partes ? 1 : 0, usos[item.id]));
   }
-  for (const g of grupos) g.items.sort((x, y) => x.nombre.localeCompare(y.nombre, 'es'));
+  for (const g of grupos) g.items.sort((x, y) => x.nombre.localeCompare(y.nombre, 'es') || x.compra - y.compra);
   return grupos.filter((g) => g.items.length);
+}
+
+// Filas de una de las dos compras (sin dividir, la lista tal cual).
+export function listaDeCompra(lista, compra) {
+  if (!compra) return lista;
+  return lista.map((g) => ({ ...g, items: g.items.filter((i) => !i.compra || i.compra === compra) })).filter((g) => g.items.length);
+}
+
+// «Tengo parte»: cuántos envases o unidades ya hay en casa (de 1 a n − 1) de una fila que se compra en varios.
+export const parteValida = (it, k) => !!it?.fraccionable && Number.isInteger(k) && k >= 1 && k < it.fraccionable.n;
+// Lo que se compra con k en casa: «1 bolsa de 510 g».
+export function cantConParte(it, k) {
+  const { n, nombre, plural } = it.fraccionable;
+  const r = n - k;
+  return `${r} ${r === 1 ? nombre : plural}`;
 }
 
 // ¿La cantidad mostrada aumentó respecto de la marcada? (vector: cualquier componente)

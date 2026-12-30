@@ -19,7 +19,7 @@ export function selectorSemana(app) {
 // cómo se arma. En pantallas anchas cada fila ocupa todo el ancho (texto a la izquierda, controles a la derecha).
 export function cabeceraSemana(app, sem, { titulo, clsTitulo, acciones = null }) {
   return [
-    h('div', { class: 'cabecera-fila' }, h('h1', { class: clsTitulo, tabindex: '-1', text: titulo }), acciones),
+    h('div', { class: 'cabecera-fila cabecera-titulo' }, h('h1', { class: clsTitulo, tabindex: '-1', text: titulo }), acciones),
     h('div', { class: 'cabecera-fila cabecera-semana' }, selectorSemana(app), h('p', { class: 'lista-semana', text: etiquetaSemana(sem.weekId) })),
     sem.proxima ? notaProxima(MODO_NOMBRE[app.state.config.menuInicial] ?? 'Variado') : null,
   ].filter(Boolean);

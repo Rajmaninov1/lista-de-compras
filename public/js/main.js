@@ -55,16 +55,18 @@ const app = {
 
 // Próxima semana (§15): el menú inicial del hogar con los elementos fijados de esta semana, tal como
 // empezará el lunes. Solo lectura; sus casillas se guardan en semana.comprasProxima.
+// Lista de compras de unos días con el hogar y la opción «Dividir en dos compras» de la configuración.
+const listaDe = (dias, config) => generarLista(dias, config.personas, { dosCompras: !!config.dosCompras });
 let cacheProxima = null;
 app.proxima = function proxima() {
   const wid = weekId(proximoReinicio(this.now()));
   const { semana, config } = this.state;
   if (cacheProxima && cacheProxima.semana === semana && cacheProxima.config === config && cacheProxima.wid === wid) return cacheProxima.datos;
   const s = heredarFijadas(semanaNueva(wid, config.menuInicial), semana);
-  const lista = generarLista(s.dias, config.personas);
-  const cp = semana.comprasProxima?.weekId === wid ? semana.comprasProxima.compras : {};
-  const r = reconciliar(lista, cp, []);
-  const datos = { weekId: wid, dias: s.dias, lista, compras: r.compras, cambiados: r.cambiados };
+  const lista = listaDe(s.dias, config);
+  const bolsa = semana.comprasProxima?.weekId === wid ? semana.comprasProxima : null;
+  const r = reconciliar(lista, bolsa?.compras ?? {}, []);
+  const datos = { weekId: wid, dias: s.dias, lista, compras: r.compras, cambiados: r.cambiados, extras: bolsa?.extras ?? [], parte: bolsa?.parte ?? {} };
   cacheProxima = { semana, config, wid, datos };
   return datos;
 };
@@ -72,8 +74,8 @@ app.proxima = function proxima() {
 // Datos de la semana elegida para la lista.
 app.semanaElegida = function semanaElegida() {
   if (this.semanaVista === 'proxima') return { proxima: true, ...this.proxima() };
-  const { weekId: wid, dias, compras, cambiados } = this.state.semana;
-  return { proxima: false, weekId: wid, dias, lista: this.lista, compras, cambiados };
+  const { weekId: wid, dias, compras, cambiados, extras, parte } = this.state.semana;
+  return { proxima: false, weekId: wid, dias, lista: this.lista, compras, cambiados, extras: extras ?? [], parte: parte ?? {} };
 };
 
 app.elegirSemana = function elegirSemana(v) {
@@ -113,7 +115,7 @@ function cargarTodo() {
 function recalcularLista() {
   setReparto(app.state.config.reparto);
   fijarContexto(app.state.config);
-  app.lista = generarLista(app.state.semana.dias, app.state.config.personas);
+  app.lista = listaDe(app.state.semana.dias, app.state.config);
   // Casillas que vienen de la lista de la próxima semana: se comparan con la lista ya calculada.
   app.state = S.conciliarCompras(app.state, app.lista);
 }
@@ -142,7 +144,7 @@ app.commit = function commit(fn, etiqueta, opts = {}) {
   let next = fn(prev);
   if (next === prev) return null;
   // Lista de compras y casillas (§8.5)
-  const lista = generarLista(next.semana.dias, next.config.personas);
+  const lista = listaDe(next.semana.dias, next.config);
   next = S.conciliarCompras(next, lista);
   let entryId = null;
   if (!opts.sinPila) entryId = this.historial.push(opts.prevPila || prev, etiqueta);

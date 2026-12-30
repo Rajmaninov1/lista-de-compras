@@ -11,9 +11,14 @@ import { mostrarAviso } from './toast.js';
 import { cabeceraSemana } from './semana-selector.js';
 import { costosLista, pesos } from '../core/costs.js';
 import { PRODUCTOS, ITEM, TENGO, tiendaDe, TIENDAS_ORDEN, enlaceProducto } from '../data/purchase.js';
+import { listaDeCompra, parteValida, cantConParte, textoUsos } from '../core/shopping.js';
 import { PRECIOS_INFO } from '../data/precios-info.js';
 
 const plegadas = new Set();
+// La tarjeta del costo: abierta en pantallas anchas; en el teléfono, cerrada hasta que se toca (y se recuerda).
+const ANCHO = matchMedia('(min-width: 600px)');
+let costoAbierto = null;
+const ESCRITORIO = { get matches() { return costoAbierto ?? ANCHO.matches; } };
 // Secciones completas que se abrieron a mano (las completas se pliegan solas).
 const abiertas = new Set();
 let wakeLock = null;
@@ -42,10 +47,42 @@ function entrarModoSuper(app) {
   aplicarWakeLock(app);
 }
 
-function compartir(app) {
+// Compartir: todo o solo lo que falta y, con la compra dividida, cuál de las dos.
+const COMPRA_NOMBRE = { 1: 'Primera compra: lunes a miércoles', 2: 'Segunda compra: jueves a domingo' };
+const opcCompartir = { soloFaltan: false, compra: null };
+function compartir(app, opener) {
   const sem = app.semanaElegida();
-  const texto = textoLista(sem.lista, sem.compras, etiquetaSemana(sem.weekId), costosLista(sem.lista, sem.compras));
-  return compartirTexto(texto, { titulo: 'Lista de compras', avisoCopiado: 'Lista copiada', etiqueta: 'Texto de la lista' });
+  const dos = !!app.state.config.dosCompras;
+  if (opcCompartir.compra === null || (!dos && opcCompartir.compra)) opcCompartir.compra = dos ? compraVista(app) : 0;
+  const enviar = () => {
+    cerrarHoja();
+    const lista = listaDeCompra(sem.lista, opcCompartir.compra);
+    const texto = textoLista(lista, sem.compras, etiquetaSemana(sem.weekId), costosLista(lista, sem.compras, sem.parte), {
+      extras: sem.extras, parte: sem.parte, soloFaltan: opcCompartir.soloFaltan, subtitulo: opcCompartir.compra ? COMPRA_NOMBRE[opcCompartir.compra] : '',
+    });
+    compartirTexto(texto, { titulo: 'Lista de compras', avisoCopiado: 'Lista copiada', etiqueta: 'Texto de la lista' });
+  };
+  const grupo = (etiqueta, fk, opciones, valor, poner) => h('fieldset', { class: 'compartir-grupo' },
+    h('legend', { text: etiqueta }),
+    h('div', { class: 'segmentado' }, opciones.map(([v, t]) => h('button', {
+      type: 'button', class: 'segmento', 'aria-pressed': String(valor() === v), 'data-fk': `${fk}-${v}`,
+      onclick: (e) => { poner(v); e.currentTarget.parentElement.querySelectorAll('.segmento').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); },
+    }, t))));
+  abrirHoja((cuerpo) => {
+    cuerpo.append(
+      grupo('Qué enviar', 'compartir-que', [[false, 'Toda la lista'], [true, 'Solo lo que falta']], () => opcCompartir.soloFaltan, (v) => { opcCompartir.soloFaltan = v; }),
+      dos ? grupo('Compra', 'compartir-compra', [[1, 'Primera'], [2, 'Segunda'], [0, 'Las dos']], () => opcCompartir.compra, (v) => { opcCompartir.compra = v; }) : null,
+      h('p', { class: 'ayuda-texto', text: '«Solo lo que falta» deja fuera lo marcado y lo que ya hay en casa: sirve para mandárselo a quien va a comprar.' }),
+      btn('Compartir', { icon: 'share', cls: 'btn-primario', onClick: enviar, attrs: { 'data-fk': 'compartir-enviar', 'data-autofocus': '' } }));
+  }, { titulo: 'Compartir la lista', opener });
+}
+
+// Compra que se ve con la compra dividida: la elegida, o la que toca hoy (de jueves a domingo, la segunda).
+function compraVista(app) {
+  if (app.compraVista === 1 || app.compraVista === 2) return app.compraVista;
+  if (app.semanaVista === 'proxima') return 1;
+  const d = app.now().getDay();
+  return d === 0 || d >= 4 ? 2 : 1;
 }
 
 function abrirMenuLista(app, opener) {
@@ -59,21 +96,37 @@ function abrirMenuLista(app, opener) {
           else app.commit((st) => S.desmarcarTodo(st), 'Desmarcar todo', { aviso: 'Todo desmarcado' });
         },
       }),
-      btn(app.state.prefs.modoSuper ? 'Salir del modo supermercado' : 'Modo supermercado', {
+      btn(app.state.prefs.modoSuper ? 'Salir del modo supermercado' : 'Ir de compras (modo supermercado)', {
         icon: 'cart',
         onClick: () => { cerrarHoja(); if (app.state.prefs.modoSuper) salirModoSuper(app); else entrarModoSuper(app); },
-      })));
+      })),
+    h('label', { class: 'interruptor lista-dividir' },
+      h('input', {
+        type: 'checkbox', role: 'switch', checked: !!app.state.config.dosCompras, 'data-fk': 'dos-compras',
+        onchange: (e) => {
+          const v = e.target.checked;
+          app.compraVista = null;
+          cerrarHoja();
+          app.commit((st) => S.setDosCompras(st, v), v ? 'Dividir en dos compras' : 'Una sola compra', { aviso: v ? 'Lista dividida en dos compras' : 'Lista en una sola compra' });
+        },
+      }),
+      h('span', {}, h('strong', { text: 'Dividir en dos compras' }),
+        h('span', { class: 'ayuda-texto', text: 'Frutas, hojas, carne y pescado frescos: lo de lunes a miércoles en la primera compra y lo de jueves a domingo en la segunda. Lo demás va en la primera.' }))));
   }, { titulo: 'Lista: más acciones', opener });
 }
 
 export function renderLista(app, root) {
   const sem = app.semanaElegida();
-  const { compras, cambiados, lista } = sem;
+  const { compras, cambiados, extras, parte } = sem;
+  const dos = !!app.state.config.dosCompras;
+  const compra = dos ? compraVista(app) : 0;
+  const lista = listaDeCompra(sem.lista, compra);
   const ocultar = app.state.prefs.ocultarComprados;
   const items = lista.flatMap((g) => g.items);
-  const total = items.length;
-  const hechos = items.filter((i) => compras[i.id] !== undefined).length;
+  const total = items.length + extras.length;
+  const hechos = items.filter((i) => compras[i.id] !== undefined).length + extras.filter((x) => x.hecho).length;
   const superM = app.state.prefs.modoSuper;
+  const masAcciones = (cls = '') => btn('Más acciones de la lista', { icon: 'menu', soloIcono: true, cls: `btn-icono ${cls}`, onClick: (e) => abrirMenuLista(app, e.currentTarget), attrs: { 'data-fk': 'menu-lista' } });
 
   // Franja fija con el progreso: encima de los productos; en modo supermercado reemplaza a la barra superior.
   const franja = h('div', { class: 'franja-lista' },
@@ -84,13 +137,15 @@ export function renderLista(app, root) {
       h('input', { type: 'checkbox', role: 'switch', checked: ocultar, 'data-fk': 'ocultar', onchange: (e) => app.commitPrefs('ocultarComprados', e.target.checked) }),
       h('span', { text: 'Ocultar comprados' })),
     superM ? app.botonDeshacerGlobal('en-franja') : null,
-    btn('Más acciones de la lista', { icon: 'menu', soloIcono: true, cls: 'btn-icono', onClick: (e) => abrirMenuLista(app, e.currentTarget), attrs: { 'data-fk': 'menu-lista' } }),
+    superM ? masAcciones() : btn('Ir de compras', { icon: 'cart', cls: 'btn-primario btn-ir-compras', onClick: () => entrarModoSuper(app), attrs: { 'data-fk': 'ir-compras', title: 'Modo supermercado: casillas grandes, oculta lo comprado y la pantalla no se apaga' } }),
     superM ? btn('Salir del modo supermercado', { icon: 'exit', soloIcono: true, cls: 'btn-icono', onClick: () => salirModoSuper(app), attrs: { 'data-fk': 'salir-super' } }) : null);
   if (superM) root.append(franja);
 
+  // En el teléfono, Compartir e Imprimir son solo iconos junto al título.
   const acciones = h('div', { class: 'lista-botones no-imprimir' },
-    btn('Compartir', { icon: 'share', onClick: () => compartir(app), attrs: { 'data-fk': 'compartir' } }),
-    btn('Imprimir', { icon: 'print', onClick: () => window.print(), attrs: { 'data-fk': 'imprimir' } }));
+    btn('Compartir', { icon: 'share', cls: 'btn-compacto', onClick: (e) => compartir(app, e.currentTarget), attrs: { 'data-fk': 'compartir', 'aria-label': 'Compartir la lista' } }),
+    btn('Imprimir', { icon: 'print', cls: 'btn-compacto', onClick: () => window.print(), attrs: { 'data-fk': 'imprimir', 'aria-label': 'Imprimir la lista' } }),
+    superM ? null : masAcciones());
   root.append(...cabeceraSemana(app, sem, { titulo: 'Lista de compras', clsTitulo: 'lista-titulo', acciones }));
 
   const pend = sem.proxima ? [] : app.pendientes();
@@ -99,29 +154,38 @@ export function renderLista(app, root) {
       pend.map((d, i) => [i ? ', ' : '', h('button', { type: 'button', class: 'btn-enlace', onclick: () => app.irA('menu', { dia: d }) }, DIA_NOMBRE[d])])));
   }
 
+  if (dos) {
+    root.append(h('div', { class: 'segmentado selector-compra', role: 'group', 'aria-label': 'Compra' },
+      [[1, 'Primera compra', 'lun a mié'], [2, 'Segunda compra', 'jue a dom']].map(([v, t, sub]) => h('button', {
+        type: 'button', class: 'segmento', 'aria-pressed': String(compra === v), 'data-fk': `compra-${v}`,
+        onclick: () => { app.compraVista = v; app.render(); },
+      }, h('span', { text: t }), h('span', { class: 'segmento-sub', text: sub })))));
+  }
+
   if (!superM) root.append(franja);
 
-  const costos = costosLista(lista, compras);
-  if (!superM) root.append(resumenCosto(costos, app.hogar().length));
+  const costos = costosLista(lista, compras, parte);
+  if (!superM) root.append(resumenCosto(costos, app.hogar().length, compra));
 
   const porTienda = app.state.prefs.listaPorTienda;
   const grupos = gruposVista(lista, porTienda);
   const hechosDe = (g) => g.items.filter((i) => compras[i.id] !== undefined).length;
   const estaPlegada = (g) => plegadas.has(g.cat) || (hechosDe(g) === g.items.length && !abiertas.has(g.cat));
+  // Índice: salta a una sección (y la abre); las completas van al final, en verde y con ✓.
+  const indice = [...grupos].sort((x, y) => (hechosDe(x) === x.items.length) - (hechosDe(y) === y.items.length));
   root.append(h('div', { class: 'lista-navegacion no-imprimir' },
     h('div', { class: 'segmentado lista-orden', role: 'group', 'aria-label': 'Agrupar la lista' },
       [[false, 'Por categoría'], [true, 'Por tienda']].map(([v, t]) => h('button', {
         type: 'button', class: 'segmento', 'aria-pressed': String(porTienda === v), 'data-fk': `orden-${v ? 'tienda' : 'categoria'}`,
         onclick: () => { if (porTienda !== v) app.commitPrefs('listaPorTienda', v); },
       }, t))),
-    // Índice: salta a una sección (y la abre); las completas llevan ✓.
-    h('nav', { class: 'lista-indice', 'aria-label': 'Ir a una sección' }, grupos.map((g) => {
+    h('nav', { class: 'lista-indice', 'aria-label': 'Ir a una sección' }, indice.map((g) => {
       const n = hechosDe(g); const completa = n === g.items.length;
       return h('button', {
         type: 'button', class: `indice-chip ${completa ? 'completa' : ''}`, 'data-fk': `ir-${g.cat}`,
-        'aria-label': `${g.nombre}, ${n} de ${g.items.length}`,
+        'aria-label': completa ? `${g.nombre}: listo` : `${g.nombre}, ${n} de ${g.items.length}`,
         onclick: () => irASeccion(app, g.cat),
-      }, completa ? icon('check', 'icono-mini') : null, h('span', { text: g.nombre }), h('span', { class: 'indice-cuenta', text: `${n}/${g.items.length}` }));
+      }, completa ? icon('check', 'icono-mini') : null, h('span', { text: g.nombre }), h('span', { class: 'indice-cuenta', text: completa ? 'listo' : `${n}/${g.items.length}` }));
     }))));
 
   const contenedor = h('div', { class: 'lista-grupos' });
@@ -145,46 +209,140 @@ export function renderLista(app, root) {
       h('span', { class: 'categoria-cuenta', 'aria-label': `${hechosCat} de ${g.items.length} comprados`, text: `${hechosCat}/${g.items.length}` })))));
     const ul = h('ul', { id: cid, class: 'items', hidden: plegada });
     for (const it of g.items) {
-      const marcado = compras[it.id] !== undefined;
-      const tengo = compras[it.id] === TENGO;
-      const oculto = ocultar && marcado;
-      const cambio = cambiados.includes(it.id);
-      const cst = costos.items[it.id];
-      const notas = [...(it.notas ?? [])];
-      if (cst?.envase) notas.push(`El ${ITEM[it.id].pres.nombre} cuesta ~${pesos(cst.envase)}; arriba cuenta solo lo de esta semana`);
-      if (cst?.fuente === 'estimado') notas.push('Precio estimado, sin verificar');
-      const precio = tengo ? h('span', { class: 'item-costo item-en-casa', text: 'En casa' })
-        : cst ? h('span', { class: 'item-costo' }, pesos(cst.compra), cst.envase ? h('span', { class: 'item-costo-sub', text: 'esta semana' }) : h('span', { class: 'sr-only', text: ' en caja' })) : null;
-      // Varias etiquetas del mismo casillero (nombre, cantidad, notas): «Ya lo tengo» queda fuera de ellas.
-      const cid2 = `chk-${it.id}`;
-      ul.append(h('li', { class: `item ${marcado ? 'marcado' : ''} ${tengo ? 'tengo' : ''} ${oculto ? 'oculto-pantalla' : ''}` }, h('div', {
-        class: 'item-fila',
-        // El espacio libre de la fila también marca (como cuando toda la fila era una etiqueta).
-        onclick: (e) => { if (e.target === e.currentTarget || e.target.classList.contains('item-textos')) e.currentTarget.querySelector('input').click(); },
-      },
-        h('input', {
-          type: 'checkbox', id: cid2, checked: marcado, 'data-fk': `item-${it.id}`,
-          onchange: (e) => marcarItem(app, it, e.target.checked, e.target),
-        }),
-        h('div', { class: 'item-textos' },
-          h('label', { class: 'item-cabeza', for: cid2 }, h('span', { class: 'item-nombre', text: it.nombre }), precio),
-          h('div', { class: 'item-linea' },
-            h('label', { class: 'item-cant', for: cid2, text: it.cant ?? it.texto }),
-            h('button', {
-              type: 'button', class: 'item-tengo no-imprimir', 'aria-pressed': String(tengo), 'data-fk': `tengo-${it.id}`,
-              'aria-label': `Ya tengo ${it.nombre.toLowerCase()} en casa`, title: 'Ya hay en casa: no se compra ni se suma a la caja',
-              onclick: (e) => marcarItem(app, it, !tengo, e.currentTarget, TENGO),
-            }, tengo ? icon('check', 'icono-mini') : null, 'Ya lo tengo')),
-          notas.length ? h('label', { class: 'item-notas', for: cid2, text: `${notas.join('. ')}.` }) : null,
-          cambio ? h('span', { class: 'item-cambio', text: 'cantidad cambió' }) : null,
-          productoRef(it.id)))));
-      if (!oculto) visibles += 1;
+      ul.append(filaItem(app, it, { compras, cambiados, parte, costos, ocultar }));
+      if (!(ocultar && compras[it.id] !== undefined)) visibles += 1;
     }
     bloque.append(ul);
     contenedor.append(bloque);
   }
+  contenedor.append(seccionExtras(app, extras, ocultar));
+  visibles += extras.filter((x) => !(ocultar && x.hecho)).length;
   root.append(contenedor);
-  if (ocultar && visibles === 0 && total) root.append(h('p', { class: 'vacio', text: 'Todo comprado' }));
+  if (ocultar && visibles === 0 && total) root.append(h('p', { class: 'vacio', text: dos ? `Todo comprado en la ${compra === 1 ? 'primera' : 'segunda'} compra` : 'Todo comprado' }));
+}
+
+// Una fila de la lista: casilla, nombre y precio; cantidad con «Tengo parte» y «Ya lo tengo»; notas; para qué
+// es (días y comidas) y el producto concreto.
+function filaItem(app, it, { compras, cambiados, parte, costos, ocultar }) {
+  const marcado = compras[it.id] !== undefined;
+  const tengo = compras[it.id] === TENGO;
+  const oculto = ocultar && marcado;
+  const cambio = cambiados.includes(it.id);
+  const cst = costos.items[it.id];
+  const base = it.item ?? it.id;
+  const k = parte[it.id];
+  const conParte = !tengo && parteValida(it, k);
+  const notas = [...(it.notas ?? [])];
+  if (conParte) notas.unshift(`De ${it.cant}, ya hay ${k} en casa`);
+  if (cst?.envase) notas.push(`El ${ITEM[base].pres.nombre} cuesta ~${pesos(cst.envase)}; arriba cuenta solo lo de esta semana`);
+  if (cst?.fuente === 'estimado') notas.push('Precio estimado, sin verificar');
+  const precio = tengo ? h('span', { class: 'item-costo item-en-casa', text: 'En casa' })
+    : cst ? h('span', { class: 'item-costo' }, pesos(cst.compra), cst.envase ? h('span', { class: 'item-costo-sub', text: 'esta semana' }) : h('span', { class: 'sr-only', text: ' en caja' })) : null;
+  // Varias etiquetas del mismo casillero (nombre, cantidad, notas): los botones quedan fuera de ellas.
+  const cid2 = `chk-${it.id}`;
+  return h('li', { class: `item ${marcado ? 'marcado' : ''} ${tengo ? 'tengo' : ''} ${oculto ? 'oculto-pantalla' : ''}` }, h('div', {
+    class: 'item-fila',
+    // El espacio libre de la fila también marca (como cuando toda la fila era una etiqueta).
+    onclick: (e) => { if (e.target === e.currentTarget || e.target.classList.contains('item-textos')) e.currentTarget.querySelector('input').click(); },
+  },
+    h('input', {
+      type: 'checkbox', id: cid2, checked: marcado, 'data-fk': `item-${it.id}`,
+      onchange: (e) => marcarItem(app, it, e.target.checked, e.target),
+    }),
+    h('div', { class: 'item-textos' },
+      h('label', { class: 'item-cabeza', for: cid2 }, h('span', { class: 'item-nombre', text: it.nombre }), precio),
+      h('div', { class: 'item-linea' },
+        h('label', { class: 'item-cant', for: cid2, text: conParte ? cantConParte(it, k) : it.cant ?? it.texto }),
+        h('span', { class: 'item-botones no-imprimir' },
+          it.fraccionable && !tengo ? h('button', {
+            type: 'button', class: 'item-tengo item-parte', 'aria-pressed': String(conParte), 'data-fk': `parte-${it.id}`,
+            'aria-label': conParte ? `Ya hay ${k} en casa de ${it.nombre.toLowerCase()}: cambiar` : `Ya tengo parte de ${it.nombre.toLowerCase()}`,
+            title: 'Ya hay algo en casa: se compra solo lo que falta',
+            onclick: (e) => abrirParte(app, it, e.currentTarget),
+          }, conParte ? `Tengo ${k}` : 'Tengo parte') : null,
+          h('button', {
+            type: 'button', class: 'item-tengo', 'aria-pressed': String(tengo), 'data-fk': `tengo-${it.id}`,
+            'aria-label': `Ya tengo ${it.nombre.toLowerCase()} en casa`, title: 'Ya hay en casa: no se compra ni se suma a la caja',
+            onclick: (e) => marcarItem(app, it, !tengo, e.currentTarget, TENGO),
+          }, tengo ? icon('check', 'icono-mini') : null, 'Ya lo tengo'))),
+      notas.length ? h('label', { class: 'item-notas', for: cid2, text: `${notas.join('. ')}.` }) : null,
+      cambio ? h('span', { class: 'item-cambio', text: 'cantidad cambió' }) : null,
+      h('div', { class: 'item-pie' },
+        h('details', { class: 'item-producto-det item-usos no-imprimir' }, h('summary', { 'data-fk': `usos-${it.id}`, text: 'Para qué es' }),
+          h('p', { class: 'item-usos-txt', text: `${textoUsos(it.usos)}.` })),
+        productoRef(base, it.id)))));
+}
+
+// «Tengo parte»: cuántos envases o unidades hay en casa (de 0 a n − 1); en caja cuenta solo lo que falta.
+function abrirParte(app, it, opener) {
+  const sem = app.semanaElegida();
+  const wid = sem.proxima ? sem.weekId : null;
+  const { n, nombre, plural } = it.fraccionable;
+  let k = parteValida(it, sem.parte[it.id]) ? sem.parte[it.id] : 1;
+  abrirHoja((cuerpo) => {
+    const valor = h('output', { class: 'parte-valor', 'aria-live': 'polite' });
+    const resumen = h('p', { class: 'parte-resumen' });
+    const menos = btn('Una menos', { icon: 'minus', soloIcono: true, cls: 'btn-icono', attrs: { 'data-fk': 'parte-menos' }, onClick: () => { k = Math.max(1, k - 1); pintar(); } });
+    const mas = btn('Una más', { icon: 'plus', soloIcono: true, cls: 'btn-icono', attrs: { 'data-fk': 'parte-mas' }, onClick: () => { k = Math.min(n - 1, k + 1); pintar(); } });
+    const pintar = () => {
+      valor.textContent = `${k} ${k === 1 ? nombre : plural}`;
+      resumen.textContent = `La lista pide ${it.cant}: compra ${cantConParte(it, k)}.`;
+      menos.disabled = k <= 1; mas.disabled = k >= n - 1;
+    };
+    pintar();
+    const guardar = (v) => {
+      cerrarHoja();
+      app.commit((st) => S.setParte(st, wid, it.id, v), v ? `Tengo ${v} de ${it.nombre}` : `Quitar «tengo parte» de ${it.nombre}`, { aviso: v ? `Se compra ${cantConParte(it, v)}` : undefined });
+    };
+    cuerpo.append(
+      h('p', { text: `¿Cuántas ${plural} de ${it.nombre.toLowerCase()} hay ya en casa?` }),
+      h('div', { class: 'parte-control' }, menos, valor, mas),
+      resumen,
+      h('div', { class: 'hoja-acciones' },
+        btn('Guardar', { cls: 'btn-primario', onClick: () => guardar(k), attrs: { 'data-fk': 'parte-guardar', 'data-autofocus': '' } }),
+        parteValida(it, sem.parte[it.id]) ? btn('No tengo nada', { onClick: () => guardar(0), attrs: { 'data-fk': 'parte-quitar' } }) : null));
+  }, { titulo: it.nombre, opener });
+}
+
+// Cosas propias: lo que no sale del menú (café, jabón…). Se marcan como las demás, no suman al costo y se
+// borran al empezar la semana siguiente.
+function seccionExtras(app, extras, ocultar) {
+  const sem = app.semanaElegida();
+  const wid = sem.proxima ? sem.weekId : null;
+  const hechos = extras.filter((x) => x.hecho).length;
+  const ul = h('ul', { class: 'items' }, extras.map((x) => {
+    const id = `extra-${x.id}`;
+    return h('li', { class: `item item-extra ${x.hecho ? 'marcado' : ''} ${ocultar && x.hecho ? 'oculto-pantalla' : ''}` }, h('div', { class: 'item-fila' },
+      h('input', {
+        type: 'checkbox', id, checked: x.hecho, 'data-fk': id,
+        onchange: (e) => app.commit((st) => S.marcarExtra(st, wid, x.id, e.target.checked), `${e.target.checked ? 'Marcar' : 'Desmarcar'} ${x.nombre}`,
+          { aviso: e.target.checked && ocultar ? 'Marcado como comprado' : undefined }),
+      }),
+      h('div', { class: 'item-textos' }, h('label', { class: 'item-cabeza', for: id }, h('span', { class: 'item-nombre', text: x.nombre }))),
+      btn(`Quitar ${x.nombre}`, {
+        icon: 'close', soloIcono: true, cls: 'btn-icono btn-quitar no-imprimir', attrs: { 'data-fk': `quitar-${x.id}` },
+        onClick: () => { app.commit((st) => S.quitarExtra(st, wid, x.id), `Quitar ${x.nombre}`, { aviso: `${x.nombre}: quitado` }); restaurarFoco('extra-nombre'); },
+      })));
+  }));
+  const campo = h('input', { type: 'text', class: 'campo', id: 'extra-nombre', 'data-fk': 'extra-nombre', maxlength: String(S.LARGO_EXTRA), placeholder: 'Café, jabón, servilletas…', autocomplete: 'off', enterkeyhint: 'done' });
+  const form = h('form', {
+    class: 'extra-form no-imprimir',
+    onsubmit: (e) => {
+      e.preventDefault();
+      const nombre = campo.value.trim();
+      if (!nombre) { campo.focus(); return; }
+      const r = app.commit((st) => S.agregarExtra(st, wid, nombre), `Añadir ${nombre}`);
+      if (r === null) mostrarAviso(extras.length >= S.MAX_EXTRAS ? `Caben hasta ${S.MAX_EXTRAS} cosas propias` : 'Ya está en la lista');
+      requestAnimationFrame(() => restaurarFoco('extra-nombre'));
+    },
+  }, h('label', { class: 'sr-only', for: 'extra-nombre', text: 'Añadir algo que no está en el menú' }), campo,
+  h('button', { type: 'submit', class: 'btn', 'data-fk': 'extra-anadir' }, icon('plus'), h('span', { class: 'btn-text', text: 'Añadir' })));
+  return h('section', { class: `categoria categoria-extras ${extras.length ? '' : 'sin-extras'}`, 'data-cat': 'extras', 'aria-labelledby': 'extras-titulo' },
+    h('h2', { class: 'categoria-cab' }, h('span', { class: 'categoria-toggle categoria-fija', id: 'extras-titulo' },
+      h('span', { class: 'categoria-nombre' }, extras.length && hechos === extras.length ? icon('check', 'icono-mini categoria-ok') : null, 'Otras cosas'),
+      extras.length ? h('span', { class: 'categoria-datos' }, h('span', { class: 'categoria-cuenta', text: `${hechos}/${extras.length}` })) : null)),
+    ul, form,
+    extras.length ? null : h('p', { class: 'extra-ayuda no-imprimir', text: 'Lo que no sale del menú. No suma al costo y se borra al empezar la semana siguiente.' }));
 }
 
 // Grupos de la lista: por categoría (generarLista) o por tienda, en el orden de TIENDAS_ORDEN.
@@ -192,7 +350,7 @@ const slug = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCa
 export function gruposVista(lista, porTienda) {
   if (!porTienda) return lista;
   const m = new Map(TIENDAS_ORDEN.map((t) => [t, []]));
-  for (const g of lista) for (const it of g.items) m.get(tiendaDe(it.id, g.cat)).push(it);
+  for (const g of lista) for (const it of g.items) m.get(tiendaDe(it.item ?? it.id, g.cat)).push(it);
   return [...m].filter(([, v]) => v.length)
     .map(([t, items]) => ({ cat: `tienda-${slug(t)}`, nombre: t, items: items.sort((x, y) => x.nombre.localeCompare(y.nombre, 'es')) }));
 }
@@ -244,31 +402,36 @@ function marcarItem(app, it, marcar, input, valor = it.mostrada) {
 }
 
 // Costo de la semana: lo que se come (la cuenta que usa la app) y lo que se paga con paquetes enteros.
-function resumenCosto(c, personas) {
+function resumenCosto(c, personas, compra = 0) {
   const porDia = personas ? c.consumo / (personas * 7) : 0;
   const fuente = PRECIOS_INFO.fuente
     ? `Precios: ${PRECIOS_INFO.fuente} (${PRECIOS_INFO.ciudad}, ${PRECIOS_INFO.semana}) con margen de tienda; polvos, semillas, panes y lácteos, a lo que pagó el hogar (Éxito, D1, Dollarcity, Mercado Libre; dic-2026).`
     : 'Precios de lo que pagó el hogar (Éxito, D1, Dollarcity, Mercado Libre; dic-2026).';
-  return h('section', { class: 'costo-semana', 'aria-labelledby': 'costo-titulo' },
-    h('h2', { id: 'costo-titulo', class: 'costo-titulo', text: 'Costo estimado de la semana' }),
+  // En el teléfono la tarjeta es una línea («$463.500 en caja») que se abre al tocarla; en pantallas anchas, abierta.
+  const titulo = compra ? `Costo estimado de la ${compra === 1 ? 'primera' : 'segunda'} compra` : 'Costo estimado de la semana';
+  return h('details', { class: 'costo-semana', open: ESCRITORIO.matches, ontoggle: (e) => { costoAbierto = e.currentTarget.open; } },
+    h('summary', { class: 'costo-resumen', 'data-fk': 'costo-resumen' },
+      h('span', { class: 'costo-titulo', id: 'costo-titulo', text: titulo }),
+      h('span', { class: 'costo-linea' }, h('strong', { class: 'costo-valor-corto', text: pesos(c.compra) }), ' en caja'),
+      h('span', { class: 'costo-ver', 'aria-hidden': 'true', text: 'Ver detalle' })),
     h('p', { class: 'costo-cifra' }, h('span', { class: 'costo-valor', text: pesos(c.compra) }),
       h('span', { class: 'costo-etiqueta', text: c.enCasa ? `en caja, sin lo que ya tienes en casa (−${pesos(c.enCasa)})` : 'en caja, con paquetes enteros' })),
-    h('p', { class: 'costo-come', text: `Se come ≈ ${pesos(c.consumo)} · ${pesos(porDia)} por persona al día` }),
+    h('p', { class: 'costo-come', text: compra ? `Se come ≈ ${pesos(c.consumo)} en estos días` : `Se come ≈ ${pesos(c.consumo)} · ${pesos(porDia)} por persona al día` }),
     h('details', { class: 'costo-nota' },
       h('summary', { 'data-fk': 'costo-como', text: 'Cómo se calcula' }),
-      h('p', { text: `«En caja» suma los paquetes enteros que pide la lista, sin lo marcado «Ya lo tengo»; lo que dura varias semanas (como la creatina) cuenta solo lo de esta semana, y su nota dice cuánto cuesta el envase entero. Cada producto y cada sección muestran lo que se paga en caja. «Se come» es lo que cuesta lo que se come esta semana: gramos × precio por gramo (la misma cuenta con la que «Optimizar día» desempata entre mejoras parecidas); lo que sobra de los paquetes queda para la semana siguiente. ${fuente}${c.sinPrecio.length ? ` Sin precio: ${c.sinPrecio.join(', ')}.` : ''}` })));
+      h('p', { text: `«En caja» suma los paquetes enteros que pide la lista, sin lo marcado «Ya lo tengo»; lo que dura varias semanas (como la creatina) cuenta solo lo de esta semana, y su nota dice cuánto cuesta el envase entero. Cada producto y cada sección muestran lo que se paga en caja; con «Tengo parte» cuenta solo lo que falta. Las cosas propias no suman. «Se come» es lo que cuesta lo que se come esta semana: gramos × precio por gramo (la misma cuenta con la que «Optimizar día» desempata entre mejoras parecidas); lo que sobra de los paquetes queda para la semana siguiente. ${fuente}${c.sinPrecio.length ? ` Sin precio: ${c.sinPrecio.join(', ')}.` : ''}` })));
 }
 
 // Producto concreto (marca, presentación, tienda) donde importa: data/purchase.js, PRODUCTOS. Una línea
 // («ZOI 510 g · D1 · $17.950»); el detalle se abre al tocarla.
 const mayus = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-function productoRef(id) {
+function productoRef(id, fila = id) {
   const p = PRODUCTOS[id];
   if (!p) return null;
   const resumen = [[p.marca, p.pres].filter(Boolean).join(' '), p.tienda, p.precio].filter(Boolean).join(' · ');
   const e = enlaceProducto(p);
   return h('div', { class: 'item-producto' },
-    h('details', { class: 'item-producto-det' }, h('summary', { 'data-fk': `prod-${id}`, text: resumen }),
+    h('details', { class: 'item-producto-det' }, h('summary', { 'data-fk': `prod-${fila}`, text: resumen }),
       h('p', { class: 'item-producto-txt', text: `${mayus(p.detalle)}.` })),
     e ? h('a', { class: 'item-producto-link no-imprimir', href: e.url, target: '_blank', rel: 'noopener noreferrer' },
       e.texto, icon('externo', 'icono-mini'), h('span', { class: 'sr-only', text: ' (se abre en otra pestaña)' })) : null);

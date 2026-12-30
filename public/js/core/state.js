@@ -18,7 +18,12 @@ const cloneSemana = (s) => ({
   descartadas: [...s.descartadas],
   compras: { ...s.compras },
   cambiados: [...s.cambiados],
-  comprasProxima: s.comprasProxima ? { weekId: s.comprasProxima.weekId, compras: { ...s.comprasProxima.compras } } : null,
+  extras: (s.extras ?? []).map((x) => ({ ...x })),
+  parte: { ...(s.parte ?? {}) },
+  comprasProxima: s.comprasProxima ? {
+    weekId: s.comprasProxima.weekId, compras: { ...s.comprasProxima.compras },
+    extras: (s.comprasProxima.extras ?? []).map((x) => ({ ...x })), parte: { ...(s.comprasProxima.parte ?? {}) },
+  } : null,
 });
 
 const conSemana = (state, f) => {
@@ -97,16 +102,49 @@ export function desmarcar(state, itemId) {
   return conSemana(state, (s) => { delete s.compras[itemId]; });
 }
 
+// Desmarcar todo: casillas, «Ya lo tengo», «Tengo parte» y las cosas propias marcadas (que se quedan en la lista).
+const vaciarBolsa = (b) => { b.compras = {}; b.parte = {}; b.extras = (b.extras ?? []).map((x) => ({ ...x, hecho: false })); };
 export function desmarcarTodo(state) {
-  return conSemana(state, (s) => { s.compras = {}; s.cambiados = []; });
+  return conSemana(state, (s) => { vaciarBolsa(s); s.cambiados = []; });
 }
 
 // Lista de la próxima semana (§15): las casillas se guardan aparte, con su semana.
+export const bolsaVacia = (wid) => ({ weekId: wid, compras: {}, extras: [], parte: {} });
 export function marcarProxima(state, wid, itemId, mostrada) {
   return conSemana(state, (s) => {
-    if (s.comprasProxima?.weekId !== wid) s.comprasProxima = { weekId: wid, compras: {} };
+    if (s.comprasProxima?.weekId !== wid) s.comprasProxima = bolsaVacia(wid);
     s.comprasProxima.compras[itemId] = mostrada;
   });
+}
+
+// Cosas propias y «Tengo parte», en la semana vigente (wid = null) o en la próxima (wid de esa semana).
+const conBolsa = (state, wid, f) => conSemana(state, (s) => {
+  if (!wid) { f(s); return; }
+  if (s.comprasProxima?.weekId !== wid) s.comprasProxima = bolsaVacia(wid);
+  f(s.comprasProxima);
+});
+export const MAX_EXTRAS = 40;
+export const LARGO_EXTRA = 60;
+export function agregarExtra(state, wid, nombre) {
+  const n = String(nombre ?? '').replace(/\s+/g, ' ').trim().slice(0, LARGO_EXTRA);
+  const b = wid ? state.semana.comprasProxima?.weekId === wid ? state.semana.comprasProxima : bolsaVacia(wid) : state.semana;
+  const extras = b.extras ?? [];
+  if (!n || extras.length >= MAX_EXTRAS || extras.some((x) => x.nombre.toLowerCase() === n.toLowerCase())) return state;
+  const id = `x${extras.reduce((m, x) => Math.max(m, Number(x.id.slice(1)) || 0), 0) + 1}`;
+  return conBolsa(state, wid, (bb) => { bb.extras.push({ id, nombre: n, hecho: false }); });
+}
+export function quitarExtra(state, wid, id) {
+  return conBolsa(state, wid, (b) => { b.extras = b.extras.filter((x) => x.id !== id); });
+}
+export function marcarExtra(state, wid, id, hecho) {
+  return conBolsa(state, wid, (b) => { b.extras = b.extras.map((x) => (x.id === id ? { ...x, hecho: !!hecho } : x)); });
+}
+// k: envases o unidades que ya hay en casa (0 lo quita).
+export function setParte(state, wid, itemId, k) {
+  return conBolsa(state, wid, (b) => { if (k > 0) b.parte[itemId] = k; else delete b.parte[itemId]; });
+}
+export function setDosCompras(state, v) {
+  return { ...state, config: { ...state.config, dosCompras: !!v } };
 }
 
 export function desmarcarProxima(state, wid, itemId) {
@@ -116,7 +154,7 @@ export function desmarcarProxima(state, wid, itemId) {
 
 export function desmarcarTodoProxima(state) {
   if (!state.semana.comprasProxima) return state;
-  return conSemana(state, (s) => { s.comprasProxima = null; });
+  return conSemana(state, (s) => { vaciarBolsa(s.comprasProxima); });
 }
 
 export function setCompras(state, compras, cambiados) {

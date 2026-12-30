@@ -7,6 +7,7 @@ import { ALIAS_PLATO } from '../data/lunches.js';
 import { validarReparto, REPARTO_DEFECTO } from './portions.js';
 import { validarHogar } from './household.js';
 import { ITEM, TENGO } from '../data/purchase.js';
+import { baseId } from './shopping.js';
 import { DESAYUNO } from '../data/breakfast.js';
 import { CENA } from '../data/dinner.js';
 
@@ -67,7 +68,7 @@ export function cargarConfig(store) {
   const { valor } = leerJSON(store, K_CONFIG);
   const m = migrar(valor);
   if (!m) return { config: { version: VERSION, personas: validarHogar(null), menuInicial: 'variado', reparto: { ...REPARTO_DEFECTO }, exclusiones: [] }, existia: false };
-  return { config: { version: VERSION, personas: validarHogar(m.personas), menuInicial: validarModo(m.menuInicial), reparto: validarReparto(m.reparto), exclusiones: validarExclusiones(m.exclusiones) }, existia: true };
+  return { config: { version: VERSION, personas: validarHogar(m.personas), menuInicial: validarModo(m.menuInicial), reparto: validarReparto(m.reparto), exclusiones: validarExclusiones(m.exclusiones), dosCompras: m.dosCompras === true }, existia: true };
 }
 
 // ── Preferencias ────────────────────────────────────────────────────────
@@ -151,7 +152,8 @@ function claveCambioValida(k) {
   return !!buscarOpcion(r, destino);
 }
 
-function compraValida(id, v) {
+function compraValida(id0, v) {
+  const id = baseId(id0);
   if (!ITEM[id]) return false;
   if (v === TENGO) return true;
   if (typeof v === 'number') return Number.isFinite(v) && v >= 0;
@@ -172,6 +174,26 @@ function validarCompras(raw) {
   return compras;
 }
 
+function validarExtras(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  for (const x of raw) {
+    if (!x || typeof x !== 'object' || typeof x.id !== 'string' || !/^x\d{1,4}$/.test(x.id) || typeof x.nombre !== 'string') continue;
+    const nombre = x.nombre.replace(/\s+/g, ' ').trim().slice(0, 60);
+    if (!nombre || out.some((y) => y.id === x.id)) continue;
+    out.push({ id: x.id, nombre, hecho: x.hecho === true });
+    if (out.length >= 40) break;
+  }
+  return out;
+}
+
+function validarParte(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [id, k] of Object.entries(raw)) if (ITEM[baseId(id)] && Number.isInteger(k) && k >= 1 && k <= 999) out[id] = k;
+  return out;
+}
+
 export function semanaNueva(wid, modo = 'variado') {
   return {
     version: VERSION,
@@ -183,6 +205,9 @@ export function semanaNueva(wid, modo = 'variado') {
     descartadas: [],
     compras: {},
     cambiados: [],
+    // Cosas propias de la lista ({ id, nombre, hecho }) y «Tengo parte» ({ fila: envases en casa }).
+    extras: [],
+    parte: {},
     // Casillas marcadas en la lista de la próxima semana (§15): pasan a `compras` cuando empieza.
     comprasProxima: null,
   };
@@ -206,12 +231,14 @@ export function validarSemana(raw, wid, modo = 'variado') {
   }
   s.descartadas = Array.isArray(m.descartadas) ? [...new Set(m.descartadas.filter(claveCambioValida))] : [];
   s.compras = validarCompras(m.compras);
+  s.extras = validarExtras(m.extras);
+  s.parte = validarParte(m.parte);
   const cp = m.comprasProxima;
   if (cp && typeof cp === 'object' && typeof cp.weekId === 'string' && cp.weekId > wid) {
-    s.comprasProxima = { weekId: cp.weekId, compras: validarCompras(cp.compras) };
+    s.comprasProxima = { weekId: cp.weekId, compras: validarCompras(cp.compras), extras: validarExtras(cp.extras), parte: validarParte(cp.parte) };
   }
   s.cambiados = Array.isArray(m.cambiados)
-    ? [...new Set(m.cambiados.filter((id) => typeof id === 'string' && ITEM[id] && s.compras[id] === undefined))]
+    ? [...new Set(m.cambiados.filter((id) => typeof id === 'string' && ITEM[baseId(id)] && s.compras[id] === undefined))]
     : [];
   return s;
 }
@@ -252,8 +279,9 @@ export function heredarFijadas(nueva, vieja) {
 // Lo marcado en la lista de la próxima semana pasa a la semana nueva cuando empieza (§15).
 export function heredarCompras(nueva, vieja) {
   const cp = vieja?.comprasProxima;
-  if (!cp || cp.weekId !== nueva.weekId || !Object.keys(cp.compras).length) return nueva;
-  return { ...nueva, compras: { ...cp.compras }, cambiados: [] };
+  if (!cp || cp.weekId !== nueva.weekId) return nueva;
+  if (!Object.keys(cp.compras).length && !cp.extras?.length && !Object.keys(cp.parte ?? {}).length) return nueva;
+  return { ...nueva, compras: { ...cp.compras }, cambiados: [], extras: (cp.extras ?? []).map((x) => ({ ...x })), parte: { ...(cp.parte ?? {}) } };
 }
 
 // Semana nueva que sigue a `vieja`: hereda sus elementos fijados y lo marcado para ella (§9, §15).
