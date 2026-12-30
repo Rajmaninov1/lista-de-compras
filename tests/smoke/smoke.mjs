@@ -370,8 +370,10 @@ try {
   assert.match(await page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), new RegExp(esc(FRUTA_SEL)));
   paso('persistencia tras recargar');
 
-  // Ajustes: kcal con separador de miles
+  // Ajustes: kcal con separador de miles (en móvil, la persona se abre en una hoja desde la lista)
   await page.locator('[data-fk="nav-ajustes"]').click();
+  await page.locator('.persona-fila').first().click();
+  await dialogo(page).waitFor();
   const kcal = page.locator('.kcal-input').first();
   await kcal.fill('2.100');
   await kcal.press('Tab');
@@ -406,6 +408,8 @@ try {
   await page.locator('.kcal-input').first().fill('2.100');
   await page.locator('.kcal-input').first().press('Tab');
   await page.locator('.persona').first().locator('.nota-campo', { hasText: 'Sin la edad' }).waitFor();
+  await page.keyboard.press('Escape');
+  await dialogo(page).waitFor({ state: 'detached' });
   paso('ajustes: edad en años y calculadora de calorías');
 
   // Ajustes: sin pescado → la semana se repara y la lista no lleva pescado; se deshace.
@@ -421,23 +425,29 @@ try {
   assert.equal(await page.locator('[data-fk="excluir-pescado"]').getAttribute('aria-pressed'), 'false');
   paso('ajustes: sin pescado repara la semana y la lista; deshacer lo devuelve');
 
-  // Ajustes: selector de personas (una sola tarjeta; añadir desde el selector la elige; quitar elige la vecina)
-  const nTabs = await page.locator('.persona-tab[role="tab"]').count();
-  assert.equal(await page.locator('.persona').count(), 1, 'una sola tarjeta');
-  await page.locator('[data-fk="anadir-tab"]').click();
-  await page.locator('.aviso', { hasText: 'Persona añadida' }).waitFor();
-  assert.equal(await page.locator('.persona-tab[role="tab"]').count(), nTabs + 1);
-  assert.equal(await page.locator('.persona-tab[role="tab"]').last().getAttribute('aria-selected'), 'true', 'la nueva queda elegida');
-  await page.locator('.persona-tab[role="tab"]').nth(1).click();
-  assert.equal(await page.locator('.persona-tab[role="tab"]').nth(1).getAttribute('aria-selected'), 'true');
-  await page.locator('.persona-tab[role="tab"]').last().click();
+  // Ajustes: lista de personas + hoja de detalle (añadir abre la nueva; ‹ › navega; duplicar; quitar cierra)
+  const nFilas = await page.locator('.persona-fila:not(.persona-fila-nueva)').count();
+  assert.match(await page.locator('.personas-total').textContent(), new RegExp(`^Hogar: ${nFilas} personas`));
+  await page.locator('[data-fk="anadir"]').click();
+  await dialogo(page).waitFor();
+  assert.match(await page.locator('.hoja-titulo').textContent(), new RegExp(`· ${nFilas + 1} de ${nFilas + 1}$`));
+  await page.locator('[data-fk="persona-ant"]').click();
+  assert.match(await page.locator('.hoja-titulo').textContent(), new RegExp(`· ${nFilas} de ${nFilas + 1}$`));
+  await page.locator('[data-fk="persona-sig"]').click();
+  await page.locator('[role="dialog"] [data-fk^="duplicar-"]').click();
+  await page.locator('.aviso', { hasText: 'duplicada' }).waitFor();
+  assert.match(await page.locator('.hoja-titulo').textContent(), new RegExp(`· ${nFilas + 2} de ${nFilas + 2}$`));
+  await page.screenshot({ path: join(SHOTS, 'ajustes-persona-hoja-390.png') });
+  await page.locator('[role="dialog"] [data-fk^="quitar-"]').click();
+  await dialogo(page).waitFor({ state: 'detached' });
+  await page.locator('.persona-fila').last().locator('..').waitFor();
+  await page.locator('.persona-fila:not(.persona-fila-nueva)').last().click();
+  await dialogo(page).waitFor();
+  await page.locator('[role="dialog"] [data-fk^="quitar-"]').click();
+  await dialogo(page).waitFor({ state: 'detached' });
+  assert.equal(await page.locator('.persona-fila:not(.persona-fila-nueva)').count(), nFilas);
   await page.screenshot({ path: join(SHOTS, 'ajustes-personas-390.png') });
-  await page.locator('.persona [data-fk^="quitar-"]').click();
-  await page.locator('.aviso', { hasText: 'quitada' }).waitFor();
-  assert.equal(await page.locator('.persona-tab[role="tab"]').count(), nTabs);
-  assert.equal(await page.locator('.persona-tab[role="tab"]').last().getAttribute('aria-selected'), 'true', 'queda elegida la anterior');
-  await page.locator('.persona-tab[role="tab"]').first().click();
-  paso('ajustes: selector de personas (añadir, elegir y quitar)');
+  paso('ajustes: lista de personas con hoja de detalle (añadir, navegar, duplicar y quitar)');
 
   // Ajustes: reparto de las comidas (preset y personalizado, con validación de la suma)
   await page.locator('[data-fk="reparto-almuerzo_fuerte"]').click();
@@ -473,7 +483,7 @@ try {
   await otro.page.getByRole('button', { name: /^Ma, martes/ }).click();
   assert.match(await otro.page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), new RegExp(`${esc(VERDURA_SEL)}.*${esc(FRUTA_SEL)}`));
   await otro.page.locator('[data-fk="nav-ajustes"]').click();
-  assert.equal(await otro.page.locator('.kcal-input').first().inputValue(), '1.900');
+  assert.match(await otro.page.locator('.persona-fila').first().textContent(), /1\.900 kcal/);
   await otro.ctx.close();
   paso('exportar e importar con texto: el menú fijado pasa a la semana del otro dispositivo; el hogar desmarcado no cambia');
 

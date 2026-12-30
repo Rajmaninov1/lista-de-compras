@@ -157,6 +157,17 @@ export function anadirPersona(state) {
   });
 }
 
+// Copia de una persona (todos sus datos), justo después de ella. nuevo: id de la copia.
+export function duplicarPersona(state, id, nuevo = nuevoId()) {
+  return conPersonas(state, (ps) => {
+    const i = ps.findIndex((p) => p.id === id);
+    if (i < 0 || ps.length >= MAX_PERSONAS) return ps;
+    const p = ps[i];
+    const copia = { ...p, id: nuevo, nombre: p.nombre ? `${p.nombre} (copia)` : '', fuera: Object.fromEntries(Object.entries(p.fuera || {}).map(([c, d]) => [c, [...d]])) };
+    return [...ps.slice(0, i + 1), copia, ...ps.slice(i + 1)];
+  });
+}
+
 export function quitarPersona(state, id) {
   return conPersonas(state, (ps) => (ps.length <= 1 ? ps : ps.filter((p) => p.id !== id)));
 }

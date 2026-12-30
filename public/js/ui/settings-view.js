@@ -1,15 +1,15 @@
 // Vista Ajustes (§10): personas, kcal, género, suplementos, restablecer.
 
 import { EXCLUSIONES, EXCLUSION_NOMBRE } from '../data/exclusiones.js';
-import { h, icon, sr, btn, uid, rovingGroup } from './dom.js';
+import { h, icon, sr, btn, uid } from './dom.js';
 import { DIAS, DIA_NOMBRE, DIA_CORTO, COMIDAS, COMIDA_NOMBRE, MODO_NOMBRE } from '../core/menu.js';
-import { MAX_PERSONAS, parsearKcal, acotar, PESO_MIN, PESO_MAX, ESTATURA_MIN, ESTATURA_MAX, PROT_POR_KG, enCasa, comidasFuera } from '../core/household.js';
+import { MAX_PERSONAS, parsearKcal, acotar, PESO_MIN, PESO_MAX, ESTATURA_MIN, ESTATURA_MAX, PROT_POR_KG, enCasa, comidasFuera, nuevoId } from '../core/household.js';
 import { kcalSugeridas, admiteObjetivo, ACTIVIDADES, ACTIVIDAD_NOMBRE, OBJETIVOS, OBJETIVO_NOMBRE } from '../core/calorias.js';
 import { KCAL_MIN, KCAL_MAX } from '../core/portions.js';
 import { diaValido } from '../core/compat.js';
 import { num } from '../core/shopping.js';
 import * as S from '../core/state.js';
-import { abrirHoja, cerrarHoja } from './sheet.js';
+import { abrirHoja, cerrarHoja, refrescarHoja } from './sheet.js';
 import { TEXTO_INFO } from './score-view.js';
 import { PRECIOS_INFO } from '../data/precios-info.js';
 import { REPARTOS, REPARTO_DEFECTO } from '../core/portions.js';
@@ -159,7 +159,8 @@ export function tarjetaPersona(ctx, p, i, total) {
   });
   return h('li', { class: 'persona' },
     h('div', { class: 'persona-cab' }, nombreInput,
-      ctx.quitar ? btn(`Quitar ${nombreDe(p, i)}`, { icon: 'close', soloIcono: true, cls: 'btn-icono', onClick: () => ctx.quitar(p, i), attrs: { disabled: total <= 1, 'data-fk': `quitar-${p.id}` } }) : null),
+      ctx.duplicar ? btn(`Duplicar a ${nombreDe(p, i)}`, { icon: 'copy', soloIcono: true, cls: 'btn-icono', onClick: () => ctx.duplicar(p, i), attrs: { disabled: total >= MAX_PERSONAS, 'data-fk': `duplicar-${p.id}` } }) : null,
+      ctx.quitar ? btn(`Quitar a ${nombreDe(p, i)}`, { icon: 'close', soloIcono: true, cls: 'btn-icono', onClick: () => ctx.quitar(p, i), attrs: { disabled: total <= 1, 'data-fk': `quitar-${p.id}` } }) : null),
     p.revisar ? h('p', { class: 'revisar', role: 'note' }, icon('alert'), ' Revisa estos datos') : null,
     h('div', { class: 'segmentado', role: 'group', 'aria-label': 'Género' }, genero('H'), genero('M')),
     h('div', { class: 'fila-edad' }, campoNumero('anios', 'Edad', 'años', ANIOS_MIN, ANIOS_MAX, { entero: true }),
@@ -214,37 +215,74 @@ function seccionFuera(p, i, actualizar) {
     }))))));
 }
 
-// ── Selector de personas: una pestaña por persona (nombre y resumen) y «Añadir» al final; debajo, una
-// sola tarjeta con la persona elegida. La elección se guarda mientras la página esté abierta.
+// ── Personas: lista resumida + detalle (como la vista Menú). En escritorio, la lista a la izquierda y la
+// tarjeta de la elegida a la derecha; en móvil, la tarjeta se abre en una hoja con «‹ 3 de 8 ›».
 let personaElegida = null;
-let elegirNueva = false; // tras «Añadir persona», se elige la nueva
+const ESCRITORIO = typeof matchMedia === 'function' ? matchMedia('(min-width: 900px)') : { matches: false, addEventListener() {} };
+let hojaPersonaAbierta = false;
 
+const ESTADO_CORTO = { embarazo1: 'Embarazo (1.er trim.)', embarazo2: 'Embarazo (2.º trim.)', embarazo3: 'Embarazo (3.er trim.)', lactancia: 'Lactancia' };
 const resumenPersona = (p) => [p.genero === 'M' ? 'Mujer' : 'Hombre', p.anios !== null ? `${p.anios} años` : null, `${num(p.kcal)} kcal`].filter(Boolean).join(' · ');
+function extrasPersona(p) {
+  const fuera = COMIDAS.filter((c) => p.fuera?.[c]?.length).map((c) => `${COMIDA_NOMBRE[c].toLowerCase()} fuera ${p.fuera[c].length} ${p.fuera[c].length === 1 ? 'día' : 'días'}`);
+  const t = [p.estado ? ESTADO_CORTO[p.estado] : null, p.protPorKg ? 'entrena' : null, ...fuera].filter(Boolean).join(' · ');
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : '';
+}
+const inicial = (p, i) => (p.nombre.trim() ? p.nombre.trim().charAt(0).toUpperCase() : String(i + 1));
 
-function selectorPersonas(personas, iSel, anadir) {
-  const tabs = h('div', { class: 'personas-tabs', role: 'tablist', 'aria-labelledby': 'personas-titulo' },
-    personas.map((p, i) => h('button', {
-      type: 'button', role: 'tab', id: `tab-persona-${p.id}`, class: 'persona-tab', 'aria-selected': String(i === iSel),
-      'aria-controls': 'persona-panel', tabindex: i === iSel ? '0' : '-1', 'data-roving': '', 'data-fk': `elegir-persona-${p.id}`,
-      onclick: () => { if (personaElegida !== p.id) { personaElegida = p.id; refrescarAjustes(); } },
-    },
-    h('span', { class: 'persona-tab-nombre' }, p.revisar ? icon('alert') : null, nombreDe(p, i)),
-    h('span', { class: 'persona-tab-meta', text: resumenPersona(p) }))));
-  rovingGroup(tabs);
+function listaPersonas(personas, iSel, { elegir, anadir, escritorio }) {
+  const total = personas.reduce((s, p) => s + p.kcal, 0);
   const lleno = personas.length >= MAX_PERSONAS;
-  const nueva = h('button', {
-    type: 'button', class: 'persona-tab persona-tab-nueva', disabled: lleno, 'data-fk': 'anadir-tab', onclick: anadir,
-    title: lleno ? `Máximo ${MAX_PERSONAS} personas` : undefined,
-  }, icon('plus'), h('span', { text: 'Añadir' }));
-  const marco = h('div', { class: 'personas-selector' }, tabs, nueva);
-  // La pestaña elegida queda a la vista cuando hay muchas personas.
-  requestAnimationFrame(() => marco.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
-  return h('div', { class: 'personas-cabecera' }, marco,
-    personas.length > 1 ? h('p', { class: 'nota-campo' }, `${personas.length} personas. Elige una para ver y cambiar sus datos`,
-      personas.length > 2 ? h('span', { class: 'solo-movil', text: '; desliza para ver todas' }) : null, '.') : null);
+  return h('div', { class: 'personas-maestro' },
+    h('ul', { class: 'personas-lista', 'aria-labelledby': 'personas-titulo' },
+      personas.map((p, i) => {
+        const extras = extrasPersona(p);
+        return h('li', {}, h('button', {
+          type: 'button', class: 'persona-fila', 'data-fk': `persona-${p.id}`,
+          'aria-current': escritorio && i === iSel ? 'true' : undefined, 'aria-haspopup': escritorio ? undefined : 'dialog',
+          onclick: (e) => elegir(p.id, e.currentTarget),
+        },
+        h('span', { class: 'persona-avatar', 'aria-hidden': 'true', text: inicial(p, i) }),
+        h('span', { class: 'persona-fila-texto' },
+          h('span', { class: 'persona-fila-nombre' }, nombreDe(p, i), p.revisar ? h('span', { class: 'persona-revisar' }, icon('alert'), sr(' (revisar datos)')) : null),
+          h('span', { class: 'persona-fila-meta', text: resumenPersona(p) }),
+          extras ? h('span', { class: 'persona-fila-extra', text: extras }) : null),
+        icon('right')));
+      }),
+      h('li', {}, h('button', {
+        type: 'button', class: 'persona-fila persona-fila-nueva', 'data-fk': 'anadir', disabled: lleno, onclick: (e) => anadir(e.currentTarget),
+      }, h('span', { class: 'persona-avatar', 'aria-hidden': 'true' }, icon('plus')),
+      h('span', { class: 'persona-fila-texto' }, h('span', { class: 'persona-fila-nombre', text: 'Añadir persona' }),
+        lleno ? h('span', { class: 'persona-fila-meta', text: `Máximo ${MAX_PERSONAS} personas` }) : null)))),
+    h('p', { class: 'personas-total', text: `Hogar: ${personas.length} ${personas.length === 1 ? 'persona' : 'personas'} · ${num(total)} kcal al día` }));
 }
 
 let refrescarAjustes = () => {};
+
+// Móvil: la tarjeta de la persona elegida en una hoja, con «‹ anterior · siguiente ›» en la cabecera.
+function abrirHojaPersona(app, ctx, opener) {
+  hojaPersonaAbierta = true;
+  abrirHoja((cuerpo, hoja) => {
+    const ps = app.hogar();
+    let i = ps.findIndex((p) => p.id === personaElegida);
+    if (i < 0) { i = 0; personaElegida = ps[0].id; }
+    const ir = (d) => { personaElegida = ps[i + d].id; refrescarHoja(); hoja.titulo.focus(); };
+    hoja.titulo.textContent = `${nombreDe(ps[i], i)} · ${i + 1} de ${ps.length}`;
+    // Al cerrar, el foco vuelve a la fila de la persona que se estaba viendo.
+    hoja.opener = null;
+    hoja.openerFk = `persona-${personaElegida}`;
+    hoja.acciones.append(
+      btn('Persona anterior', { icon: 'left', soloIcono: true, cls: 'btn-icono', onClick: () => ir(-1), attrs: { disabled: i === 0, 'data-fk': 'persona-ant' } }),
+      btn('Persona siguiente', { icon: 'right', soloIcono: true, cls: 'btn-icono', onClick: () => ir(1), attrs: { disabled: i === ps.length - 1, 'data-fk': 'persona-sig' } }));
+    cuerpo.append(h('ul', { class: 'personas personas-una' }, tarjetaPersona(ctx, ps[i], i, ps.length)));
+  }, { titulo: '', opener, clase: 'hoja-persona', onClose: () => { hojaPersonaAbierta = false; } });
+}
+
+// Al cruzar el ancho de escritorio, se vuelve a dibujar (lista + detalle o lista + hoja).
+ESCRITORIO.addEventListener('change', () => {
+  if (hojaPersonaAbierta) cerrarHoja({ foco: false });
+  refrescarAjustes();
+});
 
 export function renderAjustes(app, root) {
   refrescarAjustes = () => app.render();
@@ -268,27 +306,41 @@ export function renderAjustes(app, root) {
       stepper.set(p.id, { entryId, prevPila, timer: setTimeout(() => stepper.delete(p.id), 1000) });
     },
     quitar: (p, i) => {
-      // Al quitar, queda elegida la persona anterior (o la siguiente si era la primera).
+      // Al quitar, queda elegida la persona anterior (o la siguiente si era la primera); la hoja se cierra.
       const vecina = personas[i - 1] ?? personas[i + 1];
       if (vecina) personaElegida = vecina.id;
+      if (hojaPersonaAbierta) cerrarHoja({ foco: false });
       app.commit((st) => S.quitarPersona(st, p.id), `Quitar ${nombreDe(p, i)}`, { aviso: avisoHogar(`${nombreDe(p, i)} quitada`) });
+      if (!ESCRITORIO.matches) document.querySelector(`[data-fk="persona-${CSS.escape(personaElegida)}"]`)?.focus();
+    },
+    duplicar: (p, i) => {
+      const nuevo = nuevoId();
+      app.commit((st) => S.duplicarPersona(st, p.id, nuevo), `Duplicar ${nombreDe(p, i)}`, { aviso: avisoHogar(`${nombreDe(p, i)} duplicada: cambia lo que sea distinto`) });
+      personaElegida = nuevo;
+      refrescarAjustes();
     },
   };
-  const anadir = () => {
-    elegirNueva = true;
-    app.commit((st) => S.anadirPersona(st), 'Añadir persona', { aviso: avisoHogar('Persona añadida') });
-  };
-  if (elegirNueva) { personaElegida = personas[personas.length - 1].id; elegirNueva = false; }
   if (!personas.some((p) => p.id === personaElegida)) personaElegida = personas[0].id;
   const iSel = personas.findIndex((p) => p.id === personaElegida);
+  const escritorio = ESCRITORIO.matches;
+  const abrir = (opener) => abrirHojaPersona(app, ctx, opener);
+  const elegir = (id, opener) => {
+    personaElegida = id;
+    if (escritorio) refrescarAjustes(); else abrir(opener);
+  };
+  const anadir = (opener) => {
+    app.commit((st) => S.anadirPersona(st), 'Añadir persona', { aviso: avisoHogar('Persona añadida') });
+    const ps = app.hogar();
+    personaElegida = ps[ps.length - 1].id;
+    if (escritorio) refrescarAjustes(); else abrir(opener);
+  };
   root.append(h('h1', { tabindex: '-1', text: 'Ajustes' }));
   root.append(h('h2', { class: 'ajustes-sub', id: 'personas-titulo', text: 'Personas del hogar' }));
-  root.append(selectorPersonas(personas, iSel, anadir));
-  root.append(h('ul', { class: 'personas personas-una', id: 'persona-panel', role: 'tabpanel', 'aria-labelledby': `tab-persona-${personaElegida}` },
-    tarjetaPersona(ctx, personas[iSel], iSel, personas.length)));
-  root.append(btn('Añadir persona', {
-    icon: 'plus', attrs: { disabled: personas.length >= MAX_PERSONAS, 'data-fk': 'anadir' }, onClick: anadir,
-  }));
+  const lista = listaPersonas(personas, iSel, { elegir, anadir, escritorio });
+  root.append(escritorio
+    ? h('div', { class: 'personas-md' }, lista, h('div', { class: 'personas-detalle' },
+      h('ul', { class: 'personas personas-una', 'aria-label': `Datos de ${nombreDe(personas[iSel], iSel)}` }, tarjetaPersona(ctx, personas[iSel], iSel, personas.length))))
+    : lista);
   const pend = app.pendientes();
   if (pend.length) {
     root.append(h('p', { class: 'aviso-pendientes', role: 'note' }, icon('alert'),
