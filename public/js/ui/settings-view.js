@@ -335,6 +335,7 @@ export function renderAjustes(app, root) {
     if (escritorio) refrescarAjustes(); else abrir(opener);
   };
   root.append(h('h1', { tabindex: '-1', text: 'Ajustes' }));
+  root.append(seccionExportarImportar(app));
   root.append(h('h2', { class: 'ajustes-sub', id: 'personas-titulo', text: 'Personas del hogar' }));
   const lista = listaPersonas(personas, iSel, { elegir, anadir, escritorio });
   root.append(escritorio
@@ -350,7 +351,6 @@ export function renderAjustes(app, root) {
   root.append(seccionExclusiones(app));
   root.append(seccionMenuInicial(app));
   root.append(seccionReparto(app));
-  root.append(seccionExportarImportar(app));
   root.append(h('p', { class: 'texto-info', text: TEXTO_INFO }));
   root.append(h('div', { class: 'ajustes-restablecer' },
     btn('Restablecer semana', { onClick: () => app.commit((st) => S.restablecerSemana(st), 'Restablecer semana', { aviso: 'Semana restablecida' }), attrs: { 'data-fk': 'rest-semana' } }),

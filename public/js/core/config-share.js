@@ -1,17 +1,19 @@
 // Exportar e importar con texto (copiar y pegar, como la lista de compras). Funciones puras.
-// El texto lleva el resumen legible (hogar, ajustes y el menú día por día) y, al final, un código
-// «LC1.…» con los datos: el menú de la semana (elecciones y fijados), el hogar, el menú inicial y el
+// El mensaje es corto: dos líneas de resumen y un código «LC2.….» (JSON comprimido con deflate, en
+// base64 URL, terminado en punto para saber si llegó entero) con los datos: el menú de la semana (elecciones y fijados), el hogar, el menú inicial y el
 // reparto, y las preferencias; no las casillas de la lista. Al importar se eligen las partes y todo
 // se valida campo por campo con las mismas reglas que lo guardado en el navegador. El menú se aplica
 // a la semana vigente del dispositivo que lo recibe, venga de la semana que venga.
 
 import { validarExclusiones, EXCLUSION_NOMBRE } from '../data/exclusiones.js';
-import { DIAS, DIA_NOMBRE, COMIDAS, COMIDA_NOMBRE, MODO_NOMBRE, nombreSeleccion } from './menu.js';
+import { MODO_NOMBRE } from './menu.js';
 import { validarHogar } from './household.js';
 import { validarReparto } from './portions.js';
 import { VERSION, validarModo, validarPrefs, validarSemana } from './storage.js';
 
-export const PREFIJO = 'LC1.';
+export const PREFIJO = 'LC2.';
+export const PREFIJO_V1 = 'LC1.'; // códigos sin comprimir de versiones anteriores (se siguen leyendo)
+const FIN = '.';
 // Partes que se pueden importar, en el orden en que se ofrecen.
 export const PARTES = [
   { id: 'menu', nombre: 'Menú de la semana' },
@@ -29,10 +31,30 @@ function aBase64Url(texto) {
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-function deBase64Url(codigo) {
+function bytesDeBase64Url(codigo) {
   const b64 = codigo.replace(/-/g, '+').replace(/_/g, '/');
   const bin = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
-  return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+  return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+}
+const deBase64Url = (codigo) => new TextDecoder('utf-8', { fatal: true }).decode(bytesDeBase64Url(codigo));
+
+function base64UrlDeBytes(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+const conCompresion = () => typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
+async function transformar(bytes, stream) {
+  return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+}
+
+// Código con los datos: «LC2.<deflate en base64 URL>.»; sin compresión en el navegador, «LC1.<base64 URL>».
+export async function codigoExportacion(state) {
+  const json = JSON.stringify(datosExportacion(state));
+  if (!conCompresion()) return `${PREFIJO_V1}${aBase64Url(json)}`;
+  const z = await transformar(new TextEncoder().encode(json), new CompressionStream('deflate-raw'));
+  return `${PREFIJO}${base64UrlDeBytes(z)}${FIN}`;
 }
 
 const repartoTexto = (r) => ['desayuno', 'almuerzo', 'cena'].map((c) => `${c} ${Math.round(r[c] * 100)}\u00a0%`).join(', ');
@@ -56,35 +78,42 @@ export function datosExportacion(state) {
   };
 }
 
-// Texto para copiar o compartir. etiquetaSemana: «Semana del 28 de dic. al 3 de ene.».
-export function textoExportacion(state, etiquetaSemana) {
-  const { config, semana } = state;
-  const lineas = [
-    'Menú y lista de compras · exportación',
-    `Hogar: ${personasTexto(config.personas.length)} (${config.personas.map((p, i) => `${p.nombre || `Persona ${i + 1}`} ${p.genero} ${p.kcal.toLocaleString('es-CO')} kcal`).join('; ')})`,
-    `Menú inicial: ${MODO_NOMBRE[config.menuInicial]} · reparto: ${repartoTexto(config.reparto)}${config.exclusiones?.length ? ` · ${config.exclusiones.map((e) => EXCLUSION_NOMBRE[e].toLowerCase()).join(', ')}` : ''}`,
-    '',
-    `Menú de la ${minuscula(etiquetaSemana)}`,
-  ];
-  for (const d of DIAS) {
-    lineas.push(`${DIA_NOMBRE[d]}`);
-    for (const c of COMIDAS) lineas.push(`• ${COMIDA_NOMBRE[c]}: ${nombreSeleccion(c, semana.dias[d]).join(' · ')}`);
-  }
-  lineas.push('', 'Para importarlo: en el otro dispositivo abre Ajustes → «Importar desde texto» y pega todo este texto.',
-    `${PREFIJO}${aBase64Url(JSON.stringify(datosExportacion(state)))}`);
-  return lineas.join('\n');
+// Mensaje para copiar o compartir: dos líneas de resumen, cómo usarlo y el código en su propia línea.
+// etiquetaSemana: «Semana del 28 de dic. al 3 de ene.». Devuelve { texto, codigo }.
+export async function textoExportacion(state, etiquetaSemana) {
+  const { config } = state;
+  const codigo = await codigoExportacion(state);
+  const texto = [
+    'Menú y lista de compras · ajustes para otro dispositivo',
+    `Hogar de ${personasTexto(config.personas.length)} · ${MODO_NOMBRE[config.menuInicial]} · menú de la ${minuscula(etiquetaSemana)}`,
+    'Para usarlo: abre Ajustes → Importar y pega este mensaje completo.',
+    codigo,
+  ].join('\n');
+  return { texto, codigo };
 }
 
 // Lee un texto pegado. wid: semana vigente del dispositivo que lo recibe.
 // Devuelve { ok: true, config, prefs, semana | null, semanaOrigen, semanaOtra, resumenes } o { ok: false, error }.
 // semana: el menú validado y puesto en la semana `wid` (null si el texto no trae menú).
-export function leerTexto(texto, wid) {
-  const i = typeof texto === 'string' ? texto.lastIndexOf(PREFIJO) : -1;
-  if (i < 0) return { ok: false, error: 'No se encontró el código (empieza por «LC1.»). Copia y pega el texto completo.' };
+export async function leerTexto(texto, wid) {
+  const t = typeof texto === 'string' ? texto : '';
+  const i2 = t.lastIndexOf(PREFIJO);
+  const i1 = t.lastIndexOf(PREFIJO_V1);
+  if (i2 < 0 && i1 < 0) return { ok: false, error: 'No se encontró el código (empieza por «LC2.»). Pega el mensaje completo o solo el código.' };
+  const v2 = i2 > i1;
   // Las apps de mensajería pueden partir el código en líneas o añadir espacios: se quitan.
-  const codigo = (texto.slice(i + PREFIJO.length).replace(/\s+/g, '').match(/^[A-Za-z0-9_-]+/) || [''])[0];
-  let d;
-  try { d = JSON.parse(deBase64Url(codigo)); } catch { d = null; }
+  const resto = t.slice((v2 ? i2 : i1) + PREFIJO.length).replace(/\s+/g, '');
+  const dañado = { ok: false, error: 'El código está incompleto o dañado. Vuelve a copiarlo entero en el otro dispositivo.' };
+  let d = null;
+  if (v2) {
+    const m = resto.match(/^([A-Za-z0-9_-]+)\./);
+    if (!m) return dañado; // sin el punto final: se cortó al copiar
+    if (!conCompresion()) return { ok: false, error: 'Este navegador no puede leer el código. Actualízalo o usa otro navegador.' };
+    try { d = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(await transformar(bytesDeBase64Url(m[1]), new DecompressionStream('deflate-raw')))); } catch { d = null; }
+  } else {
+    const codigo = (resto.match(/^[A-Za-z0-9_-]+/) || [''])[0];
+    try { d = JSON.parse(deBase64Url(codigo)); } catch { d = null; }
+  }
   if (!d || typeof d !== 'object' || d.v !== 1 || !d.config || typeof d.config !== 'object') {
     return { ok: false, error: 'El código está incompleto o dañado. Vuelve a copiarlo entero en el otro dispositivo.' };
   }

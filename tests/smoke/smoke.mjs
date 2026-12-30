@@ -465,9 +465,19 @@ try {
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: URL });
   await page.evaluate(() => { Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); });
   await page.locator('[data-fk="exportar"]').click();
-  await page.locator('.aviso', { hasText: 'Texto copiado' }).waitFor();
-  const textoCfg = await page.evaluate(() => navigator.clipboard.readText());
-  assert.match(textoCfg, /^Menú y lista de compras · exportación[\s\S]*\nMartes\n• Desayuno: [\s\S]*\nLC1\.[A-Za-z0-9_-]+$/);
+  await dialogo(page).waitFor();
+  await page.screenshot({ path: join(SHOTS, 'exportar-390.png') });
+  await page.locator('[data-fk="exportar-compartir"]').click();
+  await page.locator('.aviso', { hasText: 'Mensaje copiado' }).waitFor();
+  const mensajeCfg = await page.evaluate(() => navigator.clipboard.readText());
+  assert.match(mensajeCfg, /^Menú y lista de compras · ajustes para otro dispositivo\n.+\n.+\nLC2\.[A-Za-z0-9_-]+\.$/);
+  assert.ok(mensajeCfg.length < 2500, `mensaje corto (${mensajeCfg.length})`);
+  await page.locator('[data-fk="exportar-copiar"]').click();
+  await page.locator('.aviso', { hasText: 'Código copiado' }).waitFor();
+  const textoCfg = await page.evaluate(() => navigator.clipboard.readText()); // solo el código
+  assert.ok(mensajeCfg.endsWith(textoCfg) && textoCfg.startsWith('LC2.'));
+  await page.keyboard.press('Escape');
+  await dialogo(page).waitFor({ state: 'detached' });
   const otro = await nuevaPagina({}, new Date(2026, 11, 17, 12, 0, 0));
   await otro.page.goto(URL);
   await otro.page.locator('[data-fk="b-importar"]').click();
@@ -485,7 +495,7 @@ try {
   await otro.page.locator('[data-fk="nav-ajustes"]').click();
   assert.match(await otro.page.locator('.persona-fila').first().textContent(), /1\.900 kcal/);
   await otro.ctx.close();
-  paso('exportar e importar con texto: el menú fijado pasa a la semana del otro dispositivo; el hogar desmarcado no cambia');
+  paso('exportar (código corto y mensaje) e importar solo el código: el menú fijado pasa a la semana del otro dispositivo; el hogar desmarcado no cambia');
 
   // Reinicio del lunes 03:00
   await page.locator('[data-fk="nav-menu"]').click();

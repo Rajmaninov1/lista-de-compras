@@ -350,7 +350,6 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .texto-copiar { display: block; width: 100%; margin: 0.75rem 0; font-family: ui-monospace, monospace; }
 /* Copiar la configuración a otro dispositivo */
 .texto-ayuda { font-size: 0.85rem; color: var(--muted); margin: 0.5rem 0; }
-.copiar-config-botones { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .pegar-estado { font-size: 0.85rem; margin: 0.75rem 0; }
 .pegar-estado:empty { display: none; }
 .pegar-error { color: var(--danger, #b3261e); }
@@ -399,7 +398,7 @@ body.modo-super .item-fila input { width: 2rem; height: 2rem; }
 .mensaje-linea { color: var(--warn-text); font-size: 0.85rem; margin: 0; }
 .revisar { color: var(--warn-text); background: var(--warn-bg); border-radius: 8px; padding: 0.2rem 0.5rem; font-weight: 600; margin: 0; }
 .menu-inicial, .reparto, .exclusiones { display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start; }
-.menu-inicial, .reparto, .exclusiones, .copiar-config, .ajustes-restablecer { margin: 2rem 0 0; }
+.menu-inicial, .reparto, .exclusiones, .ajustes-restablecer { margin: 2rem 0 0; }
 /* El área táctil del resumen plegado no cuenta como espacio entre secciones. */
 .plegable:last-child:not([open]) { margin-bottom: -0.75rem; }
 section > .ajustes-sub:first-child { margin: 0; }
@@ -587,3 +586,13 @@ body.modo-super .progreso progress { display: none; }
 .personas-md .personas-maestro { margin-bottom: 0; position: sticky; top: calc(var(--barra-h, 56px) + 0.75rem); }
 .vista-ajustes .personas.personas-una { display: flex; margin: 0; }
 .hoja-persona .personas-una .persona { border: 0; padding: 0; background: none; }
+/* Pasar a otro dispositivo (arriba en Ajustes) y hoja de exportar. */
+.pasar-config { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; margin: 0 0 1.5rem; padding: 0.85rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.pasar-config-texto { flex: 1 1 16rem; }
+.pasar-config-titulo { margin: 0 0 0.2rem; font-size: 1rem; }
+.pasar-config-texto .texto-ayuda { margin: 0; }
+.pasar-config-botones { flex: 1 1 16rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.btn-grande { min-height: 48px; justify-content: center; font-weight: 700; }
+.codigo-exportar { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; word-break: break-all; }
+.pasos-exportar { margin: 0 0 0.75rem; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.3rem; }
+.exportar-acciones { display: flex; flex-wrap: wrap; gap: 0.5rem; }

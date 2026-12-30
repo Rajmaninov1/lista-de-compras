@@ -17,14 +17,14 @@ after(() => setExclusiones([]));
 
 const ranura = (comida, id) => ranurasDe(comida, defaultDay('lun')).find((r) => r.id === id);
 
-test('sin exclusiones, las alternativas no se ofrecen', () => {
+test('sin exclusiones, las alternativas no se ofrecen', async () => {
   setExclusiones([]);
   assert.ok(!cambiosRanura(ranura('cena', 'base'), 'leche').includes('agua_proteina'));
   assert.ok(!cambiosRanura(ranura('desayuno', 'proteina'), 'huevos').includes('frijoles'));
   assert.ok(cambiosRanura(ranura('almuerzo', 'proteina'), 'pechuga').includes('salmon'));
 });
 
-test('con exclusiones, lo excluido no se ofrece y aparecen sus alternativas', () => {
+test('con exclusiones, lo excluido no se ofrece y aparecen sus alternativas', async () => {
   setExclusiones(['lacteos', 'vegetariano']);
   assert.deepEqual(cambiosRanura(ranura('cena', 'base'), 'leche'), ['agua_proteina']);
   const prot = cambiosRanura(ranura('almuerzo', 'proteina'), 'huevo');
@@ -34,7 +34,7 @@ test('con exclusiones, lo excluido no se ofrece y aparecen sus alternativas', ()
   setExclusiones([]);
 });
 
-test('el menú inicial se repara: nada excluido y cada día cumple', () => {
+test('el menú inicial se repara: nada excluido y cada día cumple', async () => {
   setHogarExclusiones(hogar);
   for (const ex of [['pescado'], ['lacteos'], ['huevo'], ['vegetariano'], ['lacteos', 'huevo']]) {
     setExclusiones(ex);
@@ -51,7 +51,7 @@ test('el menú inicial se repara: nada excluido y cada día cumple', () => {
   setHogarExclusiones(null);
 });
 
-test('activar una exclusión repara la semana y quita el pin de lo cambiado', () => {
+test('activar una exclusión repara la semana y quita el pin de lo cambiado', async () => {
   setExclusiones([]);
   let st = estado();
   const diaPez = DIAS.find((d) => ALIMENTOS_EXCLUIDOS.pescado.includes(st.semana.dias[d].almuerzo.ranuras.proteina));
@@ -64,14 +64,14 @@ test('activar una exclusión repara la semana y quita el pin de lo cambiado', ()
   setExclusiones([]);
 });
 
-test('las exclusiones viajan en la exportación', () => {
+test('las exclusiones viajan en la exportación', async () => {
   setExclusiones([]);
   let st = estado();
   st = { ...st, config: { ...st.config, exclusiones: ['huevo', 'pescado'] } };
   assert.deepEqual(datosExportacion(st).config.exclusiones, ['huevo', 'pescado']);
-  const t = textoExportacion(st, 'Semana del 28 de dic. al 3 de ene.');
-  assert.match(t, /sin huevo, sin pescado/);
-  const l = leerTexto(t, st.semana.weekId);
+  const t = (await textoExportacion(st, 'Semana del 28 de dic. al 3 de ene.')).texto;
+  const l = await leerTexto(t, st.semana.weekId);
   assert.ok(l.ok);
   assert.deepEqual(l.config.exclusiones, ['pescado', 'huevo']);
+  assert.match(l.resumenes.ajustes, /sin pescado, sin huevo/);
 });
