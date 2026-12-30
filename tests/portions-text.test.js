@@ -22,30 +22,32 @@ test('texto del menú: 7 días con las 3 comidas y las cantidades de la tabla de
   const dias = semanaInicial('economico');
   const H = HOGAR_POR_DEFECTO;
   const t = textoMenuPorciones({ dias, hogar: H, etiquetaSemana: ETQ });
-  assert.match(t, /^\*Menú y porciones · Semana del 28 de dic\. al 3 de ene\.\*\nCantidades en este orden: /);
+  assert.match(t, /^\*MENÚ Y PORCIONES\*\nSemana del 28 de dic\. al 3 de ene\.\n\n👥 \*Hogar\*\n• Persona 1: hombre, /);
   assert.equal((t.match(/^\*[A-ZÁÉÍÓÚ]+\*$/gm) || []).length, 7);
-  assert.equal((t.match(/^_Desayuno:_ /gm) || []).length, 7);
-  assert.equal((t.match(/^Energía del día: /gm) || []).length, 7);
+  assert.equal((t.match(/^🍳 \*Desayuno\*$/gm) || []).length, 7);
+  assert.equal((t.match(/^🔥 \*Energía del día:\* /gm) || []).length, 7);
+  assert.doesNotMatch(t, / \/ \d/, 'sin cantidades en fila «3 / 3 / 2»');
+  assert.match(t, /^💊 Creatina: 3 g al día \(Persona 1 y Persona 2\)$/m);
   // Las cantidades del lunes son las de porcionesComida (con el ajuste a latas del hogar).
   const esc = escalasEnvase(dias.lun, 'lun', H);
   const lunes = t.slice(t.indexOf('*LUNES*'), t.indexOf('*MARTES*'));
   for (const c of COMIDAS) {
     for (const x of porcionesComida(c, dias.lun, 'lun', H[0], esc[c] ?? null)) {
-      const q = cantidadPorcion(x, 'cocido').split(' ')[0];
-      assert.ok(new RegExp(`: (${q} |${q} /)`).test(lunes) || lunes.includes(`: ${cantidadPorcion(x, 'cocido')}`), `${c} ${x.food} ${q}`);
+      assert.ok(lunes.includes(`: ${cantidadPorcion(x, 'cocido')}`), `${c} ${x.food}`);
     }
   }
   assert.ok(t.length < 12000, `largo ${t.length}`);
-  assert.ok(enlaceWhatsApp(t).startsWith('https://wa.me/?text=*Men%C3%BA'));
+  assert.ok(enlaceWhatsApp(t).startsWith('https://wa.me/?text=*MEN%C3%9A'));
 });
 
 test('texto del menú: un día y una persona; cocido por defecto', () => {
   const dias = semanaInicial('variado');
   const p = [{ ...HOGAR_POR_DEFECTO[0], nombre: 'Ana' }];
   const uno = textoMenuPorciones({ dias, hogar: p, diasElegidos: ['mie'], etiquetaSemana: ETQ });
-  assert.match(uno, /\nPersona: Ana \(/);
+  assert.match(uno, /\n👤 \*Persona\*\n• Ana: hombre, /);
+  assert.doesNotMatch(uno, /Igual para todos/);
   assert.deepEqual(uno.match(/^\*[A-ZÁÉÍÓÚ]+\*$/gm), ['*MIÉRCOLES*']);
-  assert.doesNotMatch(uno, / c\/u| \/ /);
+  assert.doesNotMatch(uno, / c\/u| \/ \d/);
   assert.match(uno, /peso cocido/);
   assert.match(textoMenuPorciones({ dias, hogar: p, diasElegidos: ['mie'], modo: 'crudo', etiquetaSemana: ETQ }), /peso crudo/);
   for (const d of DIAS) assert.ok(dias[d]);
@@ -58,4 +60,22 @@ test('lo que se cuenta por unidades lleva su peso aproximado (parte comestible)'
   assert.equal(pesoUnidades(FOOD.banano, { u: 0.5, tam: 'mediano' }), '~60 g');
   assert.equal(pesoUnidades(FOOD.guayaba, { g: 100 }), null);
   assert.equal(cantidadPorcion({ food: 'guayaba', g: 100, q: { u: 1 } }, 'cocido'), '1 ud. (~100 g)');
+});
+
+test('agrupa por personas: lo común una vez, cada grupo con su nombre; quien come fuera se nombra', () => {
+  const dias = semanaInicial('variado');
+  const H = HOGAR_POR_DEFECTO.map((p, i) => ({ ...p, nombre: ['Julián', 'Andrés', 'Ana', 'Sofía'][i], suplementos: false }));
+  H[2] = { ...H[2], fuera: { desayuno: [], almuerzo: ['lun'], cena: [] } };
+  const t = textoMenuPorciones({ dias, hogar: H, diasElegidos: ['lun'], etiquetaSemana: ETQ });
+  assert.doesNotMatch(t, /Creatina/);
+  const alm = t.slice(t.indexOf('*Almuerzo*'), t.indexOf('*Cena*'));
+  assert.match(alm, /\*Julián y Andrés:\*/);
+  assert.match(alm, /\*Sofía:\*/);
+  assert.match(alm, /_Ana: come fuera\._/);
+  const des = t.slice(t.indexOf('*Desayuno*'), t.indexOf('*Almuerzo*'));
+  assert.match(des, /\*Igual para todos:\*/);
+  assert.match(des, /\*Ana y Sofía:\*/);
+  // Ningún alimento común se repite en los grupos.
+  const comunes = des.split('*Igual para todos:*')[1].split('\n*')[0].match(/^• [^:]+/gm);
+  for (const c of comunes) assert.equal(des.split(`${c}:`).length - 1, 1, c);
 });

@@ -137,10 +137,11 @@ try {
   await dialogo(page).getByRole('heading', { name: 'Compartir el menú' }).waitFor();
   const textoWa = async () => decodeURIComponent((await dialogo(page).locator('[data-fk="compartir-whatsapp"]').getAttribute('href')).replace('https://wa.me/?text=', ''));
   const soloLunes = await textoWa();
-  assert.match(soloLunes, /^\*Menú y porciones · Semana del /);
+  assert.match(soloLunes, /^\*MENÚ Y PORCIONES\*\nSemana del /);
   assert.ok(soloLunes.includes('*LUNES*') && !soloLunes.includes('*MARTES*'), 'solo el lunes');
   assert.match(soloLunes, /peso cocido/);
-  assert.ok(soloLunes.includes(`Energía del día: ${kcalLun} / `), 'kcal del lunes como en la tabla');
+  assert.match(soloLunes, new RegExp(`🔥 \\*Energía del día:\\* \\S.* ${esc(kcalLun)} kcal`), 'kcal del lunes como en la tabla');
+  assert.match(soloLunes, /💊 Creatina: 3 g al día/);
   await dialogo(page).locator('[data-fk="compartir-semana"]').click();
   const semanaWa = await textoWa();
   assert.equal((semanaWa.match(/^\*[A-ZÁÉÍÓÚ]+\*$/gm) || []).length, 7, 'los 7 días');

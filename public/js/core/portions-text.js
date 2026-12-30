@@ -61,40 +61,85 @@ export function cantidadesJuntas(cant) {
   return cant.join(' / ');
 }
 
+// «Julián», «Julián y Ana», «Julián, Ana y Sofía».
+const listaNombres = (ns) => (ns.length < 2 ? ns[0] ?? '' : `${ns.slice(0, -1).join(', ')} y ${ns[ns.length - 1]}`);
+const EMOJI_COMIDA = { desayuno: '🍳', almuerzo: '🍲', cena: '🌙' };
+
+// Agrupa a las personas (índices) por una clave; conserva el orden de aparición.
+function agrupar(indices, clave) {
+  const grupos = new Map();
+  for (const i of indices) {
+    const k = clave(i);
+    if (!grupos.has(k)) grupos.set(k, []);
+    grupos.get(k).push(i);
+  }
+  return [...grupos.entries()];
+}
+
+// Texto para WhatsApp, pensado para leerse en el teléfono: por cada comida, primero lo que es igual
+// para todos y luego lo de cada persona (las que comen igual van juntas, con su nombre), en vez de
+// cantidades en fila «3 / 3 / 2 / 2» que obligan a recordar el orden.
 // dias: { lun: day, … }; diasElegidos: subconjunto de DIAS; hogar: personas; modo: 'crudo' | 'cocido'.
 export function textoMenuPorciones({ dias, hogar, diasElegidos = DIAS, modo = 'cocido', etiquetaSemana }) {
   const nombres = hogar.map(nombrePersona);
   const varias = hogar.length > 1;
+  const todos = hogar.map((_, i) => i);
+  const conCreatina = todos.filter((i) => hogar[i].suplementos);
   const lineas = [
-    `*Menú y porciones · ${etiquetaSemana}*`,
-    varias
-      ? `Cantidades en este orden: ${hogar.map((p, i) => `${nombres[i]} (${p.genero}, ${num(p.kcal)} kcal)`).join(' / ')}`
-      : `Persona: ${nombres[0]} (${hogar[0].genero}, ${num(hogar[0].kcal)} kcal)`,
+    '*MENÚ Y PORCIONES*',
+    etiquetaSemana,
+    '',
+    varias ? '👥 *Hogar*' : '👤 *Persona*',
+    ...todos.map((i) => `• ${nombres[i]}: ${hogar[i].genero === 'M' ? 'mujer' : 'hombre'}, ${num(hogar[i].kcal)} kcal`),
+    conCreatina.length ? `💊 Creatina: 3 g al día (${conCreatina.length === hogar.length ? (varias ? 'todos' : nombres[0]) : listaNombres(conCreatina.map((i) => nombres[i]))})` : null,
+    '',
     modo === 'crudo'
-      ? 'Lo que se cocina va en peso crudo, para preparar (arroz, pasta y legumbres en seco; carnes crudas).'
-      : 'Pesos de lo que se come: lo que se cocina va en peso cocido, listo para servir (arroz, pasta, legumbres y carnes ya cocidos).',
-  ];
+      ? '_Lo que se cocina va en peso crudo, para preparar (arroz, pasta y legumbres en seco; carnes crudas)._'
+      : '_Pesos de lo que se come: lo que se cocina va en peso cocido, listo para servir._',
+  ].filter((x) => x !== null);
   for (const d of DIAS.filter((x) => diasElegidos.includes(x))) {
     const day = dias[d];
     const esc = escalasEnvase(day, d, hogar);
-    lineas.push('', `*${DIA_NOMBRE[d].toUpperCase()}*`);
+    lineas.push('', '━━━━━━━━━━━━', `*${DIA_NOMBRE[d].toUpperCase()}*`, '━━━━━━━━━━━━');
     for (const c of COMIDAS) {
-      lineas.push(`_${COMIDA_NOMBRE[c]}:_ ${nombreSeleccion(c, day).join(' · ')}`);
-      const porPersona = hogar.map((p) => porcionesComida(c, day, d, p, esc[c] ?? null));
-      const fuera = hogar.map((p) => !enCasa(p, d, c));
-      if (fuera.every(Boolean)) { lineas.push('• Todos comen fuera'); continue; }
-      const foods = [...new Set(porPersona.flatMap((x) => x.map((y) => y.food)))];
-      for (const f of foods) {
-        const cant = porPersona.map((lst, i) => {
-          if (fuera[i]) return 'fuera';
-          const x = lst.find((y) => y.food === f);
-          return x ? cantidadPorcion(x, modo) : '—';
-        });
-        lineas.push(`• ${nombreCorto(FOOD[f])}: ${cantidadesJuntas(cant)}`);
+      lineas.push('', `${EMOJI_COMIDA[c]} *${COMIDA_NOMBRE[c]}*`, `_${nombreSeleccion(c, day).join(' · ')}_`);
+      const enCasaI = todos.filter((i) => enCasa(hogar[i], d, c));
+      const fueraI = todos.filter((i) => !enCasa(hogar[i], d, c));
+      if (!enCasaI.length) { lineas.push(varias ? 'Todos comen fuera.' : 'Come fuera.'); continue; }
+      // Cantidad de cada alimento por persona (solo las que comen en casa).
+      const cant = new Map(); // food → Map(i → texto)
+      for (const i of enCasaI) {
+        for (const x of porcionesComida(c, day, d, hogar[i], esc[c] ?? null)) {
+          if (!cant.has(x.food)) cant.set(x.food, new Map());
+          cant.get(x.food).set(i, cantidadPorcion(x, modo));
+        }
       }
+      const item = (f, t) => `• ${nombreCorto(FOOD[f])}: ${t}`;
+      const comunes = [...cant.entries()].filter(([, m]) => m.size === enCasaI.length && new Set(m.values()).size === 1);
+      const idsComunes = new Set(comunes.map(([f]) => f));
+      const propios = [...cant.entries()].filter(([f]) => !idsComunes.has(f));
+      if (enCasaI.length === 1 || !varias) {
+        if (varias) lineas.push(`*${nombres[enCasaI[0]]}:*`);
+        for (const [f, m] of cant) lineas.push(item(f, m.get(enCasaI[0])));
+      } else {
+        if (comunes.length) {
+          lineas.push(propios.length ? '*Igual para todos:*' : '*Para cada uno:*');
+          for (const [f, m] of comunes) lineas.push(item(f, [...m.values()][0]));
+        }
+        const clave = (i) => JSON.stringify(propios.map(([f, m]) => [f, m.get(i) ?? null]));
+        for (const [, grupo] of agrupar(enCasaI, clave)) {
+          const suyos = propios.filter(([, m]) => m.has(grupo[0]));
+          if (!suyos.length) continue;
+          lineas.push(`*${listaNombres(grupo.map((i) => nombres[i]))}:*`);
+          for (const [f, m] of suyos) lineas.push(item(f, m.get(grupo[0])));
+        }
+      }
+      if (fueraI.length) lineas.push(`_${listaNombres(fueraI.map((i) => nombres[i]))}: come${fueraI.length > 1 ? 'n' : ''} fuera._`);
     }
-    const kcal = hogar.map((p) => num(nutrientesDia(day, d, p, esc).kcal));
-    lineas.push(`Energía del día: ${kcal.join(' / ')} kcal`);
+    const kcal = todos.map((i) => num(nutrientesDia(day, d, hogar[i], esc).kcal));
+    lineas.push('', varias
+      ? `🔥 *Energía del día:* ${agrupar(todos, (i) => kcal[i]).map(([k, g]) => `${listaNombres(g.map((i) => nombres[i]))} ${k} kcal`).join(' · ')}`
+      : `🔥 *Energía del día:* ${kcal[0]} kcal`);
   }
   return lineas.join('\n');
 }

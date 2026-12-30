@@ -30,11 +30,13 @@ test('lo que se come fuera no entra en la lista de compras; la nota no cambia', 
   assert.equal(valorNotaDia(dias.lun, 'lun', conFuera), valorNotaDia(dias.lun, 'lun', enCasaTodos));
 });
 
-test('el texto para WhatsApp marca «fuera» y «Todos comen fuera»', () => {
+test('el texto para WhatsApp nombra a quien come fuera y «Todos comen fuera»', () => {
   const dias = semanaInicial('variado');
   const h1 = validarHogar([base[0], { ...base[1], fuera: { almuerzo: ['lun'] } }]);
   const t = textoMenuPorciones({ dias, hogar: h1, diasElegidos: ['lun'], etiquetaSemana: 'x' });
-  assert.match(t, / \/ fuera/);
+  assert.match(t, /\*Almuerzo\*\n.*\n\*Persona 1:\*\n[\s\S]*?_Persona 2: come fuera\._/);
   const h2 = validarHogar([{ ...base[0], fuera: { cena: ['lun'] } }]);
-  assert.match(textoMenuPorciones({ dias, hogar: h2, diasElegidos: ['lun'], etiquetaSemana: 'x' }), /_Cena:_ .*\n• Todos comen fuera/);
+  assert.match(textoMenuPorciones({ dias, hogar: h2, diasElegidos: ['lun'], etiquetaSemana: 'x' }), /\*Cena\*\n.*\nCome fuera\./);
+  const h3 = validarHogar([{ ...base[0], fuera: { cena: ['lun'] } }, { ...base[1], fuera: { cena: ['lun'] } }]);
+  assert.match(textoMenuPorciones({ dias, hogar: h3, diasElegidos: ['lun'], etiquetaSemana: 'x' }), /\*Cena\*\n.*\nTodos comen fuera\./);
 });
