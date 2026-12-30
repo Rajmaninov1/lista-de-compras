@@ -151,7 +151,11 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .dia-alerta .icon { width: 0.95em; height: 0.95em; }
 .dia-resumen { display: none; }
 .dia-cab { display: contents; }
-.dia-largo, .tira-cabecera, .dia-hoy { display: none; }
+.dia-largo, .tira-cabecera, .tira-fijos { display: none; }
+.dia-hoy { font-size: 0.7rem; font-weight: 700; color: var(--primary); text-transform: lowercase; }
+.menu-titulo { display: flex; flex-direction: column; line-height: 1.15; }
+.menu-titulo-kicker { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.menu-titulo-rango { font-size: 1.5rem; }
 
 .tarjeta-dia {
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
@@ -172,9 +176,41 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
   background: var(--surface-2); cursor: pointer; color: var(--text);
 }
 .fila-titulo { font-weight: 700; display: inline-flex; align-items: center; gap: 0.25rem; }
-.fila-texto { color: var(--muted); font-size: 0.85rem; }
+.fila-partes { display: grid; grid-template-columns: 6.4rem minmax(0, 1fr); column-gap: 0.75rem; row-gap: 0.2rem; width: 100%; font-size: 0.9rem; line-height: 1.35; }
+.fila-parte { display: contents; }
+.fila-etiqueta { color: var(--muted); font-size: 0.8rem; padding-top: 0.08rem; }
+.fila-valor { color: var(--text); overflow-wrap: anywhere; }
+.fila-parte.principal .fila-valor { font-weight: 700; }
+.fila-iguales { color: var(--muted); font-size: 0.8rem; margin-top: 0.15rem; }
+.bloque-comida { margin-top: 0.5rem; border-radius: 8px; background: var(--surface-2); }
+.bloque-comida .fila-comida { margin-top: 0; background: transparent; }
+.bloque-comida .compatibles { padding: 0 0.75rem 0.6rem; margin: -0.2rem 0 0; font-size: 0.85rem; }
+.btn-porciones { flex: none; }
+.energia-dia { display: none; }
+@media (min-width: 1024px) {
+  .energia-dia { display: block; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--border); }
+  .energia-titulo { font-size: 0.95rem; margin-bottom: 0.35rem; }
+  .energia-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; font-size: 0.9rem; }
+  .energia-fila { display: flex; justify-content: space-between; gap: 0.75rem; }
+  .energia-nombre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .energia-kcal { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .energia-meta { color: var(--muted); font-size: 0.8rem; }
+  .energia-porciones { margin-top: 0.4rem; font-size: 0.85rem; }
+  /* Aquí las porciones se abren desde «Energía del día»: el botón de la cabecera sobra. */
+  .tarjeta-acciones .btn-porciones { display: none; }
+}
+.tarjeta-acciones { flex-wrap: nowrap; }
+.tarjeta-acciones .btn-primario { flex: 1 1 auto; min-width: 0; }
+.tarjeta-acciones .insignia-boton { flex: none; }
+@media (max-width: 420px) {
+  .tarjeta-acciones { gap: 0.4rem; }
+  .tarjeta-acciones .btn { padding-inline: 0.6rem; }
+  .btn-porciones .icon, .tarjeta-acciones .solo-ancho { display: none; }
+}
+.tarjeta-acciones .btn { white-space: nowrap; }
+.dia-btn { min-height: 52px; justify-content: center; }
 .pin-mini { width: 1em; height: 1em; color: var(--primary); }
-.compatibles { display: block; }
+.compatibles { display: block; text-align: left; }
 
 .panel-mejoras { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 0.75rem; }
 .panel-cab { font-size: 1rem; }
@@ -457,7 +493,12 @@ body.modo-super .avisos { bottom: calc(var(--safe-b) + 8px); }
   .dia-largo { display: inline; font-weight: 700; font-size: 1rem; }
   .dia-cab { flex-wrap: wrap; row-gap: 0; }
   .dia-largo { white-space: nowrap; }
-  .dia-hoy { display: inline-block; order: 3; flex-basis: 100%; font-size: 0.75rem; font-weight: 700; color: var(--primary); }
+  .dia-hoy { display: inline-block; order: 3; flex-basis: 100%; font-size: 0.75rem; text-transform: none; }
+  .tira-fijos {
+    display: grid; grid-template-columns: var(--cols); gap: 0.75rem; padding: 0.6rem; border: 1px dashed var(--border);
+    border-radius: 8px; font-size: 0.85rem; line-height: 1.4; color: var(--muted);
+  }
+  .tira-fijos-titulo { font-weight: 700; color: var(--text); }
   .tira-dias { --cols: 8.25rem repeat(3, minmax(0, 1fr)); }
   @media (max-width: 1199px) { .menu-cuerpo { grid-template-columns: minmax(0, 1fr) 340px; } .dia-resumen-linea { font-size: 0.85rem; } }
   .menu-detalle { position: sticky; top: calc(var(--nav-desk-h, 66px) + 0.75rem); max-height: calc(100vh - var(--nav-desk-h, 66px) - 1.5rem); overflow-y: auto; }

@@ -4,7 +4,7 @@
 //   verduras y hojas → mismos gramos · fruta, pan, frutos secos → mismas kcal ·
 //   proteínas → mismos gramos de proteína.
 
-import { opcionesVerdura, MEZCLA_VERDURA, ALIAS_VERDURA } from './verduras.js';
+import { opcionesVerdura, MEZCLA_VERDURA, ALIAS_VERDURA, PARTES_VERDURA } from './verduras.js';
 import { g, u, it, opt, MEZCLA_FRUTA } from './cantidades.js';
 
 export const DESAYUNO = {
@@ -15,7 +15,7 @@ export const DESAYUNO = {
       id: 'verdura', etiqueta: 'Verdura', porDefecto: 'tomate+calabacin', editable: true,
       criterio: 'mismos gramos (100 g)',
       // Componentes comunes con el almuerzo (verduras.js), mezclables; las hojas tienen su propia ranura.
-      mezcla: MEZCLA_VERDURA, alias: ALIAS_VERDURA,
+      mezcla: MEZCLA_VERDURA, alias: ALIAS_VERDURA, partesDe: PARTES_VERDURA,
       opciones: opcionesVerdura(100, { conHojas: false }),
     },
     {

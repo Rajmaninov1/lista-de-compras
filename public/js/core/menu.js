@@ -83,10 +83,24 @@ export function buscarOpcion(r, id) {
 export function normalizarOpcion(r, id) {
   if (typeof id !== 'string' || !r) return id;
   if (r.alias && Object.hasOwn(r.alias, id)) return r.alias[id];
+  if (r.partesDe && idsDe(id).some((x) => Object.hasOwn(r.partesDe, x))) return expandirPartes(r, id);
   if (!r.mezcla || !id.includes(SEP)) return id;
   const pos = (x) => r.opciones.findIndex((o) => o.id === x);
   const ids = [...new Set(idsDe(id))];
   if (ids.some((x) => pos(x) < 0)) return id;
+  return ids.sort((a, b) => pos(a) - pos(b)).join(SEP);
+}
+
+// Una mezcla fija de antes (r.partesDe) pasa a sus componentes; si pasan del máximo, salen primero los
+// aromáticos y luego los últimos componentes de la mezcla fija.
+function expandirPartes(r, id) {
+  const ids = [...new Set(idsDe(id).flatMap((x) => r.partesDe[x] ?? [x]))];
+  const aroma = (x) => r.opciones.find((o) => o.id === x)?.aroma;
+  while (ids.length > r.mezcla.max) {
+    const i = ids.findIndex(aroma);
+    ids.splice(i >= 0 ? i : ids.length - 1, 1);
+  }
+  const pos = (x) => r.opciones.findIndex((o) => o.id === x);
   return ids.sort((a, b) => pos(a) - pos(b)).join(SEP);
 }
 

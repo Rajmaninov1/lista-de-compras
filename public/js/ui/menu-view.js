@@ -11,6 +11,7 @@ import { porcionesComida } from '../core/portions.js';
 import { textoCantidad, textoCrudo, pesoUnidades } from '../core/portions-text.js';
 import { enCasa } from '../core/household.js';
 import { cambiosComida } from '../core/persona-dia.js';
+import { partesComida, fijosSemana, rangoSemana } from '../core/menu-lectura.js';
 import { abrirCompartirMenu } from './menu-share-view.js';
 import { escalasEnvase } from '../core/envases.js';
 import { nutrientesComida, nutrientesDia } from '../core/nutrition.js';
@@ -101,6 +102,8 @@ function renderPanel(app) {
   if (panel.calculando && !panel.resultado) rotulo = 'Buscando mejoras…';
   else if (panel.calculando) rotulo = 'Buscando mejoras…';
   else rotulo = n === 0 ? 'Sin mejoras ahora' : n === 1 ? '1 mejora posible' : `${n} mejoras posibles`;
+  // Sin mejoras no ocupa sitio: el panel aparece cuando hay algo que proponer.
+  if (!panel.calculando && panel.resultado && !n && !panel.abierto) return null;
   const cuerpoId = 'panel-mejoras-cuerpo';
   const cab = h('h2', { class: 'panel-cab' }, h('button', {
     type: 'button', class: 'panel-toggle', 'aria-expanded': String(panel.abierto), 'aria-controls': cuerpoId, 'data-fk': 'panel-toggle',
@@ -152,30 +155,30 @@ function descartarMejora(app, x, i) {
 }
 
 // ── Tarjeta del día ─────────────────────────────────────────────────────
-function textoComida(app, dia, comida) {
-  const day = app.dias()[dia];
-  const sel = seleccionDe(comida, day);
-  const partes = ranurasDe(comida, day).filter((r) => r.editable !== false).map((r) => {
-    const o = buscarOpcion(r, sel[r.id]);
-    return o && !o.vacia ? o.nombre : null;
-  }).filter(Boolean);
-  return partes.join('\u00a0· '); // el punto queda al final de la línea, nunca al principio
+// Lo que cambia de una comida ese día (nombres cortos, sin lo que se repite toda la semana).
+function textoComida(app, dia, comida, fijos) {
+  return partesComida(comida, app.dias()[dia]).filter((p) => !fijos?.[comida]?.has(p.ranura)).map((p) => p.nombre)
+    .join('\u00a0· '); // el punto queda al final de la línea, nunca al principio
 }
 
-function filaComida(app, dia, comida) {
+// Una comida por partes: etiqueta y elección (la principal resaltada); lo que se repite toda la semana, aparte.
+function filaComida(app, dia, comida, fijos) {
+  const day = app.dias()[dia];
   const pines = (app.state.semana.fijadas[dia] || []).filter((k) => k.startsWith(`${comida}.`));
-  const texto = textoComida(app, dia, comida);
+  const partes = partesComida(comida, day);
+  const varian = partes.filter((p) => !fijos[comida].has(p.ranura));
+  const iguales = partes.filter((p) => fijos[comida].has(p.ranura));
+  const hogar = app.hogar();
+  const cs = cambiosComida(day, dia, hogar, comida, hogar.map((p, i) => p.nombre || `Persona ${i + 1}`));
   return h('button', {
     type: 'button', class: 'fila-comida', 'data-fk': `fila-${dia}-${comida}`,
     onclick: (e) => abrirEditor(app, dia, comida, { opener: e.currentTarget }),
   },
   h('span', { class: 'fila-titulo' }, COMIDA_NOMBRE[comida], pines.length ? [icon('pin', 'pin-mini'), sr(`, ${pines.length === 1 ? '1 ranura fijada' : `${pines.length} ranuras fijadas`}`)] : null),
-  h('span', { class: 'fila-texto', text: texto }),
-  ...(() => {
-    const hogar = app.hogar();
-    const cs = cambiosComida(app.dias()[dia], dia, hogar, comida, hogar.map((p, i) => p.nombre || `Persona ${i + 1}`));
-    return cs.map((c) => h('span', { class: 'fila-cambio', text: c.texto }));
-  })(),
+  h('span', { class: 'fila-partes' }, varian.map((p) => h('span', { class: `fila-parte ${p.principal ? 'principal' : ''}` },
+    h('span', { class: 'fila-etiqueta', text: p.etiqueta }), sr(': '), h('span', { class: 'fila-valor', text: p.nombre }), sr('. ')))),
+  iguales.length ? h('span', { class: 'fila-iguales', text: `Toda la semana: ${iguales.map((p) => p.nombre).join(' · ')}` }) : null,
+  cs.map((c) => h('span', { class: 'fila-cambio', text: c.texto })),
   sr(', editar'));
 }
 
@@ -220,8 +223,11 @@ function tarjetaDia(app, dia) {
     h('button', { type: 'button', class: 'btn btn-icono', 'aria-label': 'Día siguiente', title: 'Día siguiente', disabled: dia === 'dom', onclick: () => moverDia(app, 1), 'data-fk': 'dia-sig' }, icon('right')),
   ));
   card.append(h('div', { class: 'tarjeta-acciones' },
-    insignia(nota, { onClick: (e) => abrirDetalle(app, dia, e.currentTarget), fk: 'insignia-dia', label: `Nota del ${DIA_NOMBRE[dia].toLowerCase()}`, etiqueta: DIA_NOMBRE[dia] }),
-    btn('Optimizar día', { cls: 'btn-primario', onClick: (e) => optimizar(app, dia, e.currentTarget), attrs: { 'data-fk': 'optimizar' } }),
+    insignia(nota, { onClick: (e) => abrirDetalle(app, dia, e.currentTarget), fk: 'insignia-dia', label: `Nota del ${DIA_NOMBRE[dia].toLowerCase()}` }),
+    // En pantallas estrechas se lee «Optimizar» (el día ya está en el título de la tarjeta).
+    h('button', { type: 'button', class: 'btn btn-primario', 'data-fk': 'optimizar', onclick: (e) => optimizar(app, dia, e.currentTarget) },
+      h('span', { class: 'btn-text' }, 'Optimizar', h('span', { class: 'solo-ancho' }, ' día'))),
+    btn('Porciones', { icon: 'list', cls: 'btn-porciones', onClick: () => abrirPorciones(app, dia), attrs: { 'data-fk': 'porciones-dia', 'aria-label': `Porciones del ${DIA_NOMBRE[dia].toLowerCase()}` } }),
     btn('Más acciones del día', { icon: 'menu', soloIcono: true, cls: 'btn-icono', onClick: (e) => abrirAcciones(app, dia, e.currentTarget), attrs: { 'data-fk': 'acciones-dia' } }),
   ));
   if (!valido) {
@@ -229,18 +235,39 @@ function tarjetaDia(app, dia) {
       icon('alert'), h('span', { class: 'banda-texto', text: 'Revisa este día' }),
       btn('Ver soluciones', { onClick: (e) => abrirSoluciones(app, dia, e.currentTarget), attrs: { 'data-fk': 'ver-soluciones' } })));
   }
+  const fijos = fijosSemana(app.dias());
   for (const c of COMIDAS) {
-    card.append(filaComida(app, dia, c));
-    if (c === 'almuerzo') {
-      const t = compatibles === 0 ? 'Ningún otro almuerzo compatible' : compatibles === 1 ? '1 almuerzo compatible' : `${compatibles} almuerzos compatibles`;
-      card.append(compatibles === 0 ? h('p', { class: 'compatibles sin-compatibles', text: t }) : h('button', {
+    if (c !== 'almuerzo') { card.append(filaComida(app, dia, c, fijos)); continue; }
+    // El enlace a los otros almuerzos va dentro del bloque del almuerzo (no puede ir dentro del botón).
+    const t = compatibles === 0 ? 'Ningún otro almuerzo compatible' : compatibles === 1 ? 'Ver 1 almuerzo compatible' : `Ver ${compatibles} almuerzos compatibles`;
+    card.append(h('div', { class: 'bloque-comida' }, filaComida(app, dia, c, fijos),
+      compatibles === 0 ? h('p', { class: 'compatibles sin-compatibles', text: t }) : h('button', {
         type: 'button', class: 'btn-enlace compatibles', 'data-fk': 'compatibles',
         onclick: (e) => abrirEditor(app, dia, 'almuerzo', { opener: e.currentTarget, platoAbierto: true }),
-      }, t));
-    }
+      }, t)));
   }
+  card.append(energiaDia(app, dia));
   swipe(card, app);
   return card;
+}
+
+// Energía del día por persona frente a su meta (en escritorio, donde la tabla ya muestra el menú de cada día).
+function energiaDia(app, dia) {
+  const day = app.dias()[dia];
+  const hogar = app.hogar();
+  const esc = escalasEnvase(day, dia, hogar);
+  const fmt = (n) => Math.round(n).toLocaleString('es-CO');
+  return h('section', { class: 'energia-dia', 'aria-labelledby': 'energia-titulo' },
+    h('h3', { id: 'energia-titulo', class: 'energia-titulo', text: 'Energía del día' }),
+    h('ul', { class: 'energia-lista' }, hogar.map((p, i) => {
+      const v = nutrientesDia(day, dia, p, esc);
+      const dif = Math.round((v.kcal / p.kcal - 1) * 100);
+      return h('li', { class: 'energia-fila' },
+        h('span', { class: 'energia-nombre', text: p.nombre || `Persona ${i + 1}` }),
+        h('span', { class: 'energia-kcal' }, `${fmt(v.kcal)} kcal`,
+          h('span', { class: 'energia-meta', text: ` de ${fmt(p.kcal)} · ${dif > 0 ? '+' : dif < 0 ? '−' : '±'}${Math.abs(dif)}\u00a0%` })));
+    })),
+    h('button', { type: 'button', class: 'btn-enlace energia-porciones', 'data-fk': 'energia-porciones', onclick: () => abrirPorciones(app, dia) }, 'Ver porciones por persona'));
 }
 
 function tiraDias(app) {
@@ -248,7 +275,13 @@ function tiraDias(app) {
   const hogar = app.hogar();
   const cabecera = h('div', { class: 'tira-cabecera', 'aria-hidden': 'true' },
     h('span'), COMIDAS.map((c) => h('span', { text: COMIDA_NOMBRE[c] })));
-  return h('div', { class: 'tira-dias', role: 'group', 'aria-label': 'Días de la semana' }, cabecera, DIAS.map((d) => {
+  // Lo que se repite los 7 días va una sola vez, arriba (solo en la vista de semana en filas).
+  const fijos = fijosSemana(app.dias());
+  const textoFijo = (c) => partesComida(c, app.dias().lun).filter((p) => fijos[c].has(p.ranura)).map((p) => p.nombre).join('\u00a0· ');
+  const filaFijos = COMIDAS.some((c) => fijos[c].size) ? h('div', { class: 'tira-fijos' },
+    h('span', { class: 'tira-fijos-titulo', text: 'Toda la semana' }),
+    COMIDAS.map((c) => h('span', { class: 'tira-fijos-texto' }, sr(`${COMIDA_NOMBRE[c]}: `), textoFijo(c) || '—'))) : null;
+  return h('div', { class: 'tira-dias', role: 'group', 'aria-label': 'Días de la semana' }, cabecera, filaFijos, DIAS.map((d) => {
     const day = app.dias()[d];
     const pend = !diaValido(day, d, hogar);
     const m = mostrar(valorNotaDia(day, d, hogar));
@@ -261,9 +294,10 @@ function tiraDias(app) {
       h('span', { class: 'dia-corto', text: DIA_CORTO[d] }),
       h('span', { class: 'dia-largo', text: DIA_NOMBRE[d] }),
       d === hoy ? h('span', { class: 'dia-hoy', 'aria-hidden': 'true', text: 'Hoy' }) : null,
-      h('span', { class: `insignia-mini nota-${m.letra}`, text: m.letra })),
+      // La nota solo se muestra cuando dice algo: si no es A (la de la semana y la del día están arriba).
+      m.letra !== 'A' ? h('span', { class: `insignia-mini nota-${m.letra}`, text: m.letra }) : null),
     pend ? h('span', { class: 'dia-alerta' }, icon('alert')) : null,
-    h('span', { class: 'dia-resumen' }, COMIDAS.map((c) => h('span', { class: 'dia-resumen-linea', text: textoComida(app, d, c) }))));
+    h('span', { class: 'dia-resumen' }, COMIDAS.map((c) => h('span', { class: 'dia-resumen-linea', text: textoComida(app, d, c, fijos) }))));
   }));
 }
 
@@ -276,7 +310,9 @@ function avisoOmega3(app) {
 export function renderMenu(app, root) {
   const sem = notaSemana(app.dias(), app.hogar());
   root.append(h('header', { class: 'menu-cab' },
-    h('h1', { tabindex: '-1', text: etiquetaSemana(app.state.semana.weekId) }),
+    h('h1', { class: 'menu-titulo', tabindex: '-1' }, h('span', { class: 'menu-titulo-kicker', text: 'Semana' }), sr(' del '),
+      h('span', { class: 'menu-titulo-rango', 'aria-hidden': 'true', text: rangoSemana(app.state.semana.weekId) }),
+      sr(etiquetaSemana(app.state.semana.weekId).replace(/^Semana del /, ''))),
     btn('Compartir menú', { icon: 'share', soloIcono: true, cls: 'btn-icono menu-compartir', onClick: (e) => abrirCompartirMenu(app, { opener: e.currentTarget }), attrs: { 'data-fk': 'compartir-menu' } }),
     insignia(sem.nota, { onClick: (e) => abrirDetalle(app, null, e.currentTarget), fk: 'insignia-semana', label: 'Nota de la semana (los 7 días)', etiqueta: 'Semana', semana: true })));
   root.append(h('div', { class: 'menu-cuerpo' }, tiraDias(app), h('div', { class: 'menu-detalle' }, tarjetaDia(app, app.dia), avisoOmega3(app), renderPanel(app))));
@@ -286,8 +322,7 @@ export function renderMenu(app, root) {
 function abrirAcciones(app, dia, opener) {
   abrirHoja((cuerpo) => {
     cuerpo.append(h('div', { class: 'lista-acciones' },
-      btn('Ver porciones', { icon: 'list', onClick: () => abrirPorciones(app, dia), attrs: { 'data-autofocus': '' } }),
-      btn('Copiar a otros días', { icon: 'copy', onClick: () => abrirCopiar(app, dia) }),
+      btn('Copiar a otros días', { icon: 'copy', onClick: () => abrirCopiar(app, dia), attrs: { 'data-autofocus': '' } }),
       btn('Restaurar este día', { icon: 'undo', onClick: () => { cerrarHoja(); restaurar(app, dia); } })));
   }, { titulo: `${DIA_NOMBRE[dia]}: acciones`, opener });
 }

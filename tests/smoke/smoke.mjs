@@ -118,8 +118,7 @@ try {
 
   // Porciones: energía por comida y total del día, con la misma cuenta del motor
   await page.getByRole('button', { name: /^Lu,/ }).click();
-  await page.locator('[data-fk="acciones-dia"]').click();
-  await page.getByRole('button', { name: 'Ver porciones' }).click();
+  await page.locator('[data-fk="porciones-dia"]').click();
   await dialogo(page).getByRole('rowheader', { name: 'Total del día' }).waitFor();
   assert.equal(await dialogo(page).locator('.fila-energia').count(), 3);
   const kcalLun = Math.round(nutrientesDia(VAR.lun, 'lun', HG[0], escalasEnvase(VAR.lun, 'lun', HG)).kcal).toLocaleString('es-CO');
@@ -158,25 +157,30 @@ try {
   // ── Menú inicial variado (§14) ──────────────────────────────────────
   const textoDesayuno = async (corto) => {
     await page.getByRole('button', { name: new RegExp(`^${corto},`) }).click();
-    return page.locator('.fila-comida', { hasText: 'Desayuno' }).locator('.fila-texto').textContent();
+    // Las elecciones de la comida, por partes (la proteína primero), unidas con « · ».
+    return (await page.locator('.fila-comida', { hasText: 'Desayuno' }).locator('.fila-valor').allTextContents()).join(' · ');
   };
   const frutas = new Set();
   for (const d of ['Lu', 'Ma', 'Mi']) frutas.add((await textoDesayuno(d)).split(/\s· /).pop());
   assert.ok(frutas.size >= 2, `frutas: ${[...frutas]}`);
   paso(`menú inicial variado: frutas distintas en días distintos (${[...frutas].join(', ')})`);
 
-  // Panel: tantas mejoras de ≥ 2 puntos como calcula recommend.js para el menú variado
-  await page.locator('[data-fk="panel-toggle"]').click();
+  // Panel: tantas mejoras de ≥ 2 puntos como calcula recommend.js para el menú variado; sin mejoras no se muestra
   await page.clock.runFor(1500);
   const rotulo = N_PANEL_VAR === 0 ? 'Sin mejoras ahora' : N_PANEL_VAR === 1 ? '1 mejora posible' : `${N_PANEL_VAR} mejoras posibles`;
-  await page.locator('.panel-rotulo', { hasText: rotulo }).waitFor({ timeout: 10000 });
-  await page.locator('[data-fk="panel-toggle"]').click();
-  paso(`panel «Mejora tu semana» con el menú variado: ${rotulo}`);
+  if (N_PANEL_VAR === 0) {
+    await page.locator('.panel-mejoras').waitFor({ state: 'detached', timeout: 10000 });
+  } else {
+    await page.locator('[data-fk="panel-toggle"]').click();
+    await page.locator('.panel-rotulo', { hasText: rotulo }).waitFor({ timeout: 10000 });
+    await page.locator('[data-fk="panel-toggle"]').click();
+  }
+  paso(`panel «Mejora tu semana» con el menú variado: ${N_PANEL_VAR === 0 ? 'oculto (sin mejoras)' : rotulo}`);
 
   // Optimizar dos días no repite la composición del almuerzo
   const almuerzoDe = async (corto) => {
     await page.getByRole('button', { name: new RegExp(`^${corto},`) }).click();
-    return page.locator('.fila-comida', { hasText: 'Almuerzo' }).locator('.fila-texto').textContent();
+    return page.locator('.fila-comida', { hasText: 'Almuerzo' }).locator('.fila-partes').textContent();
   };
   for (const d of ['Lu', 'Ma']) {
     await page.getByRole('button', { name: new RegExp(`^${d},`) }).click();

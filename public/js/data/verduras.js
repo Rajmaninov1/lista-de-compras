@@ -16,8 +16,10 @@ export const VERDURAS_BASE = [
   { id: 'ahuyama', nombre: 'Ahuyama' },
   { id: 'cebollin', nombre: 'Cebollín', aroma: true },
   { id: 'puerro', nombre: 'Puerro', aroma: true },
-  { id: 'ensalada', nombre: 'Ensalada (lechuga, pepino, tomate, zanahoria)' },
-  { id: 'verduras_cocidas', nombre: 'Verduras (zanahoria, brócoli, habichuela)' },
+  { id: 'zanahoria', nombre: 'Zanahoria' },
+  { id: 'habichuela', nombre: 'Habichuela' },
+  { id: 'lechuga', nombre: 'Lechuga' },
+  { id: 'pepino', nombre: 'Pepino' },
   { id: 'espinaca', nombre: 'Espinaca', soloAlmuerzo: true },
   { id: 'acelga', nombre: 'Acelga', soloAlmuerzo: true },
   { id: 'repollo', nombre: 'Repollo', soloAlmuerzo: true },
@@ -30,6 +32,13 @@ export const ALIAS_VERDURA = {
   tomate_calabacin: 'tomate+calabacin', tomate_cebollin: 'tomate+cebollin', tomate_puerro: 'tomate+puerro',
   champinon_tomate: 'tomate+champinon', tomate_pimenton: 'tomate+pimenton', calabacin_champinon: 'calabacin+champinon',
   brocoli_tomate: 'tomate+brocoli',
+};
+
+// Mezclas fijas que ahora son componentes sueltos: en una selección guardada se cambian por sus partes
+// (core/menu.js, normalizarOpcion), hasta el máximo de la mezcla.
+export const PARTES_VERDURA = {
+  ensalada: ['lechuga', 'pepino', 'tomate', 'zanahoria'],
+  verduras_cocidas: ['zanahoria', 'brocoli', 'habichuela'],
 };
 
 // Opciones (componentes) de la ranura de verdura para una porción de `gr` gramos.

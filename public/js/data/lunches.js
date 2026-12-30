@@ -6,7 +6,7 @@
 //   verdura → 200 g · acompañamiento → porción fija · aceite → 10 g.
 
 import { FOOD } from './foods.js';
-import { opcionesVerdura, MEZCLA_VERDURA, ALIAS_VERDURA } from './verduras.js';
+import { opcionesVerdura, MEZCLA_VERDURA, ALIAS_VERDURA, PARTES_VERDURA } from './verduras.js';
 import { g, it } from './cantidades.js';
 
 export const RANURAS_ALMUERZO = [
@@ -83,7 +83,7 @@ const RANURAS = [
   { id: 'legumbre', porDefecto: 'sin_legumbre', opciones: LEGUMBRES.map((o) => (o.vacia
     ? { id: o.id, nombre: o.nombre, vacia: true, items: [] }
     : { id: o.id, nombre: o.nombre, items: [it(o.food, g(R.legumbreG))] })) },
-  { id: 'verdura', porDefecto: 'verduras_cocidas', mezcla: MEZCLA_VERDURA, alias: ALIAS_VERDURA, opciones: opcionesVerdura(R.verduraG, { conHojas: true }) },
+  { id: 'verdura', porDefecto: 'brocoli+zanahoria+habichuela', mezcla: MEZCLA_VERDURA, alias: ALIAS_VERDURA, partesDe: PARTES_VERDURA, opciones: opcionesVerdura(R.verduraG, { conHojas: true }) },
   { id: 'acompanamiento', porDefecto: 'ninguno', opciones: ACOMPANAMIENTOS.map((o) => ({ id: o.id, nombre: o.nombre, vacia: !!o.vacia, items: o.items || [] })) },
   { id: 'aceite', porDefecto: 'aceite', opciones: [{ id: 'aceite', nombre: 'Aceite de girasol', items: [it('aceite', g(R.aceiteG))] }] },
 ].map((r) => ({ ...RANURAS_ALMUERZO.find((x) => x.id === r.id), ...r }));
@@ -92,21 +92,21 @@ const RANURAS = [
 const C = (id, nombre, carbohidrato, proteina, legumbre, verdura, acompanamiento = 'ninguno') => ({
   id, nombre, def: { carbohidrato, proteina, legumbre, verdura, acompanamiento, aceite: 'aceite' } });
 export const PLATOS_DEF = [
-  C('arroz_papa_pechuga', 'Arroz integral, papa y pechuga', 'arroz_integral+papa', 'pechuga', 'sin_legumbre', 'verduras_cocidas'),
-  C('pasta_sardinas', 'Pasta integral con sardinas', 'pasta_integral', 'sardinas', 'sin_legumbre', 'verduras_cocidas', 'salsa_tomate'),
+  C('arroz_papa_pechuga', 'Arroz integral, papa y pechuga', 'arroz_integral+papa', 'pechuga', 'sin_legumbre', 'brocoli+zanahoria+habichuela'),
+  C('pasta_sardinas', 'Pasta integral con sardinas', 'pasta_integral', 'sardinas', 'sin_legumbre', 'brocoli+zanahoria+habichuela', 'salsa_tomate'),
   C('arroz_lentejas_pernil', 'Arroz blanco, lentejas y pernil', 'arroz_blanco', 'pernil', 'lentejas', 'calabacin'),
   C('tortillas_atun', 'Tortillas integrales con atún', 'tortillas', 'atun', 'sin_legumbre', 'tomate+pimenton', 'aguacate'),
-  C('arroz_papa_salmon', 'Arroz integral, papa y salmón', 'arroz_integral+papa', 'salmon', 'sin_legumbre', 'verduras_cocidas'),
+  C('arroz_papa_salmon', 'Arroz integral, papa y salmón', 'arroz_integral+papa', 'salmon', 'sin_legumbre', 'brocoli+zanahoria+habichuela'),
   C('arroz_frijoles_cerdo', 'Arroz blanco, fríjoles y lomo de cerdo', 'arroz_blanco', 'cerdo', 'frijoles', 'ahuyama'),
   C('pasta_res', 'Pasta integral con res magra', 'pasta_integral', 'res', 'sin_legumbre', 'tomate+brocoli', 'salsa_tomate'),
   C('garbanzos_pechuga', 'Arroz integral, garbanzos y pechuga', 'arroz_integral', 'pechuga', 'garbanzos', 'calabacin'),
-  C('quinua_tilapia', 'Quinua con tilapia', 'quinua', 'tilapia', 'sin_legumbre', 'verduras_cocidas'),
+  C('quinua_tilapia', 'Quinua con tilapia', 'quinua', 'tilapia', 'sin_legumbre', 'brocoli+zanahoria+habichuela'),
   C('frijoles_pechuga', 'Arroz blanco, fríjoles y pechuga', 'arroz_blanco', 'pechuga', 'frijoles', 'ahuyama'),
-  C('papa_res', 'Papa con res magra', 'papa', 'res', 'sin_legumbre', 'verduras_cocidas'),
-  C('pasta_atun', 'Pasta integral con atún', 'pasta_integral', 'atun', 'sin_legumbre', 'verduras_cocidas'),
+  C('papa_res', 'Papa con res magra', 'papa', 'res', 'sin_legumbre', 'brocoli+zanahoria+habichuela'),
+  C('pasta_atun', 'Pasta integral con atún', 'pasta_integral', 'atun', 'sin_legumbre', 'brocoli+zanahoria+habichuela'),
   C('tortillas_pechuga', 'Tortillas integrales con pechuga (fajitas)', 'tortillas', 'pechuga', 'sin_legumbre', 'tomate+pimenton', 'aguacate'),
   C('lentejas_huevo', 'Arroz integral, lentejas y huevo', 'arroz_integral', 'huevo', 'lentejas', 'calabacin'),
-  C('arepa_pernil', 'Arepa con pernil', 'arepa_maiz', 'pernil', 'sin_legumbre', 'verduras_cocidas'),
+  C('arepa_pernil', 'Arepa con pernil', 'arepa_maiz', 'pernil', 'sin_legumbre', 'brocoli+zanahoria+habichuela'),
   C('arroz_trucha_arveja', 'Arroz integral, trucha y arveja', 'arroz_integral', 'trucha', 'arveja', 'ahuyama'),
 ];
 

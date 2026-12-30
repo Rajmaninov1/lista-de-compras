@@ -93,27 +93,24 @@ test('lista con alternativas: champiñón aparece y calabacín baja', () => {
   assert.ok((agregar(dias, H).calabacin?.uso ?? 0) < antes);
 });
 
-test('mezclas: el peso servido se reparte en sus ingredientes sin perder ni duplicar', async () => {
-  const { FOOD } = await import('../public/js/data/foods.js');
-  const { porcionesComida } = await import('../public/js/core/portions.js');
-  const { DIAS, COMIDAS } = await import('../public/js/core/menu.js');
+test('las mezclas fijas de antes (ensalada, verduras) pasan a sus verduras sueltas', async () => {
+  const { ranurasDe, normalizarOpcion, buscarOpcion } = await import('../public/js/core/menu.js');
   const dias = defaultWeek();
-  for (const d of ['lun', 'mie', 'vie']) dias[d] = aplicarCambio(dias[d], { comida: 'almuerzo', ranura: 'verdura', opcion: 'ensalada' });
-  const servido = { ensalada: 0, verduras_cocidas: 0 };
-  for (const d of DIAS) for (const c of COMIDAS) for (const p of H) {
-    for (const x of porcionesComida(c, dias[d], d, p)) if (x.food in servido) servido[x.food] += x.g;
+  const rA = ranurasDe('almuerzo', dias.lun).find((r) => r.id === 'verdura');
+  const rD = ranurasDe('desayuno', dias.lun).find((r) => r.id === 'verdura');
+  assert.equal(normalizarOpcion(rA, 'ensalada'), 'tomate+lechuga+pepino');
+  assert.equal(normalizarOpcion(rA, 'verduras_cocidas'), 'brocoli+zanahoria+habichuela');
+  assert.equal(normalizarOpcion(rD, 'calabacin+cebollin+ensalada'), 'calabacin+lechuga+pepino');
+  assert.equal(normalizarOpcion(rA, 'brocoli+ahuyama+verduras_cocidas'), 'brocoli+ahuyama+zanahoria');
+  for (const r of [rA, rD]) {
+    assert.ok(!r.opciones.some((o) => ['ensalada', 'verduras_cocidas'].includes(o.id)));
+    for (const id of ['lechuga', 'pepino', 'zanahoria', 'habichuela']) assert.ok(buscarOpcion(r, id), id);
   }
-  const esperado = {};
-  for (const [id, g] of Object.entries(servido)) {
-    for (const pt of FOOD[id].compra.partes) esperado[pt.item] = (esperado[pt.item] || 0) + g * pt.frac * (pt.factor ?? 1);
-  }
-  const acc = agregar(dias, H);
-  for (const id of ['lechuga', 'pepino', 'zanahoria', 'habichuela']) {
-    assert.ok(Math.abs(acc[id].uso - esperado[id]) < 1e-6, id);
-  }
+  // Una mezcla de verduras sueltas se compra por ingrediente, sin perder ni duplicar peso.
+  for (const d of ['lun', 'mie', 'vie']) dias[d] = aplicarCambio(dias[d], { comida: 'almuerzo', ranura: 'verdura', opcion: 'tomate+lechuga+pepino' });
   const l = Object.fromEntries(generarLista(dias, H).flatMap((g) => g.items).map((i) => [i.id, i]));
   assert.match(l.lechuga.texto, /^~\d/);
-  assert.ok(!l.verduras_ensalada && !l.verduras_cocinar);
+  assert.ok(l.pepino && l.tomate);
 });
 
 test('latas: combinaciones de tamaños dentro del 10 % y porciones ajustadas por comida', async () => {

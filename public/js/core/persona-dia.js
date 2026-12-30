@@ -12,7 +12,7 @@ import { nutrientesDia } from './nutrition.js';
 import { umbrales, fraccionGrasa, fraccionSat } from './thresholds.js';
 import { reparto, clavePorciones } from './portions.js';
 
-const PASOS = 3;
+const PASOS = 4;
 const SIN_CAMBIOS = Object.freeze([]);
 
 const perfilOpcion = (o) => o.items.reduce((a, x) => {

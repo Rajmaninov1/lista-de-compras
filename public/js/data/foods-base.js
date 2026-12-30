@@ -29,6 +29,16 @@ export const FOODS = [
     compra: { item: 'pimenton' }, fuente: RAW(170108, 'Peppers, sweet, red, raw') },
   { id: 'brocoli', nombre: 'Brócoli', rol: 'fijo', forma: 'crudo', gran: 5,
     compra: { item: 'brocoli' }, fuente: RAW(170379, 'Broccoli, raw') },
+  // Antes iban en mezclas fijas («Ensalada», «Verduras»); ahora se combinan con la selección múltiple.
+  // Peso limpio; la compra suma lo que se bota (hojas externas, puntas, cáscara).
+  { id: 'lechuga', nombre: 'Lechuga', rol: 'fijo', forma: 'crudo', gran: 5,
+    compra: { item: 'lechuga', factor: 1.1 }, fuente: RAW(169249, 'Lettuce, green leaf, raw') },
+  { id: 'pepino', nombre: 'Pepino', rol: 'fijo', forma: 'crudo', gran: 5,
+    compra: { item: 'pepino', factor: 1.05 }, fuente: RAW(168409, 'Cucumber, with peel, raw') },
+  { id: 'zanahoria', nombre: 'Zanahoria', rol: 'fijo', forma: 'crudo', gran: 5,
+    compra: { item: 'zanahoria', factor: 1.12 }, fuente: RAW(170393, 'Carrots, raw') },
+  { id: 'habichuela', nombre: 'Habichuela', rol: 'fijo', forma: 'crudo', gran: 5,
+    compra: { item: 'habichuela', factor: 1.12 }, fuente: RAW(169961, 'Beans, snap, green, raw') },
 
   // ── Hojas verdes ───────────────────────────────────────────────────────
   { id: 'espinaca', nombre: 'Espinaca', rol: 'fijo', forma: 'crudo', gran: 5,
@@ -249,27 +259,6 @@ export const FOODS = [
     compra: { item: 'garbanzos', factor: 0.46 },
     fuente: RAW(173757, 'Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt') },
 
-  // ── Verduras del almuerzo (mezclas) ────────────────────────────────────
-  { id: 'ensalada', nombre: 'Ensalada (lechuga, pepino, tomate, zanahoria)', rol: 'fijo', forma: 'crudo', gran: 5,
-    compra: { partes: [
-      { item: 'lechuga', frac: 0.25, factor: 1.1 }, { item: 'pepino', frac: 0.25, factor: 1.05 },
-      { item: 'tomate', frac: 0.25, factor: 1.1 }, { item: 'zanahoria', frac: 0.25, factor: 1.12 },
-    ] },
-    fuente: { mezcla: [
-      RAW(169249, 'Lettuce, green leaf, raw'), RAW(168409, 'Cucumber, with peel, raw'),
-      RAW(170457, 'Tomatoes, red, ripe, raw, year round average'), RAW(170393, 'Carrots, raw'),
-    ] } },
-  { id: 'verduras_cocidas', nombre: 'Verduras (zanahoria, brócoli, habichuela)', rol: 'fijo', forma: 'cocido', gran: 5,
-    // Hervidas pierden poco peso: el peso cocido ≈ crudo limpio.
-    compra: { partes: [
-      { item: 'zanahoria', frac: 1 / 3, factor: 1.12 }, { item: 'brocoli', frac: 1 / 3, factor: 1.4 },
-      { item: 'habichuela', frac: 1 / 3, factor: 1.12 },
-    ] },
-    fuente: { mezcla: [
-      RAW(170394, 'Carrots, cooked, boiled, drained, without salt'),
-      RAW(169967, 'Broccoli, cooked, boiled, drained, without salt'),
-      RAW(169141, 'Beans, snap, green, cooked, boiled, drained, without salt'),
-    ] } },
   { id: 'salsa_tomate', nombre: 'Salsa de tomate natural (solo tomate maduro, sin azúcar; no es ketchup)', rol: 'fijo', forma: 'cocido', gran: 5,
     compra: { item: 'tomate_salsa', factor: 1.25 }, fuente: RAW(170050, 'Tomatoes, red, ripe, cooked') },
 ];
