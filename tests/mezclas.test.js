@@ -31,13 +31,20 @@ test('una mezcla reparte la porción: verduras en partes iguales, aromáticos 0,
   assert.equal(buscarOpcion(FC, 'banano+fresa+mango+mora'), undefined);
 });
 
-test('mezclas no válidas: más del máximo, desordenadas, aromático solo o doble, pasta, dos avenas', () => {
+test('mezclas no válidas: más del máximo, desordenadas, aromático solo o doble, dos avenas', () => {
   for (const id of ['tomate+calabacin+champinon+brocoli', 'calabacin+tomate', 'cebollin', 'tomate+cebollin+puerro']) {
     assert.equal(buscarOpcion(VD, id), undefined, id);
   }
-  for (const id of ['arroz_integral+papa+platano+yuca', 'arroz_integral+pasta_integral', 'tortillas+papa']) assert.equal(buscarOpcion(CARBO, id), undefined, id);
+  for (const id of ['arroz_integral+papa+platano+yuca', 'pasta_integral+arroz_integral']) assert.equal(buscarOpcion(CARBO, id), undefined, id);
   assert.equal(buscarOpcion(PAN, 'avena+avena_cacao'), undefined);
   assert.equal(buscarOpcion(PAN, 'pan_integral+tostadas_integrales'), undefined);
+});
+
+test('la pasta y las tortillas se mezclan como los demás carbohidratos', () => {
+  const m = buscarOpcion(CARBO, 'papa+pasta_integral');
+  assert.equal(m.nombre, 'Papa y pasta integral');
+  assert.deepEqual(m.items.map((x) => x.food).sort(), ['papa', 'pasta_integral']);
+  assert.ok(buscarOpcion(CARBO, 'arroz_integral+pasta_integral+tortillas'));
 });
 
 test('ids de antes y en otro orden se normalizan', () => {
@@ -52,7 +59,8 @@ test('tocar un componente: marca, desmarca, no deja vacía, respeta el máximo y
   assert.equal(alternarOpcion(VD, 'tomate+calabacin', 'tomate'), 'calabacin');
   assert.equal(alternarOpcion(VD, 'tomate', 'tomate'), null);
   assert.equal(tocarOpcion(VD, 'tomate+calabacin+champinon', 'brocoli'), null);
-  assert.equal(tocarOpcion(CARBO, 'pasta_integral', 'arroz_integral'), 'arroz_integral');
+  assert.equal(tocarOpcion(CARBO, 'pasta_integral', 'papa'), 'papa+pasta_integral');
+  assert.equal(tocarOpcion(CARBO, 'papa', 'tortillas'), 'papa+tortillas');
   assert.equal(tocarOpcion(PAN, 'avena', 'avena_cacao'), 'avena_cacao');
   const vecinos = cambiosRanura(CARBO, 'arroz_integral');
   assert.ok(vecinos.includes('papa') && vecinos.includes('arroz_integral+papa') && !vecinos.includes('arroz_integral'));

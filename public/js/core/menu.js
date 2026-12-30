@@ -24,7 +24,7 @@ const TEMPLATE = { desayuno: DESAYUNO, cena: CENA };
 // componentes unidos con «+» en el orden del catálogo («tomate+calabacin»). Cada componente recibe su
 // parte de la porción de referencia (partes iguales, o según `peso`: los aromáticos 0,3); como las
 // opciones de una ranura son equivalentes (mismos gramos o mismas kcal), la mezcla también lo es.
-// `soloMezcla`: no se elige solo (cebollín, puerro). `sinMezcla`: solo se elige solo (pasta, tortillas).
+// `soloMezcla`: no se elige solo (cebollín, puerro). `sinMezcla`: solo se elige solo (hoy ninguna opción lo usa).
 // `grupo`: dos del mismo grupo no se mezclan (las dos avenas; un aromático por mezcla).
 // `mezcla.piezas` (fruta): en una mezcla, lo que se cuenta por unidades (guayaba, naranja, banano…) va en
 // piezas, de a media y al menos media, y no en gramos; fresa, papaya, piña, mora y arándanos siguen en gramos.

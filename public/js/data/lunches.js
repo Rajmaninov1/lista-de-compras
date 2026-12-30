@@ -19,14 +19,14 @@ export const RANURAS_ALMUERZO = [
 ];
 
 // Catálogo de opciones por ranura. El carbohidrato admite mezcla de hasta tres, en partes iguales de las kcal
-// (arroz integral y papa, quinua y arroz…): ver MEZCLA_CARBO. La pasta y las tortillas van solas.
+// (arroz integral y papa, pasta y papa, quinua y arroz…): ver MEZCLA_CARBO.
 const CARBOS = [
   { id: 'arroz_integral', nombre: 'Arroz integral', food: 'arroz_integral' },
   { id: 'arroz_blanco', nombre: 'Arroz blanco', food: 'arroz_blanco' },
   { id: 'quinua', nombre: 'Quinua', food: 'quinua' },
   { id: 'papa', nombre: 'Papa', food: 'papa' },
-  { id: 'pasta_integral', nombre: 'Pasta integral', food: 'pasta_integral', sinMezcla: true },
-  { id: 'tortillas', nombre: 'Tortillas integrales', food: 'tortilla_integral', sinMezcla: true },
+  { id: 'pasta_integral', nombre: 'Pasta integral', food: 'pasta_integral' },
+  { id: 'tortillas', nombre: 'Tortillas integrales', food: 'tortilla_integral' },
   { id: 'arepa_maiz', nombre: 'Arepa de maíz blanco', food: 'arepa_maiz' },
   { id: 'arepa_amarilla', nombre: 'Arepa de maíz amarillo artesanal', food: 'arepa_amarilla' },
   { id: 'platano', nombre: 'Plátano maduro', food: 'platano' },
