@@ -4,3 +4,4 @@ screenshots/
 *.log
 tools/usda-data/
 tools/precios/anexo-sipsa.xlsx
+.claude/skills/impeccable/scripts/bin/
