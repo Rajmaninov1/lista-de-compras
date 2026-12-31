@@ -7,7 +7,7 @@ import { setReparto } from './core/portions.js';
 import { aplicarDetalles } from './ui/detalle.js';
 import * as S from './core/state.js';
 import {
-  cargarConfig, cargarPrefs, cargarSemana, escribirJSON, semanaNueva, semanaSiguiente, heredarFijadas, contarFijadas, K_OBSOLETAS, K_CONFIG, K_SEMANA, K_PREFS,
+  cargarConfig, leerJSON, cargarPrefs, cargarSemana, escribirJSON, semanaNueva, semanaSiguiente, heredarFijadas, contarFijadas, K_OBSOLETAS, K_CONFIG, K_SEMANA, K_PREFS,
   K_DESPENSA, K_GUARDADAS, cargarDespensa, cargarGuardadas, semanaGuardada, datosGuardadas,
 } from './core/storage.js';
 import { avanzarDespensa, cerrarSemana, conCorrecciones } from './core/despensa.js';
@@ -256,9 +256,15 @@ function verificarSemana({ silencioso = false } = {}) {
   if (app.state.semana.weekId === wid) return false;
   // La semana nueva conserva los elementos fijados (los restablecimientos no pasan por aquí). La despensa
   // suma lo comprado y resta lo que pidió el menú de la semana que termina.
-  const { config } = app.state;
-  const despensa = avanzarDespensa(app.state.despensa, app.state.semana, wid, (dias, stock) => listaDe(dias, config, stock));
-  app.state = { ...app.state, despensa, semana: semanaSiguiente(wid, config.menuInicial, app.state.semana) };
+  // Si otra pestaña ya pasó a la semana nueva (y quizá se marcó algo en ella) mientras esta estaba dormida,
+  // se toma lo guardado en vez de rehacer el paso con lo que esta tiene en memoria, que lo pisaría.
+  // Si no, se parte de la memoria (si guardar falló, lo guardado puede estar atrasado).
+  if (leerJSON(store, K_SEMANA).valor?.weekId === wid) cargarTodo();
+  else {
+    const { config } = app.state;
+    const despensa = avanzarDespensa(app.state.despensa, app.state.semana, wid, (dias, stock) => listaDe(dias, config, stock));
+    app.state = { ...app.state, despensa, semana: semanaSiguiente(wid, config.menuInicial, app.state.semana) };
+  }
   app.semanaVista = 'actual';
   const fijados = contarFijadas(app.state.semana);
   app.historial.vaciar();
