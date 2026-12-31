@@ -1,7 +1,8 @@
 // Lista de compras semanal (§8).
 
 import { FOOD, SUPLEMENTOS } from '../data/foods.js';
-import { ITEM, ITEMS, CATEGORIAS, TENGO } from '../data/purchase.js';
+import { ITEM, ITEMS, CATEGORIAS, TENGO, DESPENSA } from '../data/purchase.js';
+import { alcanza, textoDespensa } from './despensa.js';
 import { DIAS, COMIDAS, DIA_NOMBRE } from './menu.js';
 import { porcionesComida } from './portions.js';
 import { escalasEnvase } from './envases.js';
@@ -321,9 +322,35 @@ const sinNotaDos = (p) => ({
   notas: p.notas.filter((n) => n !== 'Mejor en dos compras'),
 });
 
+// Fila con lo que hay en la despensa (core/despensa.js): si alcanza, «En la despensa» (no se compra; la app la
+// cuenta como «Ya lo tengo»); si no, se compra lo que falta. uso sigue siendo lo que se come en la semana.
+const sinSeUsan = (notas) => notas.filter((n) => !n.startsWith('Se usan'));
+function filaDespensa(fila, item, a, s, id, compra, us) {
+  const liq = !!item.liquido;
+  const hay = textoDespensa(item.id, s);
+  const seUsan = `Se usan ~${textoUso(a.uso, liq)}`;
+  if (alcanza(s, a.uso)) {
+    const base = fila(item, a, id, compra, us);
+    const falta = a.uso - s;
+    const notas = [`En la despensa: ${hay}`, seUsan, ...(falta > 0 ? [`Faltan ~${textoUso(falta, liq)}: sirve un poco menos`] : [])];
+    return { ...base, cant: 'En la despensa', texto: `En la despensa (hay ${hay}; se usan ~${textoUso(a.uso, liq)})`, notas, fraccionable: null, despensa: { hay: s, cubre: true } };
+  }
+  const r = (a.uso - s) / a.uso;
+  const a2 = { ...a, uso: a.uso - s, unidades: a.unidades * r, tamanos: Object.fromEntries(Object.entries(a.tamanos).map(([t, x]) => [t, x * r])) };
+  let p = fila(item, a2, id, compra, us);
+  if (item.modo === 'largo') {
+    // No alcanza: se compra el envase entero (en caja cuenta lo de esta semana, como siempre).
+    const { n } = envasesConMargen(a2.uso, item.pres.cantidad);
+    const cant = `${n} ${n === 1 ? item.pres.nombre : item.pres.plural}`;
+    p = { ...p, cant, texto: cant, notas: [], compraG: a2.uso, envase: item.pres.cantidad, fraccionable: null };
+  }
+  return { ...p, uso: a.uso, texto: `${p.texto} · ya hay ${hay} en la despensa`, notas: [`Ya hay ${hay} en la despensa`, seUsan, ...sinSeUsan(p.notas)], despensa: { hay: s, cubre: false } };
+}
+
 // Lista agrupada por categorías: [{ cat, nombre, items: [{ id, item, compra, nombre, texto, mostrada, uso, usos, … }] }]
 // id: el ítem de compra (o «ítem@2» en la segunda compra); compra: 0 (sin dividir), 1 o 2.
-export function generarLista(dias, hogar, { dosCompras = false } = {}) {
+// despensa: lo que hay en casa al empezar la semana ({ ítem: g }, core/despensa.js); se descuenta.
+export function generarLista(dias, hogar, { dosCompras = false, despensa = null } = {}) {
   const acc = agregar(dias, hogar);
   const usos = usosItems(dias, hogar);
   const partes = dosCompras ? [1, 2].map((k) => ({ k, acc: agregar(dias, hogar, DIAS_COMPRA[k]), usos: usosItems(dias, hogar, DIAS_COMPRA[k]) })) : null;
@@ -342,7 +369,10 @@ export function generarLista(dias, hogar, { dosCompras = false } = {}) {
         const b = ak[item.id];
         if (b && b.uso > 1e-9) porCat[item.cat].items.push(fila(item, b, k === 2 ? item.id + SUF_COMPRA2 : item.id, k, uk[item.id]));
       }
-    } else porCat[item.cat].items.push(fila(item, a, item.id, partes ? 1 : 0, usos[item.id]));
+    } else {
+      const s = DESPENSA.has(item.id) ? despensa?.[item.id] ?? 0 : 0;
+      porCat[item.cat].items.push(s > 0 ? filaDespensa(fila, item, a, s, item.id, partes ? 1 : 0, usos[item.id]) : fila(item, a, item.id, partes ? 1 : 0, usos[item.id]));
+    }
   }
   for (const g of grupos) g.items.sort((x, y) => x.nombre.localeCompare(y.nombre, 'es') || x.compra - y.compra);
   return grupos.filter((g) => g.items.length);

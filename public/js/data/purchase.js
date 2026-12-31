@@ -170,3 +170,10 @@ export function enlaceProducto(p) {
 export const TENGO = 'tengo';
 
 export const ITEM = Object.freeze(Object.fromEntries(ITEMS.map((i) => [i.id, i])));
+
+// Despensa (core/despensa.js): lo que dura varias semanas y puede sobrar de una a otra. Granos y cereales
+// secos, legumbres, frutos secos y semillas, aceite, polvos y huevos. No: pan, arepas ni tortillas (duran
+// pocos días), frutas, verduras, carnes, lácteos ni latas (se abren y se gastan en la comida).
+const NO_DURAN = new Set(['pan_integral', 'arepa_maiz', 'arepa_amarilla', 'tortillas']);
+const CATS_DESPENSA = new Set(['granos', 'legumbres', 'frutos_secos', 'aceites', 'polvos']);
+export const DESPENSA = new Set(ITEMS.filter((i) => !i.unUso && (i.id === 'huevos' || (CATS_DESPENSA.has(i.cat) && !NO_DURAN.has(i.id)))).map((i) => i.id));

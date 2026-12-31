@@ -8,12 +8,15 @@ import { validarReparto, REPARTO_DEFECTO } from './portions.js';
 import { validarHogar } from './household.js';
 import { ITEM, TENGO } from '../data/purchase.js';
 import { baseId } from './shopping.js';
+import { validarDespensa } from './despensa.js';
 import { DESAYUNO } from '../data/breakfast.js';
 import { CENA } from '../data/dinner.js';
 
 export const K_CONFIG = 'lc:config';
 export const K_SEMANA = 'lc:semana';
 export const K_PREFS = 'lc:prefs';
+export const K_DESPENSA = 'lc:despensa';
+export const K_GUARDADAS = 'lc:guardadas';
 // Claves de la antigua pestaña Preparar (pasos hechos, platos elegidos, parte abierta): se borran al cargar.
 export const K_OBSOLETAS = ['lc:prep', 'lc:platos', 'lc:ui'];
 
@@ -301,3 +304,38 @@ export function cargarSemana(store, wid, modo = 'variado') {
   if (m && typeof m.weekId === 'string' && m.weekId !== wid) return semanaSiguiente(wid, modo, validarSemana(raw, m.weekId, modo));
   return validarSemana(raw, wid, modo);
 }
+
+// Semana guardada tal como quedó (para cerrar la despensa al empezar otra): null si no hay o no se lee.
+export function semanaGuardada(store, modo = 'variado') {
+  const raw = leerJSON(store, K_SEMANA).valor;
+  const m = migrar(raw);
+  return m && typeof m.weekId === 'string' ? validarSemana(raw, m.weekId, modo) : null;
+}
+
+// ── Despensa (core/despensa.js) ─────────────────────────────────────────
+export function cargarDespensa(store) {
+  return validarDespensa(leerJSON(store, K_DESPENSA).valor);
+}
+
+// ── Semanas guardadas ───────────────────────────────────────────────────
+// [{ id, nombre, weekId (de qué semana se guardó), dias }]: el menú de los 7 días, para volver a usarlo.
+export const MAX_GUARDADAS = 12;
+export const LARGO_NOMBRE_GUARDADA = 40;
+export function validarGuardadas(raw) {
+  const lista = Array.isArray(raw?.semanas) ? raw.semanas : [];
+  const out = [];
+  for (const g of lista) {
+    if (!g || typeof g !== 'object' || typeof g.id !== 'string' || !/^g\d{1,6}$/.test(g.id) || out.some((x) => x.id === g.id)) continue;
+    const nombre = typeof g.nombre === 'string' ? g.nombre.replace(/\s+/g, ' ').trim().slice(0, LARGO_NOMBRE_GUARDADA) : '';
+    if (!nombre || !g.dias || typeof g.dias !== 'object') continue;
+    // Lo que ya no existe en el catálogo toma el valor del menú inicial de ese día.
+    const dias = Object.fromEntries(DIAS.map((d) => [d, validarDia(g.dias[d], d, 'variado').day]));
+    out.push({ id: g.id, nombre, weekId: typeof g.weekId === 'string' ? g.weekId : '', dias });
+    if (out.length >= MAX_GUARDADAS) break;
+  }
+  return out;
+}
+export function cargarGuardadas(store) {
+  return validarGuardadas(migrar(leerJSON(store, K_GUARDADAS).valor));
+}
+export const datosGuardadas = (semanas) => ({ version: VERSION, semanas });

@@ -8,7 +8,10 @@ import { aplicarDetalles } from './ui/detalle.js';
 import * as S from './core/state.js';
 import {
   cargarConfig, cargarPrefs, cargarSemana, escribirJSON, semanaNueva, semanaSiguiente, heredarFijadas, contarFijadas, K_OBSOLETAS, K_CONFIG, K_SEMANA, K_PREFS,
+  K_DESPENSA, K_GUARDADAS, cargarDespensa, cargarGuardadas, semanaGuardada, datosGuardadas,
 } from './core/storage.js';
+import { avanzarDespensa, cerrarSemana, conCorrecciones } from './core/despensa.js';
+import { TENGO } from './data/purchase.js';
 import { weekId, diaActual, proximoReinicio } from './core/week.js';
 import { generarLista, reconciliar } from './core/shopping.js';
 import { diaValido } from './core/compat.js';
@@ -17,7 +20,7 @@ import { mostrarAviso, retirarAviso } from './ui/toast.js';
 import { cerrarHoja, hojaAbierta, refrescarHoja, configurarHojas } from './ui/sheet.js';
 import { renderMenu, invalidarPanel } from './ui/menu-view.js';
 import { renderLista, salirModoSuper, aplicarWakeLock } from './ui/shopping-view.js';
-import { renderAjustes } from './ui/settings-view.js';
+import { renderAjustes, abrirGuardadas } from './ui/settings-view.js';
 import { configurarImpresionMenu } from './ui/menu-print.js';
 import { renderBienvenida } from './ui/onboarding.js';
 
@@ -57,18 +60,32 @@ const app = {
 // Próxima semana (§15): el menú inicial del hogar con los elementos fijados de esta semana, tal como
 // empezará el lunes. Solo lectura; sus casillas se guardan en semana.comprasProxima.
 // Lista de compras de unos días con el hogar y la opción «Dividir en dos compras» de la configuración.
-const listaDe = (dias, config) => generarLista(dias, config.personas, { dosCompras: !!config.dosCompras });
+// stock: lo que hay en la despensa al empezar esa semana (core/despensa.js).
+const listaDe = (dias, config, stock = null) => generarLista(dias, config.personas, { dosCompras: !!config.dosCompras, despensa: stock });
+// Lo que alcanza con la despensa cuenta como «Ya lo tengo» (si no se marcó otra cosa).
+const conDespensa = (lista, compras) => {
+  const v = {};
+  for (const g of lista) for (const it of g.items) if (it.despensa?.cubre) v[it.id] = TENGO;
+  return Object.keys(v).length ? { ...v, ...compras } : compras;
+};
+// Despensa al empezar la próxima semana: lo de esta, cerrada con lo marcado, y lo corregido para esa.
+app.despensaProxima = function despensaProxima(wid = weekId(proximoReinicio(this.now()))) {
+  const { semana, despensa } = this.state;
+  const items = cerrarSemana(this.lista, semana.compras, semana.parte, despensa.items);
+  return conCorrecciones(items, despensa.proxima?.weekId === wid ? despensa.proxima.items : null);
+};
 let cacheProxima = null;
 app.proxima = function proxima() {
   const wid = weekId(proximoReinicio(this.now()));
-  const { semana, config } = this.state;
-  if (cacheProxima && cacheProxima.semana === semana && cacheProxima.config === config && cacheProxima.wid === wid) return cacheProxima.datos;
+  const { semana, config, despensa } = this.state;
+  if (cacheProxima && cacheProxima.semana === semana && cacheProxima.config === config && cacheProxima.despensa === despensa && cacheProxima.wid === wid) return cacheProxima.datos;
   const s = heredarFijadas(semanaNueva(wid, config.menuInicial), semana);
-  const lista = listaDe(s.dias, config);
+  const stock = this.despensaProxima(wid);
+  const lista = listaDe(s.dias, config, stock);
   const bolsa = semana.comprasProxima?.weekId === wid ? semana.comprasProxima : null;
   const r = reconciliar(lista, bolsa?.compras ?? {}, []);
-  const datos = { weekId: wid, dias: s.dias, lista, compras: r.compras, cambiados: r.cambiados, extras: bolsa?.extras ?? [], parte: bolsa?.parte ?? {} };
-  cacheProxima = { semana, config, wid, datos };
+  const datos = { weekId: wid, dias: s.dias, lista, stock, compras: conDespensa(lista, r.compras), cambiados: r.cambiados, extras: bolsa?.extras ?? [], parte: bolsa?.parte ?? {} };
+  cacheProxima = { semana, config, despensa, wid, datos };
   return datos;
 };
 
@@ -76,7 +93,7 @@ app.proxima = function proxima() {
 app.semanaElegida = function semanaElegida() {
   if (this.semanaVista === 'proxima') return { proxima: true, ...this.proxima() };
   const { weekId: wid, dias, compras, cambiados, extras, parte } = this.state.semana;
-  return { proxima: false, weekId: wid, dias, lista: this.lista, compras, cambiados, extras: extras ?? [], parte: parte ?? {} };
+  return { proxima: false, weekId: wid, dias, lista: this.lista, stock: this.state.despensa.items, compras: conDespensa(this.lista, compras), cambiados, extras: extras ?? [], parte: parte ?? {} };
 };
 
 app.elegirSemana = function elegirSemana(v) {
@@ -101,9 +118,13 @@ function cargarTodo() {
   setModoInicial(config.menuInicial);
   setReparto(config.reparto);
   fijarContexto(config);
+  // La despensa pasa a esta semana con lo que dejó la semana guardada (antes de que cargarSemana la reemplace).
+  const desp0 = cargarDespensa(store);
+  const despensa = avanzarDespensa(desp0, semanaGuardada(store, config.menuInicial), wid, (dias, stock) => listaDe(dias, config, stock));
+  if (despensa !== desp0) escribirJSON(store, K_DESPENSA, despensa);
   const semana = cargarSemana(store, wid, config.menuInicial);
   if (existia && !prefs.bienvenidaVista) prefs.bienvenidaVista = true;
-  app.state = { config, semana, prefs };
+  app.state = { config, semana, prefs, despensa, guardadas: cargarGuardadas(store) };
   if (semana.menus !== MENUS_ID) {
     const r = S.migrarMenus(app.state);
     app.state = r.state;
@@ -116,7 +137,7 @@ function cargarTodo() {
 function recalcularLista() {
   setReparto(app.state.config.reparto);
   fijarContexto(app.state.config);
-  app.lista = listaDe(app.state.semana.dias, app.state.config);
+  app.lista = listaDe(app.state.semana.dias, app.state.config, app.state.despensa.items);
   // Casillas que vienen de la lista de la próxima semana: se comparan con la lista ya calculada.
   app.state = S.conciliarCompras(app.state, app.lista);
 }
@@ -130,6 +151,8 @@ function persistir() {
     escribirJSON(store, K_CONFIG, app.state.config),
     escribirJSON(store, K_SEMANA, app.state.semana),
     escribirJSON(store, K_PREFS, app.state.prefs),
+    escribirJSON(store, K_DESPENSA, app.state.despensa),
+    escribirJSON(store, K_GUARDADAS, datosGuardadas(app.state.guardadas)),
   ].every(Boolean);
   if ((!ok || memoria) && !avisoGuardado) {
     avisoGuardado = true;
@@ -145,7 +168,7 @@ app.commit = function commit(fn, etiqueta, opts = {}) {
   let next = fn(prev);
   if (next === prev) return null;
   // Lista de compras y casillas (§8.5)
-  const lista = listaDe(next.semana.dias, next.config);
+  const lista = listaDe(next.semana.dias, next.config, next.despensa.items);
   next = S.conciliarCompras(next, lista);
   let entryId = null;
   if (!opts.sinPila) entryId = this.historial.push(opts.prevPila || prev, etiqueta);
@@ -214,7 +237,7 @@ app.pendientes = function pendientes() {
 };
 
 app.restablecerTodo = function restablecerTodo() {
-  for (const k of [K_CONFIG, K_SEMANA, K_PREFS]) { try { store.removeItem(k); } catch { /* sin almacenamiento */ } }
+  for (const k of [K_CONFIG, K_SEMANA, K_PREFS, K_DESPENSA, K_GUARDADAS]) { try { store.removeItem(k); } catch { /* sin almacenamiento */ } }
   this.historial.vaciar();
   retirarAviso();
   cargarTodo();
@@ -231,13 +254,17 @@ function verificarSemana({ silencioso = false } = {}) {
   if (!app.state) return false;
   const wid = weekId(app.now());
   if (app.state.semana.weekId === wid) return false;
-  // La semana nueva conserva los elementos fijados (los restablecimientos no pasan por aquí).
-  app.state = { ...app.state, semana: semanaSiguiente(wid, app.state.config.menuInicial, app.state.semana) };
+  // La semana nueva conserva los elementos fijados (los restablecimientos no pasan por aquí). La despensa
+  // suma lo comprado y resta lo que pidió el menú de la semana que termina.
+  const { config } = app.state;
+  const despensa = avanzarDespensa(app.state.despensa, app.state.semana, wid, (dias, stock) => listaDe(dias, config, stock));
+  app.state = { ...app.state, despensa, semana: semanaSiguiente(wid, config.menuInicial, app.state.semana) };
   app.semanaVista = 'actual';
   const fijados = contarFijadas(app.state.semana);
   app.historial.vaciar();
   recalcularLista();
   escribirJSON(store, K_SEMANA, app.state.semana);
+  escribirJSON(store, K_DESPENSA, app.state.despensa);
   app.dia = diaActual(app.now());
   if (hojaAbierta()) cerrarHoja({ foco: false });
   retirarAviso();
@@ -247,7 +274,8 @@ function verificarSemana({ silencioso = false } = {}) {
     restaurarFoco(null, document, document.querySelector('main h1'));
     mostrarAviso(fijados
       ? `Nueva semana: el menú y la lista se reiniciaron. Se conservaron ${fijados} ${fijados === 1 ? 'elemento fijado' : 'elementos fijados'}`
-      : 'Nueva semana: el menú y la lista se reiniciaron');
+      : 'Nueva semana: el menú y la lista se reiniciaron',
+    app.state.guardadas.length ? { accion: { texto: 'Usar una guardada', fn: () => abrirGuardadas(app) } } : {});
   }
   return true;
 }
@@ -329,7 +357,7 @@ function renderNav(nav) {
 
 // ── Eventos globales ────────────────────────────────────────────────────
 function onStorage(e) {
-  if (e.key !== K_CONFIG && e.key !== K_SEMANA && e.key !== null) return;
+  if (![K_CONFIG, K_SEMANA, K_DESPENSA, K_GUARDADAS].includes(e.key) && e.key !== null) return;
   app.historial.vaciar();
   if (hojaAbierta()) cerrarHoja({ foco: false });
   retirarAviso();
@@ -350,7 +378,22 @@ function onKeydown(e) {
   } else app.deshacer();
 }
 
+// ── Sin conexión e instalación (sw.js, manifest.webmanifest) ────────────
+// El service worker guarda los archivos del sitio: la app abre sin señal. Solo con https o en local.
+function prepararSinConexion() {
+  const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || local)) {
+    navigator.serviceWorker.register('/sw.js').catch(() => { /* sin service worker: la app funciona igual con conexión */ });
+  }
+  // Chrome y Edge ofrecen instalar: se guarda el aviso para el botón de Ajustes.
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); app.instalar = e; if (app.vista === 'ajustes') render(); });
+  window.addEventListener('appinstalled', () => { app.instalar = null; if (app.vista === 'ajustes') render(); });
+}
+app.instalar = null;
+app.instalada = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
 function iniciar() {
+  prepararSinConexion();
   cargarTodo();
   app.dia = diaActual(app.now());
   // Sábado y domingo son días de compras para la semana que viene: la lista muestra la próxima.

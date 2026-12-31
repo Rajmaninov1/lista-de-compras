@@ -8,7 +8,7 @@ import { validarReparto } from './portions.js';
 import { diaValido } from './compat.js';
 import { MAX_PERSONAS, nuevoId, validarPerfil, PERFIL_VACIO } from './household.js';
 import { EDADES, EDAD_DEFECTO } from '../data/targets.js';
-import { semanaNueva } from './storage.js';
+import { semanaNueva, MAX_GUARDADAS, LARGO_NOMBRE_GUARDADA } from './storage.js';
 import { reconciliar } from './shopping.js';
 
 const cloneSemana = (s) => ({
@@ -143,6 +143,43 @@ export function marcarExtra(state, wid, id, hecho) {
 export function setParte(state, wid, itemId, k) {
   return conBolsa(state, wid, (b) => { if (k > 0) b.parte[itemId] = k; else delete b.parte[itemId]; });
 }
+// Despensa: lo que hay en casa (g de compra) al empezar esta semana (wid = null) o la próxima (wid de esa semana).
+export function setDespensa(state, wid, itemId, g) {
+  const d = state.despensa;
+  const v = Math.max(0, Math.round(g * 10) / 10);
+  if (!wid) {
+    const items = { ...d.items };
+    if (v > 0) items[itemId] = v; else delete items[itemId];
+    return { ...state, despensa: { ...d, items } };
+  }
+  const prev = d.proxima?.weekId === wid ? d.proxima.items : {};
+  return { ...state, despensa: { ...d, proxima: { weekId: wid, items: { ...prev, [itemId]: v } } } };
+}
+
+// Semanas guardadas: el menú de los 7 días con un nombre, para volver a usarlo otra semana.
+export function guardarSemana(state, nombre) {
+  const n = String(nombre ?? '').replace(/\s+/g, ' ').trim().slice(0, LARGO_NOMBRE_GUARDADA);
+  const gs = state.guardadas ?? [];
+  if (!n || gs.length >= MAX_GUARDADAS) return state;
+  const id = `g${gs.reduce((m, x) => Math.max(m, Number(x.id.slice(1)) || 0), 0) + 1}`;
+  const dias = Object.fromEntries(DIAS.map((d) => [d, cloneDay(state.semana.dias[d])]));
+  return { ...state, guardadas: [{ id, nombre: n, weekId: state.semana.weekId, dias }, ...gs] };
+}
+export function quitarGuardada(state, id) {
+  return { ...state, guardadas: (state.guardadas ?? []).filter((g) => g.id !== id) };
+}
+// Usa una semana guardada en esta semana: cada día queda como se guardó (con lo que el hogar no come
+// cambiado, como en el menú inicial). Los fijados y descartes se quitan; las casillas de la lista se concilian.
+export function usarGuardada(state, id) {
+  const g = (state.guardadas ?? []).find((x) => x.id === id);
+  if (!g) return state;
+  return conSemana(state, (s) => {
+    for (const d of DIAS) s.dias[d] = repararDia(cloneDay(g.dias[d]), d, state.config.personas);
+    s.fijadas = Object.fromEntries(DIAS.map((d) => [d, []]));
+    s.descartadas = [];
+  });
+}
+
 export function setDosCompras(state, v) {
   return { ...state, config: { ...state.config, dosCompras: !!v } };
 }

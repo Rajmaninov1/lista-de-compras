@@ -18,6 +18,8 @@ import { ESTADOS, ANIOS_MIN, ANIOS_MAX, perfilDe, protConPeso, META_PROT } from 
 import { seccionExportarImportar } from './config-share-view.js';
 import { SUPLEMENTOS } from '../data/foods.js';
 import { PRODUCTOS } from '../data/purchase.js';
+import { etiquetaSemana } from '../core/week.js';
+import { MAX_GUARDADAS, LARGO_NOMBRE_GUARDADA } from '../core/storage.js';
 
 const mensajes = new Map(); // id persona → mensaje en línea de kcal
 const stepper = new Map(); // id persona → { timer, base, entryId }
@@ -380,7 +382,7 @@ let enBienvenida = false;
 // Personas del hogar y filas de ajustes, con el detalle en una hoja (móvil) o a la derecha (escritorio).
 // La usan Ajustes y la bienvenida. filas: ajustes de «Menú y comidas»; trasPersonas y final: lo que
 // va tras la lista de personas y al final del índice.
-export function vistaHogar(app, { filas = ['exclusiones', 'menu', 'reparto'], trasPersonas = null, final = null, bienvenida = false } = {}) {
+export function vistaHogar(app, { filas = ['exclusiones', 'menu', 'guardadas', 'reparto'], trasPersonas = null, final = null, bienvenida = false } = {}) {
   enBienvenida = bienvenida;
   refrescarAjustes = () => app.render();
   const personas = app.hogar();
@@ -438,7 +440,7 @@ export function vistaHogar(app, { filas = ['exclusiones', 'menu', 'reparto'], tr
     ajusteElegido = null;
     if (escritorio) refrescarAjustes(); else abrir(opener);
   };
-  if (ajusteElegido && (!AJUSTES[ajusteElegido] || !(ajusteElegido === 'info' || ajusteElegido === 'vista' || filas.includes(ajusteElegido)))) ajusteElegido = null;
+  if (ajusteElegido && (!AJUSTES[ajusteElegido] || !(['info', 'vista', 'instalar'].includes(ajusteElegido) || filas.includes(ajusteElegido)))) ajusteElegido = null;
   const indice = h('div', { class: 'ajustes-indice' },
     h('h2', { class: 'ajustes-sub', id: 'personas-titulo', text: 'Personas del hogar' }),
     listaPersonas(personas, escritorio && ajusteElegido ? -1 : iSel, { elegir, anadir, escritorio }),
@@ -446,7 +448,7 @@ export function vistaHogar(app, { filas = ['exclusiones', 'menu', 'reparto'], tr
     h('h2', { class: 'ajustes-sub', id: 'menu-ajustes-titulo', text: 'Menú y comidas' }),
     h('ul', { class: 'personas-lista ajustes-lista', 'aria-labelledby': 'menu-ajustes-titulo' }, filas.map((id) => filaAjuste(app, id, escritorio))),
     h('h2', { class: 'ajustes-sub', id: 'mas-titulo', text: 'Más información' }),
-    h('ul', { class: 'personas-lista ajustes-lista', 'aria-labelledby': 'mas-titulo' }, bienvenida ? null : filaAjuste(app, 'vista', escritorio), filaAjuste(app, 'info', escritorio)),
+    h('ul', { class: 'personas-lista ajustes-lista', 'aria-labelledby': 'mas-titulo' }, bienvenida ? null : filaAjuste(app, 'vista', escritorio), bienvenida ? null : filaAjuste(app, 'instalar', escritorio), filaAjuste(app, 'info', escritorio)),
     final);
   return (escritorio
     ? h('div', { class: 'ajustes-md' }, indice, h('div', { class: 'ajustes-detalle' }, ajusteElegido
@@ -474,11 +476,15 @@ const AJUSTES = {
       return [hogar, ...pers].join(' · ');
     } },
   menu: { titulo: 'Menú inicial', icono: 'plate', panel: panelMenuInicial, valor: (st) => `${MODO_NOMBRE[st.config.menuInicial]} · ${MODO_CORTO[st.config.menuInicial]}` },
+  guardadas: { titulo: 'Semanas guardadas', icono: 'copy', panel: panelGuardadas,
+    valor: (st) => { const n = st.guardadas?.length ?? 0; return n ? `${n} ${n === 1 ? 'guardada' : 'guardadas'}: ${st.guardadas.map((g) => g.nombre).join(', ')}` : 'Guarda una semana que le guste al hogar para repetirla'; } },
   reparto: { titulo: 'Reparto de las comidas', icono: 'pie', panel: panelReparto,
     valor: (st) => { const r = st.config.reparto ?? REPARTO_DEFECTO; return `${nombreReparto(r)} · ${pctTexto(r)} %`; } },
   vista: { titulo: 'Cantidades y detalles', icono: 'list', panel: panelVista,
     valor: (st) => (st.prefs.detalles ? 'Gramos exactos, calorías y notas' : 'Medidas de cocina · vista sencilla') },
   info: { titulo: 'Cómo se calcula', icono: 'info', panel: panelInfo, valor: () => 'Cantidades, reglas de salud y precios' },
+  instalar: { titulo: 'Sin conexión e instalar', icono: 'import', panel: panelInstalar,
+    valor: () => (window.__lcApp?.instalada() ? 'Instalada · abre sin conexión' : 'Abre sin conexión · instálala en el teléfono') },
 };
 
 function filaAjuste(app, id, escritorio) {
@@ -517,8 +523,72 @@ function seccionRestablecer(app) {
         btn('Restablecer semana', { onClick: () => app.commit((st) => S.restablecerSemana(st), 'Restablecer semana', { aviso: 'Semana restablecida' }), attrs: { 'data-fk': 'rest-semana' } })),
       h('li', { class: 'rest-fila' },
         h('p', { class: 'rest-texto' }, h('strong', { text: 'Todo' }),
-          h('span', { class: 'ayuda', text: 'Borra el hogar, el menú, la lista y las preferencias de este dispositivo. Pide confirmación.' })),
+          h('span', { class: 'ayuda', text: 'Borra el hogar, el menú, la lista, la despensa, las semanas guardadas y las preferencias de este dispositivo. Pide confirmación.' })),
         btn('Restablecer todo', { cls: 'btn-peligro', onClick: (e) => confirmarTodo(app, e.currentTarget), attrs: { 'data-fk': 'rest-todo' } }))));
+}
+
+// ── Sin conexión e instalar (sw.js) ─────────────────────────────────────
+function panelInstalar(app) {
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const listo = !!navigator.serviceWorker?.controller;
+  const pasos = app.instalada() ? 'Ya está instalada: ábrela desde su ícono.'
+    : app.instalar ? null
+      : ios ? 'En Safari: botón Compartir (el cuadro con la flecha) → «Agregar a inicio».'
+        : 'En Chrome: menú ⋮ → «Instalar aplicación» o «Agregar a la pantalla principal». En la computadora, el ícono de instalar en la barra de direcciones.';
+  return h('div', { class: 'panel-instalar' },
+    h('p', { text: 'Todo se guarda en este dispositivo, así que la app también abre sin señal (por ejemplo, en el supermercado): el menú, las porciones y la lista se pueden ver y marcar. Con conexión se actualiza sola.' }),
+    h('p', { class: 'ayuda-texto', 'data-fk': 'estado-sin-conexion', text: listo ? 'Lista para usar sin conexión en este dispositivo.' : 'Se prepara en esta visita: la próxima vez abrirá sin conexión.' }),
+    h('p', { text: 'Instalada, se abre desde un ícono en la pantalla de inicio, a pantalla completa, como cualquier app.' }),
+    app.instalar && !app.instalada() ? btn('Instalar en este dispositivo', {
+      cls: 'btn-primario', attrs: { 'data-fk': 'instalar-app' },
+      onClick: async () => {
+        const ev = app.instalar;
+        app.instalar = null;
+        try { await ev.prompt(); await ev.userChoice; } catch { /* el navegador ya no lo ofrece */ }
+        app.render();
+      },
+    }) : null,
+    pasos ? h('p', { class: 'ayuda-texto', text: pasos }) : null);
+}
+
+// ── Semanas guardadas ───────────────────────────────────────────────────
+// El menú de los 7 días con un nombre; «Usar» lo pone en esta semana (se puede deshacer).
+export function abrirGuardadas(app, opener) {
+  abrirHoja((cuerpo) => { cuerpo.append(panelGuardadas(app)); }, { titulo: AJUSTES.guardadas.titulo, opener, clase: 'hoja-ajuste' });
+}
+
+function panelGuardadas(app) {
+  const gs = app.state.guardadas ?? [];
+  const campo = h('input', {
+    type: 'text', class: 'campo', id: 'guardada-nombre', 'data-fk': 'guardada-nombre', maxlength: String(LARGO_NOMBRE_GUARDADA),
+    value: etiquetaSemana(app.state.semana.weekId).slice(0, LARGO_NOMBRE_GUARDADA), autocomplete: 'off', enterkeyhint: 'done',
+  });
+  const lleno = gs.length >= MAX_GUARDADAS;
+  const form = h('form', {
+    class: 'extra-form guardada-form',
+    onsubmit: (e) => {
+      e.preventDefault();
+      const nombre = campo.value.trim();
+      if (!nombre) { campo.focus(); return; }
+      app.commit((st) => S.guardarSemana(st, nombre), `Guardar semana «${nombre}»`, { aviso: `Semana guardada: ${nombre}` });
+    },
+  }, h('label', { class: 'sr-only', for: 'guardada-nombre', text: 'Nombre de la semana guardada' }), campo,
+  h('button', { type: 'submit', class: 'btn btn-primario', 'data-fk': 'guardar-semana', disabled: lleno }, icon('plus'), h('span', { class: 'btn-text', text: 'Guardar esta semana' })));
+  const usar = (g) => {
+    if (document.querySelector('.hoja-ajuste')) cerrarHoja();
+    app.commit((st) => S.usarGuardada(st, g.id), `Usar semana «${g.nombre}»`, { aviso: `Esta semana tiene ahora el menú de «${g.nombre}»` });
+  };
+  return h('div', { class: 'panel-guardadas' },
+    h('p', { class: 'ayuda-texto', text: `Guarda el menú de esta semana (los 7 días) para repetirlo otra semana. «Usar» lo pone en la semana en curso; lo que el hogar ya no come se cambia como en el menú inicial. Caben ${MAX_GUARDADAS}.` }),
+    form,
+    lleno ? h('p', { class: 'ayuda-texto', text: `Ya hay ${MAX_GUARDADAS} semanas guardadas: quita una para guardar otra.` }) : null,
+    gs.length ? h('ul', { class: 'personas-lista guardadas-lista' }, gs.map((g) => h('li', { class: 'rest-fila guardada-fila' },
+      h('p', { class: 'rest-texto' }, h('strong', { text: g.nombre }), g.weekId && g.nombre !== etiquetaSemana(g.weekId) ? h('span', { class: 'ayuda', text: `Guardada de la ${etiquetaSemana(g.weekId).toLowerCase()}` }) : null),
+      h('span', { class: 'guardada-botones' },
+        btn('Usar en esta semana', { onClick: () => usar(g), attrs: { 'data-fk': `usar-${g.id}` } }),
+        btn(`Quitar ${g.nombre}`, { icon: 'close', soloIcono: true, cls: 'btn-icono', attrs: { 'data-fk': `quitar-${g.id}` },
+          onClick: () => app.commit((st) => S.quitarGuardada(st, g.id), `Quitar semana «${g.nombre}»`, { aviso: `«${g.nombre}» quitada` }) })))))
+      : h('p', { class: 'vacio', text: 'Aún no hay semanas guardadas.' }));
 }
 
 // ── Menú inicial (§14.3) ────────────────────────────────────────────────

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const PUBLIC = join(dirname(fileURLToPath(import.meta.url)), '../../public');
 const TIPOS = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png', '.ico': 'image/x-icon',
+  '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.ico': 'image/x-icon',
 };
 
 // Interpreta el formato de _headers: una línea de patrón y líneas indentadas «Nombre: valor».

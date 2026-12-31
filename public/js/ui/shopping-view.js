@@ -12,7 +12,8 @@ import { cabeceraSemana } from './semana-selector.js';
 import { costosLista, pesos } from '../core/costs.js';
 import { PRODUCTOS, ITEM, TENGO, tiendaDe, TIENDAS_ORDEN, enlaceProducto } from '../data/purchase.js';
 import { verDetalles } from './detalle.js';
-import { listaDeCompra, parteValida, cantConParte, textoUsos } from '../core/shopping.js';
+import { listaDeCompra, parteValida, cantConParte, textoUsos, conFraccion, textoUso } from '../core/shopping.js';
+import { esDeDespensa, unidadDespensa, textoDespensa } from '../core/despensa.js';
 import { PRECIOS_INFO } from '../data/precios-info.js';
 
 const NOTA_TECNICA = /^(Se usan|Unos |Faltan|Sobran|~|\d+ unidad)/;
@@ -98,6 +99,7 @@ function abrirMenuLista(app, opener) {
           else app.commit((st) => S.desmarcarTodo(st), 'Desmarcar todo', { aviso: 'Todo desmarcado' });
         },
       }),
+      btn('Despensa', { icon: 'list', attrs: { 'data-fk': 'abrir-despensa' }, onClick: () => abrirDespensa(app) }),
       btn(app.state.prefs.modoSuper ? 'Salir del modo supermercado' : 'Ir de compras (modo supermercado)', {
         icon: 'cart',
         onClick: () => { cerrarHoja(); if (app.state.prefs.modoSuper) salirModoSuper(app); else entrarModoSuper(app); },
@@ -233,13 +235,16 @@ function filaItem(app, it, { compras, cambiados, parte, costos, ocultar }) {
   const cst = costos.items[it.id];
   const base = it.item ?? it.id;
   const k = parte[it.id];
-  const conParte = !tengo && parteValida(it, k);
+  const deDespensa = esDeDespensa(base);
+  const cubre = !!it.despensa?.cubre && tengo && compras[it.id] === TENGO;
+  const conParte = !tengo && !deDespensa && parteValida(it, k);
   // Vista sencilla: sin las notas técnicas (pesos usados, faltantes, precio sin verificar); quedan las prácticas.
   const notas = (it.notas ?? []).filter((n) => verDetalles() || !NOTA_TECNICA.test(n));
   if (conParte) notas.unshift(`De ${it.cant}, ya hay ${k} en casa`);
   if (cst?.envase) notas.push(`El ${ITEM[base].pres.nombre} cuesta ~${pesos(cst.envase)}; el total cuenta solo lo de esta semana`);
   if (cst?.fuente === 'estimado' && verDetalles()) notas.push('Precio estimado, sin verificar');
-  const precio = tengo ? h('span', { class: 'item-costo item-en-casa', text: 'En casa' })
+  const precio = cubre ? h('span', { class: 'item-costo item-en-casa', text: 'En la despensa' })
+    : tengo ? h('span', { class: 'item-costo item-en-casa', text: 'En casa' })
     : cst ? h('span', { class: 'item-costo' }, pesos(cst.compra), cst.envase ? h('span', { class: 'item-costo-sub', text: 'esta semana' }) : h('span', { class: 'sr-only', text: ' en caja' })) : null;
   // Varias etiquetas del mismo casillero (nombre, cantidad, notas): los botones quedan fuera de ellas.
   const cid2 = `chk-${it.id}`;
@@ -250,20 +255,27 @@ function filaItem(app, it, { compras, cambiados, parte, costos, ocultar }) {
   },
     h('input', {
       type: 'checkbox', id: cid2, checked: marcado, 'data-fk': `item-${it.id}`,
-      onchange: (e) => marcarItem(app, it, e.target.checked, e.target),
+      // Lo que alcanza con la despensa se desmarca diciendo cuánto hay en realidad.
+      onchange: (e) => { if (cubre) { e.target.checked = true; abrirDespensaItem(app, base, e.target); } else marcarItem(app, it, e.target.checked, e.target); },
     }),
     h('div', { class: 'item-textos' },
       h('label', { class: 'item-cabeza', for: cid2 }, h('span', { class: 'item-nombre', text: it.nombre }), precio),
       h('div', { class: 'item-linea' },
         h('label', { class: 'item-cant', for: cid2, text: conParte ? cantConParte(it, k) : it.cant ?? it.texto }),
         h('span', { class: 'item-botones no-imprimir' },
-          it.fraccionable && !tengo ? h('button', {
+          deDespensa ? h('button', {
+            type: 'button', class: 'item-tengo item-parte', 'aria-pressed': String(!!it.despensa), 'data-fk': `desp-${it.id}`,
+            'aria-label': it.despensa ? `Hay ${textoDespensa(base, it.despensa.hay)} de ${it.nombre.toLowerCase()} en la despensa: corregir` : `¿Cuánto hay de ${it.nombre.toLowerCase()} en casa?`,
+            title: 'Lo que hay en la despensa se descuenta esta semana y las siguientes',
+            onclick: (e) => abrirDespensaItem(app, base, e.currentTarget),
+          }, it.despensa ? 'Corregir' : '¿Hay en casa?') : null,
+          !deDespensa && it.fraccionable && !tengo ? h('button', {
             type: 'button', class: 'item-tengo item-parte', 'aria-pressed': String(conParte), 'data-fk': `parte-${it.id}`,
             'aria-label': conParte ? `Ya hay ${k} en casa de ${it.nombre.toLowerCase()}: cambiar` : `Ya tengo parte de ${it.nombre.toLowerCase()}`,
             title: 'Ya hay algo en casa: se compra solo lo que falta',
             onclick: (e) => abrirParte(app, it, e.currentTarget),
           }, conParte ? `Tengo ${k}` : 'Tengo parte') : null,
-          h('button', {
+          cubre ? null : h('button', {
             type: 'button', class: 'item-tengo', 'aria-pressed': String(tengo), 'data-fk': `tengo-${it.id}`,
             'aria-label': `Ya tengo ${it.nombre.toLowerCase()} en casa`, title: 'Ya hay en casa: no se compra ni se suma a la caja',
             onclick: (e) => marcarItem(app, it, !tengo, e.currentTarget, TENGO),
@@ -305,6 +317,59 @@ function abrirParte(app, it, opener) {
         btn('Guardar', { cls: 'btn-primario', onClick: () => guardar(k), attrs: { 'data-fk': 'parte-guardar', 'data-autofocus': '' } }),
         parteValida(it, sem.parte[it.id]) ? btn('No tengo nada', { onClick: () => guardar(0), attrs: { 'data-fk': 'parte-quitar' } }) : null));
   }, { titulo: it.nombre, opener });
+}
+
+// Despensa (core/despensa.js): cuánto hay en casa antes de comprar, en la semana que se ve (esta o la próxima).
+function abrirDespensaItem(app, id, opener) {
+  const sem = app.semanaElegida();
+  const wid = sem.proxima ? sem.weekId : null;
+  const fila = sem.lista.flatMap((g) => g.items).find((x) => (x.item ?? x.id) === id);
+  const nombre = ITEM[id].nombre;
+  const u = unidadDespensa(id);
+  const max = u.factor === 1 ? 5000 : id === 'huevos' ? 90 : 10;
+  let n = Math.round(((sem.stock?.[id] ?? 0) / u.factor) / u.paso) * u.paso;
+  abrirHoja((cuerpo) => {
+    const valor = h('output', { class: 'parte-valor', 'aria-live': 'polite' });
+    const menos = btn('Menos', { icon: 'minus', soloIcono: true, cls: 'btn-icono', attrs: { 'data-fk': 'desp-menos' }, onClick: () => { n = Math.max(0, +(n - u.paso).toFixed(2)); pintar(); } });
+    const mas = btn('Más', { icon: 'plus', soloIcono: true, cls: 'btn-icono', attrs: { 'data-fk': 'desp-mas' }, onClick: () => { n = Math.min(max, +(n + u.paso).toFixed(2)); pintar(); } });
+    const pintar = () => {
+      valor.textContent = n === 0 ? 'Nada' : `${u.factor === 1 || id === 'huevos' ? n : conFraccion(n)} ${u.unidad(n)}`;
+      menos.disabled = n <= 0; mas.disabled = n >= max;
+    };
+    pintar();
+    const guardar = (v) => {
+      cerrarHoja();
+      const g = v * u.factor;
+      app.commit((st) => S.setDespensa(st, wid, id, g), `Despensa: ${nombre}`, { aviso: g > 0 ? `${nombre}: hay ${textoDespensa(id, g)}` : `${nombre}: no hay en casa` });
+    };
+    cuerpo.append(
+      h('p', { text: sem.proxima ? `¿Cuánto habrá de ${nombre.toLowerCase()} en casa el lunes, antes de comprar?` : `¿Cuánto hay de ${nombre.toLowerCase()} en casa, antes de comprar?` }),
+      h('div', { class: 'parte-control' }, menos, valor, mas),
+      h('p', { class: 'parte-resumen', text: fila ? `Esta semana se usan ~${textoUso(fila.uso, ITEM[id].liquido)}. Lo que hay se descuenta de la lista; la semana siguiente se suma lo que marques como comprado y se resta lo que pide el menú.` : 'Esta semana no se usa: queda para las siguientes.' }),
+      h('div', { class: 'hoja-acciones' },
+        btn('Guardar', { cls: 'btn-primario', onClick: () => guardar(n), attrs: { 'data-fk': 'desp-guardar', 'data-autofocus': '' } }),
+        btn('No hay nada', { onClick: () => guardar(0), attrs: { 'data-fk': 'desp-nada' } })));
+  }, { titulo: nombre, opener });
+}
+
+// Toda la despensa: lo que hay y lo que pide esta semana de lo que dura varias semanas.
+function abrirDespensa(app) {
+  const sem = app.semanaElegida();
+  const filas = new Map(sem.lista.flatMap((g) => g.items).filter((x) => esDeDespensa(x.item ?? x.id)).map((x) => [x.item ?? x.id, x]));
+  const ids = [...new Set([...filas.keys(), ...Object.keys(sem.stock ?? {})])].sort((a, b) => ITEM[a].nombre.localeCompare(ITEM[b].nombre, 'es'));
+  abrirHoja((cuerpo) => {
+    cuerpo.append(
+      h('p', { class: 'ayuda-texto', text: `Lo que dura varias semanas: granos, legumbres, semillas, aceite, polvos y huevos. Al empezar cada semana se suma lo que marcaste como comprado y se resta lo que pidió el menú. Si no coincide con lo que ves, corrígelo${sem.proxima ? ' (en la próxima semana: lo que habrá el lunes)' : ''}.` }),
+      h('ul', { class: 'personas-lista despensa-lista' }, ids.map((id) => {
+        const hay = sem.stock?.[id] ?? 0;
+        const f = filas.get(id);
+        const estado = !f ? 'No se usa esta semana' : f.despensa?.cubre ? 'Alcanza para esta semana' : `Se compra ${f.cant}`;
+        return h('li', {}, h('button', {
+          type: 'button', class: 'persona-fila fila-ajuste', 'data-fk': `despensa-${id}`, onclick: (e) => abrirDespensaItem(app, id, e.currentTarget),
+        }, h('span', { class: 'persona-fila-texto' }, h('span', { class: 'persona-fila-nombre', text: ITEM[id].nombre }),
+          h('span', { class: 'persona-fila-meta', text: `${hay > 0 ? `Hay ${textoDespensa(id, hay)}` : 'No hay'} · ${estado}` })), icon('right')));
+      })));
+  }, { titulo: sem.proxima ? 'Despensa (próxima semana)' : 'Despensa' });
 }
 
 // Cosas propias: lo que no sale del menú (café, jabón…). Se marcan como las demás, no suman al costo y se
@@ -422,7 +487,7 @@ function resumenCosto(c, personas, compra = 0) {
     h('p', { class: 'costo-come', text: compra ? `Se come ≈ ${pesos(c.consumo)} en estos días` : `Se come ≈ ${pesos(c.consumo)} · ${pesos(porDia)} por persona al día` }),
     h('details', { class: 'costo-nota' },
       h('summary', { 'data-fk': 'costo-como', text: 'Cómo se calcula' }),
-      h('p', { text: `«En caja»: lo que pagas por paquetes enteros, sin lo que ya tienes («Ya lo tengo» y «Tengo parte»). Lo que dura varias semanas (como la creatina) cuenta solo esta semana; su nota da el precio del envase. «Otras cosas» no suman. «Se come»: lo que cuesta lo que se come esta semana (gramos × precio por gramo); lo que sobra de los paquetes queda para la siguiente. ${fuente}${c.sinPrecio.length ? ` Sin precio: ${c.sinPrecio.join(', ')}.` : ''}` })));
+      h('p', { text: `«En caja»: lo que pagas por paquetes enteros, sin lo que ya tienes («Ya lo tengo», «Tengo parte» y la despensa). Lo que dura varias semanas (como la creatina) cuenta solo esta semana; su nota da el precio del envase. «Otras cosas» no suman. «Se come»: lo que cuesta lo que se come esta semana (gramos × precio por gramo); lo que sobra de los paquetes queda para la siguiente. ${fuente}${c.sinPrecio.length ? ` Sin precio: ${c.sinPrecio.join(', ')}.` : ''}` })));
 }
 
 // Producto concreto (marca, presentación, tienda) donde importa: data/purchase.js, PRODUCTOS. Una línea

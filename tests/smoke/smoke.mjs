@@ -745,6 +745,60 @@ try {
   paso('el lunes 03:00 reinicia el menú, conserva el hogar y los elementos fijados');
   await ctx.close();
 
+  // Despensa, semanas guardadas y modo sin conexión
+  {
+    const { ctx: cd, page: pd } = await nuevaPagina();
+    await pd.goto(URL);
+    await pd.getByRole('button', { name: 'Ver el menú' }).click();
+    await pd.waitForFunction(() => navigator.serviceWorker?.controller, null, { timeout: 15000 });
+    // Guardar la semana (Ajustes → Semanas guardadas)
+    await pd.locator('[data-fk="nav-ajustes"]').click();
+    await pd.locator('[data-fk="fila-guardadas"]').click();
+    await pd.locator('[data-fk="guardada-nombre"]').fill('Favorita');
+    await pd.locator('[data-fk="guardar-semana"]').click();
+    await dialogo(pd).locator('.guardada-fila', { hasText: 'Favorita' }).waitFor();
+    await pd.screenshot({ path: join(SHOTS, 'guardadas-390.png') });
+    await pd.keyboard.press('Escape');
+    assert.match(await pd.locator('[data-fk="fila-guardadas"]').textContent(), /1 guardada: Favorita/);
+    // Despensa: con 2½ paquetes de avena en casa, la avena no se compra
+    await pd.locator('[data-fk="nav-lista"]').click();
+    const total0 = await pd.locator('.progreso-num').textContent();
+    await pd.locator('[data-fk="desp-avena"]').click();
+    for (let i = 0; i < 10; i += 1) await pd.locator('[data-fk="desp-mas"]').click();
+    assert.equal(await pd.locator('.parte-valor').textContent(), '2½ paquetes de 500 g');
+    await pd.locator('[data-fk="desp-guardar"]').click();
+    const avena = pd.locator('li:has([data-fk="item-avena"])');
+    await avena.locator('.item-costo', { hasText: 'En la despensa' }).waitFor();
+    assert.ok(await pd.locator('[data-fk="item-avena"]').isChecked(), 'lo que alcanza cuenta como «Ya lo tengo»');
+    assert.notEqual(await pd.locator('.progreso-num').textContent(), total0);
+    assert.equal(await avena.locator('[data-fk="tengo-avena"]').count(), 0);
+    // Se compra la granola: lo que sobre de la bolsa pasa a la semana siguiente
+    await pd.locator('[data-fk="item-granola"]').check();
+    await pd.locator('[data-fk="menu-lista"]').click();
+    await pd.locator('[data-fk="abrir-despensa"]').click();
+    await dialogo(pd).locator('[data-fk="despensa-avena"]', { hasText: 'Alcanza para esta semana' }).waitFor();
+    await pd.screenshot({ path: join(SHOTS, 'despensa-390.png') });
+    await pd.keyboard.press('Escape');
+    // Sin conexión: la app abre igual, con lo guardado
+    await cd.setOffline(true);
+    await pd.reload();
+    await pd.locator('li:has([data-fk="item-avena"]) .item-costo', { hasText: 'En la despensa' }).waitFor();
+    await cd.setOffline(false);
+    // Lunes: la despensa resta lo que pidió el menú y suma la granola comprada; el aviso ofrece la semana guardada
+    await pd.clock.fastForward(95 * 3600 * 1000);
+    const aviso = pd.locator('.aviso', { hasText: 'Nueva semana' });
+    await aviso.waitFor({ timeout: 5000 });
+    const d = await pd.evaluate(() => JSON.parse(localStorage.getItem('lc:despensa')));
+    assert.equal(d.weekId, '2026-12-14');
+    assert.ok(d.items.avena > 500 && d.items.avena < 1250, `avena: ${d.items.avena}`);
+    assert.ok(d.items.granola > 300, `granola: ${d.items.granola}`);
+    await aviso.getByRole('button', { name: 'Usar una guardada' }).click();
+    await dialogo(pd).locator('[data-fk="usar-g1"]').click();
+    await pd.locator('.aviso', { hasText: 'menú de «Favorita»' }).waitFor();
+    await cd.close();
+  }
+  paso('despensa (lo que alcanza no se compra; al empezar la semana resta lo usado y suma lo comprado), semanas guardadas y la app sin conexión');
+
   // Móvil táctil: la hoja no se cierra con un «Atrás» espurio ni con un toque fantasma en el fondo
   {
     const { ctx: cm, page: pm } = await nuevaPagina({ hasTouch: true, isMobile: true });
