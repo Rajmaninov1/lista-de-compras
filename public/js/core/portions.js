@@ -213,6 +213,22 @@ function equilibrarDesayuno(filas, day, dia, persona) {
   }
 }
 
+// Aceite: se usa al cocinar, así que no se sirve por plato. El hogar cocina el total de todos y cada
+// plato lleva una parte proporcional a lo que se cocina con aceite en él (carnes, pescado, huevo,
+// carbohidratos cocidos, plátano, yuca y verduras; no frutas, ensaladas crudas ni legumbres, que van en
+// agua). escala['@aceite'] (envases.js) es el aceite del hogar por gramo de eso; sin él, cada persona
+// lleva el aceite de su propio cálculo.
+export const ACEITE_POR_G = '@aceite';
+const ENSALADA_CRUDA = new Set(['lechuga', 'pepino']);
+export function seCocinaConAceite(id) {
+  if (FRUTAS.has(id) || LEGUMBRES.has(id) || ENSALADA_CRUDA.has(id)) return false;
+  const f = FOOD[id];
+  if (f.rol === 'proteico') return f.forma === 'cocido' || id === 'huevo';
+  if (f.rol === 'energetico') return f.forma === 'cocido' || ['platano', 'yuca'].includes(id);
+  return f.rol === 'fijo' && id !== 'cacao';
+}
+export const pesoConAceite = (filas) => filas.reduce((s, x) => s + (seCocinaConAceite(x.food) ? x.g : 0), 0);
+
 // Caché de porciones: el resultado depende solo de la comida elegida (el desayuno, de las tres, por el
 // equilibrio del día), del género, las kcal, el reparto y la escala de latas. Se devuelve congelado
 // (compartido entre llamadas): quien lo use no puede modificarlo.
@@ -249,7 +265,7 @@ function calcularPorciones(comida, day, dia, persona, escala) {
     const food = FOOD[it.food];
     const g0 = gramos(food, it.q);
     if (g0 <= 0) continue;
-    const k = escala?.[it.food] ?? 1;
+    const k = (FOOD[it.food].alCocinar ? 1 : escala?.[it.food]) ?? 1;
     filas.push({ it, food: it.food, k, g: g0 * fac[rolDe(it.food)] * k });
   }
   // Pan, arepa o avena del desayuno: al menos media porción de referencia (que nunca quede en 0).
@@ -269,6 +285,9 @@ function calcularPorciones(comida, day, dia, persona, escala) {
   }
   if (comida === 'desayuno') equilibrarDesayuno(filas, day, dia, persona);
   else if (comida === 'cena') ajusteCena(filas);
+  // Aceite repartido en el hogar en proporción a lo que se cocina con él (ver ACEITE_POR_G).
+  const porG = escala?.[ACEITE_POR_G];
+  if (porG !== undefined) for (const f of filas) if (FOOD[f.food].alCocinar) f.g = porG * pesoConAceite(filas);
   const out = [];
   for (const f of filas) {
     const { it } = f;

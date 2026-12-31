@@ -5,9 +5,9 @@
 import { FOOD } from '../data/foods.js';
 import { ITEM } from '../data/purchase.js';
 import { COMIDAS, claveComida } from './menu.js';
-import { porcionesComida, reparto } from './portions.js';
+import { porcionesComida, reparto, ACEITE_POR_G, pesoConAceite } from './portions.js';
 import { nutrientesDia } from './nutrition.js';
-import { cumple, claveP } from './thresholds.js';
+import { cumple, claveP, fallos, umbrales } from './thresholds.js';
 import { presentaciones, combosCercanos } from './combos.js';
 import { enCasa, claveFuera } from './household.js';
 
@@ -69,6 +69,26 @@ function calcularEscalas(day, dia, hogar) {
         if (valido(day, dia, hogar, prueba)) { esc = prueba; break; }
       }
     }
+  }
+  // Aceite: el total del hogar (la suma de lo calculado para cada uno) se reparte en proporción a lo
+  // que cada plato tiene que se cocina con aceite. Solo si a nadie le añade una regla incumplida del día
+  // (si alguien ya incumplía una, puede seguir igual o mejorar).
+  const fallosDe = (e) => hogar.map((p) => new Set(fallos(nutrientesDia(day, dia, p, e), umbrales(p))));
+  let antes = null;
+  for (const c of COMIDAS) {
+    let aceite = 0; let peso = 0;
+    // Con todo el hogar (también quien come fuera): así, que alguien coma fuera no cambia la parte de
+    // los demás ni su nota; la proporción es la misma.
+    for (const p of hogar) {
+      const xs = porcionesComida(c, day, dia, p, esc[c] ?? null);
+      aceite += xs.reduce((s, x) => s + (FOOD[x.food].alCocinar ? x.g : 0), 0);
+      peso += pesoConAceite(xs);
+    }
+    if (aceite <= 0 || peso <= 0) continue;
+    const prueba = { ...esc, [c]: { ...(esc[c] || {}), [ACEITE_POR_G]: aceite / peso } };
+    antes ??= fallosDe(esc);
+    const despues = fallosDe(prueba);
+    if (despues.every((f, i) => [...f].every((x) => antes[i].has(x)))) { esc = prueba; antes = despues; }
   }
   return esc;
 }

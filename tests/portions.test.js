@@ -202,3 +202,31 @@ test('huevos siempre en unidades enteras (porción servida y gramos para nutrici
     }
   }
 });
+
+test('aceite: el total del hogar se conserva y se reparte en proporción a lo que se cocina con aceite', async () => {
+  const { semanaInicial } = await import('../public/js/core/menu.js');
+  const { HOGAR_POR_DEFECTO: H } = await import('../public/js/core/household.js');
+  const { escalasEnvase } = await import('../public/js/core/envases.js');
+  const { ACEITE_POR_G, pesoConAceite, seCocinaConAceite } = await import('../public/js/core/portions.js');
+  assert.ok(seCocinaConAceite('pechuga') && seCocinaConAceite('arroz_integral') && seCocinaConAceite('huevo'));
+  assert.ok(!seCocinaConAceite('lechuga') && !seCocinaConAceite('frijoles') && !seCocinaConAceite('guayaba') && !seCocinaConAceite('aceite'));
+  const aceiteDe = (xs) => xs.filter((x) => FOOD[x.food].alCocinar).reduce((s, x) => s + x.g, 0);
+  let aplicadas = 0;
+  for (const modo of ['muy_economico', 'economico', 'variado']) {
+    const sem = semanaInicial(modo);
+    for (const d of DIAS) {
+      const esc = escalasEnvase(sem[d], d, H);
+      for (const c of COMIDAS) {
+        const porG = esc[c]?.[ACEITE_POR_G];
+        if (porG === undefined) continue;
+        aplicadas++;
+        const sinReparto = { ...esc[c] }; delete sinReparto[ACEITE_POR_G];
+        const antes = H.reduce((s, p) => s + aceiteDe(porcionesComida(c, sem[d], d, p, sinReparto)), 0);
+        const ahora = H.map((p) => porcionesComida(c, sem[d], d, p, esc[c]));
+        assert.ok(Math.abs(ahora.reduce((s, xs) => s + aceiteDe(xs), 0) - antes) < 1e-6, `${modo} ${d} ${c}: total`);
+        for (const xs of ahora) assert.ok(Math.abs(aceiteDe(xs) - porG * pesoConAceite(xs)) < 1e-6, `${modo} ${d} ${c}: proporción`);
+      }
+    }
+  }
+  assert.ok(aplicadas >= 30, `se aplica en la mayoría de las comidas con aceite (${aplicadas})`);
+});

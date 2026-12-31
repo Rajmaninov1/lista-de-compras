@@ -7,7 +7,8 @@ import { ITEM } from '../data/purchase.js';
 import { DIAS, COMIDAS, itemsDe } from './menu.js';
 import { nutrientesDia, vacio, sumar } from './nutrition.js';
 import { cambiosHogar } from './persona-dia.js';
-import { escalasEnvase } from './envases.js';
+import { escalasEnvase as escalasHogar } from './envases.js';
+import { comidasFuera, FUERA_VACIO } from './household.js';
 import { acotarKcal } from './portions.js';
 
 const ORDEN = Object.fromEntries([...NUTRIENTS, VARIEDAD].map((n, i) => [n.id, i]));
@@ -97,6 +98,12 @@ function detallePersona(v, p) {
 }
 
 // Nota de un día para el hogar.
+// La nota califica el menú, no quién come en casa: las latas enteras se ajustan como si todos comieran
+// en casa (si no, quien come fuera cambiaría las porciones de sardinas o atún de los demás y su nota).
+function escalasEnvase(day, dia, hogar) {
+  return escalasHogar(day, dia, hogar.some((p) => comidasFuera(p)) ? hogar.map((p) => ({ ...p, fuera: FUERA_VACIO })) : hogar);
+}
+
 export function notaDia(day, dia, hogar) {
   const esc = escalasEnvase(day, dia, hogar);
   const personas = hogar.map((p) => detallePersona(nutrientesDia(day, dia, p, esc), p));
