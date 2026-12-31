@@ -509,18 +509,21 @@ function porcionesTarjetas(day, dia, hogar, c, nombres, detalles) {
     h('span', { class: 'porc-cant' }, cant, sub ? h('span', { class: 'cant-peso', text: sub }) : null, gramos ? h('span', { class: 'cant-gramos', text: gramos }) : null));
   // Todo en una sola fila de tarjetas: primero «Para cocinar» y luego un plato por persona (o grupo).
   const tarjetas = [];
-  if (comen > 1 || foods.some((f) => FOOD[f].forma === 'cocido')) {
+  // Lo que se usa al cocinar (el aceite) va solo aquí: se reparte con la comida, no por plato.
+  const alCocinar = foods.filter((f) => FOOD[f].alCocinar);
+  if (comen > 1 || alCocinar.length || foods.some((f) => FOOD[f].forma === 'cocido')) {
     tarjetas.push(h('div', { class: 'porc-tarjeta porc-cocinar', 'data-chip': 'Para cocinar' },
       cabTarjeta({ tipo: 'Para cocinar · en crudo', nombre: comen > 1 ? `Todo junto, para ${comen}` : 'Lo que se prepara' }),
       h('ul', { class: 'porc-persona' }, foods.map((f) => {
         const food = FOOD[f];
         const xs = porPersona.flatMap((l) => (l ? l.filter((y) => y.food === f) : []));
         return fila(partesNombre(food).base, cantidadTotal(food, xs, 'crudo'));
-      }))));
+      })),
+      alCocinar.length ? h('p', { class: 'porc-tarjeta-pie', text: `${unirLista(alCocinar.map((f) => partesNombre(FOOD[f]).base))}: va en la preparación; cada plato lleva su parte.` }) : null));
   }
   tarjetas.push(...servirAgrupado(hogar.map((p, i) => {
     if (!porPersona[i]) return { nombre: nombres[i], inicial: inicialDe(p, i), clave: 'fuera', fuera: true };
-    const items = porPersona[i].map((x) => {
+    const items = porPersona[i].filter((x) => !FOOD[x.food].alCocinar).map((x) => {
       const food = FOOD[x.food];
       const m = cantidadMostrada(food, x, 'cocido');
       return { nombre: partesNombre(food).base, texto: m.texto, gramos: m.gramos, sub: m.peso };
@@ -684,7 +687,10 @@ export function tablaPorciones(day, dia, hogar, modo, { compacta = false, comida
       const { base, detalle } = partesNombre(food);
       tb.append(h('tr', {}, h('th', { scope: 'row' }, `${base}${food.forma === 'cocido' ? '\u00a0*' : ''}`,
         detalle ? h('span', { class: 'alimento-detalle', text: ` ${detalle}` }) : null),
-        porPersona.map((lst, i) => {
+        food.alCocinar && hogar.length > 1
+          // Se reparte al cocinar: sin cantidad por persona; el total va en «Para todos».
+          ? h('td', { class: 'cant cant-cocinar', colspan: String(hogar.length), text: 'va en la preparación' })
+          : porPersona.map((lst, i) => {
           if (fuera[i]) return celdaFuera();
           const x = lst.find((y) => y.food === f);
           if (!x) return h('td', { class: 'cant', text: '—' });

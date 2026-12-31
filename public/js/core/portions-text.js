@@ -168,8 +168,10 @@ export function textoMenuPorciones({ dias, hogar, diasElegidos = DIAS, modo = 'c
       if (!enCasaI.length) { lineas.push(varias ? 'Todos comen fuera.' : 'Come fuera.'); continue; }
       // Cantidad de cada alimento por persona (solo las que comen en casa).
       const cant = new Map(); // food → Map(i → texto)
+      const cocinar = new Map(); // lo que va en la preparación (aceite): food → porciones de todos
       for (const i of enCasaI) {
         for (const x of porcionesComida(c, day, d, hogar[i], esc[c] ?? null)) {
+          if (FOOD[x.food].alCocinar && varias) { if (!cocinar.has(x.food)) cocinar.set(x.food, []); cocinar.get(x.food).push(x); continue; }
           if (!cant.has(x.food)) cant.set(x.food, new Map());
           cant.get(x.food).set(i, cantidadPorcion(x, modo));
         }
@@ -194,6 +196,7 @@ export function textoMenuPorciones({ dias, hogar, diasElegidos = DIAS, modo = 'c
           for (const [f, m] of suyos) lineas.push(item(f, m.get(grupo[0])));
         }
       }
+      for (const [f, xs] of cocinar) lineas.push(`• ${nombreCorto(FOOD[f])}: ${cantidadTotal(FOOD[f], xs, modo)} en total, para cocinar`);
       if (fueraI.length) lineas.push(`_${listaNombres(fueraI.map((i) => nombres[i]))}: come${fueraI.length > 1 ? 'n' : ''} fuera._`);
     }
     const kcal = todos.map((i) => num(nutrientesDia(day, d, hogar[i], esc).kcal));

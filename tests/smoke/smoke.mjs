@@ -129,6 +129,11 @@ try {
     assert.ok(await page.locator('.porciones-contenido .porc-cant').filter({ hasText: /taza|cda|cdta|palma|unidad|tajada|puñado/ }).count() > 5, 'medidas de cocina');
     const conGramos = await page.evaluate(() => [...document.querySelectorAll('.porciones-contenido .porc-cant')].filter((e) => /\d (g|ml)$/.test(e.firstChild?.textContent ?? '')).map((e) => e.closest('li').textContent));
     assert.equal(conGramos.length, 0, `sin gramos a la vista: ${conGramos.join(' | ')}`);
+    // El aceite va en la preparación: solo en «Para cocinar», no en el plato de cada persona.
+    if (await page.locator('.porc-cocinar .porc-alimento', { hasText: 'Aceite' }).count()) {
+      assert.equal(await page.locator('.porc-plato .porc-alimento', { hasText: 'Aceite' }).count(), 0, 'sin aceite por plato');
+      await page.locator('.porc-cocinar .porc-tarjeta-pie', { hasText: 'va en la preparación' }).waitFor({ state: 'attached' });
+    }
     // Fila de nombres (teléfono): tocar uno lleva a su tarjeta y queda marcado.
     await page.locator('[data-fk="porc-ir-1"]').click();
     await page.locator('[data-fk="porc-ir-1"][aria-current="true"]').waitFor();

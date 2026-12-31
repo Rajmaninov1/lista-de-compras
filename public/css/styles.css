@@ -953,6 +953,8 @@ body.sencillo .fila-etiqueta { display: none; }
 .porc-avatares .persona-avatar + .persona-avatar { margin-left: -0.55rem; }
 .porc-servir + .porciones-medidas-nota, .porc-carrusel + .porciones-medidas-nota, .porc-servir + .porciones-cambios, .porc-carrusel + .porciones-cambios { margin-top: 0.75rem; }
 /* Tarjetas compactas: menos alto por fila y el peso al lado de la cantidad, no debajo. */
+.porc-tarjeta-pie { margin: 0.35rem 0 0; color: var(--muted); font-size: 0.8rem; }
+.cant-cocinar { color: var(--muted); font-style: italic; text-align: center; }
 .porc-tarjeta-tipo { margin: 0; color: var(--muted); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
 .porc-cocinar { background: color-mix(in srgb, var(--primary) 6%, var(--surface)); }
 .porc-tarjeta .porc-fila { padding: 0.28rem 0; font-size: 0.95rem; gap: 0.75rem; }

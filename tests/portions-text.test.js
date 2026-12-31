@@ -4,7 +4,8 @@ import { DIAS, COMIDAS, semanaInicial } from '../public/js/core/menu.js';
 import { porcionesComida } from '../public/js/core/portions.js';
 import { escalasEnvase } from '../public/js/core/envases.js';
 import { HOGAR_POR_DEFECTO } from '../public/js/core/household.js';
-import { textoMenuPorciones, cantidadesJuntas, cantidadPorcion, enlaceWhatsApp } from '../public/js/core/portions-text.js';
+import { textoMenuPorciones, cantidadesJuntas, cantidadPorcion, cantidadTotal, enlaceWhatsApp } from '../public/js/core/portions-text.js';
+import { FOOD } from '../public/js/data/foods.js';
 
 const ETQ = 'Semana del 28 de dic. al 3 de ene.';
 
@@ -33,9 +34,13 @@ test('texto del menú: 7 días con las 3 comidas y las cantidades de la tabla de
   const lunes = t.slice(t.indexOf('*LUNES*'), t.indexOf('*MARTES*'));
   for (const c of COMIDAS) {
     for (const x of porcionesComida(c, dias.lun, 'lun', H[0], esc[c] ?? null)) {
+      if (FOOD[x.food].alCocinar) continue; // va como total del hogar (abajo)
       assert.ok(lunes.includes(`: ${cantidadPorcion(x, 'cocido')}`), `${c} ${x.food}`);
     }
   }
+  // El aceite se usa al cocinar: una sola línea con el total del hogar, no una cantidad por persona.
+  const aceiteAlm = H.flatMap((p) => porcionesComida('almuerzo', dias.lun, 'lun', p, esc.almuerzo ?? null).filter((x) => x.food === 'aceite'));
+  if (aceiteAlm.length) assert.ok(lunes.includes(`: ${cantidadTotal(FOOD.aceite, aceiteAlm, 'cocido')} en total, para cocinar`), 'aceite como total');
   assert.ok(t.length < 12000, `largo ${t.length}`);
   assert.ok(enlaceWhatsApp(t).startsWith('https://wa.me/?text=*MEN%C3%9A'));
 });

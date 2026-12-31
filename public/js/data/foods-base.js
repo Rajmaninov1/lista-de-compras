@@ -146,7 +146,8 @@ export const FOODS = [
     compra: { item: 'aguacate', factor: 1.493 } /* entera: 33 % de cáscara y semilla (USDA) */, fuente: RAW(171705, 'Avocados, raw, all commercial varieties') },
 
   // ── Aceite ─────────────────────────────────────────────────────────────
-  { id: 'aceite', nombre: 'Aceite de girasol', rol: 'energetico', forma: 'liquido', gran: 1,
+  // alCocinar: se usa en la preparación; no se sirve por plato (sale en el total «Para cocinar»).
+  { id: 'aceite', nombre: 'Aceite de girasol', rol: 'energetico', forma: 'liquido', gran: 1, alCocinar: true,
     compra: { item: 'aceite', factor: 1 / 0.92 }, fuente: RAW(171025, 'Oil, sunflower, linoleic, (approx. 65%)') },
 
   // ── Lácteos y bebidas de la cena (ml ≈ g) ──────────────────────────────
