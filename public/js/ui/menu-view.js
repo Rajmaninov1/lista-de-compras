@@ -470,7 +470,7 @@ function abrirPorciones(app, dia) {
         contenido.append(h('section', { class: 'porc-bloque', 'aria-labelledby': 'porc-total' },
           h('h3', { class: 'porc-bloque-titulo', id: 'porc-total', text: 'Energía del día' }),
           h('p', { class: 'porc-bloque-ayuda', text: 'Lo que suma el menú de cada persona frente a su meta.' }),
-          h('div', { class: 'porc-servir' }, hogar.map((p, i) => h('div', { class: 'porc-tarjeta' },
+          carrusel(hogar.map((p, i) => h('div', { class: 'porc-tarjeta' },
             h('h4', { class: 'porc-tarjeta-nombre', text: nombres[i] }), listaPersona(day, dia, hogar, i, 'cocido', 'total').lista)))));
         contenido.append(h('p', { class: 'porciones-medidas-nota', text: 'Dato informativo, calculado con las porciones sin redondear: proteína y carbohidratos dan 4 kcal por gramo y la grasa 9. Los % pueden sumar algo más de 100 porque los carbohidratos incluyen la fibra.' }));
         return;
@@ -514,25 +514,49 @@ function porcionesTarjetas(day, dia, hogar, c, nombres, detalles) {
   out.push(h('section', { class: 'porc-bloque', 'aria-labelledby': 'porc-servir' },
     h('h3', { class: 'porc-bloque-titulo', id: 'porc-servir', text: 'Para servir' }),
     h('p', { class: 'porc-bloque-ayuda', text: comen > 1 ? 'El plato de cada persona, ya cocido.' : 'El plato, ya cocido.' }),
-    h('div', { class: 'porc-servir' }, hogar.map((p, i) => {
-      if (!porPersona[i]) {
-        return h('div', { class: 'porc-tarjeta porc-fuera' }, h('h4', { class: 'porc-tarjeta-nombre', text: nombres[i] }),
-          h('p', { class: 'porc-vacio', text: 'Come fuera de casa.' }));
-      }
+    servirAgrupado(hogar.map((p, i) => {
+      if (!porPersona[i]) return { nombre: nombres[i], clave: 'fuera', fuera: true };
       const items = porPersona[i].map((x) => {
         const food = FOOD[x.food];
         const m = cantidadMostrada(food, x, 'cocido');
-        return fila(partesNombre(food).base, m.texto, { gramos: m.gramos, sub: m.peso });
+        return { nombre: partesNombre(food).base, texto: m.texto, gramos: m.gramos, sub: m.peso };
       });
       if (detalles) {
         const v = nutrientesComida(c, day, dia, p, esc[c] ?? null);
-        items.push(fila('Energía', `${num(v.kcal)} kcal`, { sub: `P ${num(v.prot)} · C ${num(v.carb)} · G ${num(v.grasa)} g`, clase: 'porc-energia' }));
+        items.push({ nombre: 'Energía', texto: `${num(v.kcal)} kcal`, sub: `P ${num(v.prot)} · C ${num(v.carb)} · G ${num(v.grasa)} g`, clase: 'porc-energia' });
       }
-      return h('div', { class: 'porc-tarjeta' }, h('h4', { class: 'porc-tarjeta-nombre', text: nombres[i] }), h('ul', { class: 'porc-persona' }, items));
-    }))));
+      return { nombre: nombres[i], items, clave: JSON.stringify(items) };
+    }), fila)));
   const conSup = hogar.map((p, i) => (p.suplementos ? nombres[i] : null)).filter(Boolean);
   if (conSup.length) out.push(h('p', { class: 'porciones-medidas-nota', text: `Creatina: ${detalles ? '' : '1 cdta. ('}${num(SUPLEMENTOS[0].gramosDia)} g${detalles ? '' : ')'} al día para ${conSup.join(', ')}, a cualquier hora.` }));
   return out;
+}
+
+// Tarjetas de «Para servir»: quienes comen exactamente lo mismo comparten una («Persona 1 y Persona 2»).
+// En el teléfono se deslizan de lado (asoma la siguiente), así la hoja no crece con cada persona.
+const unirNombres = (xs) => (xs.length < 2 ? xs[0] : `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}`);
+function servirAgrupado(platos, fila) {
+  const grupos = [];
+  for (const x of platos) {
+    const g = grupos.find((y) => y.clave === x.clave);
+    if (g) g.nombres.push(x.nombre); else grupos.push({ ...x, nombres: [x.nombre] });
+  }
+  return carrusel(grupos.map((g) => h('div', { class: `porc-tarjeta ${g.fuera ? 'porc-fuera' : ''}` },
+    h('h4', { class: 'porc-tarjeta-nombre', text: unirNombres(g.nombres) }),
+    g.fuera ? h('p', { class: 'porc-vacio', text: g.nombres.length > 1 ? 'Comen fuera de casa.' : 'Come fuera de casa.' })
+      : h('ul', { class: 'porc-persona' }, g.items.map((it) => fila(it.nombre, it.texto, { gramos: it.gramos, sub: it.sub, clase: it.clase ?? '' }))))));
+}
+// Rejilla en escritorio; fila deslizable con aviso «1 de N» en el teléfono.
+function carrusel(tarjetas) {
+  const fila = h('div', { class: 'porc-servir', tabindex: '0', role: 'region', 'aria-label': 'Platos por persona' }, tarjetas);
+  if (tarjetas.length < 2) return fila;
+  const aviso = h('p', { class: 'porc-desliza', 'aria-hidden': 'true', text: `1 de ${tarjetas.length} · desliza para ver más →` });
+  fila.addEventListener('scroll', () => {
+    const k = Math.round(fila.scrollLeft / (tarjetas[1].offsetLeft - tarjetas[0].offsetLeft || 1));
+    const n = Math.min(tarjetas.length, k + 1);
+    aviso.textContent = n === tarjetas.length ? `${n} de ${n}` : `${n} de ${tarjetas.length} · desliza para ver más →`;
+  }, { passive: true });
+  return h('div', { class: 'porc-carrusel' }, aviso, fila);
 }
 
 const partesNombre = (food) => {

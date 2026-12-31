@@ -898,6 +898,19 @@ body.sencillo .fila-etiqueta { display: none; }
 /* «Para cocinar» usa la misma rejilla: en pantallas anchas ocupa dos columnas de «Para servir». */
 .porc-cocinar-rejilla { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
 @media (min-width: 700px) { .porc-cocinar-rejilla .porc-tarjeta { grid-column: span 2; } }
+.porc-desliza { display: none; }
+@media (max-width: 699px) {
+  /* Teléfono: las tarjetas de cada persona en una fila que se desliza; asoma la siguiente. */
+  .porc-servir {
+    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 86%; align-items: start;
+    overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain;
+    margin: 0 calc(-1 * var(--hoja-pad, 0.75rem)); padding: 0 var(--hoja-pad, 0.75rem) 0.25rem;
+    scroll-padding-inline: var(--hoja-pad, 0.75rem);
+  }
+  .porc-servir::-webkit-scrollbar { display: none; }
+  .porc-servir > .porc-tarjeta { scroll-snap-align: start; }
+  .porc-carrusel .porc-desliza { display: block; margin: 0 0 0.35rem; color: var(--muted); font-size: 0.82rem; text-align: right; }
+}
 .porc-cant .cant-peso { white-space: nowrap; }
 .porc-tarjeta { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.5rem 0.75rem; background: var(--surface); }
 .porc-tarjeta-nombre { font-size: 0.95rem; margin: 0 0 0.25rem; }

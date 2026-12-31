@@ -162,7 +162,9 @@ try {
   for (const c of ['desayuno', 'almuerzo', 'cena']) {
     await dialogo(page).locator(`[data-fk="porc-comida-${c}"]`).click();
     const comen = HG.filter((p) => enCasa(p, 'lun', c)).length;
-    assert.equal(await dialogo(page).locator('.porc-servir .porc-energia').count(), comen, `energía de ${c}`);
+    // Quienes comen lo mismo comparten tarjeta («Persona 1 y Persona 2»): una energía por plato distinto.
+    const platos = await dialogo(page).locator('.porc-servir .porc-energia').count();
+    assert.ok(platos >= 1 && platos <= comen, `energía de ${c}: ${platos} platos para ${comen}`);
     assert.ok(await dialogo(page).locator('.porc-cocinar .porc-fila').count() > 2, `alimentos de ${c}`);
   }
   // «Total»: una tarjeta por persona con las kcal de cada comida, el día y la creatina de quien la usa.
