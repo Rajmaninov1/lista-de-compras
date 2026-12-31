@@ -72,3 +72,20 @@ test('unidades en palabras: «¼» por debajo de media unidad', () => {
   assert.equal(unidadesCasera({ u: 0.4 }), '½ unidad');
   assert.equal(unidadesCasera({ u: 1.5, tam: 'mediano' }), '1½ medianos');
 });
+
+test('desde 8 cucharadas, en tazas (1 taza = 16 cdas.)', async () => {
+  const { medidaCasera } = await import('../public/js/core/medidas.js');
+  const cdas = (n) => medidaCasera('proteina_vegetal', n * 8);
+  assert.equal(cdas(7), '7 cdas.');
+  assert.equal(cdas(8), '½ taza');
+  assert.equal(cdas(10), '½ taza y 2 cdas.');
+  assert.equal(cdas(15), '1 taza menos 1 cda.');
+  assert.equal(cdas(16), '1 taza');
+});
+
+test('cómo prepararlo: todo lo que se cocina tiene su línea', async () => {
+  const { PREPARACION } = await import('../public/js/data/preparacion.js');
+  const { FOOD } = await import('../public/js/data/foods.js');
+  for (const f of Object.values(FOOD)) if (f.forma === 'cocido') assert.ok(PREPARACION[f.id], f.id);
+  for (const id of Object.keys(PREPARACION)) assert.ok(FOOD[id], id);
+});

@@ -10,6 +10,7 @@ import { abrirHoja, cerrarHoja } from './sheet.js';
 import { mostrarAviso } from './toast.js';
 import { cabeceraSemana } from './semana-selector.js';
 import { costosLista, pesos } from '../core/costs.js';
+import { costoPorModo, modoQueCabe, MODOS_POR_VARIEDAD } from '../core/presupuesto.js';
 import { PRODUCTOS, ITEM, TENGO, tiendaDe, TIENDAS_ORDEN, enlaceProducto } from '../data/purchase.js';
 import { verDetalles } from './detalle.js';
 import { generarLista, listaDeCompra, parteValida, cantConParte, textoUsos, conFraccion, textoUso } from '../core/shopping.js';
@@ -201,7 +202,7 @@ export function renderLista(app, root) {
   if (!superM) root.append(franja);
 
   const costos = costosLista(lista, compras, parte);
-  if (!superM) root.append(resumenCosto(costos, app.hogar().length, compra, compra || sem.proxima ? null : ahorroMenu(app)));
+  if (!superM) root.append(resumenCosto(costos, app.hogar().length, compra, compra || sem.proxima ? null : ahorroMenu(app), compra ? null : app.state.config.presupuesto));
 
   const porTienda = app.state.prefs.listaPorTienda;
   const grupos = gruposVista(lista, porTienda);
@@ -545,16 +546,24 @@ const MODO_MAS_BARATO = { variado: 'economico', economico: 'muy_economico' };
 let cacheAhorro = { semana: null, config: null, val: null };
 function ahorroMenu(app) {
   const st = app.state;
-  const modo = MODO_MAS_BARATO[st.config.menuInicial];
-  if (!modo) return null;
+  // Desde el menú con que se armó esta semana; con presupuesto, al más variado que cabe.
+  const base = st.semana.menuInicial ?? st.config.menuInicial;
+  let modo = MODO_MAS_BARATO[base];
   if (cacheAhorro.semana === st.semana && cacheAhorro.config === st.config) return cacheAhorro.val;
   let val = null;
   try {
-    const otro = S.aplicarMenuInicial(S.setMenuInicial(st, modo));
-    const pagar = (dias) => costosLista(generarLista(dias, st.config.personas, { dosCompras: false })).compra;
-    const a = pagar(st.semana.dias); const b = pagar(otro.semana.dias);
-    if (a - b >= Math.max(10000, a * 0.05)) {
-      val = { modo, costo: b, ahorro: a - b, aplicar: () => app.commit((x) => S.aplicarMenuInicial(S.setMenuInicial(x, modo)), `Menú inicial: ${MODO_NOMBRE[modo]}`, { aviso: `Menú ${MODO_NOMBRE[modo]}: esta semana y las siguientes` }) };
+    const pres = st.config.presupuesto;
+    if (pres) {
+      const cabe = modoQueCabe(costoPorModo(st), pres);
+      if (cabe && MODOS_POR_VARIEDAD.indexOf(cabe) > MODOS_POR_VARIEDAD.indexOf(base)) modo = cabe;
+    }
+    if (modo) {
+      const otro = S.aplicarMenuInicial(S.setMenuInicial(st, modo));
+      const pagar = (dias) => costosLista(generarLista(dias, st.config.personas, { dosCompras: false })).compra;
+      const a = pagar(st.semana.dias); const b = pagar(otro.semana.dias);
+      if (a - b >= Math.max(10000, a * 0.05)) {
+        val = { modo, costo: b, ahorro: a - b, cabe: !!pres && a > pres && b <= pres, aplicar: () => app.commit((x) => S.aplicarMenuInicial(S.setMenuInicial(x, modo)), `Menú inicial: ${MODO_NOMBRE[modo]}`, { aviso: `Menú ${MODO_NOMBRE[modo]}: esta semana y las siguientes` }) };
+      }
     }
   } catch { val = null; }
   cacheAhorro = { semana: st.semana, config: st.config, val };
@@ -562,7 +571,9 @@ function ahorroMenu(app) {
 }
 
 // Costo de la semana: lo que se come (la cuenta que usa la app) y lo que se paga con paquetes enteros.
-function resumenCosto(c, personas, compra = 0, ahorro = null) {
+function resumenCosto(c, personas, compra = 0, ahorro = null, presupuesto = null) {
+  // Con presupuesto (Ajustes): si la semana cabe o cuánto se pasa.
+  const pasa = presupuesto ? c.compra - presupuesto : 0;
   const porDia = personas ? c.consumo / (personas * 7) : 0;
   const fuente = PRECIOS_INFO.fuente
     ? `Precios: ${PRECIOS_INFO.fuente} (${PRECIOS_INFO.ciudad}, ${PRECIOS_INFO.semana}) con margen de tienda; polvos, semillas, panes y lácteos, a lo que pagó el hogar (Éxito, D1, Dollarcity, Mercado Libre; dic-2026).`
@@ -573,13 +584,16 @@ function resumenCosto(c, personas, compra = 0, ahorro = null) {
   return h('details', { class: 'costo-semana', open: ESCRITORIO.matches, ontoggle: (e) => { costoAbierto = e.currentTarget.open; } },
     h('summary', { class: 'costo-resumen', 'data-fk': 'costo-resumen' },
       h('span', { class: 'costo-titulo', id: 'costo-titulo', text: titulo }),
-      h('span', { class: 'costo-linea' }, h('strong', { class: 'costo-valor-corto', text: pesos(c.compra) }), ' a pagar'),
+      h('span', { class: 'costo-linea' }, h('strong', { class: 'costo-valor-corto', text: pesos(c.compra) }), ' a pagar',
+        presupuesto && pasa > 0 ? h('span', { class: 'costo-pasa', text: ` · se pasa ${pesos(pasa)}` }) : null),
       h('span', { class: 'costo-ver', 'aria-hidden': 'true', text: 'Ver detalle' })),
     h('p', { class: 'costo-cifra' }, h('span', { class: 'costo-valor', text: pesos(c.compra) }),
       h('span', { class: 'costo-etiqueta', text: c.enCasa ? `a pagar, sin lo que ya tienes en casa (−${pesos(c.enCasa)})` : 'a pagar, con paquetes enteros' })),
     porPersona ? h('p', { class: 'costo-persona', text: `≈ ${pesos(porPersona)} por persona al día` }) : null,
+    presupuesto ? h('p', { class: `costo-presupuesto ${pasa > 0 ? 'se-pasa' : 'cabe'}`, 'data-fk': 'costo-presupuesto' },
+      pasa > 0 ? `Se pasa ≈ ${pesos(pasa)} de tu presupuesto de ${pesos(presupuesto)}.` : `Cabe en tu presupuesto de ${pesos(presupuesto)}: sobran ≈ ${pesos(-pasa)}.`) : null,
     ahorro ? h('div', { class: 'costo-ahorro', 'data-fk': 'costo-ahorro' },
-      h('p', {}, '¿Muy caro? Con el menú ', h('strong', { text: MODO_NOMBRE[ahorro.modo] }), ` esta semana costaría ≈ ${pesos(ahorro.costo)} (≈ ${pesos(ahorro.ahorro)} menos), con las mismas reglas de salud.`),
+      h('p', {}, ahorro.cabe ? 'Para caber: con el menú ' : '¿Muy caro? Con el menú ', h('strong', { text: MODO_NOMBRE[ahorro.modo] }), ` esta semana costaría ≈ ${pesos(ahorro.costo)} (≈ ${pesos(ahorro.ahorro)} menos), con las mismas reglas de salud.`),
       btn(`Cambiar al menú ${MODO_NOMBRE[ahorro.modo]}`, { onClick: ahorro.aplicar, attrs: { 'data-fk': 'aplicar-mas-barato' } })) : null,
     h('p', { class: 'costo-come', text: compra ? `Se come ≈ ${pesos(c.consumo)} en estos días` : `Se come ≈ ${pesos(c.consumo)} (${pesos(porDia)} por persona al día)` }),
     h('details', { class: 'costo-nota' },

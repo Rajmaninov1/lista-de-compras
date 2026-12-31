@@ -7,6 +7,7 @@ import { perfilDe } from '../data/targets.js';
 import { nutrientesDia } from './nutrition.js';
 import { escalasEnvase } from './envases.js';
 import { acotarKcal } from './portions.js';
+import { umbrales } from './thresholds.js';
 import { DIAS } from './menu.js';
 
 export const UNIDAD = {
@@ -46,6 +47,7 @@ export function filasPersona(v, p, { semana = false } = {}) {
   const pf = perfilDe(p);
   const porClave = new Map();
   for (const n of NUTRIENTS) if (!porClave.has(n.clave) || n.tipo === 'minimo') porClave.set(n.clave, n);
+  const minimos = umbrales(p).min; // «bajo» donde la regla de salud lo marca (no antes)
   const rangos = Object.fromEntries(NUTRIENTS.filter((n) => n.tipo === 'rango').map((n) => [n.clave, n]));
   const filas = [];
   for (const g of GRUPOS_INFORME) {
@@ -65,7 +67,7 @@ export function filasPersona(v, p, { semana = false } = {}) {
         const ul = ulDe(n, pf);
         f.ul = ul ?? null;
         f.metaTxt = `≥ ${redondeo(f.meta)} ${f.unidad}`;
-        if (f.pct < 90) f.estado = 'bajo'; else if (ul && valor > ul) f.estado = 'alto';
+        if (minimos[clave] != null ? valor < minimos[clave] : f.pct < 90) f.estado = 'bajo'; else if (ul && valor > ul) f.estado = 'alto';
         if (r) f.metaTxt += ` · ${r.rango[0]}–${r.rango[1]} % de la energía`;
       } else if (n.tipo === 'rango') {
         f.metaTxt = `${n.rango[0]}–${n.rango[1]} % de la energía`;

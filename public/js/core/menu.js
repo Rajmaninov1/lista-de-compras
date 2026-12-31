@@ -255,7 +255,8 @@ let REPARADOR = null;
 export function setReparador(fn) { REPARADOR = fn; }
 export function diaInicial(dia, modo = MODO) {
   const d = aplicarMenu(defaultDay(dia), dia, MENUS[modo]);
-  return REPARADOR && claveExclusiones() && diaExcluido(d) ? REPARADOR(d, dia, modo) : d;
+  // También un día sin nada excluido: con menos opciones, el generado puede quedar cerca de cumplir sin llegar.
+  return REPARADOR && claveExclusiones() ? REPARADOR(d, dia, modo) : d;
 }
 
 export function semanaInicial(modo = MODO) {

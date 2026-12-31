@@ -18,6 +18,7 @@ import { escalasEnvase } from '../core/envases.js';
 import { vispera, textoVispera } from '../core/preparacion.js';
 import { nutrientesComida, nutrientesDia } from '../core/nutrition.js';
 import { FOOD, SUPLEMENTOS } from '../data/foods.js';
+import { PREPARACION } from '../data/preparacion.js';
 import { etiquetaSemana, diaActual } from '../core/week.js';
 import * as S from '../core/state.js';
 import { insignia, abrirDetalle } from './score-view.js';
@@ -359,14 +360,32 @@ export function renderMenu(app, root) {
       sr(etiquetaSemana(app.state.semana.weekId).replace(/^Semana del /, ''))),
     btn('Compartir menú', { icon: 'share', soloIcono: true, cls: 'btn-icono menu-compartir', onClick: (e) => abrirCompartirMenu(app, { opener: e.currentTarget }), attrs: { 'data-fk': 'compartir-menu' } }),
     insignia(sem.nota, { onClick: (e) => abrirDetalle(app, null, e.currentTarget), fk: 'insignia-semana', label: 'Nota de la semana (los 7 días)', etiqueta: 'Semana', semana: true })));
+  const guia = app.state.prefs.guiaVista ? null : guiaPrimerUso(app);
+  if (guia) root.append(guia);
   root.append(h('div', { class: 'menu-cuerpo' }, tiraDias(app), h('div', { class: 'menu-detalle' }, tarjetaDia(app, app.dia), avisoOmega3(app), renderPanel(app))));
   // Móvil: la primera vez que se abre hoy, la pantalla baja hasta la comida que toca (el desayuno ya se ve).
-  if (!yaFueAhora && app.dia === diaActual(app.now()) && typeof matchMedia === 'function' && matchMedia('(max-width: 1023px)').matches) {
+  // Con la guía de primer uso a la vista, no: se lee primero.
+  if (!guia && !yaFueAhora && app.dia === diaActual(app.now()) && typeof matchMedia === 'function' && matchMedia('(max-width: 1023px)').matches) {
     yaFueAhora = true;
     if (comidaDeLaHora(app, app.dia) !== 'desayuno') requestAnimationFrame(() => root.querySelector('.tarjeta-dia .es-ahora')?.scrollIntoView({ block: 'start' }));
   }
 }
 let yaFueAhora = false;
+
+// Guía de primer uso: tres pasos, hasta que se cierra («Entendido»; queda en las preferencias).
+function guiaPrimerUso(app) {
+  const paso = (n, titulo, texto, extra = null) => h('li', { class: 'guia-paso' },
+    h('span', { class: 'guia-num', 'aria-hidden': 'true', text: String(n) }),
+    h('span', { class: 'guia-texto' }, h('strong', { text: titulo }), h('span', { text: texto }), extra));
+  return h('section', { class: 'guia', 'aria-labelledby': 'guia-titulo', 'data-fk': 'guia' },
+    h('h2', { id: 'guia-titulo', class: 'guia-titulo', text: 'Cómo usar la app' }),
+    h('ol', { class: 'guia-pasos' },
+      paso(1, 'Revisa el menú', 'Cada día cumple las reglas de salud. Toca una comida para cambiar lo que no les guste.'),
+      paso(2, 'Al cocinar, abre Porciones', 'Cuánto preparar, cómo hacerlo y cuánto servir a cada persona.'),
+      paso(3, 'Lleva la lista al mercado', 'Todo lo de la semana, con lo que cuesta.',
+        btn('Ver la lista', { cls: 'btn-enlace', onClick: () => app.irA('lista'), attrs: { 'data-fk': 'guia-lista' } }))),
+    btn('Entendido', { cls: 'btn-primario guia-cerrar', onClick: () => app.commitPrefs('guiaVista', true), attrs: { 'data-fk': 'guia-cerrar' } }));
+}
 
 // ── Hojas de acciones ───────────────────────────────────────────────────
 function abrirAcciones(app, dia, opener) {
@@ -529,9 +548,10 @@ function porcionesTarjetas(day, dia, hogar, c, nombres, detalles) {
   const comen = porPersona.filter(Boolean).length;
   if (!comen) return [h('p', { class: 'porc-vacio', text: `Nadie come el ${COMIDA_NOMBRE[c].toLowerCase()} en casa este día.` })];
   const foods = [...new Set(porPersona.flatMap((l) => (l ? l.map((y) => y.food) : [])))];
-  const fila = (nombre, cant, { gramos = null, sub = null, detalle = null, clase = '' } = {}) => h('li', { class: `porc-fila ${clase}` },
+  const fila = (nombre, cant, { gramos = null, sub = null, detalle = null, clase = '', prep = null } = {}) => h('li', { class: `porc-fila ${clase} ${prep ? 'con-prep' : ''}` },
     h('span', { class: 'porc-alimento' }, nombre, detalle ? h('span', { class: 'alimento-detalle', text: ` ${detalle}` }) : null),
-    h('span', { class: 'porc-cant' }, cant, sub ? h('span', { class: 'cant-peso', text: sub }) : null, gramos ? h('span', { class: 'cant-gramos', text: gramos }) : null));
+    h('span', { class: 'porc-cant' }, cant, sub ? h('span', { class: 'cant-peso', text: sub }) : null, gramos ? h('span', { class: 'cant-gramos', text: gramos }) : null),
+    prep ? h('span', { class: 'porc-prep', text: prep }) : null);
   // Todo en una sola fila de tarjetas: primero «Para cocinar» y luego un plato por persona (o grupo).
   const tarjetas = [];
   // Lo que se usa al cocinar (el aceite) va solo aquí: se reparte con la comida, no por plato.
@@ -542,7 +562,8 @@ function porcionesTarjetas(day, dia, hogar, c, nombres, detalles) {
       h('ul', { class: 'porc-persona' }, foods.map((f) => {
         const food = FOOD[f];
         const xs = porPersona.flatMap((l) => (l ? l.filter((y) => y.food === f) : []));
-        return fila(partesNombre(food).base, cantidadTotal(food, xs, 'crudo'));
+        // Cómo prepararlo: una línea práctica (tiempos de casa) bajo cada alimento.
+        return fila(partesNombre(food).base, cantidadTotal(food, xs, 'crudo'), { prep: PREPARACION[f] ?? null });
       })),
       alCocinar.length ? h('p', { class: 'porc-tarjeta-pie', text: `${unirLista(alCocinar.map((f) => partesNombre(FOOD[f]).base))}: va en la preparación; cada plato lleva su parte.` }) : null));
   }

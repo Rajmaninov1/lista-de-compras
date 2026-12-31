@@ -15,6 +15,8 @@ export const CENA = {
         opt('yogur_griego', 'Yogur griego natural', it('yogur_griego', g(65))),
         // Sin lácteos: agua con proteína vegetal (la proteína de la leche); la bebida de almendras aporta el calcio.
         { ...opt('agua_proteina', 'Agua con proteína vegetal (sin lácteos)', it('proteina_vegetal', g(20))), alternativa: ['lacteos'] },
+        // Sin lácteos ni suplementos: bebida de almendras (sin proteína en polvo).
+        { ...opt('bebida_almendras_base', 'Bebida de almendras (sin lácteos)', it('bebida_almendras', g(40))), alternativa: ['lacteos'] },
       ],
     },
     {
@@ -23,6 +25,8 @@ export const CENA = {
       opciones: [
         opt('proteina_vegetal', 'Proteína vegetal', it('proteina_vegetal', g(33))),
         opt('yogur_griego_extra', 'Yogur griego (porción adicional)', it('yogur_griego', g(150))),
+        // Sin suplementos y sin lácteos: semillas de calabaza (la más proteica del catálogo).
+        { ...opt('semillas_calabaza_prot', 'Semillas de calabaza', it('semillas_calabaza', g(30))), alternativa: ['suplementos'] },
       ],
     },
     {
@@ -34,6 +38,8 @@ export const CENA = {
         opt('bebida_proteica', 'Bebida proteica en polvo', it('bebida_proteica', g(35))),
         // En lugar de la bebida proteica (lleva suero de leche y colágeno de pescado) cuando se excluye.
         { ...opt('proteina_vegetal_extra', 'Proteína vegetal (porción adicional)', it('proteina_vegetal', g(28))), alternativa: ['vegetariano', 'lacteos', 'pescado'] },
+        // Sin frutos secos ni suplementos no queda otro complemento: semillas de calabaza (proteína y zinc).
+        { ...opt('semillas_calabaza_extra', 'Semillas de calabaza (porción adicional)', it('semillas_calabaza', g(19))), alternativa: ['frutos_secos', 'suplementos'] },
       ],
     },
     {

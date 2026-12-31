@@ -16,7 +16,7 @@ import { claveHogar } from './household.js';
 import { reparto } from './portions.js';
 import { claveExclusiones, sinPescado, ALIMENTOS_EXCLUIDOS } from '../data/exclusiones.js';
 
-const PASOS = 10;
+const PASOS = 16;
 
 // Cuánto le falta al día para cumplir las reglas de nutrición (0: cumple), sumando lo que falta de cada
 // regla en proporción, para todas las personas. Las exclusiones no cuentan: se quitan ranura a ranura.
@@ -64,8 +64,17 @@ function candidatos(r, sel) {
   return opcionesDe(r).filter((o) => !o.soloMezcla).map((o) => o.id);
 }
 
+function parDeCambios(ops, dia, hogar, excluir, falta) {
+  const primeros = ops.map((d) => ({ d, f: faltante(d, dia, hogar) })).sort((a, b) => a.f - b.f).slice(0, 12);
+  let best = null;
+  for (const { d } of primeros) {
+    const m = mejor(cambiosDe(d, { conPlato: false, excluir }).map((x) => aplicarCambio(d, x)), dia, hogar);
+    if (m.day && m.falta < falta && (!best || m.falta < best.falta)) best = m;
+  }
+  return best;
+}
+
 export function repararDia(day, dia, hogar) {
-  if (!diaExcluido(day)) return day;
   let d = day;
   for (const c of COMIDAS) {
     for (const r of ranurasDe(c, d)) {
@@ -80,9 +89,14 @@ export function repararDia(day, dia, hogar) {
   const excluir = pescado ? { comida: 'almuerzo', ranura: 'proteina' } : null;
   let falta = faltante(d, dia, hogar);
   for (let i = 0; i < PASOS && falta > 0; i++) {
-    const m = mejor(cambiosDe(d, { conPlato: false, excluir }).map((x) => aplicarCambio(d, x)), dia, hogar);
-    if (!m.day || m.falta >= falta) break;
-    d = m.day; falta = m.falta;
+    const ops = cambiosDe(d, { conPlato: false, excluir }).map((x) => aplicarCambio(d, x));
+    const m = mejor(ops, dia, hogar);
+    if (m.day && m.falta < falta) { d = m.day; falta = m.falta; continue; }
+    // Atascado (ningún cambio solo acerca): se prueban dos cambios a la vez, desde los 12 que menos alejan
+    // (p. ej., cambiar la legumbre para que la proteína pueda pasar a esa legumbre).
+    const dos = parDeCambios(ops, dia, hogar, excluir, falta);
+    if (!dos) break;
+    d = dos.day; falta = dos.falta;
   }
   return d;
 }

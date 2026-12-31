@@ -64,6 +64,8 @@ export function escribirJSON(store, clave, valor) {
 // Devuelve { config, existia } (existia: había un lc:config que se pudo parsear y migrar).
 // «Menú inicial» del hogar (§14.3): ausente, inválido o el retirado «Plan original» → 'variado'.
 export const validarModo = (m) => (MODOS.includes(m) ? m : 'variado');
+// Presupuesto de la semana en pesos (opcional): entre $20.000 y $10.000.000, redondeado a miles.
+export const validarPresupuesto = (v) => { const n = Number(v); return Number.isFinite(n) && n >= 20000 && n <= 10000000 ? Math.round(n / 1000) * 1000 : null; };
 // Menú con el que se armó una semana (las semanas antiguas del «Plan original» pasan a 'variado').
 const validarModoSemana = (m) => (MODOS.includes(m) ? m : 'variado');
 
@@ -71,12 +73,12 @@ export function cargarConfig(store) {
   const { valor } = leerJSON(store, K_CONFIG);
   const m = migrar(valor);
   if (!m) return { config: { version: VERSION, personas: validarHogar(null), menuInicial: 'variado', reparto: { ...REPARTO_DEFECTO }, exclusiones: [] }, existia: false };
-  return { config: { version: VERSION, personas: validarHogar(m.personas), menuInicial: validarModo(m.menuInicial), reparto: validarReparto(m.reparto), exclusiones: validarExclusiones(m.exclusiones), dosCompras: m.dosCompras === true }, existia: true };
+  return { config: { version: VERSION, personas: validarHogar(m.personas), menuInicial: validarModo(m.menuInicial), reparto: validarReparto(m.reparto), exclusiones: validarExclusiones(m.exclusiones), dosCompras: m.dosCompras === true, presupuesto: validarPresupuesto(m.presupuesto) }, existia: true };
 }
 
 // ── Preferencias ────────────────────────────────────────────────────────
 // detalles: gramos exactos, calorías, rótulos y notas técnicas (sin él, la vista sencilla con medidas de cocina).
-export const PREFS_DEF = { bienvenidaVista: false, ocultarComprados: false, modoSuper: false, listaPorTienda: false, detalles: false };
+export const PREFS_DEF = { bienvenidaVista: false, ocultarComprados: false, modoSuper: false, listaPorTienda: false, detalles: false, guiaVista: false };
 // Peso que muestra la tabla de porciones para lo que se cocina: crudo (como la lista) o cocido.
 export const PESOS_PORCIONES = ['crudo', 'cocido'];
 

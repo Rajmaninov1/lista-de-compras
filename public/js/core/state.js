@@ -8,7 +8,7 @@ import { validarReparto } from './portions.js';
 import { diaValido } from './compat.js';
 import { MAX_PERSONAS, nuevoId, validarPerfil, PERFIL_VACIO } from './household.js';
 import { EDADES, EDAD_DEFECTO } from '../data/targets.js';
-import { semanaNueva, MAX_GUARDADAS, LARGO_NOMBRE_GUARDADA } from './storage.js';
+import { semanaNueva, MAX_GUARDADAS, LARGO_NOMBRE_GUARDADA, validarPresupuesto } from './storage.js';
 import { reconciliar } from './shopping.js';
 
 const cloneSemana = (s) => ({
@@ -180,6 +180,10 @@ export function usarGuardada(state, id) {
   });
 }
 
+export function setPresupuesto(state, v) {
+  return { ...state, config: { ...state.config, presupuesto: validarPresupuesto(v) } };
+}
+
 export function setDosCompras(state, v) {
   return { ...state, config: { ...state.config, dosCompras: !!v } };
 }
@@ -265,7 +269,9 @@ const valorPin = (day, k) => { const [c, r] = k.split('.'); return r === 'plato'
 export function setExclusiones(state, lista) {
   const exclusiones = validarExclusiones(lista);
   fijarExclusiones(exclusiones);
-  const config = { ...state.config, exclusiones };
+  // Sin suplementos para todo el hogar: nadie usa creatina.
+  const personas = exclusiones.includes('suplementos') ? state.config.personas.map((p) => (p.suplementos ? { ...p, suplementos: false } : p)) : state.config.personas;
+  const config = { ...state.config, exclusiones, personas };
   return conSemana({ ...state, config }, (s) => {
     for (const d of DIAS) {
       const nuevo = repararDia(s.dias[d], d, config.personas);
@@ -352,6 +358,7 @@ export function importarTexto(state, datos, partes) {
   if (partes.ajustes) {
     config = { ...config, menuInicial: datos.config.menuInicial, reparto: datos.config.reparto, exclusiones: datos.config.exclusiones };
     if (typeof datos.config.dosCompras === 'boolean') config.dosCompras = datos.config.dosCompras;
+    if ('presupuesto' in datos.config) config.presupuesto = validarPresupuesto(datos.config.presupuesto);
   }
   let prefs = { ...state.prefs, bienvenidaVista: true };
   if (partes.prefs) {

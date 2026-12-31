@@ -9,7 +9,7 @@ import { validarExclusiones, EXCLUSION_NOMBRE } from '../data/exclusiones.js';
 import { MODO_NOMBRE } from './menu.js';
 import { validarHogar } from './household.js';
 import { validarReparto } from './portions.js';
-import { VERSION, validarModo, validarPrefs, validarSemana } from './storage.js';
+import { VERSION, validarModo, validarPrefs, validarSemana, validarPresupuesto } from './storage.js';
 
 export const PREFIJO = 'LC2.';
 export const PREFIJO_V1 = 'LC1.'; // códigos sin comprimir de versiones anteriores (se siguen leyendo)
@@ -71,7 +71,7 @@ export function datosExportacion(state) {
       personas: config.personas.map(({ id, nombre, genero, kcal, edad, suplementos, anios, peso, estatura, actividad, objetivo, estado, protPorKg, fuera, excluye }) => ({
         id, nombre, genero, kcal, edad, suplementos, anios, peso, estatura, actividad, objetivo, estado, protPorKg, fuera, excluye,
       })),
-      menuInicial: config.menuInicial, reparto: config.reparto, exclusiones: config.exclusiones, dosCompras: !!config.dosCompras,
+      menuInicial: config.menuInicial, reparto: config.reparto, exclusiones: config.exclusiones, dosCompras: !!config.dosCompras, presupuesto: config.presupuesto ?? null,
     },
     prefs: { ocultarComprados: prefs.ocultarComprados, modoSuper: prefs.modoSuper, pesoPorciones: prefs.pesoPorciones, listaPorTienda: prefs.listaPorTienda, detalles: prefs.detalles },
     semana: { weekId: semana.weekId, menuInicial: semana.menuInicial, menus: semana.menus, dias: semana.dias, fijadas: semana.fijadas, descartadas: semana.descartadas },
@@ -125,6 +125,7 @@ export async function leerTexto(texto, wid) {
     exclusiones: validarExclusiones(d.config.exclusiones),
     // Los códigos de versiones anteriores no traen «Dividir en dos compras»: entonces no se cambia.
     ...(typeof d.config.dosCompras === 'boolean' ? { dosCompras: d.config.dosCompras } : {}),
+    ...('presupuesto' in d.config ? { presupuesto: validarPresupuesto(d.config.presupuesto) } : {}),
   };
   // Solo las preferencias que trae el código: las que falten (códigos anteriores) no se apagan al importar.
   const leidas = validarPrefs(d.prefs);

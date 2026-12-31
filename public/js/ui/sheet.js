@@ -75,6 +75,8 @@ export function abrirHoja(build, opts = {}) {
   const cerrar = h('button', { type: 'button', class: 'btn btn-icono', 'aria-label': 'Cerrar', title: 'Cerrar', onclick: () => cerrarHoja() }, icon('close'));
   cabecera.append(acciones, cerrar);
   const cuerpo = h('div', { class: 'hoja-cuerpo' });
+  // append del DOM escribe «null» por un hueco opcional (cond ? nodo : null): aquí los huecos se saltan.
+  cuerpo.append = (...xs) => Element.prototype.append.apply(cuerpo, xs.flat(Infinity).filter((x) => x !== null && x !== undefined && x !== false));
   const pie = h('div', { class: 'hoja-pie' });
   const panel = h('div', { class: `hoja ${opts.clase || ''}`.trim(), role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': tituloId }, cabecera, cuerpo, pie, live);
   const abiertaEn = performance.now();

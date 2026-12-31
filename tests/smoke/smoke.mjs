@@ -929,7 +929,7 @@ try {
     await dialogo(pb).getByPlaceholder('Nombre (opcional)').blur();
     await pb.keyboard.press('Escape');
     await dialogo(pb).waitFor({ state: 'hidden' });
-    await pb.locator('.persona-fila', { hasText: 'Ana' }).waitFor();
+    await pb.locator('.persona-fila:not(.fila-ajuste)', { hasText: 'Ana' }).waitFor();
     await pb.locator('[data-fk="fila-menu"]').click();
     await dialogo(pb).locator('[data-fk="modo-muy_economico"]').click();
     assert.equal(await dialogo(pb).locator('[data-fk="aplicar-menu"]').count(), 0, 'en la bienvenida se aplica sin botón');
@@ -946,6 +946,44 @@ try {
     assert.equal(await pb.getByRole('heading', { name: '¿Quiénes comen en casa?' }).count(), 0);
     await cb.close();
     paso('bienvenida: «Somos 2», detalle de la persona en una hoja y menú inicial aplicado a esta semana');
+  }
+
+  // Guía de primer uso, presupuesto, menores sin polvos, cómo prepararlo y «Compartir» sin «null»
+  {
+    const { ctx: cg, page: pg } = await nuevaPagina();
+    await pg.goto(URL);
+    await pg.getByRole('button', { name: 'Ver el menú' }).click();
+    await pg.locator('[data-fk="guia"]').waitFor();
+    await pg.locator('[data-fk="guia-cerrar"]').click();
+    assert.equal(await pg.locator('[data-fk="guia"]').count(), 0);
+    assert.equal(await pg.evaluate(() => window.__lcApp.state.prefs.guiaVista), true);
+    // Una niña de 6 años: su cena sin polvos, con la nota en el menú
+    await pg.evaluate(async () => { const S = await import('/js/core/state.js'); const a = window.__lcApp; const id = a.state.config.personas[3].id; a.commit((st) => S.actualizarPersona(st, id, { anios: 6, nombre: 'Sofía' }), 'edad'); });
+    await pg.locator('.tarjeta-dia', { hasText: 'Sofía: yogur griego' }).waitFor();
+    assert.deepEqual(await pg.evaluate(() => window.__lcApp.state.config.personas[3].excluye), ['suplementos']);
+    // Porciones: la línea de cómo prepararlo en «Para cocinar»
+    await pg.locator('[data-fk^="porciones"]').first().click();
+    await dialogo(pg).getByText('Almuerzo', { exact: true }).first().click();
+    assert.ok((await dialogo(pg).locator('.porc-cocinar .porc-prep').count()) > 0);
+    await pg.keyboard.press('Escape');
+    // Presupuesto: elige el menú más variado que cabe; la lista dice si cabe
+    await pg.locator('[data-fk="nav-ajustes"]').click();
+    await pg.locator('[data-fk="fila-presupuesto"]').click();
+    await dialogo(pg).locator('[data-fk="presupuesto-input"]').fill('100');
+    await dialogo(pg).locator('[data-fk="presupuesto-guardar"]').click();
+    await dialogo(pg).locator('.mensaje-linea', { hasText: 'de $20.000 en adelante' }).waitFor();
+    await dialogo(pg).locator('[data-fk="presupuesto-input"]').fill('5.000.000');
+    await dialogo(pg).locator('[data-fk="presupuesto-guardar"]').click();
+    await pg.waitForFunction(() => window.__lcApp.state.config.presupuesto === 5000000);
+    assert.equal(await pg.evaluate(() => window.__lcApp.state.config.menuInicial), 'variado');
+    await pg.keyboard.press('Escape');
+    await pg.locator('[data-fk="nav-lista"]').click();
+    assert.match(await pg.locator('[data-fk="costo-presupuesto"]').textContent(), /^Cabe en tu presupuesto de \$5\.000\.000/);
+    await pg.locator('[data-fk="compartir"]').first().click();
+    assert.ok(!(await dialogo(pg).textContent()).includes('null'));
+    await pg.keyboard.press('Escape');
+    await cg.close();
+    paso('guía de primer uso, menores sin polvos, cómo prepararlo, presupuesto y «Compartir» sin «null»');
   }
 
   // Almacenamiento lleno: el aviso de que no se guarda no lo tapa el del cambio

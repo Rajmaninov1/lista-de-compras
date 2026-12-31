@@ -20,7 +20,9 @@ import { seccionExportarImportar } from './config-share-view.js';
 import { SUPLEMENTOS } from '../data/foods.js';
 import { PRODUCTOS } from '../data/purchase.js';
 import { etiquetaSemana } from '../core/week.js';
-import { MAX_GUARDADAS, LARGO_NOMBRE_GUARDADA } from '../core/storage.js';
+import { MAX_GUARDADAS, LARGO_NOMBRE_GUARDADA, validarPresupuesto } from '../core/storage.js';
+import { pesos } from '../core/costs.js';
+import { costoPorModo, modoQueCabe, MODOS_POR_VARIEDAD } from '../core/presupuesto.js';
 
 const mensajes = new Map(); // id persona → mensaje en línea de kcal
 const stepper = new Map(); // id persona → { timer, base, entryId }
@@ -203,16 +205,33 @@ export function tarjetaPersona(ctx, p, i, total) {
     calc),
     seccionExcluye(p, i, actualizar),
     seccionFuera(p, i, actualizar),
-    h('label', { class: 'interruptor' },
-      h('input', {
-        type: 'checkbox', role: 'switch', checked: p.suplementos, 'data-fk': `sup-${p.id}`, disabled: esMenor(p),
-        onchange: (e) => actualizar({ suplementos: e.target.checked }, `${nombreDe(p, i)} · creatina`, `Creatina de ${nombreDe(p, i)}: ${e.target.checked ? 'sí' : 'no'}`),
-      }),
-      h('span', { text: 'Uso de creatina' })),
-    h('p', { class: 'nota-campo nota-creatina', text: esMenor(p) ? 'No se usa en menores de 18 años.' : `${num(SUPLEMENTOS[0].gramosDia)} g al día, solo si la persona la usa o se la recomendaron (no hace falta para comer sano). Aparece en las porciones y en la lista (frasco de 300 g${PRODUCTOS.creatina?.precio ? `, ~${PRODUCTOS.creatina.precio}` : ''}; dura ~${Math.floor(300 / (SUPLEMENTOS[0].gramosDia * 7))} semanas por persona).` }),
+    seccionDeporte(p, i, actualizar),
     ctx.duplicar || ctx.quitar ? h('div', { class: 'persona-acciones' },
       ctx.duplicar ? btn('Duplicar', { icon: 'copy', onClick: () => ctx.duplicar(p, i), attrs: { disabled: total >= MAX_PERSONAS, 'data-fk': `duplicar-${p.id}`, 'aria-label': `Duplicar a ${nombreDe(p, i)}` } }) : null,
       ctx.quitar ? btn('Quitar del hogar', { cls: 'btn-peligro', onClick: () => ctx.quitar(p, i), attrs: { disabled: total <= 1, 'data-fk': `quitar-${p.id}`, 'aria-label': `Quitar a ${nombreDe(p, i)} del hogar` } }) : null) : null);
+}
+
+// Deporte y suplementos, plegado: la creatina (y cuándo no se usa). Quien no entrena no necesita abrirlo;
+// la proteína por kg de peso está en «Calcular calorías y proteína».
+const deporteAbierto = new Set();
+function seccionDeporte(p, i, actualizar) {
+  const sinSup = esMenor(p) || (p.excluye ?? []).includes('suplementos') || exclusionesHogar().includes('suplementos');
+  const motivo = esMenor(p) ? 'No se usa en menores de 18 años.' : 'No se usa con «Sin suplementos».';
+  return h('details', {
+    class: 'calculadora deporte', open: deporteAbierto.has(p.id),
+    ontoggle: (e) => { if (e.target.open) deporteAbierto.add(p.id); else deporteAbierto.delete(p.id); },
+  },
+  h('summary', { 'data-fk': `deporte-${p.id}` }, h('span', { class: 'plegable-titulo' }, h('span', { class: 'plegable-nombre', text: 'Deporte y suplementos' }),
+    h('span', { class: 'plegable-resumen', text: [p.protPorKg ? `Entrena (proteína ${String(p.protPorKg).replace('.', ',')} g/kg)` : null, p.suplementos ? 'Creatina 3 g al día' : null].filter(Boolean).join(' · ') || 'Solo si entrena o usa creatina' }))),
+  h('div', { class: 'plegable-cuerpo' },
+    h('p', { class: 'nota-campo', text: 'Para comer sano no hace falta nada de esto. Si entrena, la proteína por kg de peso se pone en «Calcular calorías y proteína».' }),
+    h('label', { class: 'interruptor' },
+      h('input', {
+        type: 'checkbox', role: 'switch', checked: p.suplementos, 'data-fk': `sup-${p.id}`, disabled: sinSup,
+        onchange: (e) => actualizar({ suplementos: e.target.checked }, `${nombreDe(p, i)} · creatina`, `Creatina de ${nombreDe(p, i)}: ${e.target.checked ? 'sí' : 'no'}`),
+      }),
+      h('span', { text: 'Uso de creatina' })),
+    h('p', { class: 'nota-campo nota-creatina', text: sinSup ? motivo : `${num(SUPLEMENTOS[0].gramosDia)} g al día, solo si la persona la usa o se la recomendaron (no hace falta para comer sano). Aparece en las porciones y en la lista (frasco de 300 g${PRODUCTOS.creatina?.precio ? `, ~${PRODUCTOS.creatina.precio}` : ''}; dura ~${Math.floor(300 / (SUPLEMENTOS[0].gramosDia * 7))} semanas por persona).` })));
 }
 
 // Alimentos que no come esta persona: el menú sigue siendo el del hogar y solo a ella se le cambia lo que
@@ -223,7 +242,10 @@ const AYUDA_EXCLUYE = {
   lacteos: 'La leche y el yogur de la cena pasan a agua con proteína vegetal; el queso del desayuno, a huevos o fríjoles.',
   huevo: 'Los huevos del desayuno pasan a fríjoles o queso.',
   vegetariano: 'Sin carne ni pescado; con huevo y lácteos. La proteína del almuerzo pasa a lentejas, fríjoles, garbanzos o huevo.',
+  frutos_secos: 'El maní y las almendras del desayuno pasan a semillas; la granola (suele llevarlos), a avena; la bebida de almendras, a otra.',
+  suplementos: 'Los polvos de proteína de la cena pasan a yogur griego y bebida de almendras (o semillas). Sin creatina.',
 };
+const MENOR_SIN_SUPLEMENTOS = 'Siempre en menores de 18 años: a los niños no se les dan polvos de proteína ni creatina. Su cena lleva yogur griego en su lugar.';
 function seccionExcluye(p, i, actualizar) {
   const hogar = exclusionesHogar();
   const actual = p.excluye ?? [];
@@ -246,13 +268,14 @@ function seccionExcluye(p, i, actualizar) {
     h('p', { class: 'nota-campo', text: 'El menú del hogar no cambia: solo a esta persona se le reemplaza lo que no come por lo más parecido. El menú y las porciones muestran cada cambio.' }),
     h('ul', { class: 'opciones-lista' }, EXCLUSIONES.map((e) => {
       const delHogar = hogar.includes(e);
+      const fija = e === 'suplementos' && esMenor(p);
       const idDet = uid('ex');
       return h('li', {}, h('button', {
         type: 'button', class: 'opcion-fila opcion-interruptor', role: 'switch', 'aria-checked': String(delHogar || actual.includes(e)),
-        'aria-describedby': idDet, disabled: delHogar, 'data-fk': `excluye-${p.id}-${e}`, onclick: () => alternar(e),
+        'aria-describedby': idDet, disabled: delHogar || fija, 'data-fk': `excluye-${p.id}-${e}`, onclick: () => alternar(e),
       },
       h('span', { class: 'opcion-texto' }, h('span', { class: 'opcion-nombre', text: EXCLUSION_NOMBRE[e] }),
-        h('span', { class: 'opcion-detalle', id: idDet, text: delHogar ? 'Ya no se come en todo el hogar (Ajustes → No se come en todo el hogar).' : AYUDA_EXCLUYE[e] })),
+        h('span', { class: 'opcion-detalle', id: idDet, text: delHogar ? 'Ya no se come en todo el hogar (Ajustes → No se come en todo el hogar).' : fija ? MENOR_SIN_SUPLEMENTOS : AYUDA_EXCLUYE[e] })),
       h('span', { class: 'switch-marca', 'aria-hidden': 'true' })));
     }))));
 }
@@ -315,7 +338,7 @@ export function textoDias(ds) {
 }
 function extrasPersona(p) {
   const fuera = COMIDAS.filter((c) => p.fuera?.[c]?.length).map((c) => `${COMIDA_NOMBRE[c].toLowerCase()} fuera ${textoDias(p.fuera[c])}`);
-  const t = [p.estado ? ESTADO_CORTO[p.estado] : null, ...(p.excluye ?? []).map((e) => EXCLUSION_NOMBRE[e].toLowerCase()), p.protPorKg ? 'entrena' : null, ...fuera, p.suplementos ? 'creatina' : null].filter(Boolean).join(' · ');
+  const t = [p.estado ? ESTADO_CORTO[p.estado] : null, ...(p.excluye ?? []).filter((e) => !(e === 'suplementos' && esMenor(p))).map((e) => EXCLUSION_NOMBRE[e].toLowerCase()), p.protPorKg ? 'entrena' : null, ...fuera, p.suplementos ? 'creatina' : null].filter(Boolean).join(' · ');
   return t ? t.charAt(0).toUpperCase() + t.slice(1) : '';
 }
 const inicial = (p, i) => (p.nombre.trim() ? p.nombre.trim().charAt(0).toUpperCase() : String(i + 1));
@@ -395,7 +418,7 @@ let enBienvenida = false;
 // Personas del hogar y filas de ajustes, con el detalle en una hoja (móvil) o a la derecha (escritorio).
 // La usan Ajustes y la bienvenida. filas: ajustes de «Menú y comidas»; trasPersonas y final: lo que
 // va tras la lista de personas y al final del índice.
-export function vistaHogar(app, { filas = ['exclusiones', 'menu', 'guardadas', 'reparto', 'vista'], trasPersonas = null, final = null, bienvenida = false } = {}) {
+export function vistaHogar(app, { filas = ['exclusiones', 'menu', 'presupuesto', 'guardadas', 'reparto', 'vista'], trasPersonas = null, final = null, bienvenida = false } = {}) {
   enBienvenida = bienvenida;
   refrescarAjustes = () => app.render();
   const personas = app.hogar();
@@ -497,6 +520,8 @@ const AJUSTES = {
       return [hogar, ...pers].join(' · ');
     } },
   menu: { titulo: 'Menú inicial', icono: 'plate', panel: panelMenuInicial, valor: (st) => `${MODO_NOMBRE[st.config.menuInicial]} · ${MODO_CORTO[st.config.menuInicial]}` },
+  presupuesto: { titulo: 'Presupuesto de la semana', icono: 'cart', panel: panelPresupuesto,
+    valor: (st) => (st.config.presupuesto ? `Hasta ${pesos(st.config.presupuesto)} a la semana` : '¿Cuánto puedes gastar a la semana? (opcional)') },
   guardadas: { titulo: 'Semanas guardadas', icono: 'copy', panel: panelGuardadas,
     valor: (st) => { const n = st.guardadas?.length ?? 0; return n ? `${n} ${n === 1 ? 'guardada' : 'guardadas'}: ${st.guardadas.map((g) => g.nombre).join(', ')}` : 'Guarda una semana que le guste al hogar para repetirla'; } },
   reparto: { titulo: 'Reparto de las comidas', icono: 'pie', panel: panelReparto,
@@ -641,6 +666,8 @@ const AYUDA_EXCLUSION = {
   lacteos: 'La cena se prepara con agua y proteína vegetal; la bebida de almendras aporta el calcio.',
   huevo: 'El desayuno usa queso o fríjoles (calentado).',
   vegetariano: 'Sin carne ni pescado; con huevo y lácteos. El almuerzo puede llevar legumbre como proteína.',
+  frutos_secos: 'Sin maní, almendras, granola ni bebida de almendras (alergia frecuente en niños). El desayuno usa semillas y la cena, avena.',
+  suplementos: 'Sin polvos de proteína ni creatina: la cena usa yogur griego. La semana cuesta más (de 10 a 35 % según el menú inicial). Con «Sin lácteos» a la vez, la cena usa bebida de almendras y semillas de calabaza, cuesta aún más y algún día puede quedar por revisar.',
 };
 
 // Opción con nombre y explicación siempre visibles (tarjeta para elegir una, o interruptor).
@@ -683,6 +710,50 @@ function panelVista(app) {
     h('ul', { class: 'opciones-lista' },
       opcionFila({ fk: 'vista-sencilla', nombre: 'Sencilla', detalle: 'Tazas, cucharadas y palmas, y el menú como platos. Toca una cantidad para ver los gramos.', pulsada: !det, onClick: () => elegir(false) }),
       opcionFila({ fk: 'vista-detalles', nombre: 'Con detalles', detalle: 'Gramos exactos, calorías por persona y comida, rótulos del menú y notas técnicas de la lista.', pulsada: det, onClick: () => elegir(true) })));
+}
+
+// Presupuesto de la semana: con él se elige el menú inicial más variado que cabe, y la tarjeta de costo
+// de la lista dice si la semana cabe. Las cuentas de cada menú: core/presupuesto.js.
+function panelPresupuesto(app) {
+  const st = app.state;
+  const actual = st.config.presupuesto;
+  const costos = costoPorModo(st);
+  const iid = uid('pres'); const mid = uid('pres-msg');
+  const msg = h('p', { id: mid, class: 'mensaje-linea', 'aria-live': 'polite' });
+  const input = h('input', {
+    id: iid, type: 'text', inputmode: 'numeric', autocomplete: 'off', class: 'presupuesto-input', 'data-fk': 'presupuesto-input',
+    value: actual ? pesos(actual).slice(1) : '', placeholder: 'Por ejemplo, 400.000', 'aria-describedby': mid,
+    onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); guardar(); } },
+  });
+  const guardar = () => {
+    const v = validarPresupuesto(input.value.replace(/\D/g, ''));
+    if (!v) { msg.textContent = 'Escribe una cifra en pesos, de $20.000 en adelante.'; input.focus(); return; }
+    const m = modoQueCabe(costos, v);
+    const cambia = m && m !== st.config.menuInicial;
+    const aviso = !m ? `Presupuesto: ${pesos(v)}. Ningún menú cabe; el más barato cuesta ≈ ${pesos(costos.muy_economico)}`
+      : cambia ? `Presupuesto: ${pesos(v)}. Menú ${MODO_NOMBRE[m]}, el más variado que cabe${enBienvenida ? '' : ' (desde la próxima semana)'}`
+        : `Presupuesto: ${pesos(v)}`;
+    app.commit((s0) => {
+      let x = S.setPresupuesto(s0, v);
+      if (cambia) { x = S.setMenuInicial(x, m); if (enBienvenida) x = S.aplicarMenuInicial(x); }
+      return x;
+    }, 'Presupuesto de la semana', {
+      aviso, accion: (prev, next) => (cambia && !enBienvenida && S.puedeAplicarMenu(next) ? { texto: 'Aplicar a esta semana', fn: () => aplicarMenuASemana(app) } : null),
+    });
+  };
+  const m = actual ? modoQueCabe(costos, actual) : null;
+  return h('div', { class: 'panel-ajuste panel-presupuesto' },
+    h('p', { class: 'ayuda', text: 'Opcional. Con él se elige el menú más variado que cabe, y la lista te dice si la semana cabe o cuánto se pasa.' }),
+    h('label', { for: iid, class: 'campo-etiqueta', text: '¿Cuánto puedes gastar a la semana? (pesos)' }),
+    h('div', { class: 'presupuesto-control' }, input,
+      btn('Guardar', { cls: 'btn-primario', onClick: guardar, attrs: { 'data-fk': 'presupuesto-guardar' } }),
+      actual ? btn('Quitar', { onClick: () => app.commit((x) => S.setPresupuesto(x, null), 'Quitar presupuesto', { aviso: 'Presupuesto quitado' }), attrs: { 'data-fk': 'presupuesto-quitar' } }) : null),
+    msg,
+    h('p', { class: 'campo-etiqueta', text: 'Cuánto cuesta esta semana con cada menú (paquetes enteros):' }),
+    h('ul', { class: 'presupuesto-modos' }, MODOS_POR_VARIEDAD.map((x) => h('li', { class: actual && costos[x] <= actual ? 'cabe' : '' },
+      h('span', { text: MODO_NOMBRE[x] }), h('span', { class: 'presupuesto-cifra', text: `≈ ${pesos(costos[x])}` }),
+      actual ? h('span', { class: 'presupuesto-estado', text: costos[x] <= actual ? (x === m ? 'Cabe: el más variado' : 'Cabe') : 'No cabe' }) : null))),
+    actual && !m ? h('p', { class: 'ayuda', text: 'Ningún menú cabe. Lo que más pesa en la cuenta son la carne, el pescado y el yogur griego. Las comidas que alguien hace fuera de casa (en su ficha) no se compran.' }) : null);
 }
 
 function panelMenuInicial(app) {

@@ -236,6 +236,17 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .tabla-nutrientes .nutr-sub, .tabla-nutrientes .nutr-estado { display: block; font-size: 0.75rem; color: var(--muted); }
 .tabla-nutrientes .nutr-bajo .nutr-estado, .tabla-nutrientes .nutr-alto .nutr-estado { color: var(--danger, #b3261e); font-weight: 600; }
 .costo-persona { margin: 0; font-size: 0.85rem; color: var(--muted); }
+.costo-presupuesto { margin: 0.4rem 0 0; font-size: 0.9rem; font-weight: 600; }
+.costo-presupuesto.cabe { color: var(--primary); }
+.costo-presupuesto.se-pasa, .costo-pasa { color: var(--warn-text); }
+.costo-presupuesto.se-pasa { background: var(--warn-bg); padding: 0.4rem 0.6rem; border-radius: 8px; }
+.presupuesto-control { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.25rem 0; }
+.presupuesto-input { flex: 1 1 10rem; min-width: 0; font-size: 1rem; padding: 0.55rem 0.7rem; border: 1px solid var(--control-border); border-radius: 8px; background: var(--surface); color: var(--text); font-variant-numeric: tabular-nums; }
+.presupuesto-modos { list-style: none; margin: 0.25rem 0 0; padding: 0; }
+.presupuesto-modos li { display: grid; grid-template-columns: 1fr auto auto; gap: 0.75rem; align-items: baseline; padding: 0.45rem 0; border-top: 1px solid var(--border); }
+.presupuesto-cifra { font-variant-numeric: tabular-nums; text-align: right; }
+.presupuesto-estado { color: var(--muted); font-size: 0.85rem; min-width: 7.5rem; text-align: right; }
+.presupuesto-modos li.cabe .presupuesto-estado { color: var(--primary); font-weight: 600; }
 .costo-ahorro { margin: 0.75rem 0; padding: 0.75rem; border-radius: var(--radius, 12px); background: var(--surface-2, var(--bg)); display: grid; gap: 0.5rem; justify-items: start; }
 .costo-ahorro p { margin: 0; font-size: 0.85rem; }
 .nota-palabras { margin: 0.5rem 0 0.25rem; font-size: 0.85rem; color: var(--muted); }
@@ -557,6 +568,7 @@ body.modo-super .item-fila input { width: 2rem; height: 2rem; }
 }
 .kcal-fila { display: flex; flex-direction: column; gap: 0.25rem; }
 .kcal-label { font-weight: 600; }
+.panel-presupuesto .campo-etiqueta { display: block; font-weight: 600; margin: 0.75rem 0 0.25rem; }
 .kcal-control .btn { flex: none; }
 .kcal-control { display: flex; align-items: center; gap: 0.5rem; }
 .atajos { display: flex; gap: 0.5rem; flex-wrap: wrap; }
@@ -855,7 +867,7 @@ body.modo-super .progreso progress { display: none; }
 .categoria-costo { font-weight: 600; font-variant-numeric: tabular-nums; }
 .item-textos { flex: 1; gap: 0.1rem; }
 .item-cabeza { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; }
-.item-costo { flex: none; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.85rem; font-weight: 600; }
+.item-costo { flex: none; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.85rem; font-weight: 600; white-space: nowrap; }
 .item .item-cant { color: var(--text); font-size: 1rem; }
 .item-notas { color: var(--muted); font-size: 0.85rem; line-height: 1.35; }
 .item.marcado .item-cant, .item.marcado .item-costo { color: var(--muted); }
@@ -1063,6 +1075,8 @@ body.sencillo .fila-etiqueta { display: none; }
 .porc-tarjeta .porc-persona { border: 0; border-radius: 0; max-width: none; }
 .porc-tarjeta .porc-fila { padding: 0.35rem 0; font-size: 1rem; background: none; }
 .porc-tarjeta .porc-fila + .porc-fila { border-top: 1px solid var(--border); }
+.porc-fila.con-prep { flex-wrap: wrap; row-gap: 0.15rem; }
+.porc-prep { flex: 1 1 100%; color: var(--muted); font-size: 0.85rem; line-height: 1.35; }
 /* Gramos de cada medida: al tocar una cantidad (los lectores de pantalla los leen siempre). */
 .cant-gramos { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .mostrar-gramos .cant-gramos { position: static; width: auto; height: auto; clip: auto; display: block; color: var(--muted); font-size: 0.75rem; font-weight: 400; }
@@ -1253,3 +1267,15 @@ body.sencillo .fila-etiqueta { display: none; }
   .item-ficha { position: relative; }
   .item-ficha::after { content: ''; position: absolute; inset: -6px 0; }
 }
+
+/* Guía de primer uso (menú) */
+.guia { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; margin: 0 0 1rem; }
+.guia-titulo { margin: 0 0 0.6rem; font-size: 1.05rem; }
+.guia-pasos { list-style: none; margin: 0 0 0.9rem; padding: 0; display: grid; gap: 0.75rem; }
+@media (min-width: 900px) { .guia-pasos { grid-template-columns: repeat(3, 1fr); } }
+.guia-paso { display: flex; gap: 0.65rem; align-items: flex-start; }
+.guia-num { flex: none; width: 1.75rem; height: 1.75rem; border-radius: 50%; display: grid; place-items: center; background: var(--primary); color: var(--primary-text); font-weight: 700; font-size: 0.9rem; }
+.guia-texto { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.92rem; color: var(--muted); }
+.guia-texto strong { color: var(--text); font-size: 1rem; }
+.guia-texto .btn-enlace { align-self: flex-start; padding-left: 0; }
+@media print { .guia { display: none; } }

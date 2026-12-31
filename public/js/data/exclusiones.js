@@ -1,9 +1,11 @@
-// Alimentos que el hogar no come (Ajustes): sin pescado, sin lácteos, sin huevo o vegetariano (sin carne
-// ni pescado; con huevo y lácteos). Una opción con algún alimento excluido no se ofrece ni se elige; el
+// Alimentos que el hogar no come (Ajustes): sin pescado, sin lácteos, sin huevo, vegetariano (sin carne
+// ni pescado; con huevo y lácteos), sin maní ni frutos secos (alergia frecuente en niños; la granola suele
+// llevarlos) y sin suplementos (los polvos de proteína; también apaga la creatina). Los menores de 18 años
+// van siempre sin suplementos (household.js). Una opción con algún alimento excluido no se ofrece ni se elige; el
 // menú inicial se repara (core/exclusiones.js). Estado del módulo, como el reparto de las porciones.
 
-export const EXCLUSIONES = ['pescado', 'lacteos', 'huevo', 'vegetariano'];
-export const EXCLUSION_NOMBRE = { pescado: 'Sin pescado', lacteos: 'Sin lácteos', huevo: 'Sin huevo', vegetariano: 'Vegetariano' };
+export const EXCLUSIONES = ['pescado', 'lacteos', 'huevo', 'vegetariano', 'frutos_secos', 'suplementos'];
+export const EXCLUSION_NOMBRE = { pescado: 'Sin pescado', lacteos: 'Sin lácteos', huevo: 'Sin huevo', vegetariano: 'Vegetariano', frutos_secos: 'Sin maní ni frutos secos', suplementos: 'Sin suplementos' };
 
 const PESCADOS = ['sardinas', 'atun', 'salmon', 'tilapia', 'trucha'];
 // La bebida proteica lleva suero de leche y colágeno de pescado.
@@ -12,6 +14,8 @@ export const ALIMENTOS_EXCLUIDOS = {
   lacteos: ['leche', 'yogur_griego', 'queso_campesino', 'bebida_proteica'],
   huevo: ['huevo'],
   vegetariano: ['pechuga', 'pernil', 'cerdo', 'res', ...PESCADOS, 'bebida_proteica'],
+  frutos_secos: ['almendras', 'mani', 'bebida_almendras', 'granola'],
+  suplementos: ['proteina_vegetal', 'bebida_proteica'],
 };
 
 let ACTIVAS = Object.freeze([]);

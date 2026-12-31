@@ -96,9 +96,12 @@ export function validarPerfil(p, genero) {
   const base = { anios, edad, peso, estatura, actividad, estado };
   const objetivo = OBJETIVOS.includes(p.objetivo) && admiteObjetivo({ genero, ...base }) ? p.objetivo : 'mantener';
   const protPorKg = PROT_POR_KG.includes(p.protPorKg) ? p.protPorKg : null;
-  // La creatina no se usa en menores de 18 años: se apaga al poner una edad menor.
-  const sinCreatina = MENORES.includes(edad) && p.suplementos ? { suplementos: false } : {};
-  return { ...base, objetivo, protPorKg, fuera: validarFuera(p.fuera), excluye: validarExclusiones(p.excluye), ...sinCreatina };
+  // Los menores de 18 años van sin suplementos: ni creatina ni polvos de proteína (su cena lleva yogur o
+  // semillas en su lugar, persona-dia.js). Quien marca «Sin suplementos» tampoco usa creatina.
+  const menor = MENORES.includes(edad);
+  const excluye = validarExclusiones(menor ? [...(p.excluye ?? []), 'suplementos'] : p.excluye);
+  const sinCreatina = (menor || excluye.includes('suplementos')) && p.suplementos ? { suplementos: false } : {};
+  return { ...base, objetivo, protPorKg, fuera: validarFuera(p.fuera), excluye, ...sinCreatina };
 }
 
 export function validarHogar(personas) {

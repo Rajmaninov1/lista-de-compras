@@ -26,7 +26,7 @@ test('sin exclusiones, las alternativas no se ofrecen', async () => {
 
 test('con exclusiones, lo excluido no se ofrece y aparecen sus alternativas', async () => {
   setExclusiones(['lacteos', 'vegetariano']);
-  assert.deepEqual(cambiosRanura(ranura('cena', 'base'), 'leche'), ['agua_proteina']);
+  assert.deepEqual(cambiosRanura(ranura('cena', 'base'), 'leche'), ['agua_proteina', 'bebida_almendras_base']);
   const prot = cambiosRanura(ranura('almuerzo', 'proteina'), 'huevo');
   assert.ok(!prot.some((x) => ['pechuga', 'salmon', 'res'].includes(x)));
   assert.ok(prot.includes('lentejas_proteina'));
@@ -36,7 +36,7 @@ test('con exclusiones, lo excluido no se ofrece y aparecen sus alternativas', as
 
 test('el menú inicial se repara: nada excluido y cada día cumple', async () => {
   setHogarExclusiones(hogar);
-  for (const ex of [['pescado'], ['lacteos'], ['huevo'], ['vegetariano'], ['lacteos', 'huevo']]) {
+  for (const ex of [['pescado'], ['lacteos'], ['huevo'], ['vegetariano'], ['lacteos', 'huevo'], ['frutos_secos'], ['suplementos'], ['suplementos', 'frutos_secos'], ['suplementos', 'vegetariano']]) {
     setExclusiones(ex);
     const prohibidos = new Set(ex.flatMap((e) => ALIMENTOS_EXCLUIDOS[e]));
     const s = semanaInicial('variado');
@@ -74,4 +74,33 @@ test('las exclusiones viajan en la exportación', async () => {
   assert.ok(l.ok);
   assert.deepEqual(l.config.exclusiones, ['pescado', 'huevo']);
   assert.match(l.resumenes.ajustes, /sin pescado, sin huevo/);
+});
+
+test('menores de 18 años: sin polvos de proteína ni creatina; su cena lleva yogur y cumple las reglas', async () => {
+  const { diaDePersona } = await import('../public/js/core/persona-dia.js');
+  const { porcionesComida } = await import('../public/js/core/portions.js');
+  setExclusiones([]);
+  const h = validarHogar([{ genero: 'H', kcal: 2200, suplementos: true }, { genero: 'M', kcal: 1450, anios: 6, suplementos: true }]);
+  assert.equal(h[0].suplementos, true);
+  assert.deepEqual(h[0].excluye, []);
+  assert.deepEqual(h[1].excluye, ['suplementos']);
+  assert.equal(h[1].suplementos, false);
+  const s = semanaInicial('variado');
+  for (const d of DIAS) {
+    const cena = porcionesComida('cena', s[d], d, h[1]).map((x) => x.food);
+    assert.ok(!cena.some((f) => ALIMENTOS_EXCLUIDOS.suplementos.includes(f)), `${d}: ${cena}`);
+    assert.ok(cena.includes('yogur_griego'), `${d}: ${cena}`);
+    assert.ok(diaDePersona(s[d], d, h[1]).cambios.length > 0);
+    assert.ok(diaValido(s[d], d, h), d);
+  }
+  // Los adultos siguen con su menú (y sus polvos).
+  assert.ok(porcionesComida('cena', s.lun, 'lun', h[0]).some((x) => x.food === 'proteina_vegetal'));
+});
+
+test('sin suplementos para el hogar apaga la creatina de todos', () => {
+  const st = estado();
+  st.config.personas = validarHogar([{ genero: 'H', kcal: 2200, suplementos: true }, { genero: 'M', kcal: 1600, suplementos: false }]);
+  const r = setExclusionesEstado(st, ['suplementos']);
+  assert.ok(r.config.personas.every((p) => !p.suplementos));
+  setExclusiones([]);
 });
