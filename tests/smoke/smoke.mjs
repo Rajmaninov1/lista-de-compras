@@ -121,15 +121,15 @@ try {
   // Vista sencilla (la de la primera visita): menú sin rótulos, nota en palabras y porciones en medidas de cocina.
   {
     assert.equal(await page.locator('.tarjeta-dia .fila-etiqueta').filter({ visible: true }).count(), 0, 'sin rótulos');
-    assert.match(await page.locator('[data-fk="insignia-semana"]').textContent(), /Bien|Mejorable|Revisar/);
+    assert.match(await page.locator('[data-fk="insignia-semana"]').textContent(), /[A-E][^A-Za-z]*\d/, 'la nota sigue en letra y puntaje');
     await page.getByRole('button', { name: /^Lu,/ }).click();
     await page.locator('[data-fk="porciones-dia"]').click();
-    await dialogo(page).getByRole('heading', { name: 'Para servir' }).waitFor();
-    assert.ok(await dialogo(page).getByRole('heading', { name: 'Para cocinar' }).count());
-    assert.ok(await page.locator('.porc-bloque .porc-cant').filter({ hasText: /taza|cda|cdta|palma|unidad|tajada|puñado/ }).count() > 5, 'medidas de cocina');
-    const conGramos = await page.evaluate(() => [...document.querySelectorAll('.porc-bloque .porc-cant')].filter((e) => /\d (g|ml)$/.test(e.firstChild?.textContent ?? '')).map((e) => e.closest('li').textContent));
+    await dialogo(page).locator('.porc-cocinar .porc-tarjeta-tipo', { hasText: 'Para cocinar' }).waitFor();
+    assert.ok(await dialogo(page).locator('.porc-plato').count() >= 1, 'platos para servir');
+    assert.ok(await page.locator('.porciones-contenido .porc-cant').filter({ hasText: /taza|cda|cdta|palma|unidad|tajada|puñado/ }).count() > 5, 'medidas de cocina');
+    const conGramos = await page.evaluate(() => [...document.querySelectorAll('.porciones-contenido .porc-cant')].filter((e) => /\d (g|ml)$/.test(e.firstChild?.textContent ?? '')).map((e) => e.closest('li').textContent));
     assert.equal(conGramos.length, 0, `sin gramos a la vista: ${conGramos.join(' | ')}`);
-    await page.locator('.porc-servir .porc-cant').first().click();
+    await page.locator('.porc-plato .porc-cant').first().click();
     await page.locator('.porciones-contenido.mostrar-gramos').waitFor();
     await page.screenshot({ path: join(SHOTS, 'porciones-sencilla-390.png') });
     // «Gramos» pasa a la vista con detalles (y se recuerda): el resto de la prueba la usa.
@@ -138,7 +138,6 @@ try {
     assert.equal(await page.locator('[data-fk="porciones-gramos"]').getAttribute('aria-pressed'), 'true');
     await page.keyboard.press('Escape');
     await dialogo(page).waitFor({ state: 'detached' });
-    assert.match(await page.locator('[data-fk="insignia-semana"]').textContent(), /\d/);
   }
   paso('vista sencilla: menú sin rótulos, nota en palabras, «Para cocinar» y «Para servir» en medidas de cocina');
 

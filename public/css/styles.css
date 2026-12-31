@@ -890,7 +890,6 @@ body.modo-super .progreso progress { display: none; }
 /* ── Vista sencilla (sin «Ver detalles»): menú como platos, nota en palabras, medidas de cocina ── */
 body.sencillo .fila-partes { grid-template-columns: minmax(0, 1fr); row-gap: 0.15rem; }
 body.sencillo .fila-etiqueta { display: none; }
-.insignia-palabra { font-size: 1rem; }
 .porc-bloque { margin: 0.25rem 0 1rem; }
 .porc-bloque-titulo { font-size: 1.05rem; margin: 0 0 0.15rem; }
 .porc-bloque-ayuda { color: var(--muted); font-size: 0.85rem; margin: 0 0 0.4rem; }
@@ -899,6 +898,15 @@ body.sencillo .fila-etiqueta { display: none; }
 .porc-cocinar-rejilla { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
 @media (min-width: 700px) { .porc-cocinar-rejilla .porc-tarjeta { grid-column: span 2; } }
 .porc-desliza { display: none; }
+.porc-servir + .porciones-medidas-nota, .porc-carrusel + .porciones-medidas-nota, .porc-servir + .porciones-cambios, .porc-carrusel + .porciones-cambios { margin-top: 0.75rem; }
+/* Tarjetas compactas: menos alto por fila y el peso al lado de la cantidad, no debajo. */
+.porc-tarjeta-tipo { margin: 0; color: var(--muted); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.porc-cocinar { background: color-mix(in srgb, var(--primary) 6%, var(--surface)); }
+.porc-tarjeta .porc-fila { padding: 0.28rem 0; font-size: 0.95rem; gap: 0.75rem; }
+.porc-tarjeta .porc-cant .cant-peso { display: inline; margin-left: 0.35rem; font-size: 0.75rem; }
+.porc-tarjeta .porc-energia .porc-cant .cant-peso { display: block; margin-left: 0; }
+.porc-tarjeta .alimento-detalle { font-size: 0.75rem; }
+.mostrar-gramos .porc-tarjeta .cant-gramos { display: inline; margin-left: 0.35rem; }
 @media (max-width: 699px) {
   /* Teléfono: las tarjetas de cada persona en una fila que se desliza; asoma la siguiente. */
   .porc-servir {

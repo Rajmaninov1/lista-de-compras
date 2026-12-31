@@ -313,7 +313,7 @@ function tiraDias(app) {
       h('span', { class: 'dia-largo', text: DIA_NOMBRE[d] }),
       d === hoy ? h('span', { class: 'dia-hoy', 'aria-hidden': 'true', text: 'Hoy' }) : null,
       // La nota solo se muestra cuando dice algo: si no es A (la de la semana y la del día están arriba).
-      m.letra !== 'A' ? h('span', { class: `insignia-mini nota-${m.letra}`, text: verDetalles() ? m.letra : '!' }) : null),
+      m.letra !== 'A' ? h('span', { class: `insignia-mini nota-${m.letra}`, text: m.letra }) : null),
     pend ? h('span', { class: 'dia-alerta' }, icon('alert')) : null,
     h('span', { class: 'dia-resumen' }, COMIDAS.map((c) => h('span', { class: `dia-resumen-linea${d === hoy && c === comidaAhora ? ' es-ahora' : ''}` },
       d === hoy && c === comidaAhora ? sr('Ahora: ') : null, textoComida(app, d, c, fijos)))));
@@ -500,33 +500,32 @@ function porcionesTarjetas(day, dia, hogar, c, nombres, detalles) {
   const fila = (nombre, cant, { gramos = null, sub = null, detalle = null, clase = '' } = {}) => h('li', { class: `porc-fila ${clase}` },
     h('span', { class: 'porc-alimento' }, nombre, detalle ? h('span', { class: 'alimento-detalle', text: ` ${detalle}` }) : null),
     h('span', { class: 'porc-cant' }, cant, sub ? h('span', { class: 'cant-peso', text: sub }) : null, gramos ? h('span', { class: 'cant-gramos', text: gramos }) : null));
-  const out = [];
+  // Todo en una sola fila de tarjetas: primero «Para cocinar» y luego un plato por persona (o grupo).
+  const tarjetas = [];
   if (comen > 1 || foods.some((f) => FOOD[f].forma === 'cocido')) {
-    out.push(h('section', { class: 'porc-bloque', 'aria-labelledby': 'porc-cocinar' },
-      h('h3', { class: 'porc-bloque-titulo', id: 'porc-cocinar', text: 'Para cocinar' }),
-      h('p', { class: 'porc-bloque-ayuda', text: comen > 1 ? `Todo junto, para ${comen} personas. Arroz, pasta, legumbres y carnes, en crudo.` : 'Arroz, pasta, legumbres y carnes, en crudo.' }),
-      h('div', { class: 'porc-cocinar-rejilla' }, h('div', { class: 'porc-tarjeta porc-cocinar' }, h('ul', { class: 'porc-persona' }, foods.map((f) => {
+    tarjetas.push(h('div', { class: 'porc-tarjeta porc-cocinar' },
+      h('p', { class: 'porc-tarjeta-tipo', text: 'Para cocinar' }),
+      h('h4', { class: 'porc-tarjeta-nombre', text: comen > 1 ? `Todo junto, para ${comen}` : 'Lo que se prepara' }),
+      h('ul', { class: 'porc-persona' }, foods.map((f) => {
         const food = FOOD[f];
         const xs = porPersona.flatMap((l) => (l ? l.filter((y) => y.food === f) : []));
         return fila(partesNombre(food).base, cantidadTotal(food, xs, 'crudo'), { detalle: food.forma === 'cocido' ? '(en crudo)' : null });
-      }))))));
+      }))));
   }
-  out.push(h('section', { class: 'porc-bloque', 'aria-labelledby': 'porc-servir' },
-    h('h3', { class: 'porc-bloque-titulo', id: 'porc-servir', text: 'Para servir' }),
-    h('p', { class: 'porc-bloque-ayuda', text: comen > 1 ? 'El plato de cada persona, ya cocido.' : 'El plato, ya cocido.' }),
-    servirAgrupado(hogar.map((p, i) => {
-      if (!porPersona[i]) return { nombre: nombres[i], clave: 'fuera', fuera: true };
-      const items = porPersona[i].map((x) => {
-        const food = FOOD[x.food];
-        const m = cantidadMostrada(food, x, 'cocido');
-        return { nombre: partesNombre(food).base, texto: m.texto, gramos: m.gramos, sub: m.peso };
-      });
-      if (detalles) {
-        const v = nutrientesComida(c, day, dia, p, esc[c] ?? null);
-        items.push({ nombre: 'Energía', texto: `${num(v.kcal)} kcal`, sub: `P ${num(v.prot)} · C ${num(v.carb)} · G ${num(v.grasa)} g`, clase: 'porc-energia' });
-      }
-      return { nombre: nombres[i], items, clave: JSON.stringify(items) };
-    }), fila)));
+  tarjetas.push(...servirAgrupado(hogar.map((p, i) => {
+    if (!porPersona[i]) return { nombre: nombres[i], clave: 'fuera', fuera: true };
+    const items = porPersona[i].map((x) => {
+      const food = FOOD[x.food];
+      const m = cantidadMostrada(food, x, 'cocido');
+      return { nombre: partesNombre(food).base, texto: m.texto, gramos: m.gramos, sub: m.peso };
+    });
+    if (detalles) {
+      const v = nutrientesComida(c, day, dia, p, esc[c] ?? null);
+      items.push({ nombre: 'Energía', texto: `${num(v.kcal)} kcal`, sub: `P ${num(v.prot)} · C ${num(v.carb)} · G ${num(v.grasa)} g`, clase: 'porc-energia' });
+    }
+    return { nombre: nombres[i], items, clave: JSON.stringify(items) };
+  }), fila));
+  const out = [carrusel(tarjetas, 'Para cocinar y platos por persona')];
   const conSup = hogar.map((p, i) => (p.suplementos ? nombres[i] : null)).filter(Boolean);
   if (conSup.length) out.push(h('p', { class: 'porciones-medidas-nota', text: `Creatina: ${detalles ? '' : '1 cdta. ('}${num(SUPLEMENTOS[0].gramosDia)} g${detalles ? '' : ')'} al día para ${conSup.join(', ')}, a cualquier hora.` }));
   return out;
@@ -541,14 +540,15 @@ function servirAgrupado(platos, fila) {
     const g = grupos.find((y) => y.clave === x.clave);
     if (g) g.nombres.push(x.nombre); else grupos.push({ ...x, nombres: [x.nombre] });
   }
-  return carrusel(grupos.map((g) => h('div', { class: `porc-tarjeta ${g.fuera ? 'porc-fuera' : ''}` },
+  return grupos.map((g) => h('div', { class: `porc-tarjeta porc-plato ${g.fuera ? 'porc-fuera' : ''}` },
+    h('p', { class: 'porc-tarjeta-tipo', text: 'Para servir · cocido' }),
     h('h4', { class: 'porc-tarjeta-nombre', text: unirNombres(g.nombres) }),
     g.fuera ? h('p', { class: 'porc-vacio', text: g.nombres.length > 1 ? 'Comen fuera de casa.' : 'Come fuera de casa.' })
-      : h('ul', { class: 'porc-persona' }, g.items.map((it) => fila(it.nombre, it.texto, { gramos: it.gramos, sub: it.sub, clase: it.clase ?? '' }))))));
+      : h('ul', { class: 'porc-persona' }, g.items.map((it) => fila(it.nombre, it.texto, { gramos: it.gramos, sub: it.sub, clase: it.clase ?? '' })))));
 }
 // Rejilla en escritorio; fila deslizable con aviso «1 de N» en el teléfono.
-function carrusel(tarjetas) {
-  const fila = h('div', { class: 'porc-servir', tabindex: '0', role: 'region', 'aria-label': 'Platos por persona' }, tarjetas);
+function carrusel(tarjetas, etiqueta = 'Platos por persona') {
+  const fila = h('div', { class: 'porc-servir', tabindex: '0', role: 'region', 'aria-label': etiqueta }, tarjetas);
   if (tarjetas.length < 2) return fila;
   const aviso = h('p', { class: 'porc-desliza', 'aria-hidden': 'true', text: `1 de ${tarjetas.length} · desliza para ver más →` });
   fila.addEventListener('scroll', () => {

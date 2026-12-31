@@ -5,7 +5,6 @@ import { mostrar, notaDia, notaSemana, plantasSemana } from '../core/score.js';
 import { VARIEDAD } from '../data/nutrients.js';
 import { DIA_NOMBRE } from '../core/menu.js';
 import { abrirHoja } from './sheet.js';
-import { verDetalles } from './detalle.js';
 
 export const TEXTO_INFO = 'Las cantidades y la nota se calculan según el número de personas y el perfil de cada una: calorías, género, edad (desde 4 años), embarazo o lactancia y, si entrena, la meta de proteína por peso. El sodio incluye 2 g de sal de cocina por persona al día.';
 
@@ -13,14 +12,11 @@ export function letraDe(nota) { return mostrar(nota); }
 
 // Insignia: círculo con la letra y número al lado. Si onClick, es un botón. etiqueta: texto visible
 // sobre el número («Semana», «Jueves») para distinguir la nota de la semana de la del día.
-// Vista sencilla: la nota en palabras («Bien», «Mejorable», «Revisar») y ✓ o ! en vez de la letra.
-export const palabraNota = (letra) => (letra === 'A' ? 'Bien' : letra === 'B' ? 'Mejorable' : 'Revisar');
 export function insignia(nota, { onClick, fk, label, pequena = false, etiqueta = null, semana = false } = {}) {
   const { numero, letra } = mostrar(nota);
-  const sencillo = !verDetalles();
-  const num = h('span', { class: sencillo ? 'insignia-num insignia-palabra' : 'insignia-num', 'aria-hidden': 'true', text: sencillo ? palabraNota(letra) : String(numero) });
+  const num = h('span', { class: 'insignia-num', 'aria-hidden': 'true', text: String(numero) });
   const contenido = [
-    h('span', { class: `insignia-letra nota-${letra}`, 'aria-hidden': 'true', text: sencillo ? (letra === 'A' ? '✓' : '!') : letra }),
+    h('span', { class: `insignia-letra nota-${letra}`, 'aria-hidden': 'true', text: letra }),
     pequena ? null : etiqueta
       ? h('span', { class: 'insignia-texto', 'aria-hidden': 'true' }, h('span', { class: 'insignia-etiqueta', text: etiqueta }), num)
       : num,
