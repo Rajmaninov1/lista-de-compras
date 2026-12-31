@@ -211,3 +211,11 @@ test('deshacer «¿Hay en casa?» y las semanas guardadas: vuelven como estaban'
   st = h.deshacer(st).state;
   assert.equal(JSON.stringify(st), foto);
 });
+
+test('restablecer la semana desmarca las cosas propias, no las borra', () => {
+  let st = nuevo();
+  st = S.agregarExtra(st, null, 'Papel higiénico');
+  st = S.marcarExtra(st, null, st.semana.extras[0].id, true);
+  st = S.restablecerSemana(st);
+  assert.deepEqual(st.semana.extras.map((x) => [x.nombre, x.hecho]), [['Papel higiénico', false]]);
+});

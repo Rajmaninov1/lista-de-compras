@@ -769,6 +769,11 @@ try {
     await pd.locator('[data-fk="guardada-nombre"]').fill('Favorita');
     await pd.locator('[data-fk="guardar-semana"]').click();
     await dialogo(pd).locator('.guardada-fila', { hasText: 'Favorita' }).waitFor();
+    // El mismo nombre otra vez: se pide otro (no quedan dos «Favorita»)
+    await pd.locator('[data-fk="guardada-nombre"]').fill('favorita');
+    await pd.locator('[data-fk="guardar-semana"]').click();
+    await dialogo(pd).locator('#guardada-aviso', { hasText: 'Ya hay una semana guardada' }).waitFor();
+    assert.equal(await dialogo(pd).locator('.guardada-fila').count(), 1);
     await pd.screenshot({ path: join(SHOTS, 'guardadas-390.png') });
     await pd.keyboard.press('Escape');
     assert.match(await pd.locator('[data-fk="fila-guardadas"]').textContent(), /1 guardada: Favorita/);

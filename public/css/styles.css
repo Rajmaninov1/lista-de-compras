@@ -1127,6 +1127,14 @@ body.sencillo .fila-etiqueta { display: none; }
   .impresion .tabla-porciones .trozo, .impresion .tabla-porciones .sep { display: inline; }
   .impresion .tabla-porciones .fila-total .trozos { font-size: 7.5pt; color: #444; margin-left: 3pt; }
   .impresion .tabla-porciones thead .persona-meta { display: block; }
+  /* En papel la tabla cabe en el ancho de la hoja aunque haya muchas personas o nombres largos: los nombres
+     y las cantidades se parten en líneas, y con 8 o más columnas la letra baja un poco. */
+  .impresion .tabla-porciones th, .impresion .tabla-porciones td { white-space: normal; min-width: 0; max-width: none; }
+  .impresion .tabla-porciones thead th { overflow-wrap: anywhere; hyphens: auto; }
+  .impresion .tabla-porciones .cant-peso, .impresion .tabla-porciones tbody td:last-child { white-space: nowrap; }
+  .impresion .tabla-porciones tbody th[scope="row"], .impresion .tabla-porciones thead th:first-child { min-width: 0; max-width: none; width: auto; }
+  .impresion .tabla-porciones:has(thead th:nth-child(8)) { font-size: 7.5pt; }
+  .impresion .tabla-porciones:has(thead th:nth-child(8)) th, .impresion .tabla-porciones:has(thead th:nth-child(8)) td { padding: 1.5pt 2pt; }
   .imp-notas-dia { margin-top: 3pt; font-size: 8.5pt; font-style: italic; }
   .imp-leyenda { margin-top: 6pt; font-size: 8pt; color: #333; break-inside: avoid; }
   .imp-leyenda li { margin: 0 0 1.5pt; }

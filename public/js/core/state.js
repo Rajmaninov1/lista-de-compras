@@ -207,8 +207,10 @@ export function conciliarCompras(state, lista) {
 }
 
 export function restablecerSemana(state) {
-  // Las casillas de la lista de la próxima semana no son de esta semana: se conservan.
-  return { ...state, semana: { ...semanaNueva(state.semana.weekId, state.config.menuInicial), comprasProxima: state.semana.comprasProxima } };
+  // Las casillas de la lista de la próxima semana no son de esta semana: se conservan. Las cosas propias
+  // también, desmarcadas («desmarca la lista», no la borra).
+  const extras = (state.semana.extras ?? []).map((x) => ({ ...x, hecho: false }));
+  return { ...state, semana: { ...semanaNueva(state.semana.weekId, state.config.menuInicial), extras, comprasProxima: state.semana.comprasProxima } };
 }
 
 // ── Hogar ───────────────────────────────────────────────────────────────

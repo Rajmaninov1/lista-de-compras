@@ -568,12 +568,23 @@ function panelGuardadas(app) {
     value: etiquetaSemana(app.state.semana.weekId).slice(0, LARGO_NOMBRE_GUARDADA), autocomplete: 'off', enterkeyhint: 'done',
   });
   const lleno = gs.length >= MAX_GUARDADAS;
+  const aviso = h('p', { class: 'mensaje-linea', id: 'guardada-aviso', role: 'alert', hidden: true });
+  campo.setAttribute('aria-describedby', 'guardada-aviso');
+  campo.addEventListener('input', () => { aviso.hidden = true; campo.removeAttribute('aria-invalid'); });
   const form = h('form', {
     class: 'extra-form guardada-form',
     onsubmit: (e) => {
       e.preventDefault();
-      const nombre = campo.value.trim();
+      const nombre = campo.value.replace(/\s+/g, ' ').trim();
       if (!nombre) { campo.focus(); return; }
+      // Dos semanas con el mismo nombre no se distinguirían en la lista: se pide otro.
+      if (gs.some((g) => g.nombre.toLowerCase() === nombre.toLowerCase())) {
+        campo.setAttribute('aria-invalid', 'true');
+        aviso.textContent = `Ya hay una semana guardada con el nombre «${nombre}»: escribe otro.`;
+        aviso.hidden = false;
+        campo.focus(); campo.select();
+        return;
+      }
       app.commit((st) => S.guardarSemana(st, nombre), `Guardar semana «${nombre}»`, { aviso: `Semana guardada: ${nombre}` });
     },
   }, h('label', { class: 'sr-only', for: 'guardada-nombre', text: 'Nombre de la semana guardada' }), campo,
@@ -584,7 +595,7 @@ function panelGuardadas(app) {
   };
   return h('div', { class: 'panel-guardadas' },
     h('p', { class: 'ayuda-texto', text: `Guarda el menú de esta semana (los 7 días) para repetirlo otra semana. «Usar» lo pone en la semana en curso; lo que el hogar ya no come se cambia como en el menú inicial. Caben ${MAX_GUARDADAS}.` }),
-    form,
+    form, aviso,
     lleno ? h('p', { class: 'ayuda-texto', text: `Ya hay ${MAX_GUARDADAS} semanas guardadas: quita una para guardar otra.` }) : null,
     gs.length ? h('ul', { class: 'personas-lista guardadas-lista' }, gs.map((g) => h('li', { class: 'rest-fila guardada-fila' },
       h('p', { class: 'rest-texto' }, h('strong', { text: g.nombre }), g.weekId && g.nombre !== etiquetaSemana(g.weekId) ? h('span', { class: 'ayuda', text: `Guardada de la ${etiquetaSemana(g.weekId).toLowerCase()}` }) : null),
