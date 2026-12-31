@@ -173,6 +173,8 @@ function filaComida(app, dia, comida, fijos, { ahora = false } = {}) {
   const iguales = partes.filter((p) => fijos[comida].has(p.ranura));
   const hogar = app.hogar();
   const cs = cambiosComida(day, dia, hogar, comida, hogar.map((p, i) => p.nombre || `Persona ${i + 1}`));
+  // Nadie del hogar come esta comida en casa ese día: no se sirve ni se compra (como en las porciones).
+  const todosFuera = hogar.length > 0 && hogar.every((p) => !enCasa(p, dia, comida));
   return h('button', {
     type: 'button', class: `fila-comida${ahora ? ' es-ahora' : ''}`, 'data-fk': `fila-${dia}-${comida}`,
     onclick: (e) => abrirEditor(app, dia, comida, { opener: e.currentTarget }),
@@ -185,6 +187,7 @@ function filaComida(app, dia, comida, fijos, { ahora = false } = {}) {
   h('span', { class: 'fila-partes' }, varian.map((p) => h('span', { class: `fila-parte ${p.principal ? 'principal' : ''}` },
     h('span', { class: 'fila-etiqueta', text: p.etiqueta }), sr(': '), h('span', { class: 'fila-valor', text: p.nombre }), sr('. ')))),
   iguales.length ? h('span', { class: 'fila-iguales', text: `Toda la semana: ${iguales.map((p) => p.nombre).join(' · ')}` }) : null,
+  todosFuera ? h('span', { class: 'fila-iguales fila-fuera', 'data-fk': `fuera-${dia}-${comida}`, text: hogar.length > 1 ? 'Todos comen fuera de casa: no se sirve ni se compra.' : 'Come fuera de casa: no se sirve ni se compra.' }) : null,
   cs.map((c) => h('span', { class: 'fila-cambio', text: c.texto })),
   sr(', editar'));
 }
@@ -224,7 +227,9 @@ function tarjetaDia(app, dia) {
   const nota = valorNotaDia(day, dia, hogar);
   const compatibles = almuerzosCompatibles(day, dia, hogar);
   const enA = mostrar(nota).letra === 'A';
-  const ahora = dia === diaActual(app.now()) ? comidaDeLaHora(app, dia) : null;
+  const ahoraHora = dia === diaActual(app.now()) ? comidaDeLaHora(app, dia) : null;
+  // «Ahora» solo si alguien come esa comida en casa.
+  const ahora = ahoraHora && hogar.some((p) => enCasa(p, dia, ahoraHora)) ? ahoraHora : null;
   const card = h('article', { class: `tarjeta-dia ${valido ? '' : 'pendiente'}`, 'aria-labelledby': 'tarjeta-titulo' });
   card.append(h('div', { class: 'tarjeta-cab' },
     h('button', { type: 'button', class: 'btn btn-icono', 'aria-label': 'Día anterior', title: 'Día anterior', disabled: dia === 'lun', onclick: () => moverDia(app, -1), 'data-fk': 'dia-ant' }, icon('left')),

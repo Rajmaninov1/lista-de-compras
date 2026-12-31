@@ -350,19 +350,23 @@ function abrirDespensaItem(app, id, opener) {
   const nombre = ITEM[id].nombre;
   const u = unidadDespensa(id);
   const max = u.factor === 1 ? 5000 : id === 'huevos' ? 90 : 10;
-  let n = Math.round(((sem.stock?.[id] ?? 0) / u.factor) / u.paso) * u.paso;
+  // Lo que hay, exacto; el control va por pasos. Si no se toca, se conserva el valor exacto (abrir y
+  // guardar no lo redondea: «un poco» no pasa a «nada»).
+  const orig = sem.stock?.[id] ?? 0;
+  let n = Math.round((orig / u.factor) / u.paso) * u.paso;
+  let tocado = false;
   abrirHoja((cuerpo) => {
     const valor = h('output', { class: 'parte-valor', 'aria-live': 'polite' });
-    const menos = btn('Menos', { icon: 'minus', soloIcono: true, cls: 'btn-icono', attrs: { 'data-fk': 'desp-menos' }, onClick: () => { n = Math.max(0, +(n - u.paso).toFixed(2)); pintar(); } });
-    const mas = btn('Más', { icon: 'plus', soloIcono: true, cls: 'btn-icono', attrs: { 'data-fk': 'desp-mas' }, onClick: () => { n = Math.min(max, +(n + u.paso).toFixed(2)); pintar(); } });
+    const menos = btn('Menos', { icon: 'minus', soloIcono: true, cls: 'btn-icono', attrs: { 'data-fk': 'desp-menos' }, onClick: () => { n = Math.max(0, +(n - u.paso).toFixed(2)); tocado = true; pintar(); } });
+    const mas = btn('Más', { icon: 'plus', soloIcono: true, cls: 'btn-icono', attrs: { 'data-fk': 'desp-mas' }, onClick: () => { n = Math.min(max, +(n + u.paso).toFixed(2)); tocado = true; pintar(); } });
     const pintar = () => {
-      valor.textContent = n === 0 ? 'Nada' : `${u.factor === 1 || id === 'huevos' ? n : conFraccion(n)} ${u.unidad(n)}`;
+      valor.textContent = !tocado && orig > 0 ? textoDespensa(id, orig) : n === 0 ? 'Nada' : `${u.factor === 1 || id === 'huevos' ? n : conFraccion(n)} ${u.unidad(n)}`;
       menos.disabled = n <= 0; mas.disabled = n >= max;
     };
     pintar();
     const guardar = (v) => {
       cerrarHoja();
-      const g = v * u.factor;
+      const g = v === null ? orig : v * u.factor;
       app.commit((st) => S.setDespensa(st, wid, id, g), `Despensa: ${nombre}`, { aviso: g > 0 ? `${nombre}: hay ${textoDespensa(id, g)}` : `${nombre}: no hay en casa` });
     };
     cuerpo.append(
@@ -370,7 +374,7 @@ function abrirDespensaItem(app, id, opener) {
       h('div', { class: 'parte-control' }, menos, valor, mas),
       h('p', { class: 'parte-resumen', text: fila ? `Esta semana se usan ~${textoUso(fila.uso, ITEM[id].liquido)}. Lo que hay se descuenta de la lista; la semana siguiente se suma lo que marques como comprado y se resta lo que pide el menú.` : 'Esta semana no se usa: queda para las siguientes.' }),
       h('div', { class: 'hoja-acciones' },
-        btn('Guardar', { cls: 'btn-primario', onClick: () => guardar(n), attrs: { 'data-fk': 'desp-guardar', 'data-autofocus': '' } }),
+        btn('Guardar', { cls: 'btn-primario', onClick: () => guardar(tocado ? n : null), attrs: { 'data-fk': 'desp-guardar', 'data-autofocus': '' } }),
         btn('No hay nada', { onClick: () => guardar(0), attrs: { 'data-fk': 'desp-nada' } })));
   }, { titulo: nombre, opener });
 }

@@ -196,6 +196,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .fila-valor { color: var(--text); overflow-wrap: anywhere; }
 .fila-parte.principal .fila-valor { font-weight: 700; }
 .fila-iguales { color: var(--muted); font-size: 0.85rem; margin-top: 0.15rem; }
+.fila-fuera { display: block; }
 .bloque-comida { margin-top: 0.5rem; border-radius: 8px; background: var(--surface-2); }
 .bloque-comida .fila-comida { margin-top: 0; background: transparent; }
 .bloque-comida .compatibles { padding: 0 0.75rem 0.6rem; margin: -0.2rem 0 0; font-size: 0.85rem; }
