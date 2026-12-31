@@ -104,13 +104,15 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
   e.respondWith((async () => {
-    const red = fetch(req).then(async (res) => {
-      if (res.ok && res.type === 'basic') {
-        const copia = res.clone();
-        e.waitUntil(caches.open(CACHE).then((c) => c.put(req.mode === 'navigate' ? '/index.html' : req, copia)));
-      }
-      return res;
-    });
+    const red = fetch(req);
+    // La copia se actualiza aunque la red llegue después del límite (ya se respondió con lo guardado): el
+    // waitUntil se registra ahora, mientras dura el evento, y la copia se toma antes de que la página lea la
+    // respuesta. Si la red falla, no hay nada que actualizar (y el error no queda sin atender).
+    e.waitUntil(red.then(async (res) => {
+      if (!res.ok || res.type !== 'basic') return;
+      const copia = res.clone();
+      await (await caches.open(CACHE)).put(req.mode === 'navigate' ? '/index.html' : req, copia);
+    }).catch(() => {}));
     let espera;
     const limite = new Promise((resolve) => { espera = setTimeout(resolve, ESPERA_MS, null); });
     try {

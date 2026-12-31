@@ -733,8 +733,10 @@ try {
   await otro.page.getByRole('button', { name: /^Ma, martes/ }).click();
   assert.match(await otro.page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), new RegExp(`${esc(VERDURA_SEL)}.*${esc(FRUTA_SEL)}`));
   await otro.page.locator('[data-fk="nav-ajustes"]').click();
-  // Dispositivo nuevo, en la vista sencilla: la fila no muestra calorías; el hogar guardado sigue igual.
-  assert.ok(!(await otro.page.locator('.persona-fila').first().textContent()).includes('kcal'));
+  // Las preferencias viajan: la vista (sencilla o con detalles) es la del dispositivo de origen; el hogar guardado sigue igual.
+  const detallesOrigen = await page.evaluate(() => JSON.parse(localStorage.getItem('lc:prefs')).detalles);
+  assert.equal(await otro.page.evaluate(() => JSON.parse(localStorage.getItem('lc:prefs')).detalles), detallesOrigen);
+  assert.equal((await otro.page.locator('.persona-fila').first().textContent()).includes('kcal'), detallesOrigen);
   assert.equal(await otro.page.evaluate(() => JSON.parse(localStorage.getItem('lc:config')).personas[0].kcal), 1900);
   await otro.ctx.close();
   paso('exportar (código corto y mensaje) e importar solo el código: el menú fijado pasa a la semana del otro dispositivo; el hogar desmarcado no cambia');

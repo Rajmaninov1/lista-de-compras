@@ -124,3 +124,24 @@ test('el código solo también sirve, y los códigos LC1 antiguos se siguen leye
   assert.equal(r1.config.personas[0].nombre, 'Ana');
   assert.match((await leerTexto(codigo.slice(0, -1), WID)).error, /incompleto/, 'sin el punto final: cortado');
 });
+
+test('importar preferencias y ajustes: lo que trae el código se aplica; lo que no trae no se apaga', async () => {
+  const W = '2026-W53';
+  const base = { config: { version: VERSION, personas: validarHogar(null), menuInicial: 'variado', reparto: { desayuno: 0.3, almuerzo: 0.4, cena: 0.3 }, exclusiones: [], dosCompras: true },
+    semana: semanaNueva(W, 'variado'), prefs: { version: VERSION, bienvenidaVista: true, ocultarComprados: false, modoSuper: false, listaPorTienda: true, detalles: true, pesoPorciones: 'crudo' } };
+  const { texto } = await textoExportacion(base, 'Semana');
+  const d = await leerTexto(texto, W);
+  const otro = { ...base, config: { ...base.config, dosCompras: false }, prefs: { ...base.prefs, listaPorTienda: false, detalles: false } };
+  const r = importarTexto(otro, d, TODAS);
+  assert.equal(r.prefs.detalles, true);
+  assert.equal(r.prefs.listaPorTienda, true);
+  assert.equal(r.config.dosCompras, true);
+  // Un código anterior (sin esas claves) no apaga lo que el dispositivo ya tenía.
+  const viejo = { ...d, config: { ...d.config }, prefs: { pesoPorciones: 'cocido' } };
+  delete viejo.config.dosCompras;
+  const r2 = importarTexto(base, viejo, TODAS);
+  assert.equal(r2.prefs.detalles, true);
+  assert.equal(r2.prefs.listaPorTienda, true);
+  assert.equal(r2.config.dosCompras, true);
+  assert.equal(r2.prefs.pesoPorciones, 'cocido');
+});

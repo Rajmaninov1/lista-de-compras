@@ -357,7 +357,8 @@ function renderNav(nav) {
 
 // ── Eventos globales ────────────────────────────────────────────────────
 function onStorage(e) {
-  if (![K_CONFIG, K_SEMANA, K_DESPENSA, K_GUARDADAS].includes(e.key) && e.key !== null) return;
+  // Otra pestaña cambió algo (también las preferencias: si no, esta las sobrescribiría al guardar).
+  if (![K_CONFIG, K_SEMANA, K_PREFS, K_DESPENSA, K_GUARDADAS].includes(e.key) && e.key !== null) return;
   app.historial.vaciar();
   if (hojaAbierta()) cerrarHoja({ foco: false });
   retirarAviso();

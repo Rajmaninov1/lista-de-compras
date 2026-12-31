@@ -84,9 +84,12 @@ export function tarjetaPersona(ctx, p, i, total) {
   const campoNumero = (clave, etiqueta, unidad, min, max, { entero = false } = {}) => {
     const id = uid(clave);
     const msg = mensajes.get(`${p.id}:${clave}`);
+    const msgNumId = `${id}-msg`;
+    // El aviso de «fuera de rango» va ligado al campo: el lector de pantalla lo lee y marca el campo.
     const input = h('input', {
       id, type: 'text', inputmode: entero ? 'numeric' : 'decimal', autocomplete: 'off', class: 'num-input', 'data-fk': `${clave}-${p.id}`,
       placeholder: clave === 'anios' ? 'Opcional' : '',
+      ...(msg ? { 'aria-invalid': 'true', 'aria-describedby': msgNumId } : {}),
     });
     input.value = p[clave] === null ? '' : decimal(p[clave]);
     input.addEventListener('change', () => {
@@ -103,7 +106,7 @@ export function tarjetaPersona(ctx, p, i, total) {
     return h('div', { class: 'campo-num' },
       h('label', { for: id, text: etiqueta }),
       h('span', { class: 'campo-num-control' }, input, h('span', { class: 'campo-unidad', text: unidad })),
-      msg ? h('p', { class: 'mensaje-linea', text: msg }) : null);
+      msg ? h('p', { id: msgNumId, class: 'mensaje-linea', text: msg }) : null);
   };
   const pf = perfilDe(p);
   const puedeEstado = p.genero === 'M' && ['14-18', '19-50'].includes(pf.edad);

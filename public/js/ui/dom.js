@@ -90,7 +90,9 @@ export function claveFoco() {
 export function restaurarFoco(fk, raiz = document, respaldo = null) {
   if (fk) {
     const el = raiz.querySelector(`[data-fk="${CSS.escape(fk)}"]`);
-    if (el) { el.focus({ preventScroll: true }); return true; }
+    // Dentro de un <details> cerrado (p. ej. la fila que pasó a «En casa») no se puede enfocar: va a su línea.
+    const destino = el?.closest('details:not([open])')?.querySelector(':scope > summary') ?? el;
+    if (destino) { destino.focus({ preventScroll: true }); return true; }
   }
   if (respaldo) {
     const r = typeof respaldo === 'string' ? raiz.querySelector(respaldo) : respaldo;

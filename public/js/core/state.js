@@ -347,7 +347,10 @@ export function migrarMenus(state) {
 export function importarTexto(state, datos, partes) {
   let config = state.config;
   if (partes.hogar) config = { ...config, personas: datos.config.personas };
-  if (partes.ajustes) config = { ...config, menuInicial: datos.config.menuInicial, reparto: datos.config.reparto, exclusiones: datos.config.exclusiones };
+  if (partes.ajustes) {
+    config = { ...config, menuInicial: datos.config.menuInicial, reparto: datos.config.reparto, exclusiones: datos.config.exclusiones };
+    if (typeof datos.config.dosCompras === 'boolean') config.dosCompras = datos.config.dosCompras;
+  }
   let prefs = { ...state.prefs, bienvenidaVista: true };
   if (partes.prefs) {
     const { version, bienvenidaVista, ...p } = datos.prefs;
@@ -376,6 +379,13 @@ export function estaFijada(state, dia, comida, ranura) {
 export { ranurasDe };
 
 // ── Pila de deshacer (§9): instantáneas { config, semana } en memoria ────
+// Estado con lo guardado en una entrada del historial (las entradas sin despensa o semanas guardadas las dejan).
+const restaurar = (state, e) => ({
+  ...state, config: e.config, semana: e.semana,
+  ...(e.despensa !== undefined ? { despensa: e.despensa } : {}),
+  ...(e.guardadas !== undefined ? { guardadas: e.guardadas } : {}),
+});
+
 export class Historial {
   constructor(max = 20) {
     this.max = max;
@@ -386,7 +396,9 @@ export class Historial {
   // Guarda el estado previo a una acción. Devuelve el id de la entrada.
   push(prev, etiqueta) {
     this.seq += 1;
-    this.pila.push({ id: this.seq, config: prev.config, semana: prev.semana, etiqueta });
+    // Todo lo que una acción puede cambiar (las preferencias no se deshacen): la despensa y las semanas
+    // guardadas también, o «Deshacer» de «¿Hay en casa?» o «Guardar semana» diría «Deshecho» sin cambiar nada.
+    this.pila.push({ id: this.seq, config: prev.config, semana: prev.semana, despensa: prev.despensa, guardadas: prev.guardadas, etiqueta });
     if (this.pila.length > this.max) this.pila.shift();
     return this.seq;
   }
@@ -404,7 +416,7 @@ export class Historial {
   deshacer(state, desde = 0) {
     if (!this.puedeDeshacer(desde)) return null;
     const e = this.pila.pop();
-    return { state: { ...state, config: e.config, semana: e.semana }, etiqueta: e.etiqueta, id: e.id };
+    return { state: restaurar(state, e), etiqueta: e.etiqueta, id: e.id };
   }
 
   // Deshace todas las entradas con id ≥ desdeId (p. ej. toda una optimización).
@@ -412,7 +424,7 @@ export class Historial {
     let s = state; let ultima = null;
     while (this.cima && this.cima.id >= desdeId) {
       const e = this.pila.pop();
-      s = { ...s, config: e.config, semana: e.semana };
+      s = restaurar(s, e);
       ultima = e;
     }
     return ultima ? { state: s, etiqueta: ultima.etiqueta } : null;

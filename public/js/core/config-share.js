@@ -18,7 +18,7 @@ const FIN = '.';
 export const PARTES = [
   { id: 'menu', nombre: 'Menú de la semana' },
   { id: 'hogar', nombre: 'Hogar' },
-  { id: 'ajustes', nombre: 'Menú inicial, reparto de las comidas y alimentos que no se comen' },
+  { id: 'ajustes', nombre: 'Menú inicial, reparto de las comidas, alimentos que no se comen y compras divididas' },
   { id: 'prefs', nombre: 'Preferencias' },
 ];
 export const TODAS = Object.freeze({ menu: true, hogar: true, ajustes: true, prefs: true });
@@ -71,9 +71,9 @@ export function datosExportacion(state) {
       personas: config.personas.map(({ id, nombre, genero, kcal, edad, suplementos, anios, peso, estatura, actividad, objetivo, estado, protPorKg, fuera, excluye }) => ({
         id, nombre, genero, kcal, edad, suplementos, anios, peso, estatura, actividad, objetivo, estado, protPorKg, fuera, excluye,
       })),
-      menuInicial: config.menuInicial, reparto: config.reparto, exclusiones: config.exclusiones,
+      menuInicial: config.menuInicial, reparto: config.reparto, exclusiones: config.exclusiones, dosCompras: !!config.dosCompras,
     },
-    prefs: { ocultarComprados: prefs.ocultarComprados, modoSuper: prefs.modoSuper, pesoPorciones: prefs.pesoPorciones },
+    prefs: { ocultarComprados: prefs.ocultarComprados, modoSuper: prefs.modoSuper, pesoPorciones: prefs.pesoPorciones, listaPorTienda: prefs.listaPorTienda, detalles: prefs.detalles },
     semana: { weekId: semana.weekId, menuInicial: semana.menuInicial, menus: semana.menus, dias: semana.dias, fijadas: semana.fijadas, descartadas: semana.descartadas },
   };
 }
@@ -123,8 +123,12 @@ export async function leerTexto(texto, wid) {
     menuInicial: validarModo(d.config.menuInicial),
     reparto: validarReparto(d.config.reparto),
     exclusiones: validarExclusiones(d.config.exclusiones),
+    // Los códigos de versiones anteriores no traen «Dividir en dos compras»: entonces no se cambia.
+    ...(typeof d.config.dosCompras === 'boolean' ? { dosCompras: d.config.dosCompras } : {}),
   };
-  const prefs = validarPrefs(d.prefs);
+  // Solo las preferencias que trae el código: las que falten (códigos anteriores) no se apagan al importar.
+  const leidas = validarPrefs(d.prefs);
+  const prefs = Object.fromEntries(Object.entries(leidas).filter(([k]) => k !== 'version' && k !== 'bienvenidaVista' && d.prefs && typeof d.prefs === 'object' && Object.hasOwn(d.prefs, k)));
   const conMenu = !!d.semana && typeof d.semana === 'object' && !!d.semana.dias;
   // El menú se valida contra el catálogo de este dispositivo y se pone en su semana vigente.
   const semana = conMenu ? validarSemana({ ...d.semana, weekId: wid, version: VERSION }, wid, validarModo(d.semana.menuInicial)) : null;
@@ -132,8 +136,9 @@ export async function leerTexto(texto, wid) {
   const resumenes = {
     menu: semana ? fijadosTexto(Object.values(semana.fijadas).reduce((s, f) => s + f.length, 0)) : null,
     hogar: `${personasTexto(config.personas.length)}: ${config.personas.map((p, n) => `${p.nombre || `Persona ${n + 1}`} (${p.genero}, ${p.kcal.toLocaleString('es-CO')} kcal)`).join(', ')}`,
-    ajustes: `${MODO_NOMBRE[config.menuInicial]} · ${repartoTexto(config.reparto)}${config.exclusiones.length ? ` · ${config.exclusiones.map((e) => EXCLUSION_NOMBRE[e].toLowerCase()).join(', ')}` : ''}`,
-    prefs: [`porciones en ${prefs.pesoPorciones}`, prefs.ocultarComprados ? 'ocultar comprados' : null, prefs.modoSuper ? 'modo supermercado' : null].filter(Boolean).join(' · '),
+    ajustes: `${MODO_NOMBRE[config.menuInicial]} · ${repartoTexto(config.reparto)}${config.exclusiones.length ? ` · ${config.exclusiones.map((e) => EXCLUSION_NOMBRE[e].toLowerCase()).join(', ')}` : ''}${config.dosCompras ? ' · en dos compras' : ''}`,
+    prefs: [prefs.pesoPorciones ? `porciones en ${prefs.pesoPorciones}` : null, prefs.detalles !== undefined ? (prefs.detalles ? 'gramos y detalles' : 'vista sencilla') : null,
+      prefs.listaPorTienda ? 'lista por tienda' : null, prefs.ocultarComprados ? 'ocultar comprados' : null, prefs.modoSuper ? 'modo supermercado' : null].filter(Boolean).join(' · '),
   };
   return { ok: true, config, prefs, semana, semanaOrigen, semanaOtra: !!semanaOrigen && semanaOrigen !== wid, resumenes };
 }

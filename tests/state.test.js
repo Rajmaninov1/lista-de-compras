@@ -196,3 +196,18 @@ test('aplicar un menú fijo a una semana sin tocar la deja igual al menú (plato
     assert.deepEqual(st.semana.dias, semanaInicial(modo), modo);
   }
 });
+
+test('deshacer «¿Hay en casa?» y las semanas guardadas: vuelven como estaban', () => {
+  const h = new S.Historial();
+  let st = { ...nuevo(), despensa: { version: 1, weekId: null, items: {}, proxima: null }, guardadas: [] };
+  const foto = JSON.stringify(st);
+  h.push(st, 'Despensa'); st = S.setDespensa(st, null, 'avena', 250);
+  assert.equal(st.despensa.items.avena, 250);
+  h.push(st, 'Guardar'); st = S.guardarSemana(st, 'Mi semana');
+  assert.equal(st.guardadas.length, 1);
+  st = h.deshacer(st).state;
+  assert.equal(st.guardadas.length, 0, 'la semana guardada se quita');
+  assert.equal(st.despensa.items.avena, 250, 'deshacer una sola acción no toca la anterior');
+  st = h.deshacer(st).state;
+  assert.equal(JSON.stringify(st), foto);
+});
