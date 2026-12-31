@@ -375,7 +375,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .porciones-filtros .porciones-compartir { grid-area: compartir; }
 @media (min-width: 700px) {
   /* Escritorio: todo en una línea, compartir al final. */
-  .porciones-filtros { grid-template-columns: minmax(0, 22rem) minmax(0, 28rem) 1fr; grid-template-areas: "unidad comidas compartir"; column-gap: 0.75rem; }
+  .porciones-filtros { grid-template-columns: auto minmax(0, 28rem) 1fr; column-gap: 1.5rem; grid-template-areas: "unidad comidas compartir"; }
   .porciones-filtros .porciones-compartir { justify-self: end; }
 }
 .porciones-comidas .segmento { min-height: 2.75rem; padding: 0.4rem 0.25rem; font-size: 0.95rem; }
@@ -383,6 +383,20 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .segmentado.porciones-unidad { display: grid; grid-template-columns: 1fr 1fr; min-width: 0; align-self: stretch; }
 .porciones-unidad .segmento { padding-inline: 0.5rem; }
 @media (min-width: 700px) { .porciones-filtros .segmento { white-space: nowrap; } }
+/* Dos controles distintos en la cabecera: «Medidas | Gramos» es un interruptor (píldora gris, la opción
+   elegida en blanco) y las comidas son pestañas (subrayado verde). */
+.porciones-filtros .segmentado.porciones-unidad { border: 0; border-radius: 999px; padding: 3px; gap: 2px; background: var(--surface-2); align-self: center; }
+.porciones-filtros .porciones-unidad .segmento { padding-inline: 0.9rem; min-height: 2.25rem; border: 0; border-radius: 999px; font-size: 0.9rem; color: var(--muted); }
+.porciones-filtros .porciones-unidad .segmento[aria-pressed="true"] { background: var(--surface); color: var(--text); font-weight: 700; box-shadow: 0 1px 3px rgb(0 0 0 / 18%); }
+.porciones-filtros .segmentado.porciones-comidas { border: 0; border-radius: 0; background: none; overflow: visible; border-bottom: 1px solid var(--border); }
+.porciones-filtros .porciones-comidas .segmento { border: 0; border-bottom: 3px solid transparent; border-radius: 0; margin-bottom: -1px; color: var(--muted); font-weight: 600; }
+.porciones-filtros .porciones-comidas .segmento[aria-pressed="true"] { background: none; color: var(--primary); border-bottom-color: var(--primary); font-weight: 700; }
+.porciones-filtros .porciones-comidas .segmento:hover { color: var(--text); }
+@media (min-width: 700px) {
+  .porciones-filtros .porciones-comidas { align-self: end; }
+  .porciones-filtros { padding-bottom: 0; }
+  .porciones-filtros .porciones-unidad, .porciones-filtros .porciones-compartir { margin-bottom: 0.4rem; }
+}
 .porciones-compartir { flex: none; }
 @media (max-width: 420px) { .porciones-unidad .solo-ancho { display: none; } }
 .porciones-contenido { --zebra: color-mix(in srgb, var(--surface-2) 60%, var(--surface)); }
