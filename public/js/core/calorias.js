@@ -50,3 +50,18 @@ export function kcalSugeridas(p) {
   if (admiteObjetivo(p)) k *= FACTOR_OBJETIVO[p.objetivo] ?? 1;
   return { kcal: Math.round(k / 50) * 50, base: Math.round(base) };
 }
+
+// Talla (cm) y peso (kg) medianos de la OMS por edad (4 a 18 años), para estimar las kcal de un niño o
+// adolescente cuando no se pusieron su peso ni su estatura.
+const MEDIANA_OMS = {
+  H: [[103, 16.3], [110, 18.4], [116, 20.6], [122, 22.9], [128, 25.4], [133, 28.1], [138, 31.2], [143, 35.0], [149, 39.6], [156, 45.0], [163, 50.8], [169, 56.5], [173, 60.8], [175, 64.4], [176, 66.9]],
+  M: [[102, 16.1], [109, 18.2], [115, 20.2], [121, 22.4], [127, 25.0], [133, 28.2], [138, 31.9], [145, 36.1], [151, 41.0], [156, 45.8], [159, 49.4], [161, 52.0], [162, 53.5], [163, 54.4], [163, 55.0]],
+};
+
+// Kcal de referencia para un niño o adolescente (4 a 18 años) sin peso ni estatura: la misma fórmula del
+// IOM con la talla y el peso medianos de su edad. null para adultos o sin la edad en años.
+export function kcalReferencia(p) {
+  if (!(p.anios >= 4 && p.anios <= 18) || p.genero !== 'H' && p.genero !== 'M') return null;
+  const [estatura, peso] = MEDIANA_OMS[p.genero][p.anios - 4];
+  return kcalSugeridas({ ...p, peso, estatura })?.kcal ?? null;
+}

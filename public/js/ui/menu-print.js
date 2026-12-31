@@ -13,9 +13,10 @@ import { SUPLEMENTOS } from '../data/foods.js';
 import { abrirHoja, cerrarHoja } from './sheet.js';
 import { tablaPorciones, leyendaPorciones } from './menu-view.js';
 import { renderLista } from './shopping-view.js';
+import { seccionInforme } from './informe-view.js';
 
 // Lo último elegido en la hoja (también para Ctrl+P). alcance: 'semana' | 'porciones' | 'dia'.
-const opciones = { alcance: 'porciones', dia: null, modo: null, conLista: false };
+const opciones = { alcance: 'porciones', dia: null, modo: null, conLista: false, conInforme: false };
 
 const nombresDe = (hogar) => hogar.map((p, i) => p.nombre || `Persona ${i + 1}`);
 const fecha = (d) => d.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -129,6 +130,8 @@ function armar(app, o) {
           j === pares.length - 1 ? leyendaComun(app, modo) : null))));
     }
   }
+  // Informe para la nutricionista: hogar, metas y nutrientes de cada persona (media de la semana).
+  if (o.conInforme) raiz.append(seccionInforme(app));
   if (o.conLista) {
     const vista = app.semanaVista;
     app.semanaVista = 'actual';
@@ -160,8 +163,9 @@ export function configurarImpresionMenu(app) {
   window.addEventListener('afterprint', limpiar);
 }
 
-export function abrirImprimirMenu(app, { opener, dia = null } = {}) {
+export function abrirImprimirMenu(app, { opener, dia = null, informe = false } = {}) {
   const diaSolo = dia || app.dia;
+  if (informe) { opciones.conInforme = true; opciones.alcance = 'porciones'; opciones.dia = null; }
   if (dia) opciones.alcance = 'dia';
   if (opciones.alcance === 'dia') opciones.dia = diaSolo;
   opciones.modo ??= app.state.prefs.pesoPorciones === 'cocido' ? 'cocido' : 'crudo';
@@ -188,7 +192,10 @@ export function abrirImprimirMenu(app, { opener, dia = null } = {}) {
           seg('alcance', 'semana', 'Solo la semana'), seg('alcance', 'porciones', 'Semana y porciones'), seg('alcance', 'dia', `Solo el ${DIA_NOMBRE[diaSolo].toLowerCase()}`)),
         h('p', { class: 'texto-ayuda', text: 'La semana va en una hoja horizontal para la nevera; las porciones, dos días por página.' })),
       grupoPeso,
-      h('label', { class: 'interruptor' }, lista, h('span', { text: 'Añadir la lista de compras al final' }))),
+      h('label', { class: 'interruptor' }, lista, h('span', { text: 'Añadir la lista de compras al final' })),
+      h('label', { class: 'interruptor' },
+        h('input', { type: 'checkbox', checked: opciones.conInforme, 'data-fk': 'imp-informe', onchange: (e) => { opciones.conInforme = e.target.checked; } }),
+        h('span', { text: 'Añadir el informe para la nutricionista (hogar, metas y nutrientes)' }))),
     h('div', { class: 'compartir-menu-acciones' },
       btn('Imprimir', { icon: 'print', cls: 'btn-primario', attrs: { 'data-fk': 'imp-imprimir', 'data-autofocus': '' }, onClick: () => { cerrarHoja({ foco: false }); prepararImpresion(app); } })));
   }, { titulo: 'Imprimir el menú', opener });

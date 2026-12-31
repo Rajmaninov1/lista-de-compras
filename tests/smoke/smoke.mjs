@@ -122,6 +122,15 @@ try {
   {
     assert.equal(await page.locator('.tarjeta-dia .fila-etiqueta').filter({ visible: true }).count(), 0, 'sin rótulos');
     assert.match(await page.locator('[data-fk="insignia-semana"]').textContent(), /[A-E][^A-Za-z]*\d/, 'la nota sigue en letra y puntaje');
+    // La nota también en palabras, bajo las acciones del día.
+    assert.match(await page.locator('[data-fk="nota-palabras"]').textContent(), /^(Comida sana: cumple las reglas de salud\.|(Bien, pero s|S)e puede mejorar)/);
+    // Nutrientes en cifras (plegados) para cada persona en la hoja de la nota.
+    await page.locator('[data-fk="insignia-dia"]').click();
+    await dialogo(page).locator('[data-fk="nutrientes-0"]').click();
+    const filasNutr = await dialogo(page).locator('.det-persona').first().locator('.tabla-nutrientes tbody th[scope="row"]').allTextContents();
+    for (const n of ['Energía', 'Proteína', 'Fibra', 'Hierro', 'Calcio', 'Vitamina C', 'Folato', 'Sodio']) assert.ok(filasNutr.includes(n), `falta ${n} en la tabla: ${filasNutr.join(', ')}`);
+    await page.keyboard.press('Escape');
+    await dialogo(page).waitFor({ state: 'detached' });
     await page.getByRole('button', { name: /^Lu,/ }).click();
     await page.locator('[data-fk="porciones-dia"]').click();
     await dialogo(page).locator('.porc-cocinar .porc-tarjeta-tipo', { hasText: 'Para cocinar' }).waitFor();
@@ -218,9 +227,21 @@ try {
   await dialogo(page).locator('[data-fk="compartir-imprimir"]').click();
   await dialogo(page).getByRole('heading', { name: 'Imprimir el menú' }).waitFor();
   assert.equal(await dialogo(page).locator('[data-fk="imp-alcance-porciones"]').getAttribute('aria-pressed'), 'true');
+  // Con el informe para la nutricionista: hogar y una tabla de nutrientes por persona.
+  await dialogo(page).locator('[data-fk="imp-informe"]').check();
   await dialogo(page).locator('[data-fk="imp-imprimir"]').click();
   await dialogo(page).waitFor({ state: 'hidden' });
   assert.equal(await page.evaluate(() => window.__impreso), 1);
+  assert.equal(await page.locator('#impresion .imp-informe .tabla-hogar tbody tr').count(), HG.length, 'una fila por persona en el informe');
+  assert.equal(await page.locator('#impresion .imp-informe-persona .tabla-nutrientes').count(), HG.length, 'una tabla de nutrientes por persona');
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  // La siguiente impresión, sin el informe (la opción se recuerda: se quita).
+  await page.locator('[data-fk="compartir-menu"]').click();
+  await dialogo(page).locator('[data-fk="compartir-imprimir"]').click();
+  await dialogo(page).locator('[data-fk="imp-informe"]').uncheck();
+  await dialogo(page).locator('[data-fk="imp-imprimir"]').click();
+  await dialogo(page).waitFor({ state: 'hidden' });
+  assert.equal(await page.locator('#impresion .imp-informe').count(), 0);
   assert.equal(await page.locator('#impresion .imp-tabla-semana tbody tr:not(.imp-fila-vispera)').count(), 3, 'tres comidas en la tabla de la semana');
   assert.equal(await page.locator('#impresion .imp-fila-vispera').count(), 1, 'fila de la víspera');
   assert.equal(await page.locator('#impresion .imp-notas-caja').count(), 1);
@@ -233,7 +254,7 @@ try {
   await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
   assert.equal(await page.locator('#impresion .imp-semana').count(), 1);
   await page.evaluate(() => { window.dispatchEvent(new Event('afterprint')); window.print = window.__printOriginal; });
-  paso('imprimir el menú: semana en una hoja y porciones por día; Ctrl+P imprime lo mismo');
+  paso('imprimir el menú: semana en una hoja, porciones por día y, si se pide, el informe para la nutricionista; Ctrl+P imprime lo mismo');
 
   // ── Menú inicial variado (§14) ──────────────────────────────────────
   const textoDesayuno = async (corto) => {
@@ -739,8 +760,18 @@ try {
   assert.equal(await otro.page.evaluate(() => JSON.parse(localStorage.getItem('lc:prefs')).detalles), detallesOrigen);
   assert.equal((await otro.page.locator('.persona-fila').first().textContent()).includes('kcal'), detallesOrigen);
   assert.equal(await otro.page.evaluate(() => JSON.parse(localStorage.getItem('lc:config')).personas[0].kcal), 1900);
+  // Edad de un niño sin peso ni estatura: sus calorías pasan a las de referencia para su edad.
+  await otro.page.locator('.persona-fila').nth(1).click();
+  await dialogo(otro.page).waitFor();
+  const aniosNino = dialogo(otro.page).locator('[data-fk^="anios-"]');
+  await aniosNino.fill('7');
+  await aniosNino.press('Tab');
+  await otro.page.waitForFunction(() => window.__lcApp.state.config.personas[1].anios === 7);
+  const kcalNino = await otro.page.evaluate(() => window.__lcApp.state.config.personas[1].kcal);
+  assert.ok(kcalNino >= 1300 && kcalNino <= 1800, `kcal de referencia para 7 años: ${kcalNino}`);
+  await dialogo(otro.page).locator('.nota-campo', { hasText: 'Las de referencia para 7 años' }).waitFor();
   await otro.ctx.close();
-  paso('exportar (código corto y mensaje) e importar solo el código: el menú fijado pasa a la semana del otro dispositivo; el hogar desmarcado no cambia');
+  paso('exportar (código corto y mensaje) e importar solo el código: el menú fijado pasa a la semana del otro dispositivo; el hogar desmarcado no cambia; la edad de un niño pone sus calorías de referencia');
 
   // Reinicio del lunes 03:00
   await page.locator('[data-fk="nav-menu"]').click();

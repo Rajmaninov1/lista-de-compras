@@ -197,6 +197,22 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .fila-parte.principal .fila-valor { font-weight: 700; }
 .fila-iguales { color: var(--muted); font-size: 0.85rem; margin-top: 0.15rem; }
 .fila-fuera { display: block; }
+.det-nutrientes { margin-top: 0.5rem; }
+.det-nutrientes > summary { cursor: pointer; color: var(--primary); font-size: 0.85rem; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+.tabla-scroll { overflow-x: auto; }
+.tabla-nutrientes { width: 100%; border-collapse: collapse; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.tabla-nutrientes th, .tabla-nutrientes td { padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+.tabla-nutrientes thead th { color: var(--muted); font-weight: 600; font-size: 0.75rem; }
+.tabla-nutrientes tbody th[scope="row"] { font-weight: 500; }
+.tabla-nutrientes .nutr-grupo th { padding-top: 0.75rem; font-weight: 700; border-bottom-color: var(--text); }
+.tabla-nutrientes .nutr-num { text-align: right; white-space: nowrap; }
+.tabla-nutrientes .nutr-meta { color: var(--muted); font-size: 0.75rem; }
+.tabla-nutrientes .nutr-sub, .tabla-nutrientes .nutr-estado { display: block; font-size: 0.75rem; color: var(--muted); }
+.tabla-nutrientes .nutr-bajo .nutr-estado, .tabla-nutrientes .nutr-alto .nutr-estado { color: var(--danger, #b3261e); font-weight: 600; }
+.costo-persona { margin: 0; font-size: 0.85rem; color: var(--muted); }
+.costo-ahorro { margin: 0.75rem 0; padding: 0.75rem; border-radius: var(--radius, 12px); background: var(--surface-2, var(--bg)); display: grid; gap: 0.5rem; justify-items: start; }
+.costo-ahorro p { margin: 0; font-size: 0.85rem; }
+.nota-palabras { margin: 0.5rem 0 0.25rem; font-size: 0.85rem; color: var(--muted); }
 .bloque-comida { margin-top: 0.5rem; border-radius: 8px; background: var(--surface-2); }
 .bloque-comida .fila-comida { margin-top: 0; background: transparent; }
 .bloque-comida .compatibles { padding: 0 0.75rem 0.6rem; margin: -0.2rem 0 0; font-size: 0.85rem; }
@@ -1144,6 +1160,22 @@ body.sencillo .fila-etiqueta { display: none; }
   .imp-un-dia .tabla-porciones { font-size: 9.5pt; }
   .imp-un-dia .imp-dia-titulo { display: none; }
   .imp-lista { break-before: page; }
+  /* Informe para la nutricionista: hoja vertical; las tablas de nutrientes, dos por fila. */
+  .imp-informe { break-before: page; }
+  .imp-informe .imp-titulo { border-bottom: 1.2pt solid #000; padding-bottom: 4pt; margin-bottom: 4pt; }
+  .imp-informe .imp-sub-titulo, .imp-informe-ajustes { font-size: 9pt; margin: 0 0 6pt; }
+  .imp-informe-sub { font-size: 12pt; margin: 8pt 0 4pt !important; }
+  .imp-informe .tabla-nutrientes { font-size: 8pt; color: #000; }
+  .imp-informe .tabla-nutrientes th, .imp-informe .tabla-nutrientes td { padding: 1pt 3pt; border-bottom: 0.4pt solid #bbb; }
+  .imp-informe .tabla-nutrientes .nutr-grupo th { padding-top: 4pt; border-bottom: 0.8pt solid #000; }
+  .imp-informe .nutr-meta, .imp-informe .nutr-sub, .imp-informe .nutr-estado { color: #333 !important; font-size: 7pt; }
+  .imp-informe .nutr-estado { font-weight: 700; }
+  .imp-informe .tabla-hogar td:last-child { width: 45%; }
+  .imp-informe-personas { display: grid; grid-template-columns: 1fr 1fr; gap: 6pt 14pt; }
+  .imp-informe-persona { break-inside: avoid; }
+  .imp-informe-persona h3 { font-size: 10.5pt; margin-bottom: 2pt !important; }
+  .imp-informe .tabla-scroll { overflow: visible; }
+  .imp-informe .imp-pie { font-size: 8pt; margin-top: 6pt; }
 }
 
 /* Semanas guardadas (Ajustes): nombre en su propia línea; cada semana con «Usar» y quitar en una fila. */

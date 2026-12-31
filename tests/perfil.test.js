@@ -101,3 +101,12 @@ test('creatina: apagada por defecto y nunca en menores de 18 años', async () =>
   st = S.actualizarPersona(st, st.config.personas[0].id, { anios: 12 });
   assert.equal(st.config.personas[0].suplementos, false);
 });
+
+test('calorías de referencia para niños y adolescentes sin peso ni estatura', async () => {
+  const { kcalReferencia } = await import('../public/js/core/calorias.js');
+  assert.equal(kcalReferencia({ genero: 'H', anios: 30 }), null, 'adultos: no');
+  const n = (g, a) => kcalReferencia({ genero: g, anios: a, actividad: 'ligera', objetivo: 'mantener' });
+  assert.ok(n('H', 6) >= 1300 && n('H', 6) <= 1700, `niño de 6: ${n('H', 6)}`);
+  assert.ok(n('M', 16) >= 1800 && n('M', 16) <= 2300, `adolescente de 16: ${n('M', 16)}`);
+  for (const g of ['H', 'M']) for (let a = 5; a <= 18; a++) assert.ok(n(g, a) >= n(g, a - 1) - 100, `crece con la edad (${g} ${a})`);
+});

@@ -1,10 +1,12 @@
-// Insignia de nota y hoja de detalle (§7A, §10). Única vista que nombra nutrientes; sin cifras salvo la nota.
+// Insignia de nota y hoja de detalle (§7A, §10). Las cifras de nutrientes van plegadas, por persona.
 
 import { h, sr } from './dom.js';
 import { mostrar, notaDia, notaSemana, plantasSemana } from '../core/score.js';
 import { VARIEDAD } from '../data/nutrients.js';
 import { DIA_NOMBRE } from '../core/menu.js';
 import { abrirHoja } from './sheet.js';
+import { informeNutrientes } from '../core/informe.js';
+import { tablaNutrientes, NOTA_INFORME } from './informe-view.js';
 
 export const TEXTO_INFO = 'Las cantidades y la nota dependen de cada persona: calorías, género, edad (desde 4 años), embarazo o lactancia y, si entrena, proteína por kg. El sodio incluye 2 g de sal de cocina por persona al día.';
 
@@ -48,6 +50,7 @@ export function abrirDetalle(app, dia, opener) {
   abrirHoja((cuerpo) => {
     const r = dia ? notaDia(app.dias()[dia], dia, app.hogar()) : notaSemana(app.dias(), app.hogar());
     const plantas = dia ? 0 : plantasSemana(app.dias()).size;
+    const informe = informeNutrientes(app.dias(), app.hogar(), dia);
     cuerpo.append(
       h('p', { class: 'det-alcance', text: dia
         ? `Solo las tres comidas del ${DIA_NOMBRE[dia].toLowerCase()}. La nota de la semana cuenta los 7 días.`
@@ -58,8 +61,13 @@ export function abrirDetalle(app, dia, opener) {
         h('div', { class: 'det-persona-cab' }, insignia(p.nota, { pequena: true, label: p.nombre || `Persona ${i + 1}` }),
           h('span', { class: 'det-persona-nombre', text: p.nombre || `Persona ${i + 1}` })),
         // Si nadie tiene nada por mejorar, ya lo dice la línea general: no se repite por persona.
-        todas.some((x) => x.bajoDet.length || x.altoDet.length) || r.bajoDet.length || r.altoDet.length ? lineaListas(p.bajoDet, p.altoDet) : null))),
+        todas.some((x) => x.bajoDet.length || x.altoDet.length) || r.bajoDet.length || r.altoDet.length ? lineaListas(p.bajoDet, p.altoDet) : null,
+        // Cifras para la nutricionista o un usuario avanzado, plegadas.
+        h('details', { class: 'det-nutrientes' },
+          h('summary', { 'data-fk': `nutrientes-${i}`, text: dia ? 'Nutrientes en cifras' : 'Nutrientes en cifras (media diaria de la semana)' }),
+          tablaNutrientes(informe[i].filas, { caption: `Nutrientes de ${p.nombre || `Persona ${i + 1}`}` }))))),
       h('p', { class: 'texto-info', text: TEXTO_INFO }),
+      h('p', { class: 'texto-info', text: NOTA_INFORME }),
     );
   }, { titulo, opener, clase: 'hoja-detalle' });
 }

@@ -1,7 +1,7 @@
 // Vista Lista (§8, §10): casillas, «Ocultar comprados», modo supermercado, compartir e imprimir.
 
 import { h, icon, btn, restaurarFoco } from './dom.js';
-import { DIA_NOMBRE } from '../core/menu.js';
+import { DIA_NOMBRE, MODO_NOMBRE } from '../core/menu.js';
 import { etiquetaSemana } from '../core/week.js';
 import { textoLista } from '../core/share-text.js';
 import { compartirTexto } from './share.js';
@@ -12,7 +12,7 @@ import { cabeceraSemana } from './semana-selector.js';
 import { costosLista, pesos } from '../core/costs.js';
 import { PRODUCTOS, ITEM, TENGO, tiendaDe, TIENDAS_ORDEN, enlaceProducto } from '../data/purchase.js';
 import { verDetalles } from './detalle.js';
-import { listaDeCompra, parteValida, cantConParte, textoUsos, conFraccion, textoUso } from '../core/shopping.js';
+import { generarLista, listaDeCompra, parteValida, cantConParte, textoUsos, conFraccion, textoUso } from '../core/shopping.js';
 import { esDeDespensa, unidadDespensa, textoDespensa } from '../core/despensa.js';
 import { PRECIOS_INFO } from '../data/precios-info.js';
 
@@ -183,7 +183,7 @@ export function renderLista(app, root) {
   if (!superM) root.append(franja);
 
   const costos = costosLista(lista, compras, parte);
-  if (!superM) root.append(resumenCosto(costos, app.hogar().length, compra));
+  if (!superM) root.append(resumenCosto(costos, app.hogar().length, compra, compra || sem.proxima ? null : ahorroMenu(app)));
 
   const porTienda = app.state.prefs.listaPorTienda;
   const grupos = gruposVista(lista, porTienda);
@@ -265,10 +265,12 @@ function filaItem(app, it, { compras, cambiados, parte, costos, ocultar }) {
   // Vista sencilla: sin las notas técnicas (pesos usados, faltantes, precio sin verificar); quedan las prácticas.
   const notas = (it.notas ?? []).filter((n) => verDetalles() || !NOTA_TECNICA.test(n));
   if (conParte) notas.unshift(`De ${it.cant}, ya hay ${k} en casa`);
+  // ¿Por qué polvos? Con los precios de la app, son de las proteínas más baratas para una cena en tazón.
+  if (POLVOS_PROTEINA.has(base)) notas.push('Está en la cena porque su proteína sale más barata que la del yogur, la leche o el queso');
   if (cst?.envase && !cubre) notas.push(`El ${ITEM[base].pres.nombre} cuesta ~${pesos(cst.envase)}; el total cuenta solo lo de esta semana`);
   if (cst?.fuente === 'estimado' && verDetalles()) notas.push('Precio estimado, sin verificar');
   const precio = tengo ? h('span', { class: 'item-costo item-en-casa', text: 'En casa' })
-    : cst ? h('span', { class: 'item-costo' }, pesos(cst.compra), cst.envase ? h('span', { class: 'item-costo-sub', text: 'esta semana' }) : h('span', { class: 'sr-only', text: ' en caja' })) : null;
+    : cst ? h('span', { class: 'item-costo' }, pesos(cst.compra), cst.envase ? h('span', { class: 'item-costo-sub', text: 'esta semana' }) : h('span', { class: 'sr-only', text: ' a pagar' })) : null;
   // Varias etiquetas del mismo casillero (nombre, cantidad, notas): los botones quedan fuera de ellas.
   const cid2 = `chk-${it.id}`;
   return h('li', { class: `item ${marcado ? 'marcado' : ''} ${tengo ? 'tengo' : ''} ${oculto ? 'oculto-pantalla' : ''}` }, h('div', {
@@ -498,25 +500,54 @@ function marcarItem(app, it, marcar, input, valor = it.mostrada) {
   }
 }
 
+const POLVOS_PROTEINA = new Set(['proteina_vegetal', 'bebida_proteica']);
+
+// ¿Cuánto costaría esta semana con el menú inicial más barato que sigue? Solo si ahorra de verdad (5 % y
+// $10.000 o más). Mismas reglas de salud; se calcula una vez por semana y hogar.
+const MODO_MAS_BARATO = { variado: 'economico', economico: 'muy_economico' };
+let cacheAhorro = { semana: null, config: null, val: null };
+function ahorroMenu(app) {
+  const st = app.state;
+  const modo = MODO_MAS_BARATO[st.config.menuInicial];
+  if (!modo) return null;
+  if (cacheAhorro.semana === st.semana && cacheAhorro.config === st.config) return cacheAhorro.val;
+  let val = null;
+  try {
+    const otro = S.aplicarMenuInicial(S.setMenuInicial(st, modo));
+    const pagar = (dias) => costosLista(generarLista(dias, st.config.personas, { dosCompras: false })).compra;
+    const a = pagar(st.semana.dias); const b = pagar(otro.semana.dias);
+    if (a - b >= Math.max(10000, a * 0.05)) {
+      val = { modo, costo: b, ahorro: a - b, aplicar: () => app.commit((x) => S.aplicarMenuInicial(S.setMenuInicial(x, modo)), `Menú inicial: ${MODO_NOMBRE[modo]}`, { aviso: `Menú ${MODO_NOMBRE[modo]}: esta semana y las siguientes` }) };
+    }
+  } catch { val = null; }
+  cacheAhorro = { semana: st.semana, config: st.config, val };
+  return val;
+}
+
 // Costo de la semana: lo que se come (la cuenta que usa la app) y lo que se paga con paquetes enteros.
-function resumenCosto(c, personas, compra = 0) {
+function resumenCosto(c, personas, compra = 0, ahorro = null) {
   const porDia = personas ? c.consumo / (personas * 7) : 0;
   const fuente = PRECIOS_INFO.fuente
     ? `Precios: ${PRECIOS_INFO.fuente} (${PRECIOS_INFO.ciudad}, ${PRECIOS_INFO.semana}) con margen de tienda; polvos, semillas, panes y lácteos, a lo que pagó el hogar (Éxito, D1, Dollarcity, Mercado Libre; dic-2026).`
     : 'Precios de lo que pagó el hogar (Éxito, D1, Dollarcity, Mercado Libre; dic-2026).';
   // En el teléfono la tarjeta es una línea («$463.500 en caja») que se abre al tocarla; en pantallas anchas, abierta.
   const titulo = compra ? `Costo estimado de la ${compra === 1 ? 'primera' : 'segunda'} compra` : 'Costo estimado de la semana';
+  const porPersona = personas && !compra ? c.compra / (personas * 7) : 0;
   return h('details', { class: 'costo-semana', open: ESCRITORIO.matches, ontoggle: (e) => { costoAbierto = e.currentTarget.open; } },
     h('summary', { class: 'costo-resumen', 'data-fk': 'costo-resumen' },
       h('span', { class: 'costo-titulo', id: 'costo-titulo', text: titulo }),
-      h('span', { class: 'costo-linea' }, h('strong', { class: 'costo-valor-corto', text: pesos(c.compra) }), ' en caja'),
+      h('span', { class: 'costo-linea' }, h('strong', { class: 'costo-valor-corto', text: pesos(c.compra) }), ' a pagar'),
       h('span', { class: 'costo-ver', 'aria-hidden': 'true', text: 'Ver detalle' })),
     h('p', { class: 'costo-cifra' }, h('span', { class: 'costo-valor', text: pesos(c.compra) }),
-      h('span', { class: 'costo-etiqueta', text: c.enCasa ? `en caja, sin lo que ya tienes en casa (−${pesos(c.enCasa)})` : 'en caja, con paquetes enteros' })),
-    h('p', { class: 'costo-come', text: compra ? `Se come ≈ ${pesos(c.consumo)} en estos días` : `Se come ≈ ${pesos(c.consumo)} · ${pesos(porDia)} por persona al día` }),
+      h('span', { class: 'costo-etiqueta', text: c.enCasa ? `a pagar, sin lo que ya tienes en casa (−${pesos(c.enCasa)})` : 'a pagar, con paquetes enteros' })),
+    porPersona ? h('p', { class: 'costo-persona', text: `≈ ${pesos(porPersona)} por persona al día` }) : null,
+    ahorro ? h('div', { class: 'costo-ahorro', 'data-fk': 'costo-ahorro' },
+      h('p', {}, '¿Muy caro? Con el menú ', h('strong', { text: MODO_NOMBRE[ahorro.modo] }), ` esta semana costaría ≈ ${pesos(ahorro.costo)} (≈ ${pesos(ahorro.ahorro)} menos), con las mismas reglas de salud.`),
+      btn(`Cambiar al menú ${MODO_NOMBRE[ahorro.modo]}`, { onClick: ahorro.aplicar, attrs: { 'data-fk': 'aplicar-mas-barato' } })) : null,
+    h('p', { class: 'costo-come', text: compra ? `Se come ≈ ${pesos(c.consumo)} en estos días` : `Se come ≈ ${pesos(c.consumo)} (${pesos(porDia)} por persona al día)` }),
     h('details', { class: 'costo-nota' },
       h('summary', { 'data-fk': 'costo-como', text: 'Cómo se calcula' }),
-      h('p', { text: `«En caja»: lo que pagas por paquetes enteros, sin lo que ya tienes («Ya lo tengo», «Tengo parte» y la despensa). Lo que dura varias semanas (como la creatina) cuenta solo esta semana; su nota da el precio del envase. «Otras cosas» no suman. «Se come»: lo que cuesta lo que se come esta semana (gramos × precio por gramo); lo que sobra de los paquetes queda para la siguiente. ${fuente}${c.sinPrecio.length ? ` Sin precio: ${c.sinPrecio.join(', ')}.` : ''}` })));
+      h('p', { text: `«A pagar»: lo que pagas por paquetes enteros, sin lo que ya tienes («Ya lo tengo», «Tengo parte» y la despensa). Lo que dura varias semanas (como la creatina) cuenta solo esta semana; su nota da el precio del envase. «Otras cosas» no suman. «Se come»: lo que cuesta lo que se come esta semana (gramos × precio por gramo); lo que sobra de los paquetes queda para la siguiente. ${fuente}${c.sinPrecio.length ? ` Sin precio: ${c.sinPrecio.join(', ')}.` : ''}` })));
 }
 
 // Producto concreto (marca, presentación, tienda) donde importa: data/purchase.js, PRODUCTOS. Una línea

@@ -5,7 +5,7 @@ import {
   DIAS, DIA_NOMBRE, DIA_CORTO, COMIDAS, COMIDA_NOMBRE, ranurasDe, seleccionDe, nombreOpcion, etiquetaRanura,
   aplicarCambio, nombreAlmuerzo, buscarOpcion } from '../core/menu.js';
 import { diaValido, faltaOmega3, almuerzosCompatibles, solucionesDia, toca } from '../core/compat.js';
-import { valorNotaDia, notaSemana, mostrar } from '../core/score.js';
+import { valorNotaDia, notaSemana, notaDia, mostrar } from '../core/score.js';
 import { candidatosDia, seleccionarPanel, optimizarDia } from '../core/recommend.js';
 import { porcionesComida } from '../core/portions.js';
 import { cantidadMostrada, cantidadTotal, usaMedidasCasa } from '../core/portions-text.js';
@@ -220,6 +220,20 @@ function moverDia(app, delta) {
   app.render();
 }
 
+// «Comida sana: cumple las reglas de salud.» / «Bien, pero bajo en hierro y fibra.» Con nota A no se
+// detalla (el detalle está en la hoja de la nota); de lo que sobra se nombra solo lo que se corrige en la
+// cocina (un mineral por encima de su límite en un niño alarma y no dice qué hacer).
+const unirY = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`);
+const ALTO_COCINA = new Set(['sodio', 'grasa', 'grasa saturada', 'azúcares libres', 'energía']);
+function notaEnPalabras(day, dia, hogar, nota) {
+  const { letra } = mostrar(nota);
+  if (letra === 'A') return 'Comida sana: cumple las reglas de salud.';
+  const r = notaDia(day, dia, hogar);
+  const alto = r.alto.filter((x) => ALTO_COCINA.has(x));
+  const partes = [r.bajo.length ? `bajo en ${unirY(r.bajo.slice(0, 2))}` : null, alto.length ? `alto en ${unirY(alto.slice(0, 2))}` : null].filter(Boolean);
+  return `${letra === 'B' ? 'Bien, pero se puede mejorar' : 'Se puede mejorar'}${partes.length ? `: ${partes.join(' y ')}` : ''}. «Optimizar» lo mejora.`;
+}
+
 function tarjetaDia(app, dia) {
   const hogar = app.hogar();
   const day = app.dias()[dia];
@@ -244,6 +258,8 @@ function tarjetaDia(app, dia) {
     btn('Porciones', { icon: 'list', cls: `btn-porciones ${enA ? 'btn-primario' : ''}`, onClick: () => abrirPorciones(app, dia), attrs: { 'data-fk': 'porciones-dia', 'aria-label': `Porciones del ${DIA_NOMBRE[dia].toLowerCase()}` } }),
     btn('Más acciones del día', { icon: 'menu', soloIcono: true, cls: 'btn-icono', onClick: (e) => abrirAcciones(app, dia, e.currentTarget), attrs: { 'data-fk': 'acciones-dia' } }),
   ));
+  // La nota en palabras, para quien no sabe qué es «A 100».
+  if (valido) card.append(h('p', { class: 'nota-palabras', 'data-fk': 'nota-palabras' }, notaEnPalabras(day, dia, hogar, nota)));
   if (!valido) {
     card.append(h('div', { class: 'banda-pendiente', role: 'note' },
       icon('alert'), h('span', { class: 'banda-texto', text: 'Revisa este día' }),

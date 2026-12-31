@@ -29,7 +29,7 @@ export function renderBienvenida(app, alTerminar) {
       'aria-label': `${k} ${k === 1 ? 'persona' : 'personas'}`,
       onclick: () => { if (k !== n) app.commit((st) => ajustarPersonas(st, k), `Hogar de ${k}`, { aviso: `Hogar de ${k} ${k === 1 ? 'persona' : 'personas'}` }); },
     }, String(k)))),
-    h('p', { class: 'texto-ayuda', text: verDetalles() ? 'Toca cada persona para poner su nombre, edad, calorías y lo que no come.' : 'Toca cada persona para poner su nombre, edad y lo que no come.' }));
+    h('p', { class: 'texto-ayuda' }, h('strong', { text: '¿Hay niños? ' }), 'Pon su edad: comen porciones más pequeñas que un adulto. ', verDetalles() ? 'Toca cada persona para poner su nombre, edad, calorías y lo que no come.' : 'Toca cada persona para poner su nombre, edad y lo que no come.'));
   const importar = h('section', { class: 'pasar-config bienvenida-importar', 'aria-labelledby': 'b-importar-titulo' },
     h('div', { class: 'pasar-config-texto' },
       h('h2', { class: 'pasar-config-titulo', id: 'b-importar-titulo', text: '¿Ya usas la app en otro teléfono o computador?' }),

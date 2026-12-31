@@ -5,7 +5,7 @@ import { h, icon, sr, btn, uid } from './dom.js';
 import { DIAS, DIA_NOMBRE, DIA_CORTO, COMIDAS, COMIDA_NOMBRE, MODO_NOMBRE } from '../core/menu.js';
 import { MAX_PERSONAS, parsearKcal, acotar, PESO_MIN, PESO_MAX, ESTATURA_MIN, ESTATURA_MAX, PROT_POR_KG, enCasa, comidasFuera, nuevoId, esMenor } from '../core/household.js';
 import { verDetalles } from './detalle.js';
-import { kcalSugeridas, admiteObjetivo, ACTIVIDADES, ACTIVIDAD_NOMBRE, OBJETIVOS, OBJETIVO_NOMBRE } from '../core/calorias.js';
+import { kcalSugeridas, kcalReferencia, admiteObjetivo, ACTIVIDADES, ACTIVIDAD_NOMBRE, OBJETIVOS, OBJETIVO_NOMBRE } from '../core/calorias.js';
 import { KCAL_MIN, KCAL_MAX } from '../core/portions.js';
 import { diaValido } from '../core/compat.js';
 import { num } from '../core/shopping.js';
@@ -14,6 +14,7 @@ import { abrirHoja, cerrarHoja, refrescarHoja } from './sheet.js';
 import { TEXTO_INFO } from './score-view.js';
 import { PRECIOS_INFO } from '../data/precios-info.js';
 import { REPARTOS, REPARTO_DEFECTO } from '../core/portions.js';
+import { abrirImprimirMenu } from './menu-print.js';
 import { ESTADOS, ANIOS_MIN, ANIOS_MAX, perfilDe, protConPeso, META_PROT } from '../data/targets.js';
 import { seccionExportarImportar } from './config-share-view.js';
 import { SUPLEMENTOS } from '../data/foods.js';
@@ -101,6 +102,13 @@ export function tarjetaPersona(ctx, p, i, total) {
       }
       mensajes.delete(`${p.id}:${clave}`);
       const val = v === null ? null : entero ? Math.round(v) : Math.round(v * 10) / 10;
+      // Edad de un niño o adolescente sin peso ni estatura: sus calorías pasan a las de referencia para su
+      // edad (si no, comería porciones de adulto). Se pueden cambiar en «Calorías».
+      const ref = clave === 'anios' && val !== null && !(p.peso && p.estatura) ? kcalReferencia({ ...p, anios: val }) : null;
+      if (ref && val !== p[clave]) {
+        actualizar({ anios: val, kcal: acotar(ref) }, `${nombreDe(p, i)} · edad`, `${nombreDe(p, i)}: ${num(acotar(ref))} kcal al día, las de referencia para ${val} años`);
+        return;
+      }
       if (val !== p[clave]) actualizar({ [clave]: val }, `${nombreDe(p, i)} · ${etiqueta.toLowerCase()}`, null);
     });
     return h('div', { class: 'campo-num' },
@@ -172,7 +180,7 @@ export function tarjetaPersona(ctx, p, i, total) {
     p.revisar ? h('p', { class: 'revisar', role: 'note' }, icon('alert'), ' Revisa estos datos') : null,
     h('div', { class: 'segmentado', role: 'group', 'aria-label': 'Género' }, genero('H'), genero('M')),
     h('div', { class: 'fila-edad' }, campoNumero('anios', 'Edad', 'años', ANIOS_MIN, ANIOS_MAX, { entero: true }),
-      p.anios === null ? h('p', { class: 'nota-campo', text: `Sin edad: se usan las metas de ${EDAD_NOMBRE[p.edad]}.` }) : null),
+      p.anios === null ? h('p', { class: 'nota-campo', text: `Sin edad: cuenta como adulto (metas de ${EDAD_NOMBRE[p.edad]}). Pon la edad de los niños y de los mayores de 50: cambian sus porciones.` }) : null),
     seccionEstado,
     plegarKcal(p, h('div', { class: 'kcal-fila' },
       h('label', { for: kid, class: 'kcal-label', text: 'Calorías diarias' }),
@@ -190,7 +198,8 @@ export function tarjetaPersona(ctx, p, i, total) {
         }, k === sugA ? [h('span', { class: 'chip-etiqueta', text: 'Calculadas' }), num(k)] : num(k)))),
       h('p', { class: 'nota-campo', text: sugA
         ? (p.kcal === sugA ? 'Calculadas con su peso, estatura, edad y actividad.' : `Con su peso, estatura, edad y actividad le corresponden unas ${num(sugA)} kcal.`)
-        : 'Valores de referencia. Para ajustarlos, abre «Calcular calorías y proteína».' })),
+        : kcalReferencia(p) && acotar(kcalReferencia(p)) === p.kcal ? `Las de referencia para ${p.anios} años (talla y peso medianos). Con su peso y estatura, abre «Calcular calorías y proteína».`
+          : 'Valores de referencia. Para ajustarlos, abre «Calcular calorías y proteína».' })),
     calc),
     seccionExcluye(p, i, actualizar),
     seccionFuera(p, i, actualizar),
@@ -295,7 +304,7 @@ let hojaPersonaAbierta = false;
 
 const ESTADO_CORTO = { embarazo1: 'Embarazo (1.er trim.)', embarazo2: 'Embarazo (2.º trim.)', embarazo3: 'Embarazo (3.er trim.)', lactancia: 'Lactancia' };
 // En la vista sencilla, sin las calorías (están en la tarjeta de la persona, en «Calorías»).
-const resumenPersona = (p) => [p.genero === 'M' ? 'Mujer' : 'Hombre', p.anios !== null ? `${p.anios} años` : null, verDetalles() ? `${num(p.kcal)} kcal` : null].filter(Boolean).join(' · ');
+const resumenPersona = (p) => [p.genero === 'M' ? 'Mujer' : 'Hombre', p.anios !== null ? `${p.anios} años` : 'sin edad', verDetalles() ? `${num(p.kcal)} kcal` : null].filter(Boolean).join(' · ');
 // Días en rangos: «Lu–Vi», «Lu, Mi y Vi», «Sa–Do».
 export function textoDias(ds) {
   const idx = DIAS.map((d, j) => (ds.includes(d) ? j : -1)).filter((j) => j >= 0);
@@ -452,7 +461,15 @@ export function vistaHogar(app, { filas = ['exclusiones', 'menu', 'guardadas', '
     h('h2', { class: 'ajustes-sub', id: 'menu-ajustes-titulo', text: 'Menú y comidas' }),
     h('ul', { class: 'personas-lista ajustes-lista', 'aria-labelledby': 'menu-ajustes-titulo' }, filas.map((id) => filaAjuste(app, id, escritorio))),
     h('h2', { class: 'ajustes-sub', id: 'mas-titulo', text: 'Más información' }),
-    h('ul', { class: 'personas-lista ajustes-lista', 'aria-labelledby': 'mas-titulo' }, bienvenida ? null : filaAjuste(app, 'vista', escritorio), bienvenida ? null : filaAjuste(app, 'instalar', escritorio), filaAjuste(app, 'info', escritorio)),
+    h('ul', { class: 'personas-lista ajustes-lista', 'aria-labelledby': 'mas-titulo' }, bienvenida ? null : filaAjuste(app, 'vista', escritorio), bienvenida ? null : filaAjuste(app, 'instalar', escritorio), filaAjuste(app, 'info', escritorio),
+      bienvenida ? null : h('li', {}, h('button', {
+        type: 'button', class: 'persona-fila fila-ajuste', 'data-fk': 'fila-informe', 'aria-haspopup': 'dialog',
+        onclick: (e) => abrirImprimirMenu(app, { opener: e.currentTarget, informe: true }),
+      },
+      h('span', { class: 'persona-avatar fila-ajuste-icono', 'aria-hidden': 'true' }, icon('print')),
+      h('span', { class: 'persona-fila-texto' }, h('span', { class: 'persona-fila-nombre', text: 'Informe para tu nutricionista' }),
+        h('span', { class: 'persona-fila-meta', text: 'Hogar, metas, nutrientes y porciones en gramos, para imprimir' })),
+      icon('right')))),
     final);
   return (escritorio
     ? h('div', { class: 'ajustes-md' }, indice, h('div', { class: 'ajustes-detalle' }, ajusteElegido
@@ -745,10 +762,20 @@ function panelReparto(app) {
 
 function panelInfo() {
   return h('div', { class: 'panel-ajuste info-calculo' },
+    h('h3', { text: 'La nota, en sencillo' }),
+    h('p', { text: 'De 0 a 100: cuánto se acerca el menú a lo que cada persona necesita. A: 90 o más (comida sana); B: 80 a 89; C: 70 a 79; D: 60 a 69; E: menos de 60. «Optimizar» busca cambios que la suban.' }),
     h('h3', { text: 'Cantidades y nota' }),
     h('p', { text: TEXTO_INFO }),
+    h('h3', { text: 'Calorías de cada persona' }),
+    h('p', { text: 'Adultos: Mifflin-St Jeor por el nivel de actividad (1,2 a 1,9). Niños y adolescentes (4 a 18 años): energía estimada del IOM (2005); sin su peso ni su estatura, con la talla y el peso medianos de la OMS para su edad. Embarazo: +340 kcal (2.º trimestre) o +452 (3.º); lactancia: +330. Objetivo de peso (solo adultos): bajar −15 %, subir +10 %. Se redondea a 50 kcal y se puede escribir otra cifra.' }),
+    h('h3', { text: 'Metas de nutrientes' }),
+    h('p', { text: 'Ingestas de referencia del IOM (EE. UU.) por edad, género, embarazo o lactancia. Proteína: según las calorías (25 a 35 % de la energía) o por kg de peso si entrena. Grasa: 25 a 33 % de la energía (regla: 20 a 35 %); grasa saturada y azúcares libres: menos del 10 %. Fibra: 16 g por cada 1.000 kcal (25 a 38 g). Sodio: hasta 2.300 mg, contando 2 g de sal de cocina al día. Omega-3 de pescado (EPA y DHA): 250 mg al día de media en la semana.' }),
     h('h3', { text: 'Reglas de salud' }),
     h('p', { text: 'Los tres menús iniciales cumplen las mismas reglas cada día (proteína, fibra, hierro, calcio, vitamina C y folato; grasa ≤ 35 %; nota ≥ 97) y en la semana (omega-3: pescado graso 2 días, salvo que el hogar no coma pescado).' }),
+    h('h3', { text: 'Reparto y alimentos' }),
+    h('p', { text: 'La energía de cada persona se reparte entre desayuno, almuerzo y cena según «Reparto de las comidas» (equilibrado: 30, 40 y 30 %). Composición de los alimentos: USDA FoodData Central (SR Legacy).' }),
+    h('h3', { text: 'Las cifras, para tu nutricionista' }),
+    h('p', { text: 'En la nota de cada día y de la semana, «Nutrientes en cifras» muestra lo que aporta el menú a cada persona frente a su meta. «Informe para tu nutricionista» (abajo, en Ajustes) lo imprime con los datos del hogar y las porciones en gramos.' }),
     PRECIOS_INFO.fuente ? h('h3', { text: 'Precios' }) : null,
     PRECIOS_INFO.fuente ? h('p', { text: `Precios estimados con datos de ${PRECIOS_INFO.fuente} (${PRECIOS_INFO.ciudad}, ${PRECIOS_INFO.semana}). Fuente: Departamento Administrativo Nacional de Estadística: www.dane.gov.co.` }) : null);
 }

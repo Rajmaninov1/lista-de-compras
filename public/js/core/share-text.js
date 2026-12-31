@@ -10,7 +10,7 @@ import { parteValida, cantConParte } from './shopping.js';
 export function textoLista(lista, compras, tituloSemana, costos = null, { extras = [], parte = {}, soloFaltan = false, subtitulo = '' } = {}) {
   const lineas = [`Lista de compras · ${tituloSemana}${subtitulo ? ` · ${subtitulo}` : ''}`];
   if (soloFaltan) lineas.push('Solo lo que falta por comprar');
-  else if (costos) lineas.push(`Costo estimado: ~${pesos(costos.compra)} en caja (paquetes enteros${costos.enCasa ? ', sin lo que ya hay en casa' : ''}); se come ${pesos(costos.consumo)}`);
+  else if (costos) lineas.push(`Costo estimado: ~${pesos(costos.compra)} a pagar (paquetes enteros${costos.enCasa ? ', sin lo que ya hay en casa' : ''}); se come ${pesos(costos.consumo)}`);
   for (const g of lista) {
     const filas = [];
     for (const i of g.items) {
