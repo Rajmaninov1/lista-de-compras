@@ -230,3 +230,17 @@ test('aceite: el total del hogar se conserva y se reparte en proporción a lo qu
   }
   assert.ok(aplicadas >= 30, `se aplica en la mayoría de las comidas con aceite (${aplicadas})`);
 });
+
+test('lo que se muestra es lo que se cuenta: sin medida mínima para un cereal que el cálculo deja en ~0 g', async () => {
+  const { semanaInicial, MODOS } = await import('../public/js/core/menu.js');
+  const { KCAL_MIN, KCAL_MAX } = await import('../public/js/core/portions.js');
+  for (const m of MODOS) {
+    const s = semanaInicial(m);
+    for (const d of DIAS) for (const c of COMIDAS) for (const genero of ['H', 'M']) for (let kcal = KCAL_MIN; kcal <= KCAL_MAX; kcal += 50) {
+      for (const x of porcionesComida(c, s[d], d, { genero, kcal, suplementos: false })) {
+        if (x.q.g === undefined) continue;
+        assert.ok(Math.abs(gramos(FOOD[x.food], x.q) - x.g) <= FOOD[x.food].gran, `${m} ${d} ${c} ${genero}${kcal} ${x.food}: ${x.g.toFixed(1)} g → ${x.q.g} g`);
+      }
+    }
+  }
+});

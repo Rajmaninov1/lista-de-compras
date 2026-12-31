@@ -301,6 +301,9 @@ function calcularPorciones(comida, day, dia, persona, escala) {
       q = { u: Math.max(paso, ROUND(g / unidad, paso)), ...(base.tam ? { tam: base.tam } : {}) };
     } else {
       const step = food.gran === 0.5 ? 5 : food.gran;
+      // Lo que se llena con lo que falta (cereal, granola) puede quedar casi en 0 con pocas kcal: si redondeado
+      // da 0, no va en el plato (antes se mostraba la medida mínima, 5 g, y se contaba ~0 g).
+      if (rolDe(it.food) === 'energetico' && ROUND(g, step) === 0) continue;
       q = { g: Math.max(step, ROUND(g, step)) };
     }
     out.push({ food: it.food, g, q });
