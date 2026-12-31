@@ -646,7 +646,8 @@ body.modo-super .avisos { bottom: calc(var(--safe-b) + 8px); }
 h1[tabindex="-1"]:focus, h1[tabindex="-1"]:focus-visible { outline: none; }
 .franja-lista .interruptor { font-size: 0.85rem; }
 body.modo-super .progreso { flex: 0 0 auto; min-width: 0; }
-body.modo-super .franja-lista .interruptor { flex: 1 1 auto; }
+/* En modo supermercado la franja lleva más botones: el texto del interruptor se parte antes que bajar «Salir». */
+body.modo-super .franja-lista .interruptor { flex: 1 1 0; min-width: 0; line-height: 1.2; }
 body.modo-super .progreso progress { display: none; }
 
 .reparto-campos { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; }
