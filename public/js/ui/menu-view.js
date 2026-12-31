@@ -443,10 +443,9 @@ function abrirPorciones(app, dia) {
       type: 'button', class: 'segmento', 'aria-pressed': String(detalles === v), 'data-fk': `porciones-${v ? 'gramos' : 'medidas'}`,
       onclick: () => { if (detalles !== v) app.commitPrefs('detalles', v); },
     }, texto);
-    cuerpo.append(h('div', { class: 'porciones-cab' },
-      h('div', { class: 'segmentado porciones-unidad', role: 'group', 'aria-label': 'Cantidades en' },
-        vista(false, ['Medidas', h('span', { class: 'solo-ancho', text: ' de cocina' })]), vista(true, 'Gramos')),
-      btn('Compartir por WhatsApp', { icon: 'share', soloIcono: true, cls: 'btn-icono porciones-compartir', onClick: () => abrirCompartirMenu(app, { dia }), attrs: { 'data-fk': 'porciones-compartir', title: 'Compartir por WhatsApp' } })));
+    const unidad = h('div', { class: 'segmentado porciones-unidad', role: 'group', 'aria-label': 'Cantidades en' },
+      vista(false, ['Medidas', h('span', { class: 'solo-ancho', text: ' de cocina' })]), vista(true, 'Gramos'));
+    const compartir = btn('Compartir por WhatsApp', { icon: 'share', soloIcono: true, cls: 'btn-icono porciones-compartir', onClick: () => abrirCompartirMenu(app, { dia }), attrs: { 'data-fk': 'porciones-compartir', title: 'Compartir por WhatsApp' } });
 
     const contenido = h('div', { class: `porciones-contenido ${detalles ? 'con-gramos' : 'con-medidas'}`, 'aria-live': 'polite' });
     const pestanas = h('div', { class: 'segmentado porciones-comidas', role: 'group', 'aria-label': 'Comida' }, PESTANAS.filter((c) => detalles || c !== 'total').map((c) => h('button', {
@@ -458,7 +457,15 @@ function abrirPorciones(app, dia) {
         pintar();
       },
     }, c === 'total' ? 'Total' : COMIDA_NOMBRE[c])));
-    cuerpo.append(h('div', { class: 'porciones-filtros' }, pestanas), contenido);
+    // Cabecera fija: cómo ver las cantidades, la comida y compartir (en escritorio, en una sola línea).
+    const filtros = h('div', { class: 'porciones-filtros' }, unidad, pestanas, compartir);
+    cuerpo.append(filtros, contenido);
+    // Alto de la cabecera fija: la fila de nombres se fija justo debajo y las tarjetas no quedan tapadas.
+    const roFiltros = new ResizeObserver(() => {
+      if (!filtros.isConnected) { roFiltros.disconnect(); return; }
+      contenido.style.setProperty('--filtros-h', `${filtros.offsetHeight}px`);
+    });
+    roFiltros.observe(filtros);
     // En medidas de cocina, tocar una cantidad muestra (o esconde) los gramos.
     if (!detalles) contenido.addEventListener('click', (e) => { if (e.target.closest('.porc-cant')) contenido.classList.toggle('mostrar-gramos'); });
     const nombres = hogar.map((p, i) => p.nombre || `Persona ${i + 1}`);
@@ -565,21 +572,45 @@ function carrusel(tarjetas, etiqueta = 'Platos por persona') {
   const desde = (t) => t.offsetLeft - tarjetas[0].offsetLeft;
   const chips = tarjetas.map((t, k) => h('button', {
     type: 'button', class: 'porc-chip', 'aria-current': k === 0 ? 'true' : 'false', 'data-fk': `porc-ir-${k}`,
-    onclick: () => fila.scrollTo({ left: desde(t), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }),
+    onclick: () => {
+      const suave = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+      if (!desliza()) {
+        // Escritorio: la hoja baja hasta la tarjeta y la resalta un momento.
+        marcar(k);
+        t.scrollIntoView({ block: 'start', behavior: suave });
+        t.classList.remove('porc-resaltada'); void t.offsetWidth; t.classList.add('porc-resaltada');
+        return;
+      }
+      fila.scrollTo({ left: desde(t), behavior: suave });
+    },
   }, t.dataset.iniciales ? avatares(t.dataset.iniciales.split(' ')) : null, h('span', { text: t.dataset.chip })));
   const barra = h('div', { class: 'porc-chips', role: 'group', 'aria-label': 'Ir a' }, chips);
   let actual = 0;
+  const marcar = (k) => {
+    chips[actual].setAttribute('aria-current', 'false');
+    chips[k].setAttribute('aria-current', 'true');
+    actual = k;
+  };
+  // ¿Fila deslizable (teléfono) o rejilla (escritorio)? En la rejilla, los nombres solo aparecen si las
+  // tarjetas no caben en una fila.
+  const desliza = () => getComputedStyle(fila).gridAutoFlow.startsWith('column');
+  const caja = h('div', { class: 'porc-carrusel' }, barra, fila);
+  const ro = new ResizeObserver(() => {
+    if (!fila.isConnected) { ro.disconnect(); return; }
+    caja.classList.toggle('envuelve', tarjetas.at(-1).offsetTop > tarjetas[0].offsetTop + 4);
+    caja.style.setProperty('--chips-h', `${barra.offsetHeight}px`);
+  });
+  ro.observe(fila);
+  ro.observe(barra);
   fila.addEventListener('scroll', () => {
     let k = 0;
     for (let j = 1; j < tarjetas.length; j++) if (Math.abs(desde(tarjetas[j]) - fila.scrollLeft) < Math.abs(desde(tarjetas[k]) - fila.scrollLeft)) k = j;
     if (fila.scrollLeft + fila.clientWidth >= fila.scrollWidth - 2) k = tarjetas.length - 1;
     if (k === actual) return;
-    chips[actual].setAttribute('aria-current', 'false');
-    chips[k].setAttribute('aria-current', 'true');
-    actual = k;
+    marcar(k);
     barra.scrollTo({ left: chips[k].offsetLeft - chips[0].offsetLeft - 24, behavior: 'smooth' });
   }, { passive: true });
-  return h('div', { class: 'porc-carrusel' }, barra, fila);
+  return caja;
 }
 
 const partesNombre = (food) => {

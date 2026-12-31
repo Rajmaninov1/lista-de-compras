@@ -129,7 +129,6 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .menu-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; }
 .menu-cab h1 { flex: 1 1 6em; min-width: 0; }
 .menu-compartir { flex: none; }
-.porciones-cab { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; }
 .compartir-menu-opciones { display: flex; flex-direction: column; gap: 0.75rem; }
 .compartir-menu-acciones { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
 .compartir-menu-acciones a.btn { text-decoration: none; display: inline-flex; align-items: center; gap: 0.5rem; }
@@ -365,17 +364,25 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 /* Hoja de porciones: una comida a la vez (o el total) y todo el hogar o una persona. Los filtros quedan
    fijos arriba al desplazar; la tabla usa letra de lectura y filas alternas para seguir cada alimento. */
 .porciones-filtros {
-  position: sticky; top: calc(-1 * var(--hoja-pad, 0.75rem)); z-index: 3; display: grid; gap: 0.5rem;
+  position: sticky; top: calc(-1 * var(--hoja-pad, 0.75rem)); z-index: 3; display: grid; gap: 0.5rem; align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "unidad compartir" "comidas comidas";
   margin: 0 calc(-1 * var(--hoja-pad, 0.75rem)) 0.75rem; padding: 0.5rem var(--hoja-pad, 0.75rem); background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
 .segmentado.porciones-comidas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-self: stretch; }
-@media (min-width: 700px) { .segmentado.porciones-comidas { max-width: 32rem; } }
+.porciones-filtros .porciones-unidad { grid-area: unidad; }
+.porciones-filtros .porciones-comidas { grid-area: comidas; }
+.porciones-filtros .porciones-compartir { grid-area: compartir; }
+@media (min-width: 700px) {
+  /* Escritorio: todo en una línea, compartir al final. */
+  .porciones-filtros { grid-template-columns: minmax(0, 22rem) minmax(0, 28rem) 1fr; grid-template-areas: "unidad comidas compartir"; column-gap: 0.75rem; }
+  .porciones-filtros .porciones-compartir { justify-self: end; }
+}
 .porciones-comidas .segmento { min-height: 2.75rem; padding: 0.4rem 0.25rem; font-size: 0.95rem; }
 /* Cabecera: «Medidas de cocina | Gramos» y compartir (solo icono) en una línea, en celular y escritorio. */
-.porciones-cab { flex-wrap: nowrap; }
-.segmentado.porciones-unidad { display: grid; grid-template-columns: 1fr 1fr; flex: 0 1 22rem; min-width: 0; }
+.segmentado.porciones-unidad { display: grid; grid-template-columns: 1fr 1fr; min-width: 0; align-self: stretch; }
 .porciones-unidad .segmento { padding-inline: 0.5rem; }
+@media (min-width: 700px) { .porciones-filtros .segmento { white-space: nowrap; } }
 .porciones-compartir { flex: none; }
 @media (max-width: 420px) { .porciones-unidad .solo-ancho { display: none; } }
 .porciones-contenido { --zebra: color-mix(in srgb, var(--surface-2) 60%, var(--surface)); }
@@ -898,6 +905,29 @@ body.sencillo .fila-etiqueta { display: none; }
 .porc-cocinar-rejilla { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
 @media (min-width: 700px) { .porc-cocinar-rejilla .porc-tarjeta { grid-column: span 2; } }
 .porc-chips { display: none; }
+/* Fila de nombres: se desliza sola hasta el de la tarjeta que se ve. */
+.porc-chips { gap: 0.4rem; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--hoja-pad, 0.75rem)) 0.6rem; padding: 0 var(--hoja-pad, 0.75rem); }
+.porc-chips::-webkit-scrollbar { display: none; }
+.porc-chip { flex: none; display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.5rem; padding: 0.2rem 0.75rem 0.2rem 0.3rem;
+  border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 0.9rem; cursor: pointer; white-space: nowrap; }
+.porc-chip:not(:has(.porc-avatares)) { padding-left: 0.75rem; }
+.porc-chip > span:last-child { max-width: 11rem; overflow: hidden; text-overflow: ellipsis; }
+.porc-chip .persona-avatar { width: 1.75rem; height: 1.75rem; font-size: 0.8rem; }
+.porc-chip[aria-current="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-text); font-weight: 700; }
+.porc-chip[aria-current="true"] .persona-avatar { border-color: var(--primary); }
+@media (max-width: 699px) { .porc-chips { display: flex; } }
+@media (min-width: 700px) {
+  /* Escritorio, solo si las tarjetas no caben en una fila: nombres fijos bajo la cabecera, en varias líneas. */
+  .porc-carrusel.envuelve .porc-chips {
+    display: flex; flex-wrap: wrap; overflow: visible; position: sticky; top: calc(var(--filtros-h, 0px) - var(--hoja-pad, 0.75rem)); z-index: 2;
+    margin: -0.75rem calc(-1 * var(--hoja-pad, 0.75rem)) 0.75rem; padding: 0.5rem var(--hoja-pad, 0.75rem); background: var(--surface); border-bottom: 1px solid var(--border);
+  }
+  .porc-carrusel.envuelve .porc-tarjeta { scroll-margin-top: calc(var(--filtros-h, 0px) + var(--chips-h, 6rem) + 0.5rem); }
+}
+.porc-tarjeta.porc-resaltada { animation: porc-resalte 1.6s ease-out; }
+@keyframes porc-resalte { 0%, 40% { box-shadow: 0 0 0 3px var(--primary); } 100% { box-shadow: 0 0 0 3px transparent; } }
+@media (prefers-reduced-motion: reduce) { .porc-tarjeta.porc-resaltada { animation: none; outline: 3px solid var(--primary); } }
+
 /* Cabecera de cada tarjeta: banda de color, iniciales y nombre en grande. */
 .porc-tarjeta-cab { display: flex; align-items: center; gap: 0.6rem; margin: -0.5rem -0.75rem 0.35rem; padding: 0.55rem 0.75rem;
   background: color-mix(in srgb, var(--primary) 9%, var(--surface)); border-bottom: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; }
@@ -926,16 +956,6 @@ body.sencillo .fila-etiqueta { display: none; }
   }
   .porc-servir::-webkit-scrollbar { display: none; }
   .porc-servir > .porc-tarjeta { scroll-snap-align: start; }
-  /* Fila de nombres: se desliza sola hasta el de la tarjeta que se ve. */
-  .porc-chips { display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--hoja-pad, 0.75rem)) 0.6rem; padding: 0 var(--hoja-pad, 0.75rem); }
-  .porc-chips::-webkit-scrollbar { display: none; }
-  .porc-chip { flex: none; display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.5rem; padding: 0.2rem 0.75rem 0.2rem 0.3rem;
-    border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 0.9rem; cursor: pointer; white-space: nowrap; }
-  .porc-chip:not(:has(.porc-avatares)) { padding-left: 0.75rem; }
-  .porc-chip > span:last-child { max-width: 11rem; overflow: hidden; text-overflow: ellipsis; }
-  .porc-chip .persona-avatar { width: 1.75rem; height: 1.75rem; font-size: 0.8rem; }
-  .porc-chip[aria-current="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-text); font-weight: 700; }
-  .porc-chip[aria-current="true"] .persona-avatar { border-color: var(--primary); }
 }
 .porc-cant .cant-peso { white-space: nowrap; }
 .porc-tarjeta { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.5rem 0.75rem; background: var(--surface); }
