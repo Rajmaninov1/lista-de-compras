@@ -441,6 +441,10 @@ try {
     assert.equal(await page.locator('[data-fk="tengo-huevos"]').getAttribute('aria-pressed'), 'true');
     assert.ok(await page.locator('[data-fk="item-huevos"]').isChecked());
     assert.notEqual(await page.locator('.progreso-num').textContent(), prog);
+    // Lo que ya hay en casa pasa al final de la sección, en la línea plegable «En casa».
+    await page.locator('.aviso', { hasText: 'Huevos: al final de la sección, en «En casa»' }).waitFor();
+    assert.ok(await page.locator('[data-fk="tengo-huevos"]').isHidden());
+    await page.locator('[data-fk="en-casa-huevos_lacteos"]').click();
     await page.locator('[data-fk="tengo-huevos"]').click();
     assert.equal(await caja(), antes);
     await page.locator('[data-fk="orden-tienda"]').click();
@@ -772,6 +776,8 @@ try {
     assert.equal(await pd.locator('.parte-valor').textContent(), '2½ paquetes de 500 g');
     await pd.locator('[data-fk="desp-guardar"]').click();
     const avena = pd.locator('li:has([data-fk="item-avena"])');
+    // Lo que alcanza va al final de la sección, en la línea plegable «En casa».
+    await pd.locator('[data-fk="en-casa-granos"]', { hasText: 'Avena' }).click();
     await avena.locator('.item-cant', { hasText: 'En la despensa' }).waitFor();
     assert.ok(await pd.locator('[data-fk="item-avena"]').isChecked(), 'lo que alcanza cuenta como «Ya lo tengo»');
     assert.notEqual(await pd.locator('.progreso-num').textContent(), total0);
@@ -786,7 +792,7 @@ try {
     // Sin conexión: la app abre igual, con lo guardado
     await cd.setOffline(true);
     await pd.reload();
-    await pd.locator('li:has([data-fk="item-avena"]) .item-cant', { hasText: 'En la despensa' }).waitFor();
+    await pd.locator('li:has([data-fk="item-avena"]) .item-cant', { hasText: 'En la despensa' }).waitFor({ state: 'attached' });
     await cd.setOffline(false);
     // Lunes: la despensa resta lo que pidió el menú y suma la granola comprada; el aviso ofrece la semana guardada
     await pd.clock.fastForward(95 * 3600 * 1000);

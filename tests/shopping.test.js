@@ -30,8 +30,10 @@ test('T9: redondeo hacia arriba y modos', () => {
   assert.equal(redondeoPeso(501), 550);
   assert.equal(redondeoPeso(1680), 1700);
   assert.equal(redondeoPeso(4620), 4650);
-  assert.equal(presentar(ITEM.lentejas, { uso: 212 }).texto, '~220 g');
-  assert.equal(presentar(ITEM.aceite, { uso: 289 }).texto, '~290 ml');
+  assert.equal(presentar(ITEM.quinua, { uso: 212 }).texto, '~220 g');
+  // Lo que se vende en paquete dura varias semanas: la bolsa entera (lo que sobra queda en la despensa).
+  assert.match(presentar(ITEM.aceite, { uso: 289 }).texto, /^1 botella de 2 L, alcanza ~6 semanas/);
+  assert.match(presentar(ITEM.lentejas, { uso: 340 }).texto, /^1 bolsa de 500 g \(se usan ~340 g\)/);
   // Margen del 10 %: el último envase no se compra si cubre ≤ 10 % del uso.
   assert.equal(presentar(ITEM.proteina_vegetal, { uso: 260 }).mostrada, 1);
   assert.match(presentar(ITEM.proteina_vegetal, { uso: 260 }).texto, /faltan ~10 g/);

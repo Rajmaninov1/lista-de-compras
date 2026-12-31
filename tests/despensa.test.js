@@ -30,7 +30,8 @@ test('lo que sobra de los paquetes comprados pasa a la semana siguiente; lo que 
     assert.ok(Math.abs(g - ((f.envase ?? f.compraG) - f.uso)) < 0.1, `${id}: ${g}`);
   }
   assert.ok(stock.granola > 500 && stock.creatina > 200, 'la bolsa de granola y el frasco de creatina duran más de una semana');
-  assert.equal(stock.lentejas, undefined, 'el redondeo de lo que se compra por peso no cuenta');
+  assert.equal(stock.quinua, undefined, 'el redondeo de lo que se compra por peso no cuenta');
+  assert.ok(stock.lentejas > 100, 'lo que sobra de la bolsa de lentejas pasa a la semana siguiente');
   const l1 = generarLista(dias, H, { despensa: stock });
   const g = fila(l1, 'granola');
   assert.ok(g.despensa.cubre && g.cant === 'En la despensa');
@@ -76,7 +77,8 @@ test('despensa guardada: validación y textos', () => {
   assert.deepEqual(validarDespensa('basura'), despensaVacia());
   assert.equal(textoDespensa('avena', 250), '~½ paquete de 500 g');
   assert.equal(textoDespensa('huevos', 52 * 8), '8 huevos');
-  assert.equal(textoDespensa('lentejas', 300), '~300 g');
+  assert.equal(textoDespensa('quinua', 300), '~300 g');
+  assert.equal(textoDespensa('lentejas', 300), '~⅔ bolsa de 500 g');
   assert.equal(textoDespensa('aceite', 0), 'nada');
 });
 

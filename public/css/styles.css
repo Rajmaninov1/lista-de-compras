@@ -438,7 +438,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .categoria-toggle { display: flex; justify-content: space-between; gap: 0.75rem; width: 100%; min-height: 48px; align-items: center; padding: 0.5rem 0.75rem; background: none; border: 0; cursor: pointer; font-weight: 700; color: var(--text); }
 .categoria-cuenta { color: var(--muted); font-weight: 500; }
 .items { list-style: none; margin: 0; padding: 0 0.5rem 0.5rem; }
-.item.oculto-pantalla { display: none; }
+.item.oculto-pantalla, .en-casa-grupo.oculto-pantalla { display: none; }
 .item-fila { display: flex; gap: 0.75rem; align-items: flex-start; min-height: 52px; padding: 0.5rem 0.25rem; cursor: pointer; border-top: 1px solid var(--border); }
 .item:first-child .item-fila { border-top: 0; }
 .item-fila input { width: 1.6rem; height: 1.6rem; margin-top: 0.1rem; accent-color: var(--primary); flex: none; }
@@ -608,7 +608,7 @@ body.modo-super .avisos { bottom: calc(var(--safe-b) + 8px); }
   .nav, .barra, .avisos, .franja-lista, .lista-botones, .no-imprimir, .aviso-pendientes, .hoja-capa, .saltar { display: none !important; }
   main { max-width: none; padding: 0; }
   .categoria, .categoria-vacia { display: block !important; border: 0; break-inside: avoid; }
-  .items, .item.oculto-pantalla { display: block !important; }
+  .items, .item.oculto-pantalla, .en-casa-grupo.oculto-pantalla { display: block !important; }
   .items { padding: 0; }
   .item-fila { min-height: 0; padding: 2px 0; border: 0; break-inside: avoid; }
   .item-fila input { width: 1rem; height: 1rem; }
@@ -797,14 +797,15 @@ body.modo-super .progreso progress { display: none; }
 .item-producto-det[open] summary::before { transform: rotate(90deg); }
 .item-producto-txt { margin: 0 0 0.25rem; }
 .item-producto-link { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 32px; color: var(--primary); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+/* «Ya lo tengo», «Tengo parte», «¿Hay en casa?»: botones con borde (antes parecían enlaces). En pantallas
+   táctiles el área que se toca llega a 44 px de alto sin agrandar el botón. */
 .item-tengo {
-  flex: none; display: inline-flex; align-items: center; gap: 0.25rem; min-height: 32px; padding: 0.1rem 0.6rem;
-  border: 1px solid transparent; border-radius: 999px; background: none; color: var(--muted); font-size: 0.78rem; cursor: pointer;
-  text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 3px;
+  position: relative; flex: none; display: inline-flex; align-items: center; gap: 0.25rem; min-height: 32px; padding: 0.1rem 0.7rem;
+  border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font-size: 0.8rem; font-weight: 500; cursor: pointer;
 }
-.item-tengo:hover, .item-tengo:focus-visible { border-color: var(--border); text-decoration: none; }
-.item-tengo[aria-pressed="true"] { text-decoration: none; }
-.item-tengo[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); font-weight: 600; }
+.item-tengo:hover { background: var(--surface-2); }
+.item-tengo[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); font-weight: 600; background: color-mix(in srgb, var(--primary) 10%, var(--surface)); }
+@media (pointer: coarse) { .item-tengo::after { content: ''; position: absolute; inset: -6px 0; } }
 /* Navegación de la lista: agrupar por categoría o por tienda e índice de secciones. */
 .lista-navegacion { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.75rem; }
 .lista-orden .segmento { min-height: 40px; }
@@ -889,7 +890,10 @@ body.modo-super .progreso progress { display: none; }
 /* Botones de cada artículo: «Tengo parte» y «Ya lo tengo». */
 .item-botones { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 0.15rem; flex: none; }
 .item-pie { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 1rem; font-size: 0.82rem; color: var(--muted); line-height: 1.4; }
-.item-pie .item-producto { flex: 1 1 auto; min-width: 0; }
+/* «Para qué es», el producto y su enlace son piezas sueltas de la misma línea: caben juntas en el teléfono y
+   solo bajan de línea las que no caben. Un detalle abierto ocupa toda la línea. */
+.item-pie .item-producto { display: contents; }
+.item-pie .item-producto-det[open] { flex-basis: 100%; }
 .item-usos { flex: none; max-width: 100%; }
 .item-usos[open] { flex-basis: 100%; }
 .item-usos-txt { margin: 0 0 0.25rem; }
@@ -1126,3 +1130,15 @@ body.sencillo .fila-etiqueta { display: none; }
   .guardada-form { flex-direction: row; }
   .guardada-form .campo { flex: 1; }
 }
+
+/* Lo que ya hay en casa: al final de cada sección, en una línea que se abre al tocarla. */
+.en-casa-grupo { border-top: 1px solid var(--border); }
+.en-casa-grupo:first-child { border-top: 0; }
+.en-casa > summary { display: flex; align-items: baseline; gap: 0.5rem; min-height: 44px; padding: 0.6rem 0.25rem; cursor: pointer; list-style: none; color: var(--muted); font-size: 0.88rem; }
+.en-casa > summary::-webkit-details-marker { display: none; }
+.en-casa > summary::before { content: '›'; flex: none; transition: transform 0.15s; }
+.en-casa[open] > summary::before { transform: rotate(90deg); }
+.en-casa-titulo { flex: none; font-weight: 600; color: var(--primary); }
+.en-casa-nombres { min-width: 0; }
+.en-casa > .items { margin: 0; padding: 0; }
+@media print { .en-casa > summary { display: none; } .en-casa-grupo { border-top: 0; } }

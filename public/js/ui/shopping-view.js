@@ -24,6 +24,13 @@ let costoAbierto = null;
 const ESCRITORIO = { get matches() { return costoAbierto ?? ANCHO.matches; } };
 // Secciones completas que se abrieron a mano (las completas se pliegan solas).
 const abiertas = new Set();
+// Grupos «En casa» abiertos (por sección): lo que ya hay en casa va al final de cada sección, plegado.
+const enCasaAbiertos = new Set();
+// Al imprimir, los grupos «En casa» se abren (la hoja impresa lleva toda la lista).
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeprint', () => document.querySelectorAll('details.en-casa:not([open])').forEach((d) => { d.open = true; d.dataset.cerrarTrasImprimir = '1'; }));
+  window.addEventListener('afterprint', () => document.querySelectorAll('details.en-casa[data-cerrar-tras-imprimir]').forEach((d) => { d.open = false; delete d.dataset.cerrarTrasImprimir; }));
+}
 let wakeLock = null;
 
 export async function aplicarWakeLock(app) {
@@ -219,9 +226,19 @@ export function renderLista(app, root) {
       costoCat ? h('span', { class: 'categoria-costo', text: pesos(costoCat) }) : null,
       h('span', { class: 'categoria-cuenta', 'aria-label': `${hechosCat} de ${g.items.length} comprados`, text: `${hechosCat}/${g.items.length}` })))));
     const ul = h('ul', { id: cid, class: 'items', hidden: plegada });
+    const yaEnCasa = g.items.filter((i) => compras[i.id] === TENGO);
     for (const it of g.items) {
-      ul.append(filaItem(app, it, { compras, cambiados, parte, costos, ocultar }));
       if (!(ocultar && compras[it.id] !== undefined)) visibles += 1;
+      if (compras[it.id] !== TENGO) ul.append(filaItem(app, it, { compras, cambiados, parte, costos, ocultar }));
+    }
+    // Lo que ya hay en casa («Ya lo tengo» o la despensa) va al final, en una línea que se abre al tocarla.
+    if (yaEnCasa.length) {
+      ul.append(h('li', { class: `en-casa-grupo ${ocultar ? 'oculto-pantalla' : ''}` }, h('details', {
+        class: 'en-casa', open: enCasaAbiertos.has(g.cat),
+        ontoggle: (e) => { if (e.currentTarget.open) enCasaAbiertos.add(g.cat); else enCasaAbiertos.delete(g.cat); },
+      }, h('summary', { 'data-fk': `en-casa-${g.cat}` }, h('span', { class: 'en-casa-titulo', text: `En casa (${yaEnCasa.length})` }),
+        h('span', { class: 'en-casa-nombres', text: yaEnCasa.map((i) => i.nombre).join(', ') })),
+      h('ul', { class: 'items' }, yaEnCasa.map((it) => filaItem(app, it, { compras, cambiados, parte, costos, ocultar }))))));
     }
     bloque.append(ul);
     contenedor.append(bloque);
@@ -457,7 +474,9 @@ function marcarItem(app, it, marcar, input, valor = it.mostrada) {
   const tengo = valor === TENGO;
   const accion = tengo ? (marcar ? 'Ya tengo' : 'Ya no tengo') : (marcar ? 'Marcar' : 'Desmarcar');
   app.commit(fn, `${accion} ${it.nombre}${prox ? ' (próxima semana)' : ''}`, {
-    aviso: marcar && ocultar ? (tengo ? 'Marcado: ya está en casa' : 'Marcado como comprado') : undefined,
+    // «Ya lo tengo» lleva la fila al final de la sección, a la línea plegable «En casa»: se dice dónde quedó.
+    aviso: marcar && ocultar ? (tengo ? 'Marcado: ya está en casa' : 'Marcado como comprado')
+      : marcar && tengo ? `${it.nombre}: al final de la sección, en «En casa»` : undefined,
   });
   // Si la sección quedó completa se pliega: el foco pasa a su encabezado.
   requestAnimationFrame(() => {
