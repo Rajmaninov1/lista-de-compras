@@ -897,7 +897,16 @@ body.sencillo .fila-etiqueta { display: none; }
 /* «Para cocinar» usa la misma rejilla: en pantallas anchas ocupa dos columnas de «Para servir». */
 .porc-cocinar-rejilla { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
 @media (min-width: 700px) { .porc-cocinar-rejilla .porc-tarjeta { grid-column: span 2; } }
-.porc-desliza { display: none; }
+.porc-chips { display: none; }
+/* Cabecera de cada tarjeta: banda de color, iniciales y nombre en grande. */
+.porc-tarjeta-cab { display: flex; align-items: center; gap: 0.6rem; margin: -0.5rem -0.75rem 0.35rem; padding: 0.55rem 0.75rem;
+  background: color-mix(in srgb, var(--primary) 9%, var(--surface)); border-bottom: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; }
+.porc-cocinar .porc-tarjeta-cab { background: var(--surface-2); }
+.porc-tarjeta-titulos { min-width: 0; }
+.porc-tarjeta .porc-tarjeta-nombre { margin: 0; font-size: 1.1rem; line-height: 1.25; }
+.porc-avatares { display: inline-flex; flex: none; }
+.porc-avatares .persona-avatar { width: 2rem; height: 2rem; font-size: 0.9rem; border: 2px solid var(--surface); }
+.porc-avatares .persona-avatar + .persona-avatar { margin-left: -0.55rem; }
 .porc-servir + .porciones-medidas-nota, .porc-carrusel + .porciones-medidas-nota, .porc-servir + .porciones-cambios, .porc-carrusel + .porciones-cambios { margin-top: 0.75rem; }
 /* Tarjetas compactas: menos alto por fila y el peso al lado de la cantidad, no debajo. */
 .porc-tarjeta-tipo { margin: 0; color: var(--muted); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
@@ -917,7 +926,16 @@ body.sencillo .fila-etiqueta { display: none; }
   }
   .porc-servir::-webkit-scrollbar { display: none; }
   .porc-servir > .porc-tarjeta { scroll-snap-align: start; }
-  .porc-carrusel .porc-desliza { display: block; margin: 0 0 0.35rem; color: var(--muted); font-size: 0.82rem; text-align: right; }
+  /* Fila de nombres: se desliza sola hasta el de la tarjeta que se ve. */
+  .porc-chips { display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--hoja-pad, 0.75rem)) 0.6rem; padding: 0 var(--hoja-pad, 0.75rem); }
+  .porc-chips::-webkit-scrollbar { display: none; }
+  .porc-chip { flex: none; display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.5rem; padding: 0.2rem 0.75rem 0.2rem 0.3rem;
+    border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 0.9rem; cursor: pointer; white-space: nowrap; }
+  .porc-chip:not(:has(.porc-avatares)) { padding-left: 0.75rem; }
+  .porc-chip > span:last-child { max-width: 11rem; overflow: hidden; text-overflow: ellipsis; }
+  .porc-chip .persona-avatar { width: 1.75rem; height: 1.75rem; font-size: 0.8rem; }
+  .porc-chip[aria-current="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-text); font-weight: 700; }
+  .porc-chip[aria-current="true"] .persona-avatar { border-color: var(--primary); }
 }
 .porc-cant .cant-peso { white-space: nowrap; }
 .porc-tarjeta { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.5rem 0.75rem; background: var(--surface); }

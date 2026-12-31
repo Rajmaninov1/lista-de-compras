@@ -470,8 +470,8 @@ function abrirPorciones(app, dia) {
         contenido.append(h('section', { class: 'porc-bloque', 'aria-labelledby': 'porc-total' },
           h('h3', { class: 'porc-bloque-titulo', id: 'porc-total', text: 'Energía del día' }),
           h('p', { class: 'porc-bloque-ayuda', text: 'Lo que suma el menú de cada persona frente a su meta.' }),
-          carrusel(hogar.map((p, i) => h('div', { class: 'porc-tarjeta' },
-            h('h4', { class: 'porc-tarjeta-nombre', text: nombres[i] }), listaPersona(day, dia, hogar, i, 'cocido', 'total').lista)))));
+          carrusel(hogar.map((p, i) => h('div', { class: 'porc-tarjeta', 'data-chip': nombres[i], 'data-iniciales': inicialDe(p, i) },
+            cabTarjeta({ nombre: nombres[i], iniciales: [inicialDe(p, i)] }), listaPersona(day, dia, hogar, i, 'cocido', 'total').lista)))));
         contenido.append(h('p', { class: 'porciones-medidas-nota', text: 'Dato informativo, calculado con las porciones sin redondear: proteína y carbohidratos dan 4 kcal por gramo y la grasa 9. Los % pueden sumar algo más de 100 porque los carbohidratos incluyen la fibra.' }));
         return;
       }
@@ -503,17 +503,16 @@ function porcionesTarjetas(day, dia, hogar, c, nombres, detalles) {
   // Todo en una sola fila de tarjetas: primero «Para cocinar» y luego un plato por persona (o grupo).
   const tarjetas = [];
   if (comen > 1 || foods.some((f) => FOOD[f].forma === 'cocido')) {
-    tarjetas.push(h('div', { class: 'porc-tarjeta porc-cocinar' },
-      h('p', { class: 'porc-tarjeta-tipo', text: 'Para cocinar' }),
-      h('h4', { class: 'porc-tarjeta-nombre', text: comen > 1 ? `Todo junto, para ${comen}` : 'Lo que se prepara' }),
+    tarjetas.push(h('div', { class: 'porc-tarjeta porc-cocinar', 'data-chip': 'Para cocinar' },
+      cabTarjeta({ tipo: 'Para cocinar · en crudo', nombre: comen > 1 ? `Todo junto, para ${comen}` : 'Lo que se prepara' }),
       h('ul', { class: 'porc-persona' }, foods.map((f) => {
         const food = FOOD[f];
         const xs = porPersona.flatMap((l) => (l ? l.filter((y) => y.food === f) : []));
-        return fila(partesNombre(food).base, cantidadTotal(food, xs, 'crudo'), { detalle: food.forma === 'cocido' ? '(en crudo)' : null });
+        return fila(partesNombre(food).base, cantidadTotal(food, xs, 'crudo'));
       }))));
   }
   tarjetas.push(...servirAgrupado(hogar.map((p, i) => {
-    if (!porPersona[i]) return { nombre: nombres[i], clave: 'fuera', fuera: true };
+    if (!porPersona[i]) return { nombre: nombres[i], inicial: inicialDe(p, i), clave: 'fuera', fuera: true };
     const items = porPersona[i].map((x) => {
       const food = FOOD[x.food];
       const m = cantidadMostrada(food, x, 'cocido');
@@ -523,7 +522,7 @@ function porcionesTarjetas(day, dia, hogar, c, nombres, detalles) {
       const v = nutrientesComida(c, day, dia, p, esc[c] ?? null);
       items.push({ nombre: 'Energía', texto: `${num(v.kcal)} kcal`, sub: `P ${num(v.prot)} · C ${num(v.carb)} · G ${num(v.grasa)} g`, clase: 'porc-energia' });
     }
-    return { nombre: nombres[i], items, clave: JSON.stringify(items) };
+    return { nombre: nombres[i], inicial: inicialDe(p, i), items, clave: JSON.stringify(items) };
   }), fila));
   const out = [carrusel(tarjetas, 'Para cocinar y platos por persona')];
   const conSup = hogar.map((p, i) => (p.suplementos ? nombres[i] : null)).filter(Boolean);
@@ -533,30 +532,54 @@ function porcionesTarjetas(day, dia, hogar, c, nombres, detalles) {
 
 // Tarjetas de «Para servir»: quienes comen exactamente lo mismo comparten una («Persona 1 y Persona 2»).
 // En el teléfono se deslizan de lado (asoma la siguiente), así la hoja no crece con cada persona.
-const unirNombres = (xs) => (xs.length < 2 ? xs[0] : `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}`);
+const unirLista = (xs) => (xs.length < 2 ? xs[0] : `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}`);
+// «Persona 1 y Persona 2» se acorta a «Personas 1 y 2».
+const unirNombres = (xs) => (xs.length > 1 && xs.every((x) => /^Persona \d+$/.test(x))
+  ? `Personas ${unirLista(xs.map((x) => x.slice(8)))}` : unirLista(xs));
 function servirAgrupado(platos, fila) {
   const grupos = [];
   for (const x of platos) {
     const g = grupos.find((y) => y.clave === x.clave);
-    if (g) g.nombres.push(x.nombre); else grupos.push({ ...x, nombres: [x.nombre] });
+    if (g) { g.nombres.push(x.nombre); g.iniciales.push(x.inicial); } else grupos.push({ ...x, nombres: [x.nombre], iniciales: [x.inicial] });
   }
-  return grupos.map((g) => h('div', { class: `porc-tarjeta porc-plato ${g.fuera ? 'porc-fuera' : ''}` },
-    h('p', { class: 'porc-tarjeta-tipo', text: 'Para servir · cocido' }),
-    h('h4', { class: 'porc-tarjeta-nombre', text: unirNombres(g.nombres) }),
+  return grupos.map((g) => h('div', { class: `porc-tarjeta porc-plato ${g.fuera ? 'porc-fuera' : ''}`, 'data-chip': unirNombres(g.nombres), 'data-iniciales': g.iniciales.join(' ') },
+    cabTarjeta({ tipo: g.fuera ? null : 'Para servir · cocido', nombre: unirNombres(g.nombres), iniciales: g.iniciales }),
     g.fuera ? h('p', { class: 'porc-vacio', text: g.nombres.length > 1 ? 'Comen fuera de casa.' : 'Come fuera de casa.' })
       : h('ul', { class: 'porc-persona' }, g.items.map((it) => fila(it.nombre, it.texto, { gramos: it.gramos, sub: it.sub, clase: it.clase ?? '' })))));
 }
-// Rejilla en escritorio; fila deslizable con aviso «1 de N» en el teléfono.
+// Inicial de una persona (o su número si no tiene nombre), como en Ajustes.
+const inicialDe = (p, i) => (p.nombre?.trim() ? p.nombre.trim().charAt(0).toUpperCase() : String(i + 1));
+const avatares = (iniciales) => h('span', { class: 'porc-avatares', 'aria-hidden': 'true' }, iniciales.map((x) => h('span', { class: 'persona-avatar', text: x })));
+// Cabecera de una tarjeta: banda de color con el tipo, el nombre en grande y la inicial de cada persona.
+const cabTarjeta = ({ tipo = null, nombre, iniciales = [] }) => h('div', { class: 'porc-tarjeta-cab' },
+  iniciales.length ? avatares(iniciales) : null,
+  h('div', { class: 'porc-tarjeta-titulos' },
+    tipo ? h('p', { class: 'porc-tarjeta-tipo', text: tipo }) : null,
+    h('h4', { class: 'porc-tarjeta-nombre', text: nombre })));
+
+// Rejilla en escritorio. En el teléfono, fila que se desliza con una fila de nombres encima: toca un nombre
+// para ir a su tarjeta; el de la tarjeta que se ve queda marcado (y a la vista, en familias grandes).
 function carrusel(tarjetas, etiqueta = 'Platos por persona') {
   const fila = h('div', { class: 'porc-servir', tabindex: '0', role: 'region', 'aria-label': etiqueta }, tarjetas);
   if (tarjetas.length < 2) return fila;
-  const aviso = h('p', { class: 'porc-desliza', 'aria-hidden': 'true', text: `1 de ${tarjetas.length} · desliza para ver más →` });
+  const desde = (t) => t.offsetLeft - tarjetas[0].offsetLeft;
+  const chips = tarjetas.map((t, k) => h('button', {
+    type: 'button', class: 'porc-chip', 'aria-current': k === 0 ? 'true' : 'false', 'data-fk': `porc-ir-${k}`,
+    onclick: () => fila.scrollTo({ left: desde(t), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }),
+  }, t.dataset.iniciales ? avatares(t.dataset.iniciales.split(' ')) : null, h('span', { text: t.dataset.chip })));
+  const barra = h('div', { class: 'porc-chips', role: 'group', 'aria-label': 'Ir a' }, chips);
+  let actual = 0;
   fila.addEventListener('scroll', () => {
-    const k = Math.round(fila.scrollLeft / (tarjetas[1].offsetLeft - tarjetas[0].offsetLeft || 1));
-    const n = Math.min(tarjetas.length, k + 1);
-    aviso.textContent = n === tarjetas.length ? `${n} de ${n}` : `${n} de ${tarjetas.length} · desliza para ver más →`;
+    let k = 0;
+    for (let j = 1; j < tarjetas.length; j++) if (Math.abs(desde(tarjetas[j]) - fila.scrollLeft) < Math.abs(desde(tarjetas[k]) - fila.scrollLeft)) k = j;
+    if (fila.scrollLeft + fila.clientWidth >= fila.scrollWidth - 2) k = tarjetas.length - 1;
+    if (k === actual) return;
+    chips[actual].setAttribute('aria-current', 'false');
+    chips[k].setAttribute('aria-current', 'true');
+    actual = k;
+    barra.scrollTo({ left: chips[k].offsetLeft - chips[0].offsetLeft - 24, behavior: 'smooth' });
   }, { passive: true });
-  return h('div', { class: 'porc-carrusel' }, aviso, fila);
+  return h('div', { class: 'porc-carrusel' }, barra, fila);
 }
 
 const partesNombre = (food) => {

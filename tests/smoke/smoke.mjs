@@ -129,6 +129,10 @@ try {
     assert.ok(await page.locator('.porciones-contenido .porc-cant').filter({ hasText: /taza|cda|cdta|palma|unidad|tajada|puñado/ }).count() > 5, 'medidas de cocina');
     const conGramos = await page.evaluate(() => [...document.querySelectorAll('.porciones-contenido .porc-cant')].filter((e) => /\d (g|ml)$/.test(e.firstChild?.textContent ?? '')).map((e) => e.closest('li').textContent));
     assert.equal(conGramos.length, 0, `sin gramos a la vista: ${conGramos.join(' | ')}`);
+    // Fila de nombres (teléfono): tocar uno lleva a su tarjeta y queda marcado.
+    await page.locator('[data-fk="porc-ir-1"]').click();
+    await page.locator('[data-fk="porc-ir-1"][aria-current="true"]').waitFor();
+    assert.ok(await page.locator('.porc-servir').evaluate((e) => e.scrollLeft > 0), 'la fila se desliza hasta la tarjeta');
     await page.locator('.porc-plato .porc-cant').first().click();
     await page.locator('.porciones-contenido.mostrar-gramos').waitFor();
     await page.screenshot({ path: join(SHOTS, 'porciones-sencilla-390.png') });
