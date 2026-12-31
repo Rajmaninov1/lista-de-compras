@@ -14,6 +14,8 @@ export const DIA_NOMBRE = { lun: 'Lunes', mar: 'Martes', mie: 'Miércoles', jue:
 export const DIA_CORTO = { lun: 'Lu', mar: 'Ma', mie: 'Mi', jue: 'Ju', vie: 'Vi', sab: 'Sa', dom: 'Do' };
 export const COMIDAS = ['desayuno', 'almuerzo', 'cena'];
 export const COMIDA_NOMBRE = { desayuno: 'Desayuno', almuerzo: 'Almuerzo', cena: 'Cena' };
+// Nombre de la comida de un día: la cena salada se nombra así, para que no se confunda con el tazón.
+export const nombreComida = (comida, day) => (comida === 'cena' && day?.cena?.tipo === 'salada' ? 'Cena salada' : COMIDA_NOMBRE[comida]);
 export { PLATOS, PLATO, DIA_PLATO };
 
 const TEMPLATE = { desayuno: DESAYUNO, cena: CENA };
@@ -256,10 +258,20 @@ export function platoCercano(ranuras) {
 // Con exclusiones, el menú del día se repara para el hogar (core/exclusiones.js registra el reparador).
 let REPARADOR = null;
 export function setReparador(fn) { REPARADOR = fn; }
+
+// Cenas que prefiere el hogar (Ajustes → «Cenas»): 'tazon' (las del menú), 'algunas' (salada los martes,
+// jueves y sábados, los días de soya de la cena) o 'salada' (todas). El reparador las aplica al menú inicial.
+export const CENAS = ['tazon', 'algunas', 'salada'];
+export const DIAS_SALADA = { tazon: [], algunas: ['mar', 'jue', 'sab'], salada: ['lun', 'mar', 'mie', 'jue', 'vie', 'sab', 'dom'] };
+let PREF_CENAS = 'tazon';
+export const validarCenas = (v) => (CENAS.includes(v) ? v : 'tazon');
+export function setCenas(v) { PREF_CENAS = validarCenas(v); }
+export const cenasPreferidas = () => PREF_CENAS;
+export const tipoPreferido = (dia, pref = PREF_CENAS) => (DIAS_SALADA[pref].includes(dia) ? 'salada' : 'tazon');
 export function diaInicial(dia, modo = MODO) {
   const d = aplicarMenu(defaultDay(dia), dia, MENUS[modo]);
   // También un día sin nada excluido: con menos opciones, el generado puede quedar cerca de cumplir sin llegar.
-  return REPARADOR && claveExclusiones() ? REPARADOR(d, dia, modo) : d;
+  return REPARADOR && (claveExclusiones() || PREF_CENAS !== 'tazon') ? REPARADOR(d, dia, modo) : d;
 }
 
 export function semanaInicial(modo = MODO) {

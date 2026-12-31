@@ -6,7 +6,7 @@
 // a la semana vigente del dispositivo que lo recibe, venga de la semana que venga.
 
 import { validarExclusiones, EXCLUSION_NOMBRE } from '../data/exclusiones.js';
-import { MODO_NOMBRE } from './menu.js';
+import { MODO_NOMBRE, validarCenas } from './menu.js';
 import { validarHogar } from './household.js';
 import { validarReparto } from './portions.js';
 import { VERSION, validarModo, validarPrefs, validarSemana, validarPresupuesto } from './storage.js';
@@ -57,6 +57,7 @@ export async function codigoExportacion(state) {
   return `${PREFIJO}${base64UrlDeBytes(z)}${FIN}`;
 }
 
+const CENAS_TEXTO = { algunas: 'cena salada mar, jue y sáb', salada: 'cena salada todos los días' };
 const repartoTexto = (r) => ['desayuno', 'almuerzo', 'cena'].map((c) => `${c} ${Math.round(r[c] * 100)}\u00a0%`).join(', ');
 const personasTexto = (n) => `${n} ${n === 1 ? 'persona' : 'personas'}`;
 const fijadosTexto = (n) => (n === 0 ? 'sin elementos fijados' : `${n} ${n === 1 ? 'elemento fijado' : 'elementos fijados'}`);
@@ -71,7 +72,7 @@ export function datosExportacion(state) {
       personas: config.personas.map(({ id, nombre, genero, kcal, edad, suplementos, anios, peso, estatura, actividad, objetivo, estado, protPorKg, fuera, excluye }) => ({
         id, nombre, genero, kcal, edad, suplementos, anios, peso, estatura, actividad, objetivo, estado, protPorKg, fuera, excluye,
       })),
-      menuInicial: config.menuInicial, reparto: config.reparto, exclusiones: config.exclusiones, dosCompras: !!config.dosCompras, presupuesto: config.presupuesto ?? null,
+      menuInicial: config.menuInicial, reparto: config.reparto, exclusiones: config.exclusiones, dosCompras: !!config.dosCompras, presupuesto: config.presupuesto ?? null, cenas: config.cenas ?? 'tazon',
     },
     prefs: { ocultarComprados: prefs.ocultarComprados, modoSuper: prefs.modoSuper, pesoPorciones: prefs.pesoPorciones, listaPorTienda: prefs.listaPorTienda, detalles: prefs.detalles },
     semana: { weekId: semana.weekId, menuInicial: semana.menuInicial, menus: semana.menus, dias: semana.dias, fijadas: semana.fijadas, descartadas: semana.descartadas },
@@ -126,6 +127,7 @@ export async function leerTexto(texto, wid) {
     // Los códigos de versiones anteriores no traen «Dividir en dos compras»: entonces no se cambia.
     ...(typeof d.config.dosCompras === 'boolean' ? { dosCompras: d.config.dosCompras } : {}),
     ...('presupuesto' in d.config ? { presupuesto: validarPresupuesto(d.config.presupuesto) } : {}),
+    ...('cenas' in d.config ? { cenas: validarCenas(d.config.cenas) } : {}),
   };
   // Solo las preferencias que trae el código: las que falten (códigos anteriores) no se apagan al importar.
   const leidas = validarPrefs(d.prefs);
@@ -137,7 +139,7 @@ export async function leerTexto(texto, wid) {
   const resumenes = {
     menu: semana ? fijadosTexto(Object.values(semana.fijadas).reduce((s, f) => s + f.length, 0)) : null,
     hogar: `${personasTexto(config.personas.length)}: ${config.personas.map((p, n) => `${p.nombre || `Persona ${n + 1}`} (${p.genero}, ${p.kcal.toLocaleString('es-CO')} kcal)`).join(', ')}`,
-    ajustes: `${MODO_NOMBRE[config.menuInicial]} · ${repartoTexto(config.reparto)}${config.exclusiones.length ? ` · ${config.exclusiones.map((e) => EXCLUSION_NOMBRE[e].toLowerCase()).join(', ')}` : ''}${config.dosCompras ? ' · en dos compras' : ''}`,
+    ajustes: `${MODO_NOMBRE[config.menuInicial]} · ${repartoTexto(config.reparto)}${config.exclusiones.length ? ` · ${config.exclusiones.map((e) => EXCLUSION_NOMBRE[e].toLowerCase()).join(', ')}` : ''}${config.dosCompras ? ' · en dos compras' : ''}${config.cenas && config.cenas !== 'tazon' ? ` · ${CENAS_TEXTO[config.cenas]}` : ''}`,
     prefs: [prefs.pesoPorciones ? `porciones en ${prefs.pesoPorciones}` : null, prefs.detalles !== undefined ? (prefs.detalles ? 'gramos y detalles' : 'vista sencilla') : null,
       prefs.listaPorTienda ? 'lista por tienda' : null, prefs.ocultarComprados ? 'ocultar comprados' : null, prefs.modoSuper ? 'modo supermercado' : null].filter(Boolean).join(' · '),
   };

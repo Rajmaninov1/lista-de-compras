@@ -143,6 +143,8 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
       cuerpo.append(h('section', { class: 'ranura ranura-tipo' },
         h('div', { class: 'ranura-cab' }, h('h3', { id: tituloId, class: 'ranura-titulo', text: 'Tipo de cena' }), pinBtn('tipo', 'Tipo de cena')),
         h('p', { class: 'ranura-ayuda', text: 'Al cambiar el tipo, la cena se arma de nuevo con las opciones que mejor cumplen.' }),
+        // Por qué la salada «requiere otro cambio» (lo normal cuando el hogar usa los polvos del tazón).
+        est.salada === CAMBIO ? h('p', { class: 'ranura-ayuda', 'data-fk': 'tipo-por-que', text: 'La cena salada no lleva los polvos fortificados del tazón y sola no alcanza la proteína de hoy. Si la eliges, «Para que funcione» te dice qué ajustar.' }) : null,
         g));
     }
 

@@ -2,7 +2,7 @@
 // nutricionista. Cifras con su meta y el % cumplido; lo bajo o alto, marcado con palabras (no solo color).
 
 import { h } from './dom.js';
-import { GRUPOS_INFORME, redondeo, informeNutrientes } from '../core/informe.js';
+import { GRUPOS_INFORME, redondeo, informeNutrientes, proteinaPersona, cenasSaladas } from '../core/informe.js';
 import { perfilDe } from '../data/targets.js';
 import { reparto } from '../core/portions.js';
 import { COMIDAS, COMIDA_NOMBRE, MODO_NOMBRE } from '../core/menu.js';
@@ -43,6 +43,25 @@ const EDAD_TXT = { '4-8': '4 a 8', '9-13': '9 a 13', '14-18': '14 a 18', '19-50'
 const EMBARAZO_TXT = { embarazo1: 'embarazo (1.er trim.)', embarazo2: 'embarazo (2.º trim.)', embarazo3: 'embarazo (3.er trim.)', lactancia: 'lactancia' };
 const DIAS_TXT = { lun: 'Lu', mar: 'Ma', mie: 'Mi', jue: 'Ju', vie: 'Vi', sab: 'Sa', dom: 'Do' };
 
+// Proteína por comida y por origen (media diaria de la semana): muestra cómo se cumple la meta sin
+// polvos o con la cena salada, y cuánto depende de ellos.
+const g0 = (x) => `${Math.round(x)} g`;
+export function tablaProteina(app, hogar) {
+  const filas = hogar.map((p, i) => ({ nombre: p.nombre || `Persona ${i + 1}`, ...proteinaPersona(app.dias(), hogar, p) }));
+  const saladas = cenasSaladas(app.dias());
+  return h('div', { class: 'imp-proteina', 'data-fk': 'informe-proteina' },
+    h('h2', { class: 'imp-informe-sub', text: 'Proteína por comida y por origen (media diaria de la semana)' }),
+    h('div', { class: 'tabla-scroll' }, h('table', { class: 'tabla-nutrientes tabla-proteina' },
+      h('thead', {}, h('tr', {}, ['Persona', 'Desayuno', 'Almuerzo', 'Cena', 'Total', 'Animal', 'Vegetal', 'Polvos']
+        .map((t, j) => h('th', { scope: 'col', class: j ? 'nutr-num' : '', text: t })))),
+      h('tbody', {}, filas.map((f) => h('tr', {},
+        h('th', { scope: 'row', text: f.nombre }),
+        ...['desayuno', 'almuerzo', 'cena'].map((c) => h('td', { class: 'nutr-num', text: g0(f.comidas[c]) })),
+        h('td', { class: 'nutr-num', text: g0(f.total) }),
+        ...['animal', 'vegetal', 'polvos'].map((o) => h('td', { class: 'nutr-num', text: g0(f.origen[o]) }))))))),
+    h('p', { class: 'imp-pie', text: `Polvos: proteína vegetal y bebidas en polvo (fortificadas). Vegetal: legumbres, soya texturizada, cereales, semillas y verduras. Cenas saladas esta semana: ${saladas} de 7.` }));
+}
+
 export function seccionInforme(app) {
   const hogar = app.hogar();
   const inf = informeNutrientes(app.dias(), hogar);
@@ -78,6 +97,7 @@ export function seccionInforme(app) {
       `Reparto de la energía: desayuno ${Math.round(r.desayuno * 100)} %, almuerzo ${Math.round(r.almuerzo * 100)} %, cena ${Math.round(r.cena * 100)} %`,
       `Excluido para todo el hogar: ${excl.length ? excl.map((e) => EXCLUSION_NOMBRE[e].toLowerCase()).join(', ') : 'nada'}`,
     ].join(' · ') }),
+    tablaProteina(app, hogar),
     h('h2', { class: 'imp-informe-sub', text: 'Nutrientes por persona (media diaria de la semana)' }),
     h('div', { class: 'imp-informe-personas' }, inf.map((x) => h('div', { class: 'imp-informe-persona' },
       h('h3', { text: x.nombre }), tablaNutrientes(x.filas, { caption: `Nutrientes de ${x.nombre}` })))),

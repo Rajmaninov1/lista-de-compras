@@ -34,6 +34,12 @@ La creatina viene apagada en cada persona (no hace falta para comer sano) y no s
 2. **El tazón de siempre**, con leche y yogur griego (porción adicional), sigue disponible.
 3. **Cena salada caliente** (`CENA_SALADA`): un tipo de cena que se elige en el editor («Tipo de cena»), con proteína (huevos, queso, fríjoles del calentado o soya guisada), verdura, arepa o pan, acompañante, semilla (linaza en la masa: el omega-3 vegetal), bebida y fruta. El día guarda `cena.tipo = 'salada'` (sin `tipo`: tazón); al cambiar de tipo, la cena se ajusta a lo que mejor cumple (`ajustarCena`) y el tipo queda fijado.
 
+**Cenas del hogar** (Ajustes → «Cenas», también en la bienvenida): tazón, salada martes, jueves y sábado, o salada todos los días (`config.cenas`; `setCenas` en `core/state.js` cambia los días de la semana sin pines en la cena; el reparador lo aplica al menú inicial y repara el día si queda sin cumplir). La tarjeta, el menú impreso y el texto para WhatsApp la llaman «Cena salada» (`nombreComida`).
+
+**Porciones que se pueden servir**: en la cena, media arepa o tortilla o una tajada de pan como mínimo; en el almuerzo, un cuarto de arepa (`MINIMO_UNIDAD`, `core/portions.js`; lo añadido se descuenta de los otros carbohidratos). La espinaca y la acelga en cantidad se cuentan en atados (250 y 300 g), no en decenas de tazas. Sin otros almuerzos compatibles, la tarjeta ya no dice «Ningún otro almuerzo compatible».
+
+**Soya para quien no la conoce**: su ficha en la lista dice cómo es, dónde se consigue y que el precio es estimado (`ITEM.guia`); la preparación aclara que la medida es en seco. El informe para la nutricionista trae la proteína por comida y por origen (animal, vegetal, polvos) y cuántas cenas son saladas (`proteinaPersona`, `core/informe.js`).
+
 La soya va como mucho 3 días (almuerzo lunes, miércoles y viernes; cena martes, jueves y sábado). Con el hogar por defecto y sin suplementos, los tres menús cumplen los 7 días (nota 95–98) y cuestan casi lo mismo que con polvos (Muy económico $357k frente a $338k; Variado $395k frente a $449k). Sin lácteos ni suplementos, 7 de 7 días cumplen.
 
 **Presupuesto de la semana** (Ajustes → «Menú y comidas», y en la bienvenida; opcional, `config.presupuesto`): muestra cuánto cuesta la semana con cada menú inicial y elige el más variado que cabe (`core/presupuesto.js`). La tarjeta de costo de la lista dice «Cabe en tu presupuesto…» o «Se pasa ≈ $X…», y la sugerencia de menú más barato propone el que cabe.

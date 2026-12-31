@@ -6,9 +6,10 @@ import { NUTRIENTS, metaDe, ulDe, maxDe } from '../data/nutrients.js';
 import { perfilDe } from '../data/targets.js';
 import { nutrientesDia } from './nutrition.js';
 import { escalasEnvase } from './envases.js';
-import { acotarKcal } from './portions.js';
+import { acotarKcal, porcionesComida } from './portions.js';
+import { FOOD } from '../data/foods.js';
 import { umbrales } from './thresholds.js';
-import { DIAS } from './menu.js';
+import { DIAS, COMIDAS, tipoCena } from './menu.js';
 
 export const UNIDAD = {
   kcal: 'kcal', prot: 'g', carb: 'g', grasa: 'g', fibra: 'g', grasaSat: 'g', azLibre: 'g', sodio: 'mg',
@@ -96,6 +97,29 @@ export function redondeo(x) {
   const d = a >= 10 ? 0 : a >= 1 ? 1 : 2;
   return x.toLocaleString('es-CO', { maximumFractionDigits: d, minimumFractionDigits: 0 });
 }
+
+// De dónde sale la proteína (para la nutricionista): animal, vegetal o polvos (proteína vegetal y bebidas
+// en polvo, fortificadas).
+export const PROTEINA_ANIMAL = new Set(['huevo', 'queso_campesino', 'leche', 'yogur_griego', 'pechuga', 'pernil', 'cerdo', 'res',
+  'trucha', 'tilapia', 'salmon', 'sardinas', 'atun']);
+export const PROTEINA_POLVOS = new Set(['proteina_vegetal', 'bebida_proteica', 'bebida_almendras']);
+export const origenProteina = (food) => (PROTEINA_POLVOS.has(food) ? 'polvos' : PROTEINA_ANIMAL.has(food) ? 'animal' : 'vegetal');
+
+// Proteína de una persona por comida y por origen: media diaria de la semana (g), y cuántas cenas son saladas.
+export function proteinaPersona(dias, hogar, p) {
+  const out = { comidas: { desayuno: 0, almuerzo: 0, cena: 0 }, origen: { animal: 0, vegetal: 0, polvos: 0 }, total: 0 };
+  for (const d of DIAS) {
+    const esc = escalasEnvase(dias[d], d, hogar);
+    for (const c of COMIDAS) {
+      for (const x of porcionesComida(c, dias[d], d, p, esc)) {
+        const g = (x.g * FOOD[x.food].por100.prot) / 100 / DIAS.length;
+        out.comidas[c] += g; out.origen[origenProteina(x.food)] += g; out.total += g;
+      }
+    }
+  }
+  return out;
+}
+export const cenasSaladas = (dias) => DIAS.filter((d) => tipoCena(dias[d]) === 'salada').length;
 
 // Informe completo: una entrada por persona.
 export function informeNutrientes(dias, hogar, dia = null) {

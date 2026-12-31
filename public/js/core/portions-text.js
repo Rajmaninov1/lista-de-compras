@@ -2,7 +2,7 @@
 // porciones, en peso cocido (lo que se come: lo más práctico para compartir y analizar).
 // Formato de WhatsApp: *negrita*, _cursiva_.
 
-import { DIAS, DIA_NOMBRE, COMIDAS, COMIDA_NOMBRE, nombreSeleccion } from './menu.js';
+import { DIAS, DIA_NOMBRE, COMIDAS, nombreComida, nombreSeleccion } from './menu.js';
 import { porcionesComida, gramosCrudos } from './portions.js';
 import { escalasEnvase } from './envases.js';
 import { nutrientesDia } from './nutrition.js';
@@ -168,7 +168,7 @@ export function textoMenuPorciones({ dias, hogar, diasElegidos = DIAS, modo = 'c
     const esc = escalasEnvase(day, d, hogar);
     lineas.push('', '━━━━━━━━━━━━', `*${DIA_NOMBRE[d].toUpperCase()}*`, '━━━━━━━━━━━━');
     for (const c of COMIDAS) {
-      lineas.push('', `${EMOJI_COMIDA[c]} *${COMIDA_NOMBRE[c]}*`, `_${nombreSeleccion(c, day).join(' · ')}_`);
+      lineas.push('', `${EMOJI_COMIDA[c]} *${nombreComida(c, day)}*`, `_${nombreSeleccion(c, day).join(' · ')}_`);
       for (const x of cambiosComida(day, d, hogar, c, nombres)) lineas.push(`↪ _${x.texto}_`);
       const enCasaI = todos.filter((i) => enCasa(hogar[i], d, c));
       const fueraI = todos.filter((i) => !enCasa(hogar[i], d, c));

@@ -2,7 +2,7 @@
 
 import { setExclusiones } from './data/exclusiones.js';
 import { setHogarExclusiones } from './core/exclusiones.js';
-import { DIAS, setModoInicial, MENUS_ID } from './core/menu.js';
+import { DIAS, setModoInicial, MENUS_ID, setCenas } from './core/menu.js';
 import { setReparto } from './core/portions.js';
 import { aplicarDetalles } from './ui/detalle.js';
 import * as S from './core/state.js';
@@ -107,6 +107,7 @@ configurarImpresionMenu(app);
 // Exclusiones del hogar y hogar con el que se repara el menú inicial (core/exclusiones.js).
 function fijarContexto(config) {
   setExclusiones(config.exclusiones);
+  setCenas(config.cenas);
   setHogarExclusiones(config.personas);
 }
 

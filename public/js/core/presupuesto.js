@@ -8,17 +8,17 @@ import { costosLista } from './costs.js';
 
 export const MODOS_POR_VARIEDAD = ['variado', 'economico', 'muy_economico'];
 
-let cache = { personas: null, exclusiones: null, reparto: null, val: null };
+let cache = { personas: null, exclusiones: null, reparto: null, cenas: null, val: null };
 // { variado, economico, muy_economico }: pesos a pagar por la semana con cada menú inicial.
 export function costoPorModo(state) {
   const c = state.config;
-  if (cache.personas === c.personas && cache.exclusiones === c.exclusiones && cache.reparto === c.reparto) return cache.val;
+  if (cache.personas === c.personas && cache.exclusiones === c.exclusiones && cache.reparto === c.reparto && cache.cenas === c.cenas) return cache.val;
   const val = {};
   for (const m of MODOS_POR_VARIEDAD) {
     const otro = aplicarMenuInicial(setMenuInicial(state, m));
     val[m] = costosLista(generarLista(otro.semana.dias, c.personas, { dosCompras: false })).compra;
   }
-  cache = { personas: c.personas, exclusiones: c.exclusiones, reparto: c.reparto, val };
+  cache = { personas: c.personas, exclusiones: c.exclusiones, reparto: c.reparto, cenas: c.cenas, val };
   return val;
 }
 

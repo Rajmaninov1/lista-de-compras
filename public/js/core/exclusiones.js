@@ -5,7 +5,7 @@
 
 import {
   COMIDAS, ranurasDe, seleccionDe, aplicarCambio, opcionesDe, opcionPermitida, seleccionExcluida, idsDe, SEP,
-  normalizarOpcion, buscarOpcion, setReparador, diaExcluido, tipoCena, itemsDe,
+  normalizarOpcion, buscarOpcion, setReparador, diaExcluido, tipoCena, itemsDe, tipoPreferido, cenasPreferidas,
 } from './menu.js';
 import { cambiosDe } from './compat.js';
 import { nutrientesDia } from './nutrition.js';
@@ -97,8 +97,9 @@ function abaratar(d0, dia, hogar, excluir) {
   const notaMin = Math.min(valorNotaDia(d, dia, hogar), 97) - 1;
   for (let i = 0; i < AHORRO_PASOS; i++) {
     let best = null;
-    const xs = cambiosDe(d, { conPlato: false, excluir }).filter((x) => RANURAS_AHORRO.has(`${x.comida}.${x.ranura}`)
-      );
+    // El tipo de cena solo se cambia por ahorro si el hogar no eligió cenas saladas (Ajustes → «Cenas»).
+    const xs = cambiosDe(d, { conPlato: false, conTipo: cenasPreferidas() === 'tazon', excluir })
+      .filter((x) => RANURAS_AHORRO.has(`${x.comida}.${x.ranura}`));
     // Cambio doble: la cena sin porción adicional de proteína y el almuerzo con proteína vegetal.
     const sinPorcion = xs.find((x) => x.comida === 'cena' && x.ranura === 'proteina' && x.opcion === 'sin_porcion');
     const dobles = sinPorcion ? xs.filter((x) => x.comida === 'almuerzo' && x.ranura === 'proteina' && PROTEINA_VEGETAL.has(x.opcion)).map((x) => [sinPorcion, x]) : [];
@@ -180,6 +181,12 @@ export function repararDia(day, dia, hogar) {
   return d;
 }
 
+// La cena del tipo que prefiere el hogar para ese día (Ajustes → «Cenas»), ya ajustada.
+export function conTipoPreferido(day, dia, hogar) {
+  const t = tipoPreferido(dia);
+  return tipoCena(day) === t ? day : ajustarCena(aplicarCambio(day, { comida: 'cena', ranura: 'tipo', opcion: t }), dia, hogar);
+}
+
 let HOGAR = null;
 export function setHogarExclusiones(hogar) { HOGAR = hogar; }
 
@@ -187,10 +194,12 @@ const cache = new Map();
 setReparador((day, dia, modo) => {
   if (!HOGAR?.length) return day;
   const r = reparto();
-  const key = `${dia}|${modo}|${claveExclusiones()}|${claveHogar(HOGAR)}|${r.desayuno},${r.almuerzo},${r.cena}`;
+  const key = `${dia}|${modo}|${claveExclusiones()}|${cenasPreferidas()}|${claveHogar(HOGAR)}|${r.desayuno},${r.almuerzo},${r.cena}`;
   let d = cache.get(key);
   if (!d) {
-    d = repararDia(day, dia, HOGAR);
+    d = conTipoPreferido(day, dia, HOGAR);
+    // Con la cena preferida el día puede quedar sin cumplir aunque no haya exclusiones: también se repara.
+    if (claveExclusiones() || faltante(d, dia, HOGAR) > 0) d = repararDia(d, dia, HOGAR);
     if (cache.size > 500) cache.clear();
     cache.set(key, d);
   }

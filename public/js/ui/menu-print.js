@@ -3,7 +3,7 @@
 // imprimir (styles.css, body.imprimiendo-menu); Ctrl+P en la pestaña Menú imprime lo mismo.
 
 import { h, btn } from './dom.js';
-import { DIAS, DIA_NOMBRE, COMIDAS, COMIDA_NOMBRE } from '../core/menu.js';
+import { DIAS, DIA_NOMBRE, COMIDAS, COMIDA_NOMBRE, nombreComida } from '../core/menu.js';
 import { partesComida, fijosSemana } from '../core/menu-lectura.js';
 import { cambiosComida } from '../core/persona-dia.js';
 import { enCasa } from '../core/household.js';
@@ -70,6 +70,7 @@ function hojaSemana(app) {
           const day = dias[d];
           const notas = notasComida(day, d, hogar, c, { corto: true });
           return h('td', {},
+            nombreComida(c, day) !== COMIDA_NOMBRE[c] ? h('p', { class: 'imp-tipo', text: 'Salada' }) : null,
             h('ul', { class: 'imp-partes' }, partes(partesComida(c, day).filter((p) => !fijos[c].has(p.ranura)))),
             notas.length ? h('ul', { class: 'imp-notas' }, notas.map((t) => h('li', { text: t }))) : null);
         }))),
@@ -94,7 +95,7 @@ function bloqueDia(app, d, modo, { conMenu = false } = {}) {
   return h('section', { class: 'imp-dia' },
     h('h2', { class: 'imp-dia-titulo', text: DIA_NOMBRE[d] }),
     conMenu ? h('div', { class: 'imp-dia-menu' }, COMIDAS.map((c) => h('div', {},
-      h('h3', { text: COMIDA_NOMBRE[c] }), h('ul', { class: 'imp-partes' }, partes(partesComida(c, day)))))) : null,
+      h('h3', { text: nombreComida(c, day) }), h('ul', { class: 'imp-partes' }, partes(partesComida(c, day)))))) : null,
     t.tabla,
     notas.length ? h('ul', { class: 'imp-notas-dia' }, notas.map((x) => h('li', { text: x }))) : null);
 }

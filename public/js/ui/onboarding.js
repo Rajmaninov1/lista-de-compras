@@ -51,7 +51,7 @@ export function renderBienvenida(app, alTerminar) {
     h('p', { class: 'bienvenida-intro', text: 'Esta app arma el menú de la semana con las porciones de cada persona y la lista de compras con precios.' }),
     h('p', { class: 'bienvenida-intro', text: 'Empieza con un hogar de ejemplo. Cámbialo ahora o después en Ajustes.' }),
     somos,
-    vistaHogar(app, { filas: ['exclusiones', 'menu', 'presupuesto'], bienvenida: true, final: importar }),
+    vistaHogar(app, { filas: ['exclusiones', 'menu', 'cenas', 'presupuesto'], bienvenida: true, final: importar }),
     pie);
 }
 

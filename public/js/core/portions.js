@@ -167,6 +167,31 @@ function minimosAlmuerzo(filas, persona) {
   return filas.some((x, i) => Math.abs(x.g - antes[i]) > 1e-9);
 }
 
+// Lo que se sirve por unidades no queda en una miga: en la cena (salada), media arepa o tortilla o una
+// tajada de pan; en el almuerzo, donde la arepa suele ir junto a otro carbohidrato, un cuarto de arepa.
+// Con poca energía, o con la soya que llena el plato, quedaban 15 g de arepa. Lo añadido se descuenta
+// de los demás carbohidratos de la comida sin bajar de la mitad; lo que no cabe sube un poco las kcal.
+export const MINIMO_UNIDAD = {
+  cena: { arepa_maiz: 45, arepa_amarilla: 45, tortilla_integral: 20, pan_integral: 28 },
+  almuerzo: { arepa_maiz: 22.5, arepa_amarilla: 22.5, tortilla_integral: 20 },
+};
+function minimosUnidad(filas, comida) {
+  const MIN = MINIMO_UNIDAD[comida];
+  let extra = 0;
+  for (const x of filas) {
+    const m = MIN[x.food];
+    if (m && x.g < m) { extra += (m - x.g) * kcalG(x.food); x.g = m; }
+  }
+  if (extra <= 0) return;
+  for (const x of filas) {
+    if (extra <= 0) break;
+    if (MIN[x.food] || rolDe(x.food) !== 'energetico') continue;
+    const piso = 0.5 * gramos(FOOD[x.food], x.it.q) * x.k;
+    const quita = Math.min(extra, Math.max(0, x.g - piso) * kcalG(x.food));
+    x.g -= quita / kcalG(x.food); extra -= quita;
+  }
+}
+
 // Cena: al menos 25 g de avena para que el tazón llene (pedido del hogar: la mujer de 1.230 kcal
 // tenía 14 g). Lo que suma se descuenta de la granola si la hay; no de semillas, bebidas,
 // almendras ni polvo, que traen el calcio y el hierro (sin granola suma como mucho ≈ 40 kcal).
@@ -276,6 +301,7 @@ function calcularPorciones(comida, day, dia, persona, escala) {
     }
   }
   if (comida === 'almuerzo') minimosAlmuerzo(filas, persona);
+  if (comida !== 'desayuno') minimosUnidad(filas, comida);
   // Alimentos que se sirven enteros (huevo): nunca medio huevo. Sube a la unidad siguiente solo desde
   // ,65 (2,6 → 2; 2,75 → 3), porque con kcal bajas el desayuno ya va sobre su meta por el mínimo de
   // pan; al menos 1. Va antes del equilibrio del desayuno, que compensa con el resto.

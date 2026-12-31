@@ -241,9 +241,9 @@ const AYUDA_EXCLUYE = {
   pescado: 'Su pescado pasa a pollo o cerdo, y la bebida proteica a bebida de almendras o proteína vegetal. Su nota semanal marcará falta de omega-3 (EPA y DHA); un suplemento de algas lo cubre (consulta al médico).',
   lacteos: 'La leche y el yogur de la cena pasan a agua con proteína vegetal; el queso del desayuno, a huevos o fríjoles.',
   huevo: 'Los huevos del desayuno pasan a fríjoles o queso.',
-  vegetariano: 'Sin carne ni pescado; con huevo y lácteos. La proteína del almuerzo pasa a lentejas, fríjoles, garbanzos o huevo.',
+  vegetariano: 'Sin carne ni pescado; con huevo y lácteos. La proteína del almuerzo pasa a soya texturizada, lentejas, fríjoles, garbanzos o huevo.',
   frutos_secos: 'El maní y las almendras del desayuno pasan a semillas; la granola (suele llevarlos), a avena; la bebida de almendras, a otra.',
-  suplementos: 'Los polvos de proteína de la cena pasan a yogur griego y bebida de almendras (o semillas). Sin creatina.',
+  suplementos: 'Sin polvos de proteína ni creatina: su cena lleva yogur griego, o su almuerzo, más soya o legumbre.',
 };
 const MENOR_SIN_SUPLEMENTOS = 'Siempre en menores de 18 años: a los niños no se les dan polvos de proteína ni creatina. Su cena lleva yogur griego en su lugar.';
 function seccionExcluye(p, i, actualizar) {
@@ -418,7 +418,7 @@ let enBienvenida = false;
 // Personas del hogar y filas de ajustes, con el detalle en una hoja (móvil) o a la derecha (escritorio).
 // La usan Ajustes y la bienvenida. filas: ajustes de «Menú y comidas»; trasPersonas y final: lo que
 // va tras la lista de personas y al final del índice.
-export function vistaHogar(app, { filas = ['exclusiones', 'menu', 'presupuesto', 'guardadas', 'reparto', 'vista'], trasPersonas = null, final = null, bienvenida = false } = {}) {
+export function vistaHogar(app, { filas = ['exclusiones', 'menu', 'cenas', 'presupuesto', 'guardadas', 'reparto', 'vista'], trasPersonas = null, final = null, bienvenida = false } = {}) {
   enBienvenida = bienvenida;
   refrescarAjustes = () => app.render();
   const personas = app.hogar();
@@ -520,6 +520,7 @@ const AJUSTES = {
       return [hogar, ...pers].join(' · ');
     } },
   menu: { titulo: 'Menú inicial', icono: 'plate', panel: panelMenuInicial, valor: (st) => `${MODO_NOMBRE[st.config.menuInicial]} · ${MODO_CORTO[st.config.menuInicial]}` },
+  cenas: { titulo: 'Cenas', icono: 'plate', panel: panelCenas, valor: (st) => CENAS_NOMBRE[st.config.cenas ?? 'tazon'] },
   presupuesto: { titulo: 'Presupuesto de la semana', icono: 'cart', panel: panelPresupuesto,
     valor: (st) => (st.config.presupuesto ? `Hasta ${pesos(st.config.presupuesto)} a la semana` : '¿Cuánto puedes gastar a la semana? (opcional)') },
   guardadas: { titulo: 'Semanas guardadas', icono: 'copy', panel: panelGuardadas,
@@ -665,9 +666,9 @@ const AYUDA_EXCLUSION = {
   pescado: 'Sin pescado falta omega-3 (EPA y DHA) y la nota semanal lo marca. Un suplemento de algas lo cubre (consulta al médico).',
   lacteos: 'La cena se prepara con agua y proteína vegetal; la bebida de almendras aporta el calcio.',
   huevo: 'El desayuno usa queso o fríjoles (calentado).',
-  vegetariano: 'Sin carne ni pescado; con huevo y lácteos. El almuerzo puede llevar legumbre como proteína.',
+  vegetariano: 'Sin carne ni pescado; con huevo y lácteos. El almuerzo lleva soya texturizada o legumbre como proteína.',
   frutos_secos: 'Sin maní, almendras, granola ni bebida de almendras (alergia frecuente en niños). El desayuno usa semillas y la cena, avena.',
-  suplementos: 'Sin polvos de proteína ni creatina: la cena usa yogur griego. La semana cuesta más (de 10 a 35 % según el menú inicial). Con «Sin lácteos» a la vez, la cena usa bebida de almendras y semillas de calabaza, cuesta aún más y algún día puede quedar por revisar.',
+  suplementos: 'Sin polvos de proteína ni creatina. La proteína pasa al almuerzo (soya texturizada o legumbres), a una cena salada (huevos, fríjoles o soya con arepa) o a yogur griego, y la semana cuesta más o menos lo mismo. Con «Sin lácteos» a la vez cuesta más.',
 };
 
 // Opción con nombre y explicación siempre visibles (tarjeta para elegir una, o interruptor).
@@ -778,6 +779,27 @@ function panelMenuInicial(app) {
       ? btn('Aplicar a esta semana', { cls: 'btn-primario', onClick: () => aplicarMenuASemana(app), attrs: { 'data-fk': 'aplicar-menu' } })
       : null,
     h('p', { class: 'ayuda' }, 'También se usa al restaurar un día y al restablecer la semana. Lo que fijes con ', icon('pin'), sr('el pin'), ' se conserva al empezar cada semana nueva; restaurar o restablecer lo quita.'));
+}
+
+// ── Cenas: tazón o salada caliente ───────────────────────────────────────
+const CENAS_NOMBRE = { tazon: 'Tazón de leche o yogur', algunas: 'Salada martes, jueves y sábado', salada: 'Salada todos los días' };
+const CENAS_AYUDA = {
+  tazon: 'Leche o yogur con cereal, semilla y fruta. Es la más fácil y la más barata con los polvos.',
+  algunas: 'Tres noches de huevos, fríjoles o soya con arepa y verdura; las demás, tazón.',
+  salada: 'Huevos, fríjoles, queso o soya con arepa o pan, verdura y fruta todas las noches.',
+};
+function panelCenas(app) {
+  const actual = app.state.config.cenas ?? 'tazon';
+  const elegir = (v) => {
+    if (v === actual) return;
+    app.commit((st) => S.setCenas(st, v), `Cenas: ${CENAS_NOMBRE[v]}`, { aviso: `Cenas: ${CENAS_NOMBRE[v].toLowerCase()}. Los días con la cena fijada no cambian` });
+  };
+  return h('div', { class: 'panel-ajuste panel-cenas' },
+    h('p', { class: 'ayuda', text: 'Cómo prefieren cenar en casa. Cambia esta semana y las siguientes, y cada día se ajusta para seguir cumpliendo.' }),
+    h('ul', { class: 'opciones-lista' }, ['tazon', 'algunas', 'salada'].map((v) => opcionFila({
+      fk: `cenas-${v}`, nombre: CENAS_NOMBRE[v], detalle: CENAS_AYUDA[v], pulsada: actual === v, onClick: () => elegir(v),
+    }))),
+    h('p', { class: 'ayuda', text: 'Un día también se cambia solo: en su cena, «Tipo de cena».' }));
 }
 
 // ── Reparto de las kcal entre comidas ──────────────────────────────────

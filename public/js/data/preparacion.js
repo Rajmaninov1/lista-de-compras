@@ -10,6 +10,9 @@ export const PREPARACION = {
   yuca: 'Pelada, en agua con sal, 25 a 30 min, hasta que abra.',
   platano: 'Asado con cáscara 25 min, o en tajadas a la plancha.',
   mazorca: 'Desgranada, 10 min en agua hirviendo.',
+  // Semillas: sin cocción, pero hay que saber dónde van.
+  linaza: 'Molida (entera no se digiere): en la masa de la arepa, por encima o en el tazón.',
+  chia: 'Por encima, o hidratada 10 min en la leche o el yogur.',
   arepa_maiz: 'A la plancha o en la tostadora, 4 a 5 min por lado.',
   arepa_amarilla: 'A la plancha o en la tostadora, 4 a 5 min por lado.',
   huevo: 'Cocido 10 min desde que hierve el agua, o revuelto con unas gotas de aceite.',
@@ -26,7 +29,7 @@ export const PREPARACION = {
   frijoles: 'Remojados desde la víspera: 30 a 40 min en olla a presión.',
   garbanzos: 'Remojados desde la víspera: 35 a 40 min en olla a presión.',
   arveja: 'Congelada: 5 min en agua hirviendo o salteada.',
-  soya: 'Hidratarla 10 min en el doble de agua caliente, escurrir y guisar 10 min con hogao, como carne molida.',
+  soya: 'La medida es en seco: hidratarla 10 min en el doble de agua caliente (triplica su peso), escurrir y guisar 10 min con hogao, como carne molida.',
   salsa_tomate: 'Licuar tomate maduro y cocinar 15 min a fuego bajo, sin azúcar.',
   brocoli: 'Al vapor, 5 min (que quede verde).',
   habichuela: 'Al vapor o en agua, 6 a 8 min.',

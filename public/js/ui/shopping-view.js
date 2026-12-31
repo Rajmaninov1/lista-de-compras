@@ -16,6 +16,7 @@ import { verDetalles } from './detalle.js';
 import { generarLista, listaDeCompra, parteValida, cantConParte, textoUsos, conFraccion, textoUso } from '../core/shopping.js';
 import { esDeDespensa, unidadDespensa, textoDespensa } from '../core/despensa.js';
 import { PRECIOS_INFO } from '../data/precios-info.js';
+import { PRECIO_FUENTE } from '../data/precios.js';
 
 const NOTA_TECNICA = /^(Se usan|Unos |Faltan|Sobran|~|\d+ unidad)/;
 const plegadas = new Set();
@@ -338,6 +339,9 @@ function abrirFicha(app, it, opener) {
       h('h3', { class: 'ficha-sub-titulo', text: 'Para qué es' }),
       h('p', { class: 'item-usos-txt', text: `${textoUsos(it.usos)}.` }),
       POLVOS_PROTEINA.has(base) ? h('p', { class: 'ayuda-texto', text: 'Está en la cena porque su proteína sale más barata que la del yogur, la leche o el queso.' }) : null,
+      ITEM[base]?.guia ? h('h3', { class: 'ficha-sub-titulo', text: 'Cómo es y dónde se consigue' }) : null,
+      ITEM[base]?.guia ? h('p', { class: 'ayuda-texto', 'data-fk': 'ficha-guia', text: ITEM[base].guia }) : null,
+      PRECIO_FUENTE[base] === 'estimado' ? h('p', { class: 'ayuda-texto', 'data-fk': 'ficha-estimado', text: 'El precio es una estimación (todavía no hay compra del hogar ni precio del DANE): confírmalo en tu tienda.' }) : null,
       p ? h('h3', { class: 'ficha-sub-titulo', text: 'Qué comprar' }) : null,
       p ? h('p', { class: 'item-producto-resumen', text: resumenProducto(base) }) : null,
       p?.detalle ? h('p', { class: 'item-producto-txt', text: `${mayus(p.detalle)}.` }) : null,

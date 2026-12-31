@@ -109,3 +109,45 @@ test('sin lácteos ni suplementos, la reparación puede elegir la cena salada', 
   assert.ok(DIAS.filter((d) => diaValido(s[d], d, hogar)).length >= 5);
   setExclusiones([]);
 });
+
+test('cenas del hogar: salada martes, jueves y sábado; lo fijado se respeta; todos los días cumplen', async () => {
+  const { setCenas: setCenasEstado } = await import('../public/js/core/state.js');
+  const { setCenas, nombreComida } = await import('../public/js/core/menu.js');
+  setHogarExclusiones(hogar);
+  setExclusiones([]);
+  let st = { config: { personas: hogar, menuInicial: 'variado', reparto: { desayuno: 0.3, almuerzo: 0.4, cena: 0.3 }, exclusiones: [] }, semana: semanaNueva('2026-W01'), prefs: {} };
+  st = { ...st, semana: { ...st.semana, fijadas: { ...st.semana.fijadas, jue: ['cena.fruta'] } } };
+  st = setCenasEstado(st, 'algunas');
+  assert.equal(st.config.cenas, 'algunas');
+  assert.deepEqual(DIAS.filter((d) => tipoCena(st.semana.dias[d]) === 'salada'), ['mar', 'sab'], 'el jueves tiene la cena fijada');
+  for (const d of DIAS) assert.ok(diaValido(st.semana.dias[d], d, hogar), d);
+  assert.equal(nombreComida('cena', st.semana.dias.mar), 'Cena salada');
+  assert.equal(nombreComida('cena', st.semana.dias.lun), 'Cena');
+  // El menú inicial (semanas nuevas) también trae la cena preferida, y cumple.
+  setCenas('salada');
+  const s = semanaInicial('muy_economico');
+  assert.ok(DIAS.every((d) => tipoCena(s[d]) === 'salada' && diaValido(s[d], d, hogar)));
+  setCenas('tazon');
+  assert.ok(DIAS.every((d) => tipoCena(semanaInicial('variado')[d]) === 'tazon'));
+});
+
+test('porciones servibles: la arepa de la cena salada no baja de media arepa', async () => {
+  const { porcionesComida, MINIMO_UNIDAD } = await import('../public/js/core/portions.js');
+  const nina = validarHogar([{ genero: 'M', kcal: 1230, suplementos: false }])[0];
+  const d = aplicarCambio(defaultDay('lun'), { comida: 'cena', ranura: 'tipo', opcion: 'salada' });
+  const conSoya = aplicarCambio(d, { comida: 'cena', ranura: 'proteina', opcion: 'soya' });
+  const arepa = porcionesComida('cena', conSoya, 'lun', nina).find((x) => x.food === 'arepa_maiz');
+  assert.ok(arepa.g >= MINIMO_UNIDAD.cena.arepa_maiz - 0.5, `${arepa.g} g`);
+});
+
+test('informe: la proteína por comida y por origen suma el total', async () => {
+  const { proteinaPersona, origenProteina } = await import('../public/js/core/informe.js');
+  setExclusiones([]);
+  const s = semanaInicial('variado');
+  const r = proteinaPersona(s, hogar, hogar[0]);
+  const suma = (o) => Object.values(o).reduce((a, b) => a + b, 0);
+  assert.ok(Math.abs(suma(r.comidas) - r.total) < 1e-6 && Math.abs(suma(r.origen) - r.total) < 1e-6);
+  assert.ok(r.origen.polvos > 0 && r.origen.animal > 0);
+  assert.equal(origenProteina('soya'), 'vegetal');
+  assert.equal(origenProteina('proteina_vegetal'), 'polvos');
+});

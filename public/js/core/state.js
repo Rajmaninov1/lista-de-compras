@@ -2,8 +2,8 @@
 // state = { config: { version, personas }, semana: {...lc:semana}, prefs: {...lc:prefs} }
 
 import { validarExclusiones, setExclusiones as fijarExclusiones } from '../data/exclusiones.js';
-import { repararDia, ajustarCena } from './exclusiones.js';
-import { DIAS, seleccionDe, aplicarCambio, cloneDay, ranurasDe, diaInicial, MENUS_ID, tipoCena } from './menu.js';
+import { repararDia, ajustarCena, conTipoPreferido } from './exclusiones.js';
+import { DIAS, seleccionDe, aplicarCambio, cloneDay, ranurasDe, diaInicial, MENUS_ID, tipoCena, validarCenas, setCenas as fijarCenas } from './menu.js';
 import { validarReparto } from './portions.js';
 import { diaValido } from './compat.js';
 import { MAX_PERSONAS, nuevoId, validarPerfil, PERFIL_VACIO } from './household.js';
@@ -290,6 +290,23 @@ export function setExclusiones(state, lista) {
   });
 }
 
+// Cenas que prefiere el hogar: cambia el tipo de cena de los días de esta semana sin pines en la cena
+// (lo elegido a mano se respeta) y la ajusta; con exclusiones, el día se repara después.
+export function setCenas(state, v) {
+  const cenas = validarCenas(v);
+  fijarCenas(cenas);
+  const config = { ...state.config, cenas };
+  return conSemana({ ...state, config }, (s) => {
+    for (const d of DIAS) {
+      if ((s.fijadas[d] || []).some((k) => k.startsWith('cena.'))) continue;
+      let nuevo = conTipoPreferido(s.dias[d], d, config.personas);
+      if (nuevo === s.dias[d]) continue;
+      if (config.exclusiones?.length) nuevo = repararDia(nuevo, d, config.personas);
+      s.dias[d] = nuevo;
+    }
+  });
+}
+
 // ¿Hay algo que aplicar a esta semana? (botón permanente y botón del aviso)
 export const puedeAplicarMenu = (state) => state.semana.menuInicial !== state.config.menuInicial;
 
@@ -368,6 +385,7 @@ export function importarTexto(state, datos, partes) {
     config = { ...config, menuInicial: datos.config.menuInicial, reparto: datos.config.reparto, exclusiones: datos.config.exclusiones };
     if (typeof datos.config.dosCompras === 'boolean') config.dosCompras = datos.config.dosCompras;
     if ('presupuesto' in datos.config) config.presupuesto = validarPresupuesto(datos.config.presupuesto);
+    if ('cenas' in datos.config) config.cenas = validarCenas(datos.config.cenas);
   }
   let prefs = { ...state.prefs, bienvenidaVista: true };
   if (partes.prefs) {

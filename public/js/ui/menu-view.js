@@ -3,7 +3,7 @@
 import { h, icon, sr, btn, restaurarFoco } from './dom.js';
 import {
   DIAS, DIA_NOMBRE, DIA_CORTO, COMIDAS, COMIDA_NOMBRE, ranurasDe, seleccionDe, nombreOpcion, etiquetaRanura,
-  aplicarCambio, nombreAlmuerzo, buscarOpcion } from '../core/menu.js';
+  aplicarCambio, nombreAlmuerzo, buscarOpcion, nombreComida } from '../core/menu.js';
 import { diaValido, faltaOmega3, almuerzosCompatibles, solucionesDia, toca } from '../core/compat.js';
 import { valorNotaDia, notaSemana, notaDia, mostrar } from '../core/score.js';
 import { candidatosDia, seleccionarPanel, optimizarDia } from '../core/recommend.js';
@@ -183,7 +183,7 @@ function filaComida(app, dia, comida, fijos, { ahora = false } = {}) {
     onclick: (e) => abrirEditor(app, dia, comida, { opener: e.currentTarget }),
   },
   h('span', { class: 'fila-titulo' },
-    h('span', { class: 'fila-titulo-texto' }, COMIDA_NOMBRE[comida],
+    h('span', { class: 'fila-titulo-texto' }, nombreComida(comida, app.dias()[dia]),
       ahora ? h('span', { class: 'etiqueta-ahora', text: 'Ahora' }) : null,
       pines.length ? [icon('pin', 'pin-mini'), sr(`, ${pines.length === 1 ? '1 ranura fijada' : `${pines.length} ranuras fijadas`}`)] : null),
     h('span', { class: 'fila-editar', 'aria-hidden': 'true' }, icon('edit'), 'Cambiar')),
@@ -276,9 +276,10 @@ function tarjetaDia(app, dia) {
   for (const c of COMIDAS) {
     if (c !== 'almuerzo') { card.append(filaComida(app, dia, c, fijos, { ahora: c === ahora })); continue; }
     // El enlace a los otros almuerzos va dentro del bloque del almuerzo (no puede ir dentro del botón).
-    const t = compatibles === 0 ? 'Ningún otro almuerzo compatible' : compatibles === 1 ? 'Ver 1 almuerzo compatible' : `Ver ${compatibles} almuerzos compatibles`;
+    // Sin otros almuerzos compatibles no se dice nada: «ninguno» sonaba a error, y el editor sigue a mano.
+    const t = compatibles === 1 ? 'Ver 1 almuerzo compatible' : `Ver ${compatibles} almuerzos compatibles`;
     card.append(h('div', { class: `bloque-comida${c === ahora ? ' es-ahora' : ''}` }, filaComida(app, dia, c, fijos, { ahora: c === ahora }),
-      compatibles === 0 ? h('p', { class: 'compatibles sin-compatibles', text: t }) : h('button', {
+      compatibles === 0 ? null : h('button', {
         type: 'button', class: 'btn-enlace compatibles', 'data-fk': 'compatibles',
         onclick: (e) => abrirEditor(app, dia, 'almuerzo', { opener: e.currentTarget, platoAbierto: true }),
       }, t)));

@@ -1161,6 +1161,7 @@ body.sencillo .fila-etiqueta { display: none; }
   .imp-tabla-semana tfoot th, .imp-tabla-semana tfoot td { font-size: 9.5pt; border-top: 1.2pt solid #000; }
   .imp-partes, .imp-notas, .imp-notas-dia, .imp-leyenda { list-style: none; margin: 0; padding: 0; }
   .imp-partes li { margin: 0 0 1pt; }
+  .imp-tipo { margin: 0 0 1pt; font-style: italic; }
   .imp-principal { font-weight: 700; }
   .imp-notas { margin-top: 2pt; font-size: 8pt; font-style: italic; color: #333; }
   .imp-fijo { margin-right: 14pt; }

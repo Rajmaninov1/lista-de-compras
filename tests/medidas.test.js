@@ -88,4 +88,12 @@ test('cómo prepararlo: todo lo que se cocina tiene su línea', async () => {
   const { FOOD } = await import('../public/js/data/foods.js');
   for (const f of Object.values(FOOD)) if (f.forma === 'cocido') assert.ok(PREPARACION[f.id], f.id);
   for (const id of Object.keys(PREPARACION)) assert.ok(FOOD[id], id);
+  assert.ok(PREPARACION.linaza && PREPARACION.chia, 'las semillas dicen dónde van');
+});
+
+test('las hojas verdes en cantidad van en atados, no en decenas de tazas', async () => {
+  assert.equal(medidaCasera('espinaca', 200), '1 atado');
+  assert.equal(medidaCasera('espinaca', 800), '3 atados');
+  assert.match(medidaCasera('acelga', 50), /taza/, 'una porción pequeña sigue en tazas');
+  assert.match(medidaCasera('espinaca', 50), /taza/);
 });

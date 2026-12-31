@@ -93,7 +93,9 @@ export const ITEMS = [
   { id: 'frijoles', nombre: 'Fríjoles (secos)', cat: 'legumbres', modo: 'largo', pres: P(500, 'bolsa de 500 g', 'bolsas de 500 g') },
   { id: 'garbanzos', nombre: 'Garbanzos (secos)', cat: 'legumbres', modo: 'peso', venta: 'remójalos 12–24 h con 1 cucharadita de bicarbonato por litro, bota el agua, enjuaga y 20–25 min en olla a presión' },
   { id: 'arveja', nombre: 'Arveja verde congelada', cat: 'legumbres', modo: 'peso', venta: 'bolsa congelada; 3–5 min en agua hirviendo' },
-  { id: 'soya', nombre: 'Soya texturizada (seca)', cat: 'legumbres', modo: 'peso', venta: 'a granel o en bolsa; se hidrata 10 min en el doble de agua caliente' },
+  { id: 'soya', nombre: 'Soya texturizada (seca)', cat: 'legumbres', modo: 'peso', venta: 'a granel o en bolsa; se hidrata 10 min en el doble de agua caliente',
+    // Para quien nunca la ha comprado (ficha del artículo).
+    guia: 'También se vende como «carne de soya». Está en los supermercados (pasillo de granos o de productos naturales) y en tiendas naturistas, a granel o en bolsa. Se compra seca: al hidratarla pesa el triple, así que una bolsa de 500 g rinde como 1,5 kg de carne molida. Sabe a lo que se guise con ella (hogao, comino, ajo).' },
   // Frutos secos y semillas
   { id: 'almendras', nombre: 'Almendras sin sal', cat: 'frutos_secos', modo: 'largo', pres: P(1000, 'bolsa de 1 kg', 'bolsas de 1 kg') },
   { id: 'mani', nombre: 'Maní sin sal', cat: 'frutos_secos', modo: 'largo', pres: P(1000, 'bolsa de 1 kg', 'bolsas de 1 kg') },

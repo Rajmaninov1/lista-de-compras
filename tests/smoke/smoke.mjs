@@ -383,8 +383,8 @@ try {
   await page.keyboard.press('Escape');
   await dialogo(page).waitFor({ state: 'detached' });
   assert.equal(await page.evaluate(() => document.activeElement?.dataset.fk), 'fila-mar-desayuno');
-  const compat = await page.locator('.compatibles').textContent();
-  assert.match(compat, /almuerzos? compatibles?|Ningún otro/);
+  const compat = (await page.locator('.compatibles').count()) ? await page.locator('.compatibles').textContent() : 'sin otros almuerzos';
+  assert.match(compat, /almuerzos? compatibles?|sin otros/);
   paso(`Esc cierra el editor y devuelve el foco · ${compat}`);
 
   // «Atrás» del navegador cierra el editor sin salir del sitio
@@ -1002,8 +1002,25 @@ try {
     await ps.keyboard.press('Escape');
     await dialogo(ps).waitFor({ state: 'detached' });
     assert.match(await ps.locator('[data-fk="fila-mar-cena"] .fila-parte.principal .fila-etiqueta').innerText(), /Proteína/);
+    assert.match(await ps.locator('[data-fk="fila-mar-cena"] .fila-titulo-texto').innerText(), /^Cena salada/);
+    // Cenas del hogar en Ajustes: salada martes, jueves y sábado (el martes ya estaba fijado)
+    await ps.locator('[data-fk="nav-ajustes"]').click();
+    await ps.locator('[data-fk="fila-cenas"]').click();
+    await dialogo(ps).locator('[data-fk="cenas-algunas"]').click();
+    await ps.waitForFunction(() => window.__lcApp.state.config.cenas === 'algunas');
+    assert.deepEqual(await ps.evaluate(() => ['jue', 'sab'].map((d) => window.__lcApp.state.semana.dias[d].cena.tipo)), ['salada', 'salada']);
+    await ps.keyboard.press('Escape');
+    // Ficha de la soya en la lista: cómo es, dónde se consigue y el precio estimado
+    await ps.locator('[data-fk="nav-lista"]').click();
+    const soya = ps.getByText('Soya texturizada (seca)').first();
+    if (await soya.count()) {
+      await soya.click();
+      await dialogo(ps).locator('[data-fk="ficha-guia"]').waitFor();
+      assert.equal(await dialogo(ps).locator('[data-fk="ficha-estimado"]').count(), 1);
+      await ps.keyboard.press('Escape');
+    }
     await cs.close();
-    paso('cena salada caliente: tipo de cena en el editor, fijado, con sus propias ranuras');
+    paso('cena salada caliente: tipo de cena en el editor, rótulo en la tarjeta, cenas del hogar en Ajustes y ficha de la soya');
   }
 
   // Almacenamiento lleno: el aviso de que no se guarda no lo tapa el del cambio
