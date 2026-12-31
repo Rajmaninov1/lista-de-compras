@@ -27,7 +27,7 @@ export const MEDIDAS = {
   arroz_integral: { taza: 195, tazaCrudo: 190 }, arroz_blanco: { taza: 160, tazaCrudo: 185 },
   pasta_integral: { taza: 140, tazaCrudo: 90 }, quinua: { taza: 185, tazaCrudo: 170 }, papa: { taza: 155, tazaCrudo: 150 },
   // Legumbres
-  lentejas: { taza: 200, tazaCrudo: 190 }, frijoles: { taza: 170, tazaCrudo: 185 }, garbanzos: { taza: 165, tazaCrudo: 200 },
+  lentejas: { taza: 200, tazaCrudo: 190 }, soya: { taza: 180, tazaCrudo: 90 }, frijoles: { taza: 170, tazaCrudo: 185 }, garbanzos: { taza: 165, tazaCrudo: 200 },
   arveja: { taza: 160, tazaCrudo: 135 },
   // Frutos secos y semillas
   almendras: { punado: 28 }, mani: { punado: 28 },

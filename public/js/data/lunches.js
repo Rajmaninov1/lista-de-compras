@@ -43,7 +43,10 @@ const PROTEINAS = [
   ['atun', 'Atún en agua'], ['salmon', 'Salmón'], ['tilapia', 'Tilapia'],
   ['trucha', 'Trucha arcoíris'], ['cerdo', 'Lomo de cerdo'], ['res', 'Res magra'], ['huevo', 'Huevo'],
 ].map(([id, nombre]) => ({ id, nombre, food: id }));
-const PROTEINA_LEGUMBRE = [['lentejas_proteina', 'Lentejas (como proteína)', 'lentejas'], ['garbanzos_proteina', 'Garbanzos (como proteína)', 'garbanzos'], ['frijoles_proteina', 'Fríjoles (como proteína)', 'frijoles']];
+// Proteína vegetal del plato: para vegetarianos y, sin suplementos, para pasar al almuerzo la proteína que
+// daban los polvos de la cena (lo más barato por gramo de proteína: soya texturizada y legumbres).
+const PROTEINA_LEGUMBRE = [['lentejas_proteina', 'Lentejas (como proteína)', 'lentejas'], ['garbanzos_proteina', 'Garbanzos (como proteína)', 'garbanzos'], ['frijoles_proteina', 'Fríjoles (como proteína)', 'frijoles'], ['soya', 'Soya texturizada', 'soya']];
+const PROTEINA_GRANDE = [['soya_grande', 'Soya texturizada (porción grande)', 'soya'], ['lentejas_grande', 'Lentejas (porción grande)', 'lentejas'], ['frijoles_grande', 'Fríjoles (porción grande)', 'frijoles']];
 const LEGUMBRES = [
   { id: 'sin_legumbre', nombre: 'Sin legumbre', vacia: true },
   { id: 'lentejas', nombre: 'Lentejas', food: 'lentejas' },
@@ -79,7 +82,9 @@ const RANURAS = [
     // Huevo: 2 unidades de referencia (25 g de proteína serían 4 huevos).
     items: [{ food: o.food, ...(o.food === 'huevo' ? { q: { u: 2 } } : cantidadPara(o.food, R.protG, 'prot')) }] }))
     // Vegetariano: legumbre cocida como proteína del plato (los mismos gramos de proteína).
-    .concat(PROTEINA_LEGUMBRE.map(([id, nombre, food]) => ({ id, nombre, alternativa: ['vegetariano'], items: [{ food, ...cantidadPara(food, R.protG, 'prot') }] }))) },
+    .concat(PROTEINA_LEGUMBRE.map(([id, nombre, food]) => ({ id, nombre, alternativa: ['vegetariano', 'suplementos'], items: [{ food, ...cantidadPara(food, R.protG, 'prot') }] })))
+    // Sin suplementos: porción grande (1,5 veces la proteína) para llevar al almuerzo lo que daban los polvos.
+    .concat(PROTEINA_GRANDE.map(([id, nombre, food]) => ({ id, nombre, alternativa: ['suplementos'], items: [{ food, ...cantidadPara(food, R.protG * 1.5, 'prot') }] }))) },
   { id: 'legumbre', porDefecto: 'sin_legumbre', opciones: LEGUMBRES.map((o) => (o.vacia
     ? { id: o.id, nombre: o.nombre, vacia: true, items: [] }
     : { id: o.id, nombre: o.nombre, items: [it(o.food, g(R.legumbreG))] })) },

@@ -986,6 +986,26 @@ try {
     paso('guía de primer uso, menores sin polvos, cómo prepararlo, presupuesto y «Compartir» sin «null»');
   }
 
+  // Cena salada caliente: el tipo de cena se elige en el editor, se fija y la tarjeta muestra la proteína primero
+  {
+    const { ctx: cs, page: ps } = await nuevaPagina();
+    await ps.goto(URL);
+    await ps.getByRole('button', { name: 'Ver el menú' }).click();
+    await ps.getByRole('button', { name: /^Ma,/ }).click();
+    await ps.locator('.tarjeta-dia .fila-editar').nth(2).click();
+    await dialogo(ps).locator('.ranura-tipo').waitFor();
+    await dialogo(ps).locator('[data-fk="op-cena-tipo-salada"]').click();
+    await ps.waitForFunction(() => window.__lcApp.state.semana.dias.mar.cena.tipo === 'salada');
+    await dialogo(ps).locator('[data-fk^="op-cena-pan-"][aria-pressed="true"]').waitFor();
+    assert.deepEqual(await ps.evaluate(() => window.__lcApp.state.semana.fijadas.mar), ['cena.tipo']);
+    assert.equal(await dialogo(ps).locator('[data-fk^="op-cena-base-"]').count(), 0, 'sin las ranuras del tazón');
+    await ps.keyboard.press('Escape');
+    await dialogo(ps).waitFor({ state: 'detached' });
+    assert.match(await ps.locator('[data-fk="fila-mar-cena"] .fila-parte.principal .fila-etiqueta').innerText(), /Proteína/);
+    await cs.close();
+    paso('cena salada caliente: tipo de cena en el editor, fijado, con sus propias ranuras');
+  }
+
   // Almacenamiento lleno: el aviso de que no se guarda no lo tapa el del cambio
   {
     const { ctx: cl, page: pl } = await nuevaPagina();

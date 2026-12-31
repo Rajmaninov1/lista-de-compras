@@ -259,6 +259,16 @@ export const FOODS = [
   { id: 'garbanzos', nombre: 'Garbanzos', rol: 'proteico', forma: 'cocido', gran: 5,
     compra: { item: 'garbanzos', factor: 0.46 },
     fuente: RAW(173757, 'Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt') },
+  // Soya texturizada («carne de soya»), hidratada: 1 parte seca + 2 de agua → pesa el triple. Es harina de
+  // soya desgrasada extruida: la «etiqueta» es la de USDA 174275 para 30 g secos (90 g hidratados); el resto
+  // de nutrientes, del mismo registro escalado por la proteína.
+  { id: 'soya', nombre: 'Soya texturizada', rol: 'proteico', forma: 'cocido', gran: 5,
+    compra: { item: 'soya', factor: 1 / 3 },
+    fuente: {
+      etiqueta: { porcion: 90, kcal: 98, prot: 15.4, carb: 10.2, grasa: 0.4, grasaSat: 0.04, fibra: 5.3,
+        azucares: 5.6, sodio: 6, vitA: 0.6, vitC: 0, hierro: 2.8, calcio: 72 },
+      analogoFdc: 174275, analogoDesc: 'Soy flour, defatted', analogoEscala: 'prot',
+    } },
 
   { id: 'salsa_tomate', nombre: 'Salsa de tomate natural (solo tomate maduro, sin azúcar; no es ketchup)', rol: 'fijo', forma: 'cocido', gran: 5,
     compra: { item: 'tomate_salsa', factor: 1.25 }, fuente: RAW(170050, 'Tomatoes, red, ripe, cooked') },

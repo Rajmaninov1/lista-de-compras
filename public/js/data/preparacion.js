@@ -26,6 +26,7 @@ export const PREPARACION = {
   frijoles: 'Remojados desde la víspera: 30 a 40 min en olla a presión.',
   garbanzos: 'Remojados desde la víspera: 35 a 40 min en olla a presión.',
   arveja: 'Congelada: 5 min en agua hirviendo o salteada.',
+  soya: 'Hidratarla 10 min en el doble de agua caliente, escurrir y guisar 10 min con hogao, como carne molida.',
   salsa_tomate: 'Licuar tomate maduro y cocinar 15 min a fuego bajo, sin azúcar.',
   brocoli: 'Al vapor, 5 min (que quede verde).',
   habichuela: 'Al vapor o en agua, 6 a 8 min.',

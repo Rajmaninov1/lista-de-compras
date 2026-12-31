@@ -1,7 +1,7 @@
 // Lectura del menú (pestaña Menú): cada comida por partes, con nombres cortos, y lo que se repite toda la
 // semana aparte, para que cada día muestre solo lo que cambia.
 
-import { DIAS, COMIDAS, ranurasDe, seleccionDe, buscarOpcion, etiquetaRanura, unirNombres } from './menu.js';
+import { DIAS, COMIDAS, ranurasDe, seleccionDe, buscarOpcion, etiquetaRanura, unirNombres, tipoCena } from './menu.js';
 import { NOMBRE_CORTO } from '../data/nombres-cortos.js';
 
 // Las ranuras que definen el plato: van primero y resaltadas.
@@ -24,7 +24,7 @@ export function partesComida(comida, day) {
     if (r.editable === false) continue;
     const o = buscarOpcion(r, sel[r.id]);
     if (!o || o.vacia) continue;
-    out.push({ ranura: r.id, etiqueta: etiquetaRanura(comida, day, r.id), nombre: nombreCorto(r, o), principal: PRINCIPAL[comida] === r.id, sel: sel[r.id] });
+    out.push({ ranura: r.id, etiqueta: etiquetaRanura(comida, day, r.id), nombre: nombreCorto(r, o), principal: (comida === 'cena' && tipoCena(day) === 'salada' ? 'proteina' : PRINCIPAL[comida]) === r.id, sel: sel[r.id] });
   }
   return out.sort((a, b) => b.principal - a.principal);
 }

@@ -48,7 +48,8 @@ test('lista de compras, WhatsApp y exportación llevan lo de la persona', () => 
   const H = conExcluye(['vegetariano']);
   const lista = agregar(sem, H);
   const base = agregar(sem, HOGAR_POR_DEFECTO);
-  assert.ok((lista.lentejas?.uso ?? 0) + (lista.frijoles?.uso ?? 0) + (lista.garbanzos?.uso ?? 0) > (base.lentejas?.uso ?? 0) + (base.frijoles?.uso ?? 0) + (base.garbanzos?.uso ?? 0), 'más legumbres');
+  const vegetal = (l) => ['lentejas', 'frijoles', 'garbanzos', 'soya'].reduce((s, k) => s + (l[k]?.uso ?? 0), 0);
+  assert.ok(vegetal(lista) > vegetal(base), 'más legumbres o soya');
   const t = textoMenuPorciones({ dias: sem, hogar: H, etiquetaSemana: 'x' });
   assert.match(t, /• Ana: mujer, [\d.]+ kcal · vegetariano/);
   assert.match(t, /↪ _Ana: .+ en vez de .+_/);
@@ -64,8 +65,10 @@ test('«Optimizar día» prefiere días que necesitan menos cambios por persona,
   const { optimizarDia } = await import('../public/js/core/recommend.js');
   const { cambiosHogar } = await import('../public/js/core/persona-dia.js');
   const { valorNotaDia } = await import('../public/js/core/score.js');
+  // Sin pescado: el plato de pescado obliga a cambiarle la proteína a Ana; «Optimizar» prefiere otro.
+  // (Con vegetariano ya no hay qué ganar: la soya texturizada reemplaza la carne en un solo cambio.)
   const sem = semanaInicial('economico');
-  const H = conExcluye(['vegetariano']);
+  const H = conExcluye(['pescado']);
   let antes = 0; let despues = 0;
   for (const d of DIAS) {
     const r = optimizarDia(sem[d], d, H, [], sem);

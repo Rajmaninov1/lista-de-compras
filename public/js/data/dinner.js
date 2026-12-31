@@ -1,7 +1,10 @@
-// Cena: tazón lácteo con proteína, cereal, semilla y fruta (sin verdura).
+// Cena: dos tipos. El tazón (CENA): leche o yogur con proteína, cereal, semilla y fruta (sin verdura).
+// La salada caliente (CENA_SALADA): huevos, queso, fríjoles o soya con arepa o pan, verdura y fruta.
 // Cada opción trae la porción de referencia para un adulto de REF_KCAL (core/portions.js).
 
 import { g, u, it, opt, MEZCLA_FRUTA } from './cantidades.js';
+import { opcionesVerdura, MEZCLA_VERDURA, ALIAS_VERDURA, PARTES_VERDURA } from './verduras.js';
+import { DESAYUNO } from './breakfast.js';
 
 export const CENA = {
   id: 'cena',
@@ -27,6 +30,8 @@ export const CENA = {
         opt('yogur_griego_extra', 'Yogur griego (porción adicional)', it('yogur_griego', g(150))),
         // Sin suplementos y sin lácteos: semillas de calabaza (la más proteica del catálogo).
         { ...opt('semillas_calabaza_prot', 'Semillas de calabaza', it('semillas_calabaza', g(30))), alternativa: ['suplementos'] },
+        // Sin suplementos: la proteína que daban los polvos puede ir en el almuerzo (soya o legumbre).
+        { id: 'sin_porcion', nombre: 'Sin porción adicional', vacia: true, items: [], alternativa: ['suplementos'] },
       ],
     },
     {
@@ -88,3 +93,83 @@ export const CENA = {
     // combina (pedido del hogar). Las verduras van en el desayuno y el almuerzo.
   ],
 };
+
+// Cena salada caliente: lo de un desayuno colombiano de sal (huevos con arepa y hogao, calentado), con su
+// propia verdura. Sirve para quien no quiere tazón de leche y, sin suplementos, para cenar proteína
+// sin polvos. Mismas porciones de referencia que el desayuno.
+const desayuno = (id) => DESAYUNO.ranuras.find((r) => r.id === id);
+export const CENA_SALADA = {
+  id: 'cena_salada',
+  nombre: 'Cena salada caliente',
+  ranuras: [
+    {
+      id: 'proteina', etiqueta: 'Proteína', porDefecto: 'frijoles', editable: true,
+      criterio: 'mismos gramos de proteína',
+      opciones: [
+        opt('huevos', 'Huevos', it('huevo', u(3))),
+        opt('huevos_queso', 'Huevos y queso campesino', it('huevo', u(2)), it('queso_campesino', g(36))),
+        opt('queso_campesino', 'Queso campesino', it('queso_campesino', g(110))),
+        opt('frijoles', 'Fríjoles (calentado)', it('frijoles', g(150))),
+        opt('soya', 'Soya texturizada guisada', it('soya', g(110))),
+      ],
+    },
+    {
+      id: 'verdura', etiqueta: 'Verdura', porDefecto: 'tomate+cebollin', editable: true,
+      criterio: 'mismos gramos (100 g)',
+      mezcla: MEZCLA_VERDURA, alias: ALIAS_VERDURA, partesDe: PARTES_VERDURA,
+      opciones: opcionesVerdura(100, { conHojas: false }),
+    },
+    {
+      id: 'pan', etiqueta: 'Arepa o pan', porDefecto: 'arepa_maiz', editable: true,
+      criterio: 'mismas kcal',
+      opciones: [
+        opt('arepa_maiz', 'Arepa de maíz blanco', it('arepa_maiz', g(80))),
+        opt('arepa_amarilla', 'Arepa de maíz amarillo artesanal', it('arepa_amarilla', g(80))),
+        opt('pan_integral', 'Pan tajado integral', it('pan_integral', g(69))),
+        opt('tortilla_integral', 'Tortilla integral', it('tortilla_integral', u(1.5))),
+        opt('platano', 'Plátano maduro', it('platano', g(145))),
+        opt('mazorca', 'Mazorca', it('mazorca', g(200))),
+      ],
+    },
+    {
+      id: 'acompanante', etiqueta: 'Acompañante', porDefecto: 'ninguno', editable: true,
+      criterio: 'mismas kcal',
+      opciones: [
+        { id: 'ninguno', nombre: 'Ninguno', vacia: true, items: [] },
+        opt('aguacate', 'Aguacate', it('aguacate', g(40))),
+      ],
+    },
+    {
+      // El omega-3 vegetal que en el tazón da la chía: molida en la masa de la arepa o por encima.
+      id: 'semilla', etiqueta: 'Semilla', porDefecto: 'linaza', editable: true,
+      criterio: 'mismas kcal',
+      opciones: [
+        opt('linaza', 'Linaza molida (en la masa o por encima)', it('linaza', g(9))),
+        opt('chia', 'Chía', it('chia', g(10))),
+        opt('ajonjoli', 'Ajonjolí tostado', it('ajonjoli', g(8))),
+        opt('semillas_calabaza', 'Semillas de calabaza', it('semillas_calabaza', g(9))),
+      ],
+    },
+    {
+      id: 'bebida', etiqueta: 'Bebida', porDefecto: 'leche', editable: true,
+      criterio: 'mismos gramos de proteína',
+      opciones: [
+        opt('leche', 'Vaso de leche', it('leche', g(200))),
+        opt('chocolate', 'Chocolate en leche (cacao sin azúcar)', it('leche', g(200)), it('cacao', g(8))),
+        // Con los polvos fortificados del tazón (proteína, hierro, calcio y vitaminas), para quien los usa.
+        opt('leche_proteina', 'Leche con proteína vegetal', it('leche', g(200)), it('proteina_vegetal', g(25))),
+        opt('bebida_almendras', 'Bebida de almendras en polvo', it('bebida_almendras', g(28))),
+        { id: 'sin_bebida', nombre: 'Sin bebida (agua)', vacia: true, items: [] },
+      ],
+    },
+    { ...desayuno('fruta'), porDefecto: 'mandarina' },
+    desayuno('aceite'),
+  ],
+};
+
+// Tipos de cena: la elección guarda `tipo` en el día solo para la salada (sin `tipo`: tazón).
+export const TIPOS_CENA = [
+  { id: 'tazon', nombre: 'Tazón (leche o yogur)', plantilla: CENA },
+  { id: 'salada', nombre: 'Salada caliente', plantilla: CENA_SALADA },
+];
+export const TIPO_CENA = Object.fromEntries(TIPOS_CENA.map((t) => [t.id, t]));

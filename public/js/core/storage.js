@@ -2,7 +2,7 @@
 // `store` se inyecta (window.localStorage en la app; un doble en las pruebas).
 
 import { validarExclusiones } from '../data/exclusiones.js';
-import { DIAS, PLATO, ranurasDe, platoDefaults, diaInicial, aplicarCambio, MODOS, MENUS_ID, buscarOpcion, normalizarOpcion } from './menu.js';
+import { DIAS, PLATO, ranurasDe, platoDefaults, diaInicial, aplicarCambio, MODOS, MENUS_ID, buscarOpcion, normalizarOpcion, tipoCena } from './menu.js';
 import { ALIAS_PLATO } from '../data/lunches.js';
 import { validarReparto, REPARTO_DEFECTO } from './portions.js';
 import { validarHogar } from './household.js';
@@ -10,7 +10,7 @@ import { ITEM, TENGO } from '../data/purchase.js';
 import { baseId } from './shopping.js';
 import { validarDespensa } from './despensa.js';
 import { DESAYUNO } from '../data/breakfast.js';
-import { CENA } from '../data/dinner.js';
+import { CENA, CENA_SALADA } from '../data/dinner.js';
 
 export const K_CONFIG = 'lc:config';
 export const K_SEMANA = 'lc:semana';
@@ -120,7 +120,10 @@ function validarDia(raw, dia, modo) {
   const def = diaInicial(dia, modo);
   const d = raw && typeof raw === 'object' ? raw : {};
   const des = validarComida(DESAYUNO.ranuras, d.desayuno, def.desayuno);
-  const cen = validarComida(CENA.ranuras, d.cena, def.cena);
+  // Cena salada: con `tipo`; sus ranuras desconocidas toman su valor por defecto (el menú inicial es tazón).
+  const salada = d.cena && typeof d.cena === 'object' && d.cena.tipo === 'salada';
+  const cen = salada ? validarComida(CENA_SALADA.ranuras, d.cena, null) : validarComida(CENA.ranuras, d.cena, def.cena);
+  if (salada) cen.sel = { tipo: 'salada', ...cen.sel };
   let plato = ALIAS_PLATO[d.almuerzo?.plato] ?? d.almuerzo?.plato;
   let alm;
   if (!PLATO[plato]) {
@@ -137,7 +140,7 @@ function validarDia(raw, dia, modo) {
 }
 
 function clavesValidas(day) {
-  const set = new Set(['almuerzo.plato']);
+  const set = new Set(['almuerzo.plato', 'cena.tipo']);
   for (const c of ['desayuno', 'almuerzo', 'cena']) {
     for (const r of ranurasDe(c, day)) if (r.editable !== false) set.add(`${c}.${r.id}`);
   }
@@ -151,8 +154,9 @@ function claveCambioValida(k) {
   const m = RE_CAMBIO.exec(k);
   if (!m) return false;
   if (m[2]) {
-    const r = (m[2] === 'desayuno' ? DESAYUNO : CENA).ranuras.find((x) => x.id === m[3]);
-    return !!buscarOpcion(r, m[4]);
+    if (m[2] === 'cena' && m[3] === 'tipo') return m[4] === 'tazon' || m[4] === 'salada';
+    const plantillas = m[2] === 'desayuno' ? [DESAYUNO] : [CENA, CENA_SALADA];
+    return plantillas.some((t) => !!buscarOpcion(t.ranuras.find((x) => x.id === m[3]), m[4]));
   }
   const [, , , , , , platoId, ranura, destino] = m;
   if (!platoId) return !!PLATO[destino]; // cambio de plato
@@ -268,8 +272,13 @@ export function heredarFijadas(nueva, vieja) {
       if (day.almuerzo.plato !== v.almuerzo.plato) day = aplicarCambio(day, { comida: 'almuerzo', ranura: 'plato', opcion: v.almuerzo.plato });
       quedan.push('almuerzo.plato');
     }
+    // Igual con el tipo de cena fijado: va antes que las ranuras de la cena.
+    if (pines.includes('cena.tipo') && v.cena) {
+      if (tipoCena(day) !== tipoCena(v)) day = aplicarCambio(day, { comida: 'cena', ranura: 'tipo', opcion: tipoCena(v) });
+      quedan.push('cena.tipo');
+    }
     for (const k of pines) {
-      if (k === 'almuerzo.plato') continue;
+      if (k === 'almuerzo.plato' || k === 'cena.tipo') continue;
       const [comida, ranura] = k.split('.');
       const r = ranurasDe(comida, day).find((x) => x.id === ranura);
       const valor = normalizarOpcion(r, comida === 'almuerzo' ? v.almuerzo.ranuras?.[ranura] : v[comida]?.[ranura]);

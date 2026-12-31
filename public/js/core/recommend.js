@@ -2,12 +2,10 @@
 // Todas comparan notas sin redondear, solo proponen días válidos y respetan los límites
 // de variedad de la semana (cambios repetitivos).
 
-import { DIAS, aplicarCambio, ranurasDe, seleccionDe, PLATOS, tocarOpcion, rasgoDe } from './menu.js';
+import { DIAS, aplicarCambio, ranurasDe, seleccionDe, PLATOS, tocarOpcion, rasgoDe, tipoCena } from './menu.js';
 import { diaValido, cambiosDe, compararCatalogo, toca, OK } from './compat.js';
 import { valorNotaDia, valorOptimizar } from './score.js';
 import { costoDia } from './costs.js';
-import { DESAYUNO } from '../data/breakfast.js';
-import { CENA } from '../data/dinner.js';
 
 export function claveCambio(dia, day, c) {
   if (c.comida === 'almuerzo') {
@@ -23,10 +21,8 @@ export const LIMITES = { A: 1, P: 2, O: 3 };
 // las noches (pueden ir dos juntos).
 export const POLVOS = new Set(['proteina_vegetal', 'bebida_proteica', 'bebida_almendras']);
 const RANURAS_COMPOSICION = ['carbohidrato', 'proteina', 'legumbre', 'verdura', 'acompanamiento'];
-const EDITABLES = {
-  desayuno: DESAYUNO.ranuras.filter((r) => r.editable !== false).map((r) => r.id),
-  cena: CENA.ranuras.filter((r) => r.editable !== false).map((r) => r.id),
-};
+// Ranuras editables (las de la cena dependen de su tipo).
+const editables = (c, day) => ranurasDe(c, day).filter((r) => r.editable !== false).map((r) => r.id);
 
 // Composición del almuerzo: la tupla de opciones elegidas, sea cual sea el id del plato.
 export function composicion(day) {
@@ -36,7 +32,9 @@ export function composicion(day) {
 // Claves que un día aporta a los recuentos semanales.
 export function clavesDia(day) {
   const k = [`A:${composicion(day)}`, `P:${day.almuerzo.ranuras.proteina}`];
-  for (const c of ['desayuno', 'cena']) for (const r of EDITABLES[c]) if (!POLVOS.has(day[c][r])) k.push(`O:${c}.${r}=${rasgoDe(c, day, r)}`);
+  // La cena salada cuenta su tipo, para que no se repita todos los días.
+  if (tipoCena(day) === 'salada') k.push('O:cena.tipo=salada');
+  for (const c of ['desayuno', 'cena']) for (const r of editables(c, day)) if (!POLVOS.has(day[c][r])) k.push(`O:${c}.${r}=${rasgoDe(c, day, r)}`);
   return k;
 }
 
@@ -206,6 +204,7 @@ export function optimizarDia(day, dia, hogar, pines = [], dias = null) {
 
 function seleccionActual(day, c) {
   if (c.ranura === 'plato') return day.almuerzo.plato;
+  if (c.comida === 'cena' && c.ranura === 'tipo') return tipoCena(day);
   return seleccionDe(c.comida, day)[c.ranura];
 }
 

@@ -2,8 +2,8 @@
 // state = { config: { version, personas }, semana: {...lc:semana}, prefs: {...lc:prefs} }
 
 import { validarExclusiones, setExclusiones as fijarExclusiones } from '../data/exclusiones.js';
-import { repararDia } from './exclusiones.js';
-import { DIAS, seleccionDe, aplicarCambio, cloneDay, ranurasDe, diaInicial, MENUS_ID } from './menu.js';
+import { repararDia, ajustarCena } from './exclusiones.js';
+import { DIAS, seleccionDe, aplicarCambio, cloneDay, ranurasDe, diaInicial, MENUS_ID, tipoCena } from './menu.js';
 import { validarReparto } from './portions.js';
 import { diaValido } from './compat.js';
 import { MAX_PERSONAS, nuevoId, validarPerfil, PERFIL_VACIO } from './household.js';
@@ -43,6 +43,7 @@ function aplicar(semana, dia, cambio, fijar) {
     // Todo cambio de plato quita los pines de las ranuras del plato anterior.
     pines = pines.filter((k) => !k.startsWith('almuerzo.') || k === 'almuerzo.plato');
   }
+  if (cambio.comida === 'cena' && cambio.ranura === 'tipo') pines = pines.filter((k) => !k.startsWith('cena.') || k === 'cena.tipo');
   if (fijar) {
     const k = claveRanura(cambio.comida, cambio.ranura);
     if (!pines.includes(k)) pines = [...pines, k];
@@ -53,6 +54,12 @@ function aplicar(semana, dia, cambio, fijar) {
 // Elección manual en el editor o solución de §7: aplica y fija la ranura.
 export function elegir(state, dia, cambio) {
   return conSemana(state, (s) => aplicar(s, dia, cambio, true));
+}
+
+// Tipo de cena elegido en el editor: aplica y fija el tipo, y ajusta sus opciones al hogar (ajustarCena).
+export function elegirTipoCena(state, dia, tipo) {
+  const st = elegir(state, dia, { comida: 'cena', ranura: 'tipo', opcion: tipo });
+  return conSemana(st, (s) => { s.dias[dia] = ajustarCena(s.dias[dia], dia, state.config.personas); });
 }
 
 // Cambio del panel de mejoras: aplica sin fijar.
@@ -265,7 +272,7 @@ export function setReparto(state, reparto) {
 
 // Alimentos que el hogar no come. Los días de la semana que los llevan se reparan (core/exclusiones.js):
 // las ranuras cambiadas pierden su pin.
-const valorPin = (day, k) => { const [c, r] = k.split('.'); return r === 'plato' ? day.almuerzo.plato : seleccionDe(c, day)[r]; };
+const valorPin = (day, k) => { const [c, r] = k.split('.'); return r === 'plato' ? day.almuerzo.plato : r === 'tipo' ? tipoCena(day) : seleccionDe(c, day)[r]; };
 export function setExclusiones(state, lista) {
   const exclusiones = validarExclusiones(lista);
   fijarExclusiones(exclusiones);
@@ -291,6 +298,8 @@ export const puedeAplicarMenu = (state) => state.semana.menuInicial !== state.co
 function renovarDesayunoCena(cand, actual, nuevo, pines, eraVieja) {
   let cambia = false;
   for (const c of ['desayuno', 'cena']) {
+    // Otro tipo de cena (la salada la eligió el hogar): no se mezclan sus ranuras con las del tazón.
+    if (c === 'cena' && tipoCena(cand) !== tipoCena(nuevo)) continue;
     for (const r of Object.keys(cand[c])) {
       if (pines.includes(`${c}.${r}`) || nuevo[c][r] === actual[c][r] || !eraVieja(c, r)) continue;
       cand[c][r] = nuevo[c][r];

@@ -87,8 +87,8 @@ test('T6: propiedades de compatibilidad en toda la semana por defecto', () => {
             }
           }
           if (e === BLOQ) {
-            // Fuerza bruta sobre todos los vecinos (con cambio de plato salvo para el almuerzo).
-            const vecinos = cambiosDe(r.dia, { excluir: ranura === 'plato' ? null : { comida: c, ranura }, conPlato: c !== 'almuerzo' });
+            // Fuerza bruta sobre todos los vecinos (con cambio de plato salvo para el almuerzo y de tipo salvo para la cena).
+            const vecinos = cambiosDe(r.dia, { excluir: ranura === 'plato' || ranura === 'tipo' ? null : { comida: c, ranura }, conPlato: c !== 'almuerzo', conTipo: c !== 'cena' });
             assert.ok(vecinos.every((v) => !diaValido(aplicarCambio(r.dia, v), d, H)));
           }
         }

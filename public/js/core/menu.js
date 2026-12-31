@@ -3,7 +3,7 @@
 //   { desayuno: { ranura: opcion }, almuerzo: { plato, ranuras: { ranura: opcion } }, cena: { ranura: opcion } }
 
 import { DESAYUNO } from '../data/breakfast.js';
-import { CENA } from '../data/dinner.js';
+import { CENA, CENA_SALADA, TIPO_CENA, TIPOS_CENA } from '../data/dinner.js';
 import { PLATOS, PLATO, DIA_PLATO, ALIAS_PLATO } from '../data/lunches.js';
 import { MENUS } from '../data/menus.js';
 import { FOOD } from '../data/foods.js';
@@ -209,8 +209,11 @@ export function aplicarMenu(day, dia, def) {
     const id = normalizarOpcion(r, opcion);
     return buscarOpcion(r, id) ? id : null;
   };
+  const tipo = def.cena?.[dia]?.tipo;
+  if (TIPO_CENA[tipo] && tipoCena(d) !== tipo) d = aplicarCambio(d, { comida: 'cena', ranura: 'tipo', opcion: tipo });
   for (const comida of ['desayuno', 'cena']) {
     for (const [ranura, opcion0] of Object.entries(def[comida]?.[dia] ?? {})) {
+      if (ranura === 'tipo') continue;
       const opcion = norm(comida, d, ranura, opcion0);
       if (opcion) d = aplicarCambio(d, { comida, ranura, opcion });
     }
@@ -274,7 +277,16 @@ export const MENUS_ID = (() => {
 // Ranuras de una comida (para el almuerzo dependen del plato elegido).
 export function ranurasDe(comida, day) {
   if (comida === 'almuerzo') return PLATO[day.almuerzo.plato].ranuras;
+  if (comida === 'cena') return (TIPO_CENA[day.cena?.tipo]?.plantilla ?? CENA).ranuras;
   return TEMPLATE[comida].ranuras;
+}
+
+// Tipo de cena del día: 'tazon' (sin `tipo` guardado) o 'salada'. El cambio { comida: 'cena', ranura: 'tipo' }
+// pone la cena del tipo con sus valores por defecto, como el cambio de plato en el almuerzo.
+export { TIPOS_CENA, TIPO_CENA };
+export const tipoCena = (day) => (day.cena?.tipo === 'salada' ? 'salada' : 'tazon');
+export function cenaDefaults(tipo) {
+  return tipo === 'salada' ? { tipo: 'salada', ...defaultsOf(CENA_SALADA.ranuras) } : defaultsOf(CENA.ranuras);
 }
 
 export function seleccionDe(comida, day) {
@@ -335,18 +347,21 @@ export function aplicarCambio(day, cambio) {
   if (cambio.comida === 'almuerzo') {
     if (cambio.ranura === 'plato') d.almuerzo = { plato: cambio.opcion, ranuras: platoDefaults(cambio.opcion) };
     else d.almuerzo.ranuras[cambio.ranura] = cambio.opcion;
-  } else d[cambio.comida][cambio.ranura] = cambio.opcion;
+  } else if (cambio.comida === 'cena' && cambio.ranura === 'tipo') d.cena = cenaDefaults(cambio.opcion);
+  else d[cambio.comida][cambio.ranura] = cambio.opcion;
   return d;
 }
 
 export function nombreOpcion(comida, day, ranura, opcionId) {
   if (ranura === 'plato') return PLATO[opcionId]?.nombre ?? opcionId;
+  if (comida === 'cena' && ranura === 'tipo') return TIPO_CENA[opcionId]?.nombre ?? opcionId;
   const r = ranurasDe(comida, day).find((x) => x.id === ranura);
   return buscarOpcion(r, opcionId)?.nombre ?? opcionId;
 }
 
 export function etiquetaRanura(comida, day, ranura) {
   if (ranura === 'plato') return 'Plato';
+  if (comida === 'cena' && ranura === 'tipo') return 'Tipo de cena';
   return ranurasDe(comida, day).find((x) => x.id === ranura)?.etiqueta ?? ranura;
 }
 

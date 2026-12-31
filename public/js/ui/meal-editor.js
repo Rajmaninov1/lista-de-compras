@@ -4,10 +4,12 @@
 import { h, icon, sr, rovingGroup, setRovingTabindex, uid } from './dom.js';
 import {
   DIA_NOMBRE, COMIDA_NOMBRE, ranurasDe, seleccionDe, PLATOS, PLATO, nombreAlmuerzo, idsDe, tocarOpcion, opcionPermitida,
+  TIPOS_CENA, tipoCena, aplicarCambio,
 } from '../core/menu.js';
 import { estadosComida, estadoOpcion, diaValido, solucionesDia, OK, CAMBIO, BLOQ } from '../core/compat.js';
 import { sugeridos } from '../core/recommend.js';
 import { valorNotaDia } from '../core/score.js';
+import { ajustarCena } from '../core/exclusiones.js';
 import * as S from '../core/state.js';
 import { abrirHoja, hojaAbierta } from './sheet.js';
 import { insignia } from './score-view.js';
@@ -34,7 +36,12 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
     ambar: null, // { comida, ranura } donde se eligió una 🟡
     solPlegadas: false,
   };
-  const clave = (ranura) => (comida === 'almuerzo' ? `${app.dias()[dia].almuerzo.plato}|${ranura}` : ranura);
+  const clave = (ranura) => {
+    const day = app.dias()[dia];
+    return comida === 'almuerzo' ? `${day.almuerzo.plato}|${ranura}` : comida === 'cena' ? `${tipoCena(day)}|${ranura}` : ranura;
+  };
+  // Valor elegido de una ranura; 'plato' (almuerzo) y 'tipo' (cena) no son ranuras de la comida.
+  const valorDe = (day, c, ranura) => (ranura === 'plato' ? day.almuerzo.plato : c === 'cena' && ranura === 'tipo' ? tipoCena(day) : seleccionDe(c, day)[ranura]);
 
   const build = (cuerpo, hoja) => {
     const day = app.dias()[dia];
@@ -53,12 +60,15 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
 
     const elegir = (ranura, opcion, est) => {
       if (est === BLOQ) return;
-      const actualSel = ranura === 'plato' ? day.almuerzo.plato : seleccionDe(comida, day)[ranura];
+      const actualSel = valorDe(day, comida, ranura);
       if (actualSel === opcion) return;
       const cambio = { comida, ranura, opcion };
-      if (est === CAMBIO) ed.ambar = { comida, ranura }; else if (ed.ambar && ed.ambar.ranura === ranura) ed.ambar = null;
+      const tipo = comida === 'cena' && ranura === 'tipo';
+      // Tras cambiar de tipo, la zona «Para que funcione» propone para el día entero (no hay «opción en ámbar»).
+      if (tipo) ed.ambar = null;
+      else if (est === CAMBIO) ed.ambar = { comida, ranura }; else if (ed.ambar && ed.ambar.ranura === ranura) ed.ambar = null;
       if (ranura === 'plato') { ed.platoAbierto = false; ed.platoOrden = null; }
-      app.commit((st) => S.elegir(st, dia, cambio), etiquetaCambio(app, dia, cambio), {
+      app.commit((st) => (tipo ? S.elegirTipoCena(st, dia, opcion) : S.elegir(st, dia, cambio)), etiquetaCambio(app, dia, cambio), {
         aviso: avisoNota(app, dia),
       });
     };
@@ -118,6 +128,22 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
         rovingGroup(g); setRovingTabindex(g);
         cuerpo.append(g);
       }
+    }
+
+    // ── Tipo de cena: tazón o salada caliente ────────────────────────────
+    if (comida === 'cena') {
+      // El otro tipo nunca queda bloqueado: al elegirlo se ajustan sus opciones (ajustarCena); si aun así
+      // no cumple, se marca como que requiere otro cambio y la zona «Para que funcione» lo propone.
+      const est = Object.fromEntries(TIPOS_CENA.map((t) => [t.id, t.id === tipoCena(day) ? null
+        : diaValido(ajustarCena(aplicarCambio(day, { comida: 'cena', ranura: 'tipo', opcion: t.id }), dia, hogar), dia, hogar) ? OK : CAMBIO]));
+      const tituloId = uid('tipo');
+      const g = h('div', { class: 'chips', role: 'group', 'aria-labelledby': tituloId });
+      for (const t of TIPOS_CENA) g.append(...chip('tipo', t, est[t.id], false, t.id === tipoCena(day)));
+      rovingGroup(g); setRovingTabindex(g);
+      cuerpo.append(h('section', { class: 'ranura ranura-tipo' },
+        h('div', { class: 'ranura-cab' }, h('h3', { id: tituloId, class: 'ranura-titulo', text: 'Tipo de cena' }), pinBtn('tipo', 'Tipo de cena')),
+        h('p', { class: 'ranura-ayuda', text: 'Al cambiar el tipo, la cena se arma de nuevo con las opciones que mejor cumplen.' }),
+        g));
     }
 
     // ── Ranuras ───────────────────────────────────────────────────────
@@ -197,7 +223,7 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
     if (pendiente) {
       let sols;
       if (ed.ambar) {
-        const sel = ed.ambar.ranura === 'plato' ? day.almuerzo.plato : seleccionDe(ed.ambar.comida, day)[ed.ambar.ranura];
+        const sel = valorDe(day, ed.ambar.comida, ed.ambar.ranura);
         // Soluciones de esa opción (excluyen su ranura): se evalúan sobre el día actual.
         const prev = { ...day };
         sols = estadoOpcion(prev, dia, hogar, ed.ambar.comida, ed.ambar.ranura, sel, { conSoluciones: true }).soluciones;

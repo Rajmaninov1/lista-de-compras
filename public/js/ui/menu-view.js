@@ -36,6 +36,7 @@ export function etiquetaCambio(app, dia, cambio, dayAntes) {
   const day = dayAntes || app.dias()[dia];
   const destino = nombreOpcion(cambio.comida, aplicarCambio(day, cambio), cambio.ranura, cambio.opcion);
   if (cambio.ranura === 'plato') return `${DIA_NOMBRE[dia]} · Almuerzo: ${nombreAlmuerzo(aplicarCambio(day, cambio))}`;
+  if (cambio.ranura === 'tipo') return `${DIA_NOMBRE[dia]} · Cena: ${destino}`;
   const origen = nombreOpcion(cambio.comida, day, cambio.ranura, seleccionDe(cambio.comida, day)[cambio.ranura]);
   return `${DIA_NOMBRE[dia]} · ${COMIDA_NOMBRE[cambio.comida]} · ${etiquetaRanura(cambio.comida, day, cambio.ranura)}: ${origen} → ${destino}`;
 }
@@ -44,6 +45,7 @@ export function textoSolucion(app, dia, c, day) {
   const d = day || app.dias()[dia];
   if (c.ranura === 'plato') return `Cambiar el almuerzo a: ${nombreAlmuerzo(aplicarCambio(d, c))}`;
   const destino = nombreOpcion(c.comida, d, c.ranura, c.opcion);
+  if (c.ranura === 'tipo') return `Cambiar la cena a: ${destino.toLowerCase()}`;
   return `Cambiar ${etiquetaRanura(c.comida, d, c.ranura).toLowerCase()} (${COMIDA_NOMBRE[c.comida].toLowerCase()}) a: ${destino}`;
 }
 

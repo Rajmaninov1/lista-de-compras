@@ -2,7 +2,7 @@
 
 import {
   DIAS, COMIDAS, PLATOS, ranurasDe, seleccionDe, aplicarCambio, diaInicial, claveComida, cambiosRanura, tocarOpcion, idsDe,
-  opcionesDe, diaExcluido,
+  opcionesDe, diaExcluido, TIPOS_CENA, tipoCena,
 } from './menu.js';
 import { claveExclusiones, sinPescado, listaSinPescado } from '../data/exclusiones.js';
 import { nutrientesDia } from './nutrition.js';
@@ -28,14 +28,18 @@ export function faltaOmega3(dias, hogar) {
   return hogar.some((p) => !listaSinPescado(p.excluye ?? []) && !cumpleSemana(DIAS.map((d) => nutrientesDia(dias[d], d, p, esc[d]))));
 }
 
-// Cambios de 1 paso de `day`. excluir: { comida, ranura } | null; conPlato: incluir cambios de plato.
-export function cambiosDe(day, { excluir = null, conPlato = true } = {}) {
+// Cambios de 1 paso de `day`. excluir: { comida, ranura } | null; conPlato: incluir cambios de plato;
+// conTipo: incluir el cambio de tipo de cena (tazón ↔ salada).
+export function cambiosDe(day, { excluir = null, conPlato = true, conTipo = true } = {}) {
   const out = [];
   for (const comida of COMIDAS) {
     if (comida === 'almuerzo' && conPlato) {
       for (const p of PLATOS) {
         if (p.id !== day.almuerzo.plato) out.push({ comida, ranura: 'plato', opcion: p.id });
       }
+    }
+    if (comida === 'cena' && conTipo) {
+      for (const t of TIPOS_CENA) if (t.id !== tipoCena(day)) out.push({ comida, ranura: 'tipo', opcion: t.id });
     }
     const sel = seleccionDe(comida, day);
     for (const r of ranurasDe(comida, day)) {
@@ -50,7 +54,8 @@ export function cambiosDe(day, { excluir = null, conPlato = true } = {}) {
 // Vecinos permitidos al evaluar la ranura s (§7): si s es del almuerzo o es el plato, sin cambio de plato.
 function cambiosParaEvaluar(day, s) {
   const almuerzo = s.comida === 'almuerzo';
-  return cambiosDe(day, { excluir: s.ranura === 'plato' ? null : s, conPlato: !almuerzo });
+  const cena = s.comida === 'cena';
+  return cambiosDe(day, { excluir: s.ranura === 'plato' || s.ranura === 'tipo' ? null : s, conPlato: !almuerzo, conTipo: !cena });
 }
 
 // Distancia al menú por defecto del día (§7, «cercanía»).
@@ -72,6 +77,7 @@ export function distancia(day, dia) {
 function ordenCatalogo(day, c) {
   const ci = COMIDAS.indexOf(c.comida);
   if (c.ranura === 'plato') return [ci, -1, PLATOS.findIndex((p) => p.id === c.opcion)];
+  if (c.ranura === 'tipo') return [ci, -1, TIPOS_CENA.findIndex((t) => t.id === c.opcion)];
   const rs = ranurasDe(c.comida, day);
   const ri = rs.findIndex((r) => r.id === c.ranura);
   // Mezcla: el lugar de su primer componente, después de él solo.
@@ -98,6 +104,7 @@ export function toca(cambio, pines) {
   if (cambio.ranura === 'plato') {
     return pines.includes('almuerzo.plato') || pines.some((k) => k.startsWith('almuerzo.'));
   }
+  if (cambio.comida === 'cena' && cambio.ranura === 'tipo') return pines.some((k) => k.startsWith('cena.'));
   return pines.includes(`${cambio.comida}.${cambio.ranura}`);
 }
 
@@ -131,6 +138,10 @@ export function estadosComida(day, dia, hogar, comida) {
     for (const p of PLATOS) {
       res.plato[p.id] = p.id === day.almuerzo.plato ? null : estadoOpcion(day, dia, hogar, 'almuerzo', 'plato', p.id).estado;
     }
+  }
+  if (comida === 'cena') {
+    res.tipo = {};
+    for (const t of TIPOS_CENA) res.tipo[t.id] = t.id === tipoCena(day) ? null : estadoOpcion(day, dia, hogar, 'cena', 'tipo', t.id).estado;
   }
   const sel = seleccionDe(comida, day);
   for (const r of ranurasDe(comida, day)) {

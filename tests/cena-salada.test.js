@@ -1,0 +1,111 @@
+// Opciones 1–3 sin suplementos: soya texturizada y legumbre en el almuerzo, el tazón con yogur griego y
+// leche, y la cena salada caliente (tipo de cena).
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { setExclusiones } from '../public/js/data/exclusiones.js';
+import { setHogarExclusiones } from '../public/js/core/exclusiones.js';
+import {
+  DIAS, semanaInicial, aplicarCambio, ranurasDe, tipoCena, cambiosRanura, defaultDay, nombreOpcion, etiquetaRanura,
+} from '../public/js/core/menu.js';
+import { diaValido, cambiosDe, toca } from '../public/js/core/compat.js';
+import { HOGAR_POR_DEFECTO, validarHogar } from '../public/js/core/household.js';
+import { generarLista } from '../public/js/core/shopping.js';
+import { costosLista } from '../public/js/core/costs.js';
+import { semanaNueva, validarSemana, heredarFijadas } from '../public/js/core/storage.js';
+import { elegir } from '../public/js/core/state.js';
+import { partesComida } from '../public/js/core/menu-lectura.js';
+import { FOOD } from '../public/js/data/foods.js';
+import { ITEM } from '../public/js/data/purchase.js';
+import { PRECIO_G } from '../public/js/data/precios.js';
+import { PREPARACION } from '../public/js/data/preparacion.js';
+import { CENA, CENA_SALADA } from '../public/js/data/dinner.js';
+
+const hogar = validarHogar(HOGAR_POR_DEFECTO.map((p) => ({ ...p, suplementos: false })));
+after(() => { setExclusiones([]); setHogarExclusiones(null); });
+const ranura = (plantilla, id) => plantilla.ranuras.find((r) => r.id === id);
+const compra = (s) => costosLista(generarLista(s, hogar), {}).compra;
+
+test('soya texturizada: alimento completo (nutrientes, compra, precio y preparación)', () => {
+  const s = FOOD.soya;
+  assert.ok(s && s.rol === 'proteico' && s.forma === 'cocido');
+  assert.ok(s.por100.prot > 15 && s.por100.prot < 20, 'hidratada: ~17 g de proteína por 100 g');
+  assert.ok(s.por100.hierro > 2 && s.por100.fibra > 4);
+  assert.ok(ITEM.soya && PRECIO_G.soya > 0 && PREPARACION.soya);
+});
+
+test('sin suplementos: proteína vegetal en el almuerzo y semana más barata que con yogur en cada cena', () => {
+  setHogarExclusiones(hogar);
+  setExclusiones([]);
+  const base = compra(semanaInicial('muy_economico'));
+  setExclusiones(['suplementos']);
+  const alm = cambiosRanura(ranurasDe('almuerzo', defaultDay('lun')).find((r) => r.id === 'proteina'), 'pechuga');
+  for (const id of ['soya', 'soya_grande', 'lentejas_grande', 'frijoles_grande']) assert.ok(alm.includes(id), id);
+  for (const modo of ['variado', 'economico', 'muy_economico']) {
+    const s = semanaInicial(modo);
+    assert.deepEqual(DIAS.filter((d) => !diaValido(s[d], d, hogar)), [], modo);
+    if (modo === 'muy_economico') {
+      assert.ok(DIAS.some((d) => /soya|_grande/.test(s[d].almuerzo.ranuras.proteina)), 'la proteína pasa al almuerzo');
+      assert.ok(compra(s) < base * 1.12, `${Math.round(compra(s))} frente a ${Math.round(base)} con polvos`);
+    }
+  }
+  setExclusiones([]);
+});
+
+test('sin suplementos sigue el tazón con leche y yogur griego (porción adicional)', () => {
+  setExclusiones(['suplementos']);
+  const d = defaultDay('lun');
+  const prot = cambiosRanura(ranura(CENA, 'proteina'), d.cena.proteina);
+  assert.ok(prot.includes('yogur_griego_extra') && prot.includes('sin_porcion') && !prot.includes('proteina_vegetal'));
+  assert.ok(cambiosRanura(ranura(CENA, 'base'), 'yogur_griego').includes('leche'));
+  setExclusiones([]);
+  assert.ok(!cambiosRanura(ranura(CENA, 'proteina'), 'proteina_vegetal').includes('sin_porcion'), 'con polvos no se ofrece');
+});
+
+test('cena salada: el cambio de tipo pone sus ranuras con los valores por defecto y vuelve al tazón', () => {
+  const d = defaultDay('lun');
+  assert.equal(tipoCena(d), 'tazon');
+  const s = aplicarCambio(d, { comida: 'cena', ranura: 'tipo', opcion: 'salada' });
+  assert.equal(tipoCena(s), 'salada');
+  assert.deepEqual(ranurasDe('cena', s).map((r) => r.id), CENA_SALADA.ranuras.map((r) => r.id));
+  assert.equal(s.cena.proteina, 'frijoles');
+  assert.equal(nombreOpcion('cena', s, 'tipo', 'salada'), 'Salada caliente');
+  assert.equal(etiquetaRanura('cena', s, 'tipo'), 'Tipo de cena');
+  assert.equal(partesComida('cena', s)[0].ranura, 'proteina', 'la proteína va primero');
+  assert.ok(cambiosDe(s).some((c) => c.ranura === 'tipo' && c.opcion === 'tazon'));
+  assert.ok(!cambiosDe(s, { conTipo: false }).some((c) => c.ranura === 'tipo'));
+  assert.ok(toca({ comida: 'cena', ranura: 'tipo', opcion: 'tazon' }, ['cena.fruta']), 'un pin de la cena protege el tipo');
+  const t = aplicarCambio(s, { comida: 'cena', ranura: 'tipo', opcion: 'tazon' });
+  assert.deepEqual(t.cena, d.cena);
+});
+
+test('cena salada: se guarda, se valida y el pin del tipo pasa a la semana siguiente', () => {
+  let st = { semana: semanaNueva('2026-W01'), config: { personas: hogar } };
+  st = elegir(st, 'mar', { comida: 'cena', ranura: 'tipo', opcion: 'salada' });
+  st = elegir(st, 'mar', { comida: 'cena', ranura: 'proteina', opcion: 'soya' });
+  assert.deepEqual(st.semana.fijadas.mar.sort(), ['cena.proteina', 'cena.tipo']);
+  const v = validarSemana(JSON.parse(JSON.stringify(st.semana)), '2026-W01');
+  assert.equal(v.dias.mar.cena.tipo, 'salada');
+  assert.equal(v.dias.mar.cena.proteina, 'soya');
+  // Opción desconocida: toma la de la cena salada por defecto, no la del tazón.
+  const raro = JSON.parse(JSON.stringify(st.semana));
+  raro.dias.mar.cena.pan = 'no_existe';
+  assert.equal(validarSemana(raro, '2026-W01').dias.mar.cena.pan, ranura(CENA_SALADA, 'pan').porDefecto);
+  const sig = heredarFijadas(semanaNueva('2026-W02'), st.semana);
+  assert.equal(sig.dias.mar.cena.tipo, 'salada');
+  assert.equal(sig.dias.mar.cena.proteina, 'soya');
+  // Volver al tazón quita los pines de las ranuras de la salada.
+  st = elegir(st, 'mar', { comida: 'cena', ranura: 'tipo', opcion: 'tazon' });
+  assert.deepEqual(st.semana.fijadas.mar, ['cena.tipo']);
+  assert.equal(st.semana.dias.mar.cena.tipo, undefined);
+});
+
+test('sin lácteos ni suplementos, la reparación puede elegir la cena salada', () => {
+  setHogarExclusiones(hogar);
+  setExclusiones(['suplementos', 'lacteos']);
+  const s = semanaInicial('variado');
+  const saladas = DIAS.filter((d) => tipoCena(s[d]) === 'salada');
+  assert.ok(saladas.length > 0);
+  // Es la combinación más difícil: no todos los días alcanzan a cumplir (lo dice el aviso del día).
+  assert.ok(DIAS.filter((d) => diaValido(s[d], d, hogar)).length >= 5);
+  setExclusiones([]);
+});

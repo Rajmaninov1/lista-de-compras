@@ -39,6 +39,7 @@ export const PRECIOS = {
   frijoles: [5.98, 'u'], lentejas: [3.18, 'u'],
   // Garbanzos: «muy similar a las demás legumbres» (hogar) → media de lentejas y fríjoles.
   garbanzos: [(3.18 + 5.98) / 2, 'u'],
+  soya: [27400 / 2000, 'e'], // soya texturizada a granel: $27.400 los 2 kg (Mercado Libre, dic-2026; sin compra del hogar)
   arveja: [14, 'u'], // arveja verde congelada (no está en el SIPSA): $7.000 la bolsa de 500 g (hogar)
   pan_integral: [8000 / 570, 'u'] /* $8.000 la bolsa de 570 g (hogar) */, granola: [21000 / 1000, 'u'] /* $21.000 la bolsa de 1 kg (hogar) */, quinua: [17, 'u'],
   hojuelas_maiz: [20000 / 500, 'u'], // hojuelas de maíz: $20.000 la caja de 500 g en Éxito (hogar)
