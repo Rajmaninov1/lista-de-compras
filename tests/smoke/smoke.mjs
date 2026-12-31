@@ -197,7 +197,8 @@ try {
   assert.ok(soloLunes.includes('*LUNES*') && !soloLunes.includes('*MARTES*'), 'solo el lunes');
   assert.match(soloLunes, /peso cocido/);
   assert.match(soloLunes, new RegExp(`🔥 \\*Energía del día:\\* \\S.* ${esc(kcalLun)} kcal`), 'kcal del lunes como en la tabla');
-  assert.match(soloLunes, /💊 Creatina: 3 g al día/);
+  // El hogar de ejemplo no trae creatina: el texto no la nombra (con creatina, va su dosis).
+  if (HG.some((p) => p.suplementos)) assert.match(soloLunes, /💊 Creatina: 3 g al día/); else assert.ok(!soloLunes.includes('Creatina'));
   await dialogo(page).locator('[data-fk="compartir-semana"]').click();
   const semanaWa = await textoWa();
   assert.equal((semanaWa.match(/^\*[A-ZÁÉÍÓÚ]+\*$/gm) || []).length, 7, 'los 7 días');
@@ -665,7 +666,7 @@ try {
   await page.locator('[data-fk="persona-sig"]').click();
   // Duplicar y quitar van al final de la ficha, con su nombre; la creatina explica su dosis.
   assert.equal((await page.locator('[role="dialog"] [data-fk^="quitar-"]').textContent()).trim(), 'Quitar del hogar');
-  assert.match(await page.locator('[role="dialog"] .nota-creatina').textContent(), /^3 g al día\./);
+  assert.match(await page.locator('[role="dialog"] .nota-creatina').textContent(), /^3 g al día, solo si/);
   await page.locator('[role="dialog"] [data-fk^="duplicar-"]').click();
   await page.locator('.aviso', { hasText: 'duplicada' }).waitFor();
   assert.match(await page.locator('.hoja-titulo').textContent(), new RegExp(`· ${nFilas + 2} de ${nFilas + 2}$`));

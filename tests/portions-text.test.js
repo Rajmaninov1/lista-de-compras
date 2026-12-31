@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { DIAS, COMIDAS, semanaInicial } from '../public/js/core/menu.js';
 import { porcionesComida } from '../public/js/core/portions.js';
 import { escalasEnvase } from '../public/js/core/envases.js';
-import { HOGAR_POR_DEFECTO } from '../public/js/core/household.js';
+import { HOGAR_POR_DEFECTO as HOGAR_APP } from '../public/js/core/household.js';
+// Hogar de ejemplo con creatina para los dos hombres (el de la app ya no la trae): prueba también la creatina.
+const HOGAR_POR_DEFECTO = HOGAR_APP.map((p) => ({ ...p, suplementos: p.genero === 'H' }));
 import { textoMenuPorciones, cantidadesJuntas, cantidadPorcion, cantidadTotal, enlaceWhatsApp } from '../public/js/core/portions-text.js';
 import { FOOD } from '../public/js/data/foods.js';
 

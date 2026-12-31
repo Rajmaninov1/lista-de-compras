@@ -3,7 +3,7 @@
 import { EXCLUSIONES, EXCLUSION_NOMBRE, exclusiones as exclusionesHogar } from '../data/exclusiones.js';
 import { h, icon, sr, btn, uid } from './dom.js';
 import { DIAS, DIA_NOMBRE, DIA_CORTO, COMIDAS, COMIDA_NOMBRE, MODO_NOMBRE } from '../core/menu.js';
-import { MAX_PERSONAS, parsearKcal, acotar, PESO_MIN, PESO_MAX, ESTATURA_MIN, ESTATURA_MAX, PROT_POR_KG, enCasa, comidasFuera, nuevoId } from '../core/household.js';
+import { MAX_PERSONAS, parsearKcal, acotar, PESO_MIN, PESO_MAX, ESTATURA_MIN, ESTATURA_MAX, PROT_POR_KG, enCasa, comidasFuera, nuevoId, esMenor } from '../core/household.js';
 import { verDetalles } from './detalle.js';
 import { kcalSugeridas, admiteObjetivo, ACTIVIDADES, ACTIVIDAD_NOMBRE, OBJETIVOS, OBJETIVO_NOMBRE } from '../core/calorias.js';
 import { KCAL_MIN, KCAL_MAX } from '../core/portions.js';
@@ -196,11 +196,11 @@ export function tarjetaPersona(ctx, p, i, total) {
     seccionFuera(p, i, actualizar),
     h('label', { class: 'interruptor' },
       h('input', {
-        type: 'checkbox', role: 'switch', checked: p.suplementos, 'data-fk': `sup-${p.id}`,
+        type: 'checkbox', role: 'switch', checked: p.suplementos, 'data-fk': `sup-${p.id}`, disabled: esMenor(p),
         onchange: (e) => actualizar({ suplementos: e.target.checked }, `${nombreDe(p, i)} · creatina`, `Creatina de ${nombreDe(p, i)}: ${e.target.checked ? 'sí' : 'no'}`),
       }),
       h('span', { text: 'Uso de creatina' })),
-    h('p', { class: 'nota-campo nota-creatina', text: `${num(SUPLEMENTOS[0].gramosDia)} g al día. Aparece en las porciones y en la lista (frasco de 300 g${PRODUCTOS.creatina?.precio ? `, ~${PRODUCTOS.creatina.precio}` : ''}; dura ~${Math.floor(300 / (SUPLEMENTOS[0].gramosDia * 7))} semanas por persona).` }),
+    h('p', { class: 'nota-campo nota-creatina', text: esMenor(p) ? 'No se usa en menores de 18 años.' : `${num(SUPLEMENTOS[0].gramosDia)} g al día, solo si la persona la usa o se la recomendaron (no hace falta para comer sano). Aparece en las porciones y en la lista (frasco de 300 g${PRODUCTOS.creatina?.precio ? `, ~${PRODUCTOS.creatina.precio}` : ''}; dura ~${Math.floor(300 / (SUPLEMENTOS[0].gramosDia * 7))} semanas por persona).` }),
     ctx.duplicar || ctx.quitar ? h('div', { class: 'persona-acciones' },
       ctx.duplicar ? btn('Duplicar', { icon: 'copy', onClick: () => ctx.duplicar(p, i), attrs: { disabled: total >= MAX_PERSONAS, 'data-fk': `duplicar-${p.id}`, 'aria-label': `Duplicar a ${nombreDe(p, i)}` } }) : null,
       ctx.quitar ? btn('Quitar del hogar', { cls: 'btn-peligro', onClick: () => ctx.quitar(p, i), attrs: { disabled: total <= 1, 'data-fk': `quitar-${p.id}`, 'aria-label': `Quitar a ${nombreDe(p, i)} del hogar` } }) : null) : null);

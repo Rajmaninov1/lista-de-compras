@@ -87,3 +87,17 @@ test('los menús iniciales sirven para niños, adolescentes, embarazo, lactancia
     }
   }
 });
+
+test('creatina: apagada por defecto y nunca en menores de 18 años', async () => {
+  const { HOGAR_POR_DEFECTO, personaPorDefecto } = await import('../public/js/core/household.js');
+  const S = await import('../public/js/core/state.js');
+  assert.ok(HOGAR_POR_DEFECTO.every((p) => !p.suplementos), 'el hogar de ejemplo no trae creatina');
+  assert.equal(personaPorDefecto('H').suplementos, false);
+  assert.equal(validarHogar([{ genero: 'H', kcal: 1900 }])[0].suplementos, false, 'sin el dato, no se asume');
+  assert.equal(persona({ suplementos: true, anios: 15 }).suplementos, false, 'menor de 18: se apaga');
+  assert.equal(persona({ suplementos: true, anios: 30 }).suplementos, true);
+  // Poner una edad menor en Ajustes la apaga
+  let st = { config: { personas: [persona({ id: 'a', suplementos: true })] } };
+  st = S.actualizarPersona(st, st.config.personas[0].id, { anios: 12 });
+  assert.equal(st.config.personas[0].suplementos, false);
+});

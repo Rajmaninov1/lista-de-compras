@@ -20,6 +20,8 @@ La pestaña Menú muestra cada comida por partes (la ranura y su elección, con 
 
 Las verduras se eligen sueltas y se combinan en la misma ranura (hasta 3): ya no hay opciones que sean mezclas fijas («Ensalada», «Verduras»). Lechuga, pepino, zanahoria y habichuela son verduras propias, y las selecciones guardadas con las mezclas de antes se convierten a sus verduras (`PARTES_VERDURA` en `public/js/data/verduras.js`).
 
+La creatina viene apagada en cada persona (no hace falta para comer sano) y no se ofrece a menores de 18 años: poner una edad menor la apaga (`validarPerfil`, `public/js/core/household.js`).
+
 En Ajustes, cada persona se resume en su fila con lo que cambia su menú («Mujer · 1.230 kcal · Vegetariano · almuerzo fuera Lu–Vi · creatina»), y la fila «No se come en todo el hogar» lista aparte lo de cada persona. La ficha lleva título y ‹ › también en escritorio; «Duplicar» y «Quitar del hogar» van al final, con texto; la edad es opcional; con peso y estatura, las kcal calculadas aparecen como una opción más junto a 1.500, 1.900 y 2.400; y «Uso de creatina» explica su dosis.
 
 Ajustes es un índice: arriba «Pasar a otro dispositivo» (lo más usado en un hogar con varios teléfonos), luego «Personas del hogar», «Menú y comidas» (alimentos que no se comen, menú inicial, reparto), «Más información» («Cómo se calcula») y «Restablecer», con lo que hace cada botón. Cada fila muestra su valor actual y se abre en una hoja (móvil) o en el panel derecho (escritorio, ≥ 900 px); las opciones llevan su explicación siempre visible.

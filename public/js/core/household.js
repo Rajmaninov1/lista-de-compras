@@ -34,7 +34,7 @@ export function nuevoId() {
 }
 
 export function personaPorDefecto(genero, id = nuevoId()) {
-  return { id, nombre: '', genero, kcal: K0[genero], edad: EDAD_DEFECTO, suplementos: genero === 'H', revisar: false, ...PERFIL_VACIO };
+  return { id, nombre: '', genero, kcal: K0[genero], edad: EDAD_DEFECTO, suplementos: false, revisar: false, ...PERFIL_VACIO };
 }
 
 // Datos opcionales del perfil (calculadora de kcal, embarazo o lactancia, proteína por peso). null = sin dato.
@@ -70,13 +70,16 @@ export function validarPersona(raw, idsUsados) {
   let kcal = typeof p.kcal === 'number' && Number.isFinite(p.kcal) ? p.kcal : null;
   if (kcal === null) { kcal = K0[genero]; revisar = true; } else if (acotar(kcal) !== kcal) { kcal = acotar(kcal); revisar = true; }
   let { suplementos } = p;
-  if (typeof suplementos !== 'boolean') { suplementos = genero === 'H'; revisar = true; }
+  if (typeof suplementos !== 'boolean') { suplementos = false; revisar = true; }
   const nombre = typeof p.nombre === 'string' ? p.nombre.slice(0, 40) : '';
   let id = typeof p.id === 'string' && p.id ? p.id : nuevoId();
   if (idsUsados.has(id)) id = nuevoId();
   idsUsados.add(id);
   return { id, nombre, genero, kcal, suplementos, revisar, ...validarPerfil(p, genero) };
 }
+
+export const MENORES = ['4-8', '9-13', '14-18'];
+export const esMenor = (p) => MENORES.includes(p.edad);
 
 const numeroEn = (x, a, b, entero = false) => (typeof x === 'number' && Number.isFinite(x) && x >= a && x <= b ? (entero ? Math.round(x) : Math.round(x * 10) / 10) : null);
 
@@ -93,7 +96,9 @@ export function validarPerfil(p, genero) {
   const base = { anios, edad, peso, estatura, actividad, estado };
   const objetivo = OBJETIVOS.includes(p.objetivo) && admiteObjetivo({ genero, ...base }) ? p.objetivo : 'mantener';
   const protPorKg = PROT_POR_KG.includes(p.protPorKg) ? p.protPorKg : null;
-  return { ...base, objetivo, protPorKg, fuera: validarFuera(p.fuera), excluye: validarExclusiones(p.excluye) };
+  // La creatina no se usa en menores de 18 años: se apaga al poner una edad menor.
+  const sinCreatina = MENORES.includes(edad) && p.suplementos ? { suplementos: false } : {};
+  return { ...base, objetivo, protPorKg, fuera: validarFuera(p.fuera), excluye: validarExclusiones(p.excluye), ...sinCreatina };
 }
 
 export function validarHogar(personas) {
