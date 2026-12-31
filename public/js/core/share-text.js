@@ -19,7 +19,7 @@ export function textoLista(lista, compras, tituloSemana, costos = null, { extras
       const k = parte[i.id];
       const conParte = parteValida(i, k);
       const cant = conParte ? `${cantConParte(i, k)} (ya hay ${k} en casa)` : i.texto;
-      const marca = soloFaltan ? '' : compras[i.id] === TENGO ? ' (ya en casa)' : marcado ? ' ✓' : '';
+      const marca = soloFaltan ? '' : compras[i.id] === TENGO ? (i.despensa?.cubre ? '' : ' (ya en casa)') : marcado ? ' ✓' : '';
       filas.push(`• ${i.nombre}: ${cant}${marca}`);
     }
     if (filas.length) lineas.push('', g.nombre, ...filas);

@@ -40,12 +40,19 @@ function liberarWakeLock() {
   wakeLock = null;
 }
 
+// El modo supermercado oculta lo comprado (se puede volver a mostrar en la franja); al salir, «Ocultar
+// comprados» vuelve a como estaba si lo activó el modo.
+let ocultoPorSuper = false;
 export function salirModoSuper(app) {
   liberarWakeLock();
+  if (ocultoPorSuper && app.state.prefs.ocultarComprados) app.state = S.setPref(app.state, 'ocultarComprados', false);
+  ocultoPorSuper = false;
   app.commitPrefs('modoSuper', false);
 }
 
 function entrarModoSuper(app) {
+  ocultoPorSuper = !app.state.prefs.ocultarComprados;
+  if (ocultoPorSuper) app.state = S.setPref(app.state, 'ocultarComprados', true);
   app.commitPrefs('modoSuper', true);
   aplicarWakeLock(app);
 }
@@ -241,10 +248,9 @@ function filaItem(app, it, { compras, cambiados, parte, costos, ocultar }) {
   // Vista sencilla: sin las notas técnicas (pesos usados, faltantes, precio sin verificar); quedan las prácticas.
   const notas = (it.notas ?? []).filter((n) => verDetalles() || !NOTA_TECNICA.test(n));
   if (conParte) notas.unshift(`De ${it.cant}, ya hay ${k} en casa`);
-  if (cst?.envase) notas.push(`El ${ITEM[base].pres.nombre} cuesta ~${pesos(cst.envase)}; el total cuenta solo lo de esta semana`);
+  if (cst?.envase && !cubre) notas.push(`El ${ITEM[base].pres.nombre} cuesta ~${pesos(cst.envase)}; el total cuenta solo lo de esta semana`);
   if (cst?.fuente === 'estimado' && verDetalles()) notas.push('Precio estimado, sin verificar');
-  const precio = cubre ? h('span', { class: 'item-costo item-en-casa', text: 'En la despensa' })
-    : tengo ? h('span', { class: 'item-costo item-en-casa', text: 'En casa' })
+  const precio = tengo ? h('span', { class: 'item-costo item-en-casa', text: 'En casa' })
     : cst ? h('span', { class: 'item-costo' }, pesos(cst.compra), cst.envase ? h('span', { class: 'item-costo-sub', text: 'esta semana' }) : h('span', { class: 'sr-only', text: ' en caja' })) : null;
   // Varias etiquetas del mismo casillero (nombre, cantidad, notas): los botones quedan fuera de ellas.
   const cid2 = `chk-${it.id}`;

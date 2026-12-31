@@ -332,7 +332,7 @@ function filaDespensa(fila, item, a, s, id, compra, us) {
   if (alcanza(s, a.uso)) {
     const base = fila(item, a, id, compra, us);
     const falta = a.uso - s;
-    const notas = [`En la despensa: ${hay}`, seUsan, ...(falta > 0 ? [`Faltan ~${textoUso(falta, liq)}: sirve un poco menos`] : [])];
+    const notas = [`Hay ${hay}`, seUsan, ...(falta > 0 ? [`Faltan ~${textoUso(falta, liq)}: sirve un poco menos`] : [])];
     return { ...base, cant: 'En la despensa', texto: `En la despensa (hay ${hay}; se usan ~${textoUso(a.uso, liq)})`, notas, fraccionable: null, despensa: { hay: s, cubre: true } };
   }
   const r = (a.uso - s) / a.uso;

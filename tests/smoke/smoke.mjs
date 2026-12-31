@@ -491,9 +491,13 @@ try {
   await page.waitForTimeout(100);
   assert.ok(await page.locator('#nav').isHidden());
   assert.ok(await page.locator('[data-fk="salir-super"]').isVisible());
+  // El modo supermercado oculta lo comprado; al salir, «Ocultar comprados» vuelve a como estaba.
+  assert.ok(await page.locator('[data-fk="ocultar"]').isChecked());
+  assert.ok(await page.locator('.item.marcado').first().isHidden());
   await page.screenshot({ path: join(SHOTS, 'super-390.png') });
   await page.locator('[data-fk="salir-super"]').click();
   assert.ok(await page.locator('#nav').isVisible());
+  assert.ok(!(await page.locator('[data-fk="ocultar"]').isChecked()));
   paso('«Ocultar comprados», «Ir de compras» y la tarjeta del costo plegable');
 
   // «Tengo parte», «Para qué es», cosas propias y compra dividida
@@ -768,7 +772,7 @@ try {
     assert.equal(await pd.locator('.parte-valor').textContent(), '2½ paquetes de 500 g');
     await pd.locator('[data-fk="desp-guardar"]').click();
     const avena = pd.locator('li:has([data-fk="item-avena"])');
-    await avena.locator('.item-costo', { hasText: 'En la despensa' }).waitFor();
+    await avena.locator('.item-cant', { hasText: 'En la despensa' }).waitFor();
     assert.ok(await pd.locator('[data-fk="item-avena"]').isChecked(), 'lo que alcanza cuenta como «Ya lo tengo»');
     assert.notEqual(await pd.locator('.progreso-num').textContent(), total0);
     assert.equal(await avena.locator('[data-fk="tengo-avena"]').count(), 0);
@@ -782,7 +786,7 @@ try {
     // Sin conexión: la app abre igual, con lo guardado
     await cd.setOffline(true);
     await pd.reload();
-    await pd.locator('li:has([data-fk="item-avena"]) .item-costo', { hasText: 'En la despensa' }).waitFor();
+    await pd.locator('li:has([data-fk="item-avena"]) .item-cant', { hasText: 'En la despensa' }).waitFor();
     await cd.setOffline(false);
     // Lunes: la despensa resta lo que pidió el menú y suma la granola comprada; el aviso ofrece la semana guardada
     await pd.clock.fastForward(95 * 3600 * 1000);
