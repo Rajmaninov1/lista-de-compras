@@ -66,3 +66,9 @@ test('preferencia «detalles»: la vista sencilla para quien llega; quien ya usa
   assert.equal(validarPrefs({ version: 1, bienvenidaVista: true, detalles: false }).detalles, false);
   assert.equal(validarPrefs({ version: 1, detalles: true }).detalles, true);
 });
+
+test('unidades en palabras: «¼» por debajo de media unidad', () => {
+  assert.equal(unidadesCasera({ u: 0.25 }), '¼ unidad');
+  assert.equal(unidadesCasera({ u: 0.4 }), '½ unidad');
+  assert.equal(unidadesCasera({ u: 1.5, tam: 'mediano' }), '1½ medianos');
+});

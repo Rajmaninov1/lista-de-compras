@@ -244,3 +244,37 @@ test('lo que se muestra es lo que se cuenta: sin medida mínima para un cereal q
     }
   }
 });
+
+test('lo que se cuenta por unidades: lo mostrado no se aleja de lo contado (¼ por debajo de media unidad), también en mezclas', async () => {
+  const { semanaInicial, MODOS, aplicarCambio } = await import('../public/js/core/menu.js');
+  const { cambiosDe } = await import('../public/js/core/compat.js');
+  const { cantidadMostrada, setMedidasCasa } = await import('../public/js/core/portions-text.js');
+  const { MEDIDAS } = await import('../public/js/data/medidas.js');
+  let mezclas = 0;
+  try {
+    setMedidasCasa(true);
+    for (const m of MODOS) {
+      const s = semanaInicial(m);
+      for (const d of ['lun', 'mie']) {
+        const dias = [s[d], ...cambiosDe(s[d]).filter((ch) => ['pan', 'plato'].includes(ch.ranura)).map((ch) => aplicarCambio(s[d], ch))];
+        for (const day of dias) for (const c of COMIDAS) for (const [genero, kcal] of [['M', 1200], ['M', 1500], ['H', 1900], ['H', 3000]]) {
+          for (const x of porcionesComida(c, day, d, { genero, kcal, suplementos: false })) {
+            const f = FOOD[x.food];
+            if (x.q.u !== undefined && !f.entero) {
+              const unidad = x.q.tam ? f.tamanos[x.q.tam] : f.gPorUnidad;
+              const paso = x.q.u < 0.5 ? 0.25 : 0.5;
+              assert.ok(Math.abs(gramos(f, x.q) - x.g) <= (paso / 2) * unidad + 1e-9, `${m} ${d} ${c} ${genero}${kcal} ${x.food}: ${x.g.toFixed(1)} g → ${x.q.u} ud.`);
+            }
+            // Vista sencilla: un trozo de arepa o aguacate en gramos no pasa a «½ unidad» si es mucho menos.
+            if (x.q.g !== undefined && !MEDIDAS[x.food] && f.gPorUnidad) {
+              mezclas += 1;
+              const t = cantidadMostrada(f, x, 'cocido').texto;
+              if (/unidad/.test(t)) assert.ok(x.g >= f.gPorUnidad / 4, `${x.food} ${x.g.toFixed(1)} g → «${t}»`);
+            }
+          }
+        }
+      }
+    }
+  } finally { setMedidasCasa(false); }
+  assert.ok(mezclas > 0, 'hay arepas o aguacate en gramos (mezclas o platos)');
+});

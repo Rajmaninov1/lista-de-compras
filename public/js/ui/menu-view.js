@@ -632,9 +632,11 @@ function listaPersona(day, dia, hogar, i, modo, c) {
   if (c === 'total') {
     const v = nutrientesDia(day, dia, p, esc);
     const dif = Math.round((v.kcal / p.kcal - 1) * 100);
-    const items = COMIDAS.map((cc) => (enCasa(p, dia, cc)
-      ? fila(COMIDA_NOMBRE[cc], `${num(nutrientesComida(cc, day, dia, p, esc[cc] ?? null).kcal)} kcal`)
-      : fila(COMIDA_NOMBRE[cc], 'fuera', { clase: 'porc-fuera' })));
+    // Lo que se come fuera cuenta en el total del día como la comida del menú: se dice, para que la suma cuadre.
+    const items = COMIDAS.map((cc) => {
+      const kc = `${num(nutrientesComida(cc, day, dia, p, esc[cc] ?? null).kcal)} kcal`;
+      return enCasa(p, dia, cc) ? fila(COMIDA_NOMBRE[cc], kc) : fila(COMIDA_NOMBRE[cc], 'fuera', { clase: 'porc-fuera', sub: `cuenta ${kc}` });
+    });
     items.push(fila('Calorías del día', `${num(v.kcal)} kcal`, { clase: 'porc-total', sub: `meta ${num(p.kcal)} · ${dif > 0 ? '+' : dif < 0 ? '−' : '±'}${Math.abs(dif)} %` }));
     for (const [clave, n, kg] of [['prot', 'Proteína', 4], ['carb', 'Carbohidratos', 4], ['grasa', 'Grasa', 9]]) {
       items.push(fila(n, `${num(v[clave])} g`, { sub: `${num(v.kcal > 0 ? (100 * v[clave] * kg) / v.kcal : 0)} % de las kcal` }));

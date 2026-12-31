@@ -16,9 +16,10 @@ import { medidaCasera, unidadesCasera } from './medidas.js';
 let medidasCasa = false;
 export function setMedidasCasa(v) { medidasCasa = !!v; }
 export const usaMedidasCasa = () => medidasCasa;
-// Medida de cocina de g gramos; lo que se cuenta por piezas (naranja, mango) va en unidades.
+// Medida de cocina de g gramos; lo que se cuenta por piezas (naranja, mango) va en unidades. Menos de ¼ de
+// unidad (12 g de arepa en una mezcla) queda en gramos: «½ unidad» sería mucho más de lo que se cuenta.
 const medidaDe = (food, g, crudo) => medidaCasera(food.id, g, { crudo })
-  ?? (food.gPorUnidad && g > 0 ? unidadesCasera({ u: Math.max(0.5, g / food.gPorUnidad) }) : null);
+  ?? (food.gPorUnidad && g >= food.gPorUnidad / 4 ? unidadesCasera({ u: g / food.gPorUnidad }) : null);
 
 const num = (x) => Math.round(x).toLocaleString('es-CO');
 
@@ -52,7 +53,8 @@ export function cantidadMostrada(food, x, modo) {
   const crudo = modo === 'crudo' && food.forma === 'cocido' && x.q.g !== undefined;
   const exacto = crudo ? textoCrudo(food, x.g) : x.q.u !== undefined ? (pesoUnidades(food, x.q) ?? textoCantidad(food, x.q)) : textoCantidad(food, x.q);
   if (medidasCasa) {
-    const t = x.q.u !== undefined ? unidadesCasera(x.q) : medidaDe(food, crudo ? gramosCrudos(food, x.g) : x.q.g, crudo);
+    // Desde los gramos sin redondear: redondear dos veces (22 g → 20 g → ½ tajada de 28 g) se alejaba de lo contado.
+    const t = x.q.u !== undefined ? unidadesCasera(x.q) : medidaDe(food, crudo ? gramosCrudos(food, x.g) : x.g, crudo);
     if (t) return { texto: t, peso: null, gramos: exacto };
   }
   if (crudo) return { texto: textoCrudo(food, x.g), peso: null, gramos: null };
@@ -80,7 +82,7 @@ export function cantidadTotal(food, xs, modo) {
       return [...porTam].map(([tam, u]) => unidadesCasera({ u, tam: tam || undefined })).join(' + ');
     }
     const crudo = modo === 'crudo' && food.forma === 'cocido';
-    const g = xs.reduce((t, x) => t + (crudo ? gramosCrudos(food, x.g) : x.q.g ?? gramos(food, x.q)), 0);
+    const g = xs.reduce((t, x) => t + (crudo ? gramosCrudos(food, x.g) : x.q.g !== undefined ? x.g : gramos(food, x.q)), 0);
     const t = medidaDe(food, g, crudo);
     if (t) return t;
   }
@@ -93,9 +95,14 @@ export function cantidadTotal(food, xs, modo) {
   if (xs.every((x) => x.q.u !== undefined)) {
     const porTam = new Map();
     for (const x of xs) porTam.set(x.q.tam ?? '', (porTam.get(x.q.tam ?? '') ?? 0) + x.q.u);
-    const n = (u) => String(Math.round(u * 2) / 2).replace('.', ',');
+    const n = (u) => String(u < 0.375 ? 0.25 : Math.round(u * 2) / 2).replace('.', ',');
     const partes = [...porTam].map(([tam, u]) => (tam ? `${n(u)} ${tam === 'mediano' ? 'med.' : 'peq.'}` : `${n(u)} ${u <= 1 ? 'ud.' : 'uds.'}`));
     return partes.join(' + ');
+  }
+  // El aceite solo va en este total (no por plato): desde los gramos exactos, para no sumar el redondeo de cada persona.
+  if (food.alCocinar) {
+    const step = food.gran === 0.5 ? 5 : food.gran;
+    return `${redondear(xs.reduce((t, x) => t + x.g, 0), step)} ${unidad}`;
   }
   if (xs.every((x) => x.q.g !== undefined)) return `${xs.reduce((t, x) => t + x.q.g, 0)} ${unidad}`;
   return `~${redondear(xs.reduce((t, x) => t + gramos(food, x.q), 0), 5)} g`;

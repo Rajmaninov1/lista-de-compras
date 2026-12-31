@@ -40,10 +40,11 @@ export function medidaCasera(foodId, g, { crudo = false } = {}) {
 }
 
 // Unidades en palabras: «1 unidad», «2 unidades», «½ unidad», «1 mediano», «2 pequeños».
+// Por debajo de media unidad, «¼» (¼ de tortilla o de arepa en una mezcla).
 export function unidadesCasera(q) {
-  const v = Math.round(q.u * 2) / 2;
+  const v = q.u < 0.375 ? 0.25 : Math.round(q.u * 2) / 2;
   const ent = Math.floor(v);
-  const n = `${ent || ''}${v - ent ? '½' : ''}` || '½';
+  const n = v === 0.25 ? '¼' : `${ent || ''}${v - ent ? '½' : ''}` || '½';
   if (q.tam) return `${n} ${q.tam === 'mediano' ? (v > 1 ? 'medianos' : 'mediano') : (v > 1 ? 'pequeños' : 'pequeño')}`;
   return `${n} ${v > 1 ? 'unidades' : 'unidad'}`;
 }

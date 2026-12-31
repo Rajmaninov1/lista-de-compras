@@ -295,16 +295,20 @@ function calcularPorciones(comida, day, dia, persona, escala) {
     const food = FOOD[it.food];
     const base = it.q;
     let q;
+    // Lo que se llena con lo que falta (cereal, granola, arepa, tortilla, aguacate) puede quedar casi en 0
+    // con pocas kcal o repartido en una mezcla: si redondeado da 0, no va en el plato (antes se mostraba
+    // la medida mínima, 5 g o ½ unidad, y se contaba casi nada).
+    const lleno = rolDe(it.food) === 'energetico' && !food.entero;
     if (base.u !== undefined) {
       const unidad = base.tam ? food.tamanos[base.tam] : food.gPorUnidad;
-      const paso = food.entero ? 1 : 0.5;
+      // De a media unidad; por debajo de media, de a cuarto (¼ de tortilla en una mezcla; antes «½» contando ¼).
+      const paso = food.entero ? 1 : g / unidad < 0.375 ? 0.25 : 0.5;
       q = { u: Math.max(paso, ROUND(g / unidad, paso)), ...(base.tam ? { tam: base.tam } : {}) };
+      if (lleno && ROUND(g / unidad, paso) === 0) continue;
     } else {
       const step = food.gran === 0.5 ? 5 : food.gran;
-      // Lo que se llena con lo que falta (cereal, granola) puede quedar casi en 0 con pocas kcal: si redondeado
-      // da 0, no va en el plato (antes se mostraba la medida mínima, 5 g, y se contaba ~0 g).
-      if (rolDe(it.food) === 'energetico' && ROUND(g, step) === 0) continue;
       q = { g: Math.max(step, ROUND(g, step)) };
+      if (lleno && ROUND(g, step) === 0) continue;
     }
     out.push({ food: it.food, g, q });
   }
