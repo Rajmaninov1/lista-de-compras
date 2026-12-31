@@ -29,11 +29,11 @@ export function renderBienvenida(app, alTerminar) {
       'aria-label': `${k} ${k === 1 ? 'persona' : 'personas'}`,
       onclick: () => { if (k !== n) app.commit((st) => ajustarPersonas(st, k), `Hogar de ${k}`, { aviso: `Hogar de ${k} ${k === 1 ? 'persona' : 'personas'}` }); },
     }, String(k)))),
-    h('p', { class: 'texto-ayuda', text: verDetalles() ? 'Luego toca a cada persona para ajustar su nombre, edad, calorías y lo que no come.' : 'Luego toca a cada persona para poner su nombre, su edad y lo que no come.' }));
+    h('p', { class: 'texto-ayuda', text: verDetalles() ? 'Toca cada persona para poner su nombre, edad, calorías y lo que no come.' : 'Toca cada persona para poner su nombre, edad y lo que no come.' }));
   const importar = h('section', { class: 'pasar-config bienvenida-importar', 'aria-labelledby': 'b-importar-titulo' },
     h('div', { class: 'pasar-config-texto' },
       h('h2', { class: 'pasar-config-titulo', id: 'b-importar-titulo', text: '¿Ya usas la app en otro teléfono o computador?' }),
-      h('p', { class: 'texto-ayuda', text: 'Trae el hogar, los ajustes y el menú con el código que da «Exportar» en Ajustes.' })),
+      h('p', { class: 'texto-ayuda', text: 'Trae el hogar, los ajustes y el menú con el código de Ajustes → Exportar.' })),
     h('div', { class: 'pasar-config-botones' },
       btn('Importar', {
         icon: 'import', cls: 'btn-grande', attrs: { 'data-fk': 'b-importar' },
@@ -49,7 +49,7 @@ export function renderBienvenida(app, alTerminar) {
   return h('section', { class: 'vista vista-ajustes vista-bienvenida' },
     h('h1', { tabindex: '-1', text: '¿Quiénes comen en casa?' }),
     h('p', { class: 'bienvenida-intro', text: 'Esta app arma el menú de la semana con las porciones de cada persona y la lista de compras con precios.' }),
-    h('p', { class: 'bienvenida-intro', text: 'Cargamos un hogar de ejemplo: cámbialo o déjalo así. Todo se puede cambiar después en Ajustes.' }),
+    h('p', { class: 'bienvenida-intro', text: 'Empieza con un hogar de ejemplo. Cámbialo ahora o después en Ajustes.' }),
     somos,
     vistaHogar(app, { filas: ['exclusiones', 'menu'], bienvenida: true, final: importar }),
     pie);

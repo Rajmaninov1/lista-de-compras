@@ -22,21 +22,21 @@ export async function abrirExportar(app, { opener } = {}) {
       try {
         if (!navigator.clipboard?.writeText) throw new Error('sin portapapeles');
         await navigator.clipboard.writeText(codigo);
-        mostrarAviso('Código copiado. Pégalo en Importar del otro dispositivo');
+        mostrarAviso('Código copiado. Pégalo en Ajustes → Importar del otro dispositivo');
       } catch {
         ta.focus(); ta.select();
-        mostrarAviso('No se pudo copiar solo: el código está seleccionado, cópialo');
+        mostrarAviso('No se pudo copiar. El código quedó seleccionado: cópialo a mano');
       }
     };
     cuerpo.append(
       h('ol', { class: 'pasos-exportar' },
-        h('li', { text: 'Copia el código (o comparte el mensaje por WhatsApp o correo).' }),
-        h('li', { text: 'En el otro dispositivo abre Ajustes → Importar y pégalo. Sirve el código solo o el mensaje completo, sin recortar nada.' })),
+        h('li', { text: 'Copia el código o compártelo por WhatsApp o correo.' }),
+        h('li', { text: 'En el otro dispositivo, abre Ajustes → Importar y pégalo (el código solo o el mensaje entero).' })),
       ta,
       h('div', { class: 'pegar-acciones exportar-acciones' },
         btn('Copiar código', { icon: 'copy', cls: 'btn-primario', onClick: copiar, attrs: { 'data-fk': 'exportar-copiar', 'data-autofocus': '' } }),
         btn('Compartir mensaje', { icon: 'share', onClick: () => compartirTexto(texto, { titulo: 'Ajustes del menú', avisoCopiado: 'Mensaje copiado', etiqueta: 'Mensaje para importar' }), attrs: { 'data-fk': 'exportar-compartir' } })),
-      h('p', { class: 'texto-ayuda', text: 'Lleva el menú de esta semana (con lo fijado), el hogar, los ajustes y las preferencias. Las casillas de la lista no se copian.' }));
+      h('p', { class: 'texto-ayuda', text: 'Incluye el hogar, los ajustes, las preferencias y el menú de esta semana con lo fijado. No incluye lo marcado en la lista.' }));
   }, { titulo: 'Exportar ajustes', opener });
 }
 
@@ -94,12 +94,12 @@ export function abrirImportar(app, { opener, enBienvenida = false, alAplicar } =
       if (mio !== turno) return;
       leido = r;
       estado.className = `pegar-estado${leido && !leido.ok ? ' pegar-error' : ''}`;
-      estado.textContent = !leido ? '' : !leido.ok ? leido.error : 'Lo que marques reemplaza lo de este dispositivo; las casillas de la lista se conservan.';
+      estado.textContent = !leido ? '' : !leido.ok ? leido.error : 'Lo que elijas reemplaza lo de este dispositivo. La lista de compras no cambia.';
       if (leido?.ok) pintarOpciones(); else opciones.hidden = true;
       actualizarBoton();
     };
     ta.addEventListener('input', revisar);
-    cuerpo.append(h('p', { text: 'En el otro dispositivo abre Ajustes → Exportar y copia el código. Pégalo aquí: sirve el código solo o el mensaje completo, sin recortar nada.' }), ta);
+    cuerpo.append(h('p', { text: 'En el otro dispositivo, abre Ajustes → Exportar y copia el código. Pégalo aquí (el código solo o el mensaje entero).' }), ta);
     if (navigator.clipboard?.readText) {
       cuerpo.append(btn('Pegar desde el portapapeles', {
         attrs: { 'data-fk': 'importar-portapapeles' },

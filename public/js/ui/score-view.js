@@ -6,7 +6,7 @@ import { VARIEDAD } from '../data/nutrients.js';
 import { DIA_NOMBRE } from '../core/menu.js';
 import { abrirHoja } from './sheet.js';
 
-export const TEXTO_INFO = 'Las cantidades y la nota se calculan según el número de personas y el perfil de cada una: calorías, género, edad (desde 4 años), embarazo o lactancia y, si entrena, la meta de proteína por peso. El sodio incluye 2 g de sal de cocina por persona al día.';
+export const TEXTO_INFO = 'Las cantidades y la nota dependen de cada persona: calorías, género, edad (desde 4 años), embarazo o lactancia y, si entrena, proteína por kg. El sodio incluye 2 g de sal de cocina por persona al día.';
 
 export function letraDe(nota) { return mostrar(nota); }
 
@@ -51,7 +51,7 @@ export function abrirDetalle(app, dia, opener) {
     cuerpo.append(
       h('p', { class: 'det-alcance', text: dia
         ? `Solo las tres comidas del ${DIA_NOMBRE[dia].toLowerCase()}. La nota de la semana cuenta los 7 días.`
-        : `Cuenta los 7 días, de lunes a domingo: la media de las notas de cada día, el omega-3 de pescado (media de la semana) y la variedad de plantas (${plantas} distintas; la meta es ${VARIEDAD.meta}). Por eso puede ser distinta de la nota del día que estás viendo.` }),
+        : `Cuenta los 7 días: la media de las notas diarias, el omega-3 de pescado y la variedad de plantas (${plantas} distintas; meta: ${VARIEDAD.meta}). Por eso puede diferir de la nota del día.` }),
       h('div', { class: 'det-general' }, insignia(r.nota, { label: dia ? 'Día' : 'Semana', etiqueta: dia ? DIA_NOMBRE[dia] : 'Semana', semana: !dia }), h('div', {}, lineaListas(r.bajoDet, r.altoDet))),
       h('h3', { class: 'det-sub', text: 'Por persona' }),
       h('ul', { class: 'det-personas' }, r.personas.map((p, i, todas) => h('li', { class: 'det-persona' },

@@ -110,7 +110,7 @@ export function tarjetaPersona(ctx, p, i, total) {
     onchange: (e) => actualizar({ estado: e.target.value || null }, `${nombreDe(p, i)} · embarazo o lactancia`, e.target.value ? ESTADO_NOMBRE[e.target.value] : 'Sin embarazo ni lactancia'),
   }, h('option', { value: '', text: 'Sin embarazo ni lactancia' }), ESTADOS.map((x) => h('option', { value: x, text: ESTADO_NOMBRE[x], selected: p.estado === x })));
   const seccionEstado = puedeEstado ? h('div', { class: 'campo-estado' }, estadoSel,
-    p.estado ? h('p', { class: 'nota-campo', text: `Suma ${num({ embarazo1: 0, embarazo2: 340, embarazo3: 452, lactancia: 330 }[p.estado])} kcal en la calculadora y cuenta el ácido fólico del suplemento prenatal (400 µg). El hierro que haga falta como suplemento lo indica el médico.` }) : null) : null;
+    p.estado ? h('p', { class: 'nota-campo', text: `Suma ${num({ embarazo1: 0, embarazo2: 340, embarazo3: 452, lactancia: 330 }[p.estado])} kcal a la calculadora y cuenta 400 µg de ácido fólico del suplemento prenatal. El hierro adicional lo indica el médico.` }) : null) : null;
 
   // Calculadora (plegable): peso, estatura, actividad y objetivo sugieren las kcal; meta de proteína por peso.
   const sug = kcalSugeridas(p);
@@ -185,7 +185,7 @@ export function tarjetaPersona(ctx, p, i, total) {
         }, k === sugA ? [h('span', { class: 'chip-etiqueta', text: 'Calculadas' }), num(k)] : num(k)))),
       h('p', { class: 'nota-campo', text: sugA
         ? (p.kcal === sugA ? 'Calculadas con su peso, estatura, edad y actividad.' : `Con su peso, estatura, edad y actividad le corresponden unas ${num(sugA)} kcal.`)
-        : 'Cifras de referencia. Para una a su medida, abre «Calcular calorías y proteína».' })),
+        : 'Valores de referencia. Para ajustarlos, abre «Calcular calorías y proteína».' })),
     calc),
     seccionExcluye(p, i, actualizar),
     seccionFuera(p, i, actualizar),
@@ -195,7 +195,7 @@ export function tarjetaPersona(ctx, p, i, total) {
         onchange: (e) => actualizar({ suplementos: e.target.checked }, `${nombreDe(p, i)} · creatina`, `Creatina de ${nombreDe(p, i)}: ${e.target.checked ? 'sí' : 'no'}`),
       }),
       h('span', { text: 'Uso de creatina' })),
-    h('p', { class: 'nota-campo nota-creatina', text: `${num(SUPLEMENTOS[0].gramosDia)} g al día. Sale en la tabla de porciones y en la lista (frasco de 300 g${PRODUCTOS.creatina?.precio ? `, ~${PRODUCTOS.creatina.precio}` : ''}; dura unas ${Math.floor(300 / (SUPLEMENTOS[0].gramosDia * 7))} semanas por persona).` }),
+    h('p', { class: 'nota-campo nota-creatina', text: `${num(SUPLEMENTOS[0].gramosDia)} g al día. Aparece en las porciones y en la lista (frasco de 300 g${PRODUCTOS.creatina?.precio ? `, ~${PRODUCTOS.creatina.precio}` : ''}; dura ~${Math.floor(300 / (SUPLEMENTOS[0].gramosDia * 7))} semanas por persona).` }),
     ctx.duplicar || ctx.quitar ? h('div', { class: 'persona-acciones' },
       ctx.duplicar ? btn('Duplicar', { icon: 'copy', onClick: () => ctx.duplicar(p, i), attrs: { disabled: total >= MAX_PERSONAS, 'data-fk': `duplicar-${p.id}`, 'aria-label': `Duplicar a ${nombreDe(p, i)}` } }) : null,
       ctx.quitar ? btn('Quitar del hogar', { cls: 'btn-peligro', onClick: () => ctx.quitar(p, i), attrs: { disabled: total <= 1, 'data-fk': `quitar-${p.id}`, 'aria-label': `Quitar a ${nombreDe(p, i)} del hogar` } }) : null) : null);
@@ -205,7 +205,7 @@ export function tarjetaPersona(ctx, p, i, total) {
 // no come (core/persona-dia.js). Lo que el hogar entero no come (Ajustes → Menú y comidas) ya no se sirve.
 const excluyeAbierta = new Set();
 const AYUDA_EXCLUYE = {
-  pescado: 'El pescado se le cambia por pollo o cerdo, y la bebida proteica por bebida de almendras o proteína vegetal. Su nota de la semana mostrará la falta de omega-3 (EPA y DHA): un suplemento de algas lo cubre; pregúntale a su médico.',
+  pescado: 'Su pescado pasa a pollo o cerdo, y la bebida proteica a bebida de almendras o proteína vegetal. Su nota semanal marcará falta de omega-3 (EPA y DHA); un suplemento de algas lo cubre (consulta al médico).',
   lacteos: 'La leche y el yogur de la cena pasan a agua con proteína vegetal; el queso del desayuno, a huevos o fríjoles.',
   huevo: 'Los huevos del desayuno pasan a fríjoles o queso.',
   vegetariano: 'Sin carne ni pescado; con huevo y lácteos. La proteína del almuerzo pasa a lentejas, fríjoles, garbanzos o huevo.',
@@ -229,7 +229,7 @@ function seccionExcluye(p, i, actualizar) {
   }, h('span', { class: 'plegable-titulo' }, h('span', { class: 'plegable-nombre', text: 'Solo esta persona no come' }),
     h('span', { class: 'plegable-resumen', text: resumen }))),
   h('div', { class: 'plegable-cuerpo' },
-    h('p', { class: 'nota-campo', text: 'El menú sigue siendo el de todo el hogar: solo a esta persona se le cambia lo que no come por lo más parecido que cumpla sus reglas. El menú y la tabla de porciones muestran cada cambio.' }),
+    h('p', { class: 'nota-campo', text: 'El menú del hogar no cambia: solo a esta persona se le reemplaza lo que no come por lo más parecido. El menú y las porciones muestran cada cambio.' }),
     h('ul', { class: 'opciones-lista' }, EXCLUSIONES.map((e) => {
       const delHogar = hogar.includes(e);
       const idDet = uid('ex');
@@ -261,7 +261,7 @@ function seccionFuera(p, i, actualizar) {
   }, h('span', { class: 'plegable-titulo' }, h('span', { class: 'plegable-nombre', text: 'Comidas fuera de casa' }),
     h('span', { class: 'plegable-resumen summary-cuenta', text: n ? COMIDAS.filter((c) => p.fuera[c]?.length).map((c) => `${COMIDA_NOMBRE[c]} ${textoDias(p.fuera[c])}`).join(' · ') : 'Todas en casa' }))),
   h('div', { class: 'plegable-cuerpo' },
-  h('p', { class: 'nota-campo', text: 'Toca las comidas que no come en casa: esa porción no se sirve ni se compra. La nota del día la cuenta como si fuera la del menú.' }),
+  h('p', { class: 'nota-campo', text: 'Toca las comidas que hace fuera de casa: no se sirven ni se compran. La nota del día las cuenta como si comiera el menú.' }),
   h('table', { class: 'tabla-fuera' },
     h('thead', {}, h('tr', {}, h('td'), DIAS.map((d) => h('th', { scope: 'col', title: DIA_NOMBRE[d], text: DIA_CORTO[d] })))),
     h('tbody', {}, COMIDAS.map((c) => h('tr', {}, h('th', { scope: 'row' }, h('abbr', { title: COMIDA_NOMBRE[c], text: { desayuno: 'Desay.', almuerzo: 'Alm.', cena: 'Cena' }[c] })), DIAS.map((d) => {
@@ -513,11 +513,11 @@ function seccionRestablecer(app) {
     h('ul', { class: 'personas-lista rest-lista', 'aria-labelledby': 'rest-titulo' },
       h('li', { class: 'rest-fila' },
         h('p', { class: 'rest-texto' }, h('strong', { text: 'Esta semana' }),
-          h('span', { class: 'ayuda', text: 'Vuelve a armar el menú con el menú inicial. Quita lo fijado y las casillas de la lista; el hogar y los ajustes no cambian. Se puede deshacer.' })),
+          h('span', { class: 'ayuda', text: 'Rearma la semana con el menú inicial, quita lo fijado y desmarca la lista. El hogar y los ajustes no cambian. Se puede deshacer.' })),
         btn('Restablecer semana', { onClick: () => app.commit((st) => S.restablecerSemana(st), 'Restablecer semana', { aviso: 'Semana restablecida' }), attrs: { 'data-fk': 'rest-semana' } })),
       h('li', { class: 'rest-fila' },
         h('p', { class: 'rest-texto' }, h('strong', { text: 'Todo' }),
-          h('span', { class: 'ayuda', text: 'Borra todo lo de este dispositivo: el hogar, el menú, la lista y las preferencias. Pide confirmación.' })),
+          h('span', { class: 'ayuda', text: 'Borra el hogar, el menú, la lista y las preferencias de este dispositivo. Pide confirmación.' })),
         btn('Restablecer todo', { cls: 'btn-peligro', onClick: (e) => confirmarTodo(app, e.currentTarget), attrs: { 'data-fk': 'rest-todo' } }))));
 }
 
@@ -531,11 +531,11 @@ export function aplicarMenuASemana(app) {
 
 const AYUDA_MODO = {
   variado: 'La semana con mejor nota y más variedad: ninguna comida ni proteína repetida. El costo solo desempata.',
-  economico: 'La semana más barata con variedad: ninguna comida igual y menos frutas y verduras repetidas.',
-  muy_economico: 'La semana más barata que cumple todas las reglas de salud. El precio manda sobre la variedad.',
+  economico: 'La semana más barata con variedad: sin comidas repetidas y pocas frutas y verduras repetidas.',
+  muy_economico: 'La semana más barata que cumple las reglas de salud; el precio va antes que la variedad.',
 };
 const AYUDA_EXCLUSION = {
-  pescado: 'Sin pescado falta omega-3 EPA y DHA: la nota de la semana lo muestra. Un suplemento de omega-3 de algas lo cubre; pregúntale a tu médico.',
+  pescado: 'Sin pescado falta omega-3 (EPA y DHA) y la nota semanal lo marca. Un suplemento de algas lo cubre (consulta al médico).',
   lacteos: 'La cena se prepara con agua y proteína vegetal; la bebida de almendras aporta el calcio.',
   huevo: 'El desayuno usa queso o fríjoles (calentado).',
   vegetariano: 'Sin carne ni pescado; con huevo y lácteos. El almuerzo puede llevar legumbre como proteína.',
@@ -565,7 +565,7 @@ function panelExclusiones(app) {
     });
   };
   return h('div', { class: 'panel-ajuste exclusiones' },
-    h('p', { class: 'ayuda', text: 'Para todo el hogar. Lo que actives no aparece en el menú ni en la lista, y los menús se ajustan para seguir cumpliendo las reglas.' }),
+    h('p', { class: 'ayuda', text: 'Para todo el hogar: lo que actives sale del menú y de la lista, y el menú se ajusta para seguir cumpliendo las reglas.' }),
     h('ul', { class: 'opciones-lista' }, EXCLUSIONES.map((e) => opcionFila({
       fk: `excluir-${e}`, nombre: EXCLUSION_NOMBRE[e], detalle: AYUDA_EXCLUSION[e], pulsada: actual.includes(e), interruptor: true, onClick: () => alternar(e),
     }))),
@@ -577,10 +577,10 @@ function panelVista(app) {
   const det = !!app.state.prefs.detalles;
   const elegir = (v) => { if (det !== v) app.commitPrefs('detalles', v); };
   return h('div', { class: 'panel-ajuste panel-vista' },
-    h('p', { class: 'ayuda', text: 'Cómo se ven las cantidades en el menú, las porciones y la lista. Las cuentas son las mismas: solo cambia cómo se muestran.' }),
+    h('p', { class: 'ayuda', text: 'Cómo se muestran las cantidades en el menú, las porciones y la lista. Las cuentas no cambian.' }),
     h('ul', { class: 'opciones-lista' },
-      opcionFila({ fk: 'vista-sencilla', nombre: 'Sencilla', detalle: 'Tazas, cucharadas y palmas; el menú como platos y la nota en palabras («Bien»). Toca una cantidad para ver los gramos.', pulsada: !det, onClick: () => elegir(false) }),
-      opcionFila({ fk: 'vista-detalles', nombre: 'Con detalles', detalle: 'Gramos exactos, calorías de cada persona y comida, la nota con número, los rótulos del menú y las notas técnicas de la lista.', pulsada: det, onClick: () => elegir(true) })));
+      opcionFila({ fk: 'vista-sencilla', nombre: 'Sencilla', detalle: 'Tazas, cucharadas y palmas, y el menú como platos. Toca una cantidad para ver los gramos.', pulsada: !det, onClick: () => elegir(false) }),
+      opcionFila({ fk: 'vista-detalles', nombre: 'Con detalles', detalle: 'Gramos exactos, calorías por persona y comida, rótulos del menú y notas técnicas de la lista.', pulsada: det, onClick: () => elegir(true) })));
 }
 
 function panelMenuInicial(app) {
@@ -641,7 +641,7 @@ function panelReparto(app) {
       aviso)
     : null;
   return h('div', { class: 'panel-ajuste reparto' },
-    h('p', { class: 'ayuda', text: 'Qué parte de las kcal del día va en cada comida. Con esto se calculan las porciones de cada persona.' }),
+    h('p', { class: 'ayuda', text: 'Qué parte de las calorías del día va en cada comida. Define las porciones.' }),
     h('ul', { class: 'opciones-lista' },
       Object.keys(REPARTOS).map((id) => opcionFila({
         fk: `reparto-${id}`, nombre: REPARTO_NOMBRE[id], detalle: pctLargo(REPARTOS[id]), pulsada: !personal && preset === id,

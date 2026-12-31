@@ -74,7 +74,7 @@ function compartir(app, opener) {
     cuerpo.append(
       grupo('Qué enviar', 'compartir-que', [[false, 'Toda la lista'], [true, 'Solo lo que falta']], () => opcCompartir.soloFaltan, (v) => { opcCompartir.soloFaltan = v; }),
       dos ? grupo('Compra', 'compartir-compra', [[1, 'Primera'], [2, 'Segunda'], [0, 'Las dos']], () => opcCompartir.compra, (v) => { opcCompartir.compra = v; }) : null,
-      h('p', { class: 'ayuda-texto', text: '«Solo lo que falta» deja fuera lo marcado y lo que ya hay en casa: sirve para mandárselo a quien va a comprar.' }),
+      h('p', { class: 'ayuda-texto', text: '«Solo lo que falta» quita lo comprado y lo que ya hay en casa: útil para enviárselo a quien va a comprar.' }),
       btn('Compartir', { icon: 'share', cls: 'btn-primario', onClick: enviar, attrs: { 'data-fk': 'compartir-enviar', 'data-autofocus': '' } }));
   }, { titulo: 'Compartir la lista', opener });
 }
@@ -113,7 +113,7 @@ function abrirMenuLista(app, opener) {
         },
       }),
       h('span', {}, h('strong', { text: 'Dividir en dos compras' }),
-        h('span', { class: 'ayuda-texto', text: 'Frutas, hojas, carne y pescado frescos: lo de lunes a miércoles en la primera compra y lo de jueves a domingo en la segunda. Lo demás va en la primera.' }))));
+        h('span', { class: 'ayuda-texto', text: 'Lo fresco (frutas, hojas, carne y pescado) se divide: de lunes a miércoles en la primera compra, de jueves a domingo en la segunda. Lo demás va en la primera.' }))));
   }, { titulo: 'Lista: más acciones', opener });
 }
 
@@ -237,7 +237,7 @@ function filaItem(app, it, { compras, cambiados, parte, costos, ocultar }) {
   // Vista sencilla: sin las notas técnicas (pesos usados, faltantes, precio sin verificar); quedan las prácticas.
   const notas = (it.notas ?? []).filter((n) => verDetalles() || !NOTA_TECNICA.test(n));
   if (conParte) notas.unshift(`De ${it.cant}, ya hay ${k} en casa`);
-  if (cst?.envase) notas.push(`El ${ITEM[base].pres.nombre} cuesta ~${pesos(cst.envase)}; arriba cuenta solo lo de esta semana`);
+  if (cst?.envase) notas.push(`El ${ITEM[base].pres.nombre} cuesta ~${pesos(cst.envase)}; el total cuenta solo lo de esta semana`);
   if (cst?.fuente === 'estimado' && verDetalles()) notas.push('Precio estimado, sin verificar');
   const precio = tengo ? h('span', { class: 'item-costo item-en-casa', text: 'En casa' })
     : cst ? h('span', { class: 'item-costo' }, pesos(cst.compra), cst.envase ? h('span', { class: 'item-costo-sub', text: 'esta semana' }) : h('span', { class: 'sr-only', text: ' en caja' })) : null;
@@ -345,7 +345,7 @@ function seccionExtras(app, extras, ocultar) {
       h('span', { class: 'categoria-nombre' }, extras.length && hechos === extras.length ? icon('check', 'icono-mini categoria-ok') : null, 'Otras cosas'),
       extras.length ? h('span', { class: 'categoria-datos' }, h('span', { class: 'categoria-cuenta', text: `${hechos}/${extras.length}` })) : null)),
     ul, form,
-    extras.length ? null : h('p', { class: 'extra-ayuda no-imprimir', text: 'Lo que no sale del menú. No suma al costo y se borra al empezar la semana siguiente.' }));
+    extras.length ? null : h('p', { class: 'extra-ayuda no-imprimir', text: 'Cosas fuera del menú. No suman al costo y se borran al empezar la semana siguiente.' }));
 }
 
 // Grupos de la lista: por categoría (generarLista) o por tienda, en el orden de TIENDAS_ORDEN.
@@ -422,7 +422,7 @@ function resumenCosto(c, personas, compra = 0) {
     h('p', { class: 'costo-come', text: compra ? `Se come ≈ ${pesos(c.consumo)} en estos días` : `Se come ≈ ${pesos(c.consumo)} · ${pesos(porDia)} por persona al día` }),
     h('details', { class: 'costo-nota' },
       h('summary', { 'data-fk': 'costo-como', text: 'Cómo se calcula' }),
-      h('p', { text: `«En caja» suma los paquetes enteros que pide la lista, sin lo marcado «Ya lo tengo»; lo que dura varias semanas (como la creatina) cuenta solo lo de esta semana, y su nota dice cuánto cuesta el envase entero. Cada producto y cada sección muestran lo que se paga en caja; con «Tengo parte» cuenta solo lo que falta. Las cosas propias no suman. «Se come» es lo que cuesta lo que se come esta semana: gramos × precio por gramo (la misma cuenta con la que «Optimizar día» desempata entre mejoras parecidas); lo que sobra de los paquetes queda para la semana siguiente. ${fuente}${c.sinPrecio.length ? ` Sin precio: ${c.sinPrecio.join(', ')}.` : ''}` })));
+      h('p', { text: `«En caja»: lo que pagas por paquetes enteros, sin lo que ya tienes («Ya lo tengo» y «Tengo parte»). Lo que dura varias semanas (como la creatina) cuenta solo esta semana; su nota da el precio del envase. «Otras cosas» no suman. «Se come»: lo que cuesta lo que se come esta semana (gramos × precio por gramo); lo que sobra de los paquetes queda para la siguiente. ${fuente}${c.sinPrecio.length ? ` Sin precio: ${c.sinPrecio.join(', ')}.` : ''}` })));
 }
 
 // Producto concreto (marca, presentación, tienda) donde importa: data/purchase.js, PRODUCTOS. Una línea

@@ -396,7 +396,7 @@ function optimizar(app, dia, opener) {
   }
   if (r.motivo === 'sin_mejora') {
     if (hojaAbierta()) cerrarHoja();
-    mostrarAviso('Este día ya está en su mejor versión con lo que tienes fijado');
+    mostrarAviso('Con lo fijado, este día no puede mejorar más');
     return;
   }
   const etiquetas = [];
@@ -476,10 +476,10 @@ function abrirPorciones(app, dia) {
       if (c === 'total') {
         contenido.append(h('section', { class: 'porc-bloque', 'aria-labelledby': 'porc-total' },
           h('h3', { class: 'porc-bloque-titulo', id: 'porc-total', text: 'Energía del día' }),
-          h('p', { class: 'porc-bloque-ayuda', text: 'Lo que suma el menú de cada persona frente a su meta.' }),
+          h('p', { class: 'porc-bloque-ayuda', text: 'Calorías del menú de cada persona frente a su meta.' }),
           carrusel(hogar.map((p, i) => h('div', { class: 'porc-tarjeta', 'data-chip': nombres[i], 'data-iniciales': inicialDe(p, i) },
             cabTarjeta({ nombre: nombres[i], iniciales: [inicialDe(p, i)] }), listaPersona(day, dia, hogar, i, 'cocido', 'total').lista)))));
-        contenido.append(h('p', { class: 'porciones-medidas-nota', text: 'Dato informativo, calculado con las porciones sin redondear: proteína y carbohidratos dan 4 kcal por gramo y la grasa 9. Los % pueden sumar algo más de 100 porque los carbohidratos incluyen la fibra.' }));
+        contenido.append(h('p', { class: 'porciones-medidas-nota', text: 'Dato orientativo. Proteína y carbohidratos: 4 kcal/g; grasa: 9 kcal/g. Los % pueden pasar de 100 porque los carbohidratos incluyen la fibra.' }));
         return;
       }
       contenido.append(...porcionesTarjetas(day, dia, hogar, c, nombres, detalles));
@@ -489,8 +489,8 @@ function abrirPorciones(app, dia) {
           cs.map((x) => h('li', {}, h('span', { class: 'cambio-flecha', 'aria-hidden': 'true', text: '↪ ' }), x))));
       }
       contenido.append(h('p', { class: 'porciones-medidas-nota', text: detalles
-        ? 'Para cocinar: arroz, pasta y legumbres en seco y carnes crudas, como en la lista de compras. Para servir: ya cocido. Debajo de las unidades, su peso aproximado sin cáscara ni semillas. P, C y G = proteína, carbohidratos y grasa.'
-        : 'Medidas aproximadas: taza de 240 ml, cda. = cucharada, cdta. = cucharadita, palma = un trozo del tamaño de la palma de la mano, sin los dedos. Toca una cantidad para ver los gramos.' }));
+        ? 'Para cocinar: pesos en crudo (arroz, pasta y legumbres secos; carnes crudas), como en la lista. Para servir: pesos cocidos. Junto a las unidades, su peso sin cáscara. P, C, G = proteína, carbohidratos, grasa.'
+        : 'Medidas aproximadas: taza = 240 ml; cda. = cucharada; cdta. = cucharadita; palma = trozo del tamaño de la palma, sin los dedos. Toca una cantidad para ver los gramos.' }));
     };
     pintar();
   }, { titulo: `${DIA_NOMBRE[dia]}: porciones`, clase: 'hoja-ancha' });
@@ -742,21 +742,21 @@ export function tablaPorciones(day, dia, hogar, modo, { compacta = false, comida
 // Leyenda de la tabla de porciones (frases).
 export function leyendaPorciones(day, dia, hogar, modo, { hayCocido, hayFuera, conSup }, { compacta = false } = {}) {
   const nota = !hayCocido ? null : modo === 'crudo'
-    ? '* Se cocina: peso en crudo, igual que en la lista de compras (arroz, pasta y legumbres en seco; carnes crudas; pernil con hueso; las verduras cocidas pesan casi lo mismo crudas).'
-    : '* Se cocina: peso cocido, listo para servir.';
+    ? '* Peso en crudo, como en la lista: arroz, pasta y legumbres secos; carnes crudas (pernil con hueso). Las verduras pesan casi igual crudas o cocidas.'
+    : '* Peso cocido, listo para servir.';
   const nombresH = hogar.map((p, i) => p.nombre || `Persona ${i + 1}`);
   const cambiosDia = COMIDAS.flatMap((c) => cambiosComida(day, dia, hogar, c, nombresH).map((x) => `${COMIDA_NOMBRE[c]}: ${x.texto}`));
   return [
     cambiosDia.length ? `Para quien no come algo (Ajustes → persona): ${cambiosDia.join('; ')}.` : null,
     nota,
-    hogar.length > 1 ? '«Para todos»: la suma de quienes comen en casa, para cocinar de una vez.' : null,
+    hogar.length > 1 ? '«Para todos»: suma de quienes comen en casa, para cocinar de una vez.' : null,
     usaMedidasCasa()
-      ? 'Medidas de cocina aproximadas (debajo, los gramos): taza de 240 ml, cda. = cucharada, cdta. = cucharadita, palma = un trozo del tamaño de la palma de la mano, sin los dedos.'
-      : 'ud. = unidad, med. = mediano, peq. = pequeño. Debajo, el peso aproximado con el que la app hace sus cuentas: la parte que se come, sin cáscara ni semillas.',
-    hayFuera ? '«fuera» = esa persona no come esa comida en casa (Ajustes): no se sirve ni se compra. El total del día la cuenta como si fuera la del menú.' : null,
-    conSup ? 'Creatina: la dosis del día de quien la usa (Ajustes → «Uso de creatina»), a cualquier hora, con agua o en la bebida. No aporta energía ni cuenta en las metas.' : null,
+      ? 'Medidas aproximadas (debajo, los gramos): taza = 240 ml; cda. = cucharada; cdta. = cucharadita; palma = trozo del tamaño de la palma, sin los dedos.'
+      : 'ud. = unidad; med. = mediano; peq. = pequeño. Debajo, el peso de la parte que se come (sin cáscara ni semillas).',
+    hayFuera ? '«fuera» = no come esa comida en casa: no se sirve ni se compra. El total del día la cuenta igual.' : null,
+    conSup ? 'Creatina: dosis diaria de quien la usa (Ajustes), a cualquier hora, en agua o en la bebida. No aporta energía.' : null,
     'P, C y G = proteína, carbohidratos y grasa.',
-    'La energía se calcula con las porciones sin redondear y es un dato informativo: proteína y carbohidratos dan 4 kcal por gramo y la grasa 9. Los % pueden sumar algo más de 100 porque los carbohidratos incluyen la fibra, que casi no aporta energía.',
+    'Energía orientativa, con las porciones sin redondear. Proteína y carbohidratos: 4 kcal/g; grasa: 9 kcal/g. Los % pueden pasar de 100 porque los carbohidratos incluyen la fibra.',
   ].filter(Boolean).filter((x) => !compacta || !/^(P, C y G|La energía se calcula)/.test(x));
 }
 

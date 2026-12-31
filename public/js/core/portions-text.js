@@ -154,7 +154,7 @@ export function textoMenuPorciones({ dias, hogar, diasElegidos = DIAS, modo = 'c
     '',
     modo === 'crudo'
       ? '_Lo que se cocina va en peso crudo, para preparar (arroz, pasta y legumbres en seco; carnes crudas)._'
-      : '_Pesos de lo que se come: lo que se cocina va en peso cocido, listo para servir._',
+      : '_Lo que se cocina va en peso cocido, listo para servir._',
   ].filter((x) => x !== null);
   for (const d of DIAS.filter((x) => diasElegidos.includes(x))) {
     const day = dias[d];
