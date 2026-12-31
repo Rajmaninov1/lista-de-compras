@@ -86,10 +86,14 @@ main :focus { scroll-margin-top: 72px; scroll-margin-bottom: calc(var(--nav-h) +
 .btn-peligro { color: var(--danger); border-color: var(--danger); }
 .btn-icono { padding: 0.5rem; }
 .btn-grande { width: 100%; min-height: 52px; font-size: 1rem; margin-top: 1rem; }
+/* Enlaces de la app (abren algo aquí mismo): verdes y en negrita, como «Cambiar», «Ver detalle» y «Cómo se
+   calcula»; se subrayan bajo el puntero. Solo los enlaces que salen a otra página van subrayados siempre. */
 .btn-enlace {
   background: none; border: 0; padding: 0.6rem 0; min-height: 44px; color: var(--primary);
-  text-decoration: underline; cursor: pointer; font-weight: 600;
+  text-decoration: none; cursor: pointer; font-weight: 600; text-underline-offset: 3px;
 }
+@media (hover: hover) { .btn-enlace:hover, .costo-ver:hover, .costo-semana summary:hover { text-decoration: underline; text-underline-offset: 3px; } }
+.btn-enlace:focus-visible { text-decoration: underline; }
 .btn-pin.activo { color: var(--primary); border-color: var(--primary); }
 .btn-pin.activo .icon path { fill: currentColor; }
 
@@ -98,7 +102,24 @@ main :focus { scroll-margin-top: 72px; scroll-margin-bottom: calc(var(--nav-h) +
   position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between;
   padding: 0.35rem 0.75rem; background: var(--surface); border-bottom: 1px solid var(--border);
 }
-.barra-titulo { font-weight: 700; }
+.barra-titulo { font-weight: 700; min-width: 0; }
+.barra-acciones { display: flex; align-items: center; gap: 0.35rem; flex: none; }
+.barra-acciones .lista-botones { display: flex; gap: 0.35rem; margin: 0; }
+.barra-titulo-app { display: none; }
+/* Teléfono y tableta: la barra dice la pestaña; la pestaña no repite su título (queda para lectores de pantalla).
+   Solo en pantalla: en papel, la lista lleva su título. */
+@media screen and (max-width: 1023px) {
+  .barra-titulo-vista { font-size: 1.15rem; }
+  .vista-lista .cabecera-titulo h1, .vista-ajustes > h1 {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  .vista-ajustes > h1 + * { margin-top: 0.75rem; }
+}
+@media (min-width: 1024px) { .barra-titulo-app { display: inline; } .barra-titulo-vista { display: none; } }
+.selector-semana .segmento { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; line-height: 1.2; padding-block: 0.3rem; }
+.selector-semana .segmento-sub { white-space: nowrap; }
+.lista-mas-titulo { margin: 0 0 0.35rem; font-weight: 600; }
+.lista-mas-titulo + .lista-orden { margin-bottom: 1rem; }
 .nav {
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 20; display: flex;
   background: var(--surface); border-top: 1px solid var(--border); padding-bottom: var(--safe-b);
@@ -198,7 +219,12 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .fila-iguales { color: var(--muted); font-size: 0.85rem; margin-top: 0.15rem; }
 .fila-fuera { display: block; }
 .det-nutrientes { margin-top: 0.5rem; }
-.det-nutrientes > summary { cursor: pointer; color: var(--primary); font-size: 0.85rem; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+.det-nutrientes > summary { cursor: pointer; color: var(--primary); font-size: 0.85rem; font-weight: 600; min-height: 44px; display: flex; align-items: center; gap: 0.2rem; list-style: none; }
+.det-nutrientes > summary::-webkit-details-marker { display: none; }
+.det-nutrientes-flecha { transition: transform 0.15s; }
+.det-nutrientes[open] .det-nutrientes-flecha { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .det-nutrientes-flecha { transition: none; } }
+.det-sub-nota { margin: -0.25rem 0 0.5rem; }
 .tabla-scroll { overflow-x: auto; }
 .tabla-nutrientes { width: 100%; border-collapse: collapse; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
 .tabla-nutrientes th, .tabla-nutrientes td { padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
@@ -231,6 +257,21 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .tarjeta-acciones { flex-wrap: nowrap; }
 .tarjeta-acciones .btn-primario { flex: 1 1 auto; min-width: 0; }
 .tarjeta-acciones .insignia-boton { flex: none; }
+/* Teléfono y tableta: sin fila de título en la tarjeta (los botones de los días ya dicen cuál es); el título
+   queda para lectores de pantalla y la insignia dice el día. En el escritorio, título con flechas. */
+.etiqueta-movil { display: none; }
+@media screen and (max-width: 1023px) {
+  .tarjeta-cab .btn-icono { display: none; }
+  .tarjeta-cab .tarjeta-titulo { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .tarjeta-acciones { margin-top: 0; }
+  .etiqueta-movil { display: inline; }
+  .etiqueta-escritorio { display: none; }
+}
+/* Teléfono: si hay «Optimizar» (el día puede mejorar), va en su propia línea, a todo el ancho. */
+@media screen and (max-width: 480px) {
+  .tarjeta-acciones.tarjeta-acciones:has([data-fk="optimizar"]) { flex-wrap: wrap; }
+  .tarjeta-acciones .btn[data-fk="optimizar"] { order: 5; flex: 1 1 100%; }
+}
 @media (max-width: 420px) {
   .tarjeta-acciones { gap: 0.4rem; }
   .tarjeta-acciones .btn { padding-inline: 0.6rem; }
@@ -827,18 +868,27 @@ body.modo-super .progreso progress { display: none; }
 /* La cantidad no se parte para dejar sitio a los botones: si no caben juntos, los botones bajan a su línea. */
 .item-linea { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 0.5rem; }
 .item-linea .item-cant { flex: 1 0 auto; max-width: 100%; }
-.item-linea .item-botones { margin-left: auto; }
-.item-producto { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.75rem; font-size: 0.85rem; color: var(--muted); line-height: 1.4; }
-.item-producto-det { min-width: 0; }
-.item-producto-det summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; gap: 0.3rem; color: var(--text); }
-.item-producto-det summary::before { content: '›'; display: inline-block; color: var(--muted); transition: transform 0.15s; }
-.item-producto-det[open] summary::before { transform: rotate(90deg); }
-.item-producto-txt { margin: 0 0 0.25rem; }
-.item-producto-link { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 32px; color: var(--primary); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
-/* «Ya lo tengo», «Tengo parte», «¿Hay en casa?»: botones con borde (antes parecían enlaces). En pantallas
+.item-linea .item-tengo { margin-left: auto; }
+/* El nombre abre la ficha del artículo: parece texto (no un enlace), con una flecha discreta. */
+.item-ficha { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 0.2rem; min-height: 32px; font-weight: 600; cursor: pointer; text-align: left; color: inherit; }
+.item-ficha:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+.item-ficha-icono { color: var(--muted); flex: none; }
+@media (hover: hover) { .item-ficha:hover span { text-decoration: underline; text-underline-offset: 3px; } }
+.item.marcado .item-ficha span { text-decoration: line-through; }
+.item-producto { margin: 0; font-size: 0.85rem; color: var(--muted); }
+.solo-imprimir { display: none; }
+/* Ficha del artículo */
+.ficha-cant { margin: 0 0 0.25rem; font-size: 1.15rem; }
+.ficha-sub { font-size: 0.85rem; color: var(--muted); font-weight: 400; }
+.ficha-sub-titulo { margin: 1rem 0 0.25rem; font-size: 1rem; }
+.hoja-ficha p { margin: 0 0 0.35rem; }
+.hoja-ficha .hoja-acciones { margin-top: 1rem; }
+.item-producto-txt { color: var(--muted); font-size: 0.9rem; }
+.item-producto-link { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 40px; color: var(--primary); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+/* «Ya lo tengo»: botón con borde (no parece un enlace). En pantallas
    táctiles el área que se toca llega a 44 px de alto sin agrandar el botón. */
 .item-tengo {
-  position: relative; flex: none; display: inline-flex; align-items: center; gap: 0.25rem; min-height: 32px; padding: 0.1rem 0.7rem;
+  position: relative; flex: none; display: inline-flex; align-items: center; gap: 0.25rem; min-height: 36px; padding: 0.1rem 0.7rem;
   border: 1px solid var(--control-border); border-radius: 999px; background: var(--surface); color: var(--text); font-size: 0.75rem; font-weight: 500; cursor: pointer;
 }
 .item-tengo[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); font-weight: 600; background: color-mix(in srgb, var(--primary) 10%, var(--surface)); }
@@ -923,15 +973,6 @@ body.modo-super .progreso progress { display: none; }
 .compartir-grupo legend { font-weight: 600; margin-bottom: 0.35rem; padding: 0; }
 .compartir-grupo .segmentado { display: flex; }
 .compartir-grupo .segmento { flex: 1; }
-/* Botones de cada artículo: «Tengo parte» y «Ya lo tengo». */
-.item-botones { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 0.15rem; flex: none; }
-.item-pie { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 1rem; font-size: 0.85rem; color: var(--muted); line-height: 1.4; }
-/* «Para qué es», el producto y su enlace son piezas sueltas de la misma línea: caben juntas en el teléfono y
-   solo bajan de línea las que no caben. Un detalle abierto ocupa toda la línea. */
-.item-pie .item-producto { display: contents; }
-.item-pie .item-producto-det[open] { flex-basis: 100%; }
-.item-usos { flex: none; max-width: 100%; }
-.item-usos[open] { flex-basis: 100%; }
 .item-usos-txt { margin: 0 0 0.25rem; }
 .parte-control { display: flex; align-items: center; justify-content: center; gap: 1rem; margin: 0.75rem 0; }
 .parte-valor { min-width: 8rem; text-align: center; font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -1043,10 +1084,11 @@ body.sencillo .fila-etiqueta { display: none; }
   /* Costo: una línea, sin tarjeta ni explicación. */
   .costo-semana { border: 0; padding: 0; margin: 2pt 0 8pt; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10pt; }
   .costo-titulo, .costo-nota { display: none; }
-  .costo-ver, .item-usos, .item-botones, .extra-form, .extra-ayuda, .sin-extras { display: none !important; }
+  .costo-ver, .costo-ahorro, .item-tengo, .extra-form, .extra-ayuda, .sin-extras { display: none !important; }
   .costo-semana[open] > summary { display: none; }
   .costo-semana:not([open]) > summary { display: flex; min-height: 0; }
-  .item-pie { display: contents; }
+  .solo-imprimir { display: block; }
+  .item-ficha-icono { display: none; }
   .item-extra .item-textos { display: block; }
   .selector-compra { border: 0; margin: 0 0 4pt; }
   .selector-compra .segmento[aria-pressed="false"] { display: none; }
@@ -1208,6 +1250,6 @@ body.sencillo .fila-etiqueta { display: none; }
    que se toca crece sin cambiar cómo se ve. */
 @media (pointer: coarse) {
   .indice-chip, .porc-chip, .porciones-filtros .porciones-unidad .segmento, .lista-orden .segmento { min-height: 44px; }
-  .item-pie summary, .item-producto-link { position: relative; }
-  .item-pie summary::after, .item-producto-link::after { content: ''; position: absolute; inset: -6px 0; }
+  .item-ficha { position: relative; }
+  .item-ficha::after { content: ''; position: absolute; inset: -6px 0; }
 }

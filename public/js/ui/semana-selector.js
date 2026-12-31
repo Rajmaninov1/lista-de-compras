@@ -3,24 +3,28 @@
 import { h } from './dom.js';
 import { etiquetaSemana } from '../core/week.js';
 import { MODO_NOMBRE } from '../core/menu.js';
+import { rangoSemana } from '../core/menu-lectura.js';
 
 export function selectorSemana(app) {
   const actual = app.state.semana.weekId;
   const prox = app.proxima().weekId;
+  // Cada botón con su semana debajo («28 dic – 3 ene»): no hace falta otra línea con la fecha.
   const boton = (v, texto, wid) => h('button', {
     type: 'button', class: 'segmento', 'data-fk': `semana-${v}`, 'aria-pressed': String(app.semanaVista === v),
-    title: etiquetaSemana(wid), onclick: () => app.elegirSemana(v),
-  }, texto);
+    onclick: () => app.elegirSemana(v),
+  }, h('span', { text: texto }), h('span', { class: 'segmento-sub', 'aria-hidden': 'true', text: rangoSemana(wid) }),
+  h('span', { class: 'sr-only', text: `: ${etiquetaSemana(wid).replace(/^Semana del /, 'del ')}` }));
   return h('div', { class: 'segmentado selector-semana no-imprimir', role: 'group', 'aria-label': 'Semana' },
     boton('actual', 'Esta semana', actual), boton('proxima', 'Próxima semana', prox));
 }
 
-// Cabecera de la lista: título y acciones en una fila; debajo, selector y semana; en la próxima, la nota de
-// cómo se arma. En pantallas anchas cada fila ocupa todo el ancho (texto a la izquierda, controles a la derecha).
+// Cabecera de la lista: título y acciones en una fila (en el teléfono y la tableta el título y los botones
+// están en la barra de arriba); debajo, el selector de semana. La fecha escrita solo sale en papel.
+// En la próxima semana, la nota de cómo se arma.
 export function cabeceraSemana(app, sem, { titulo, clsTitulo, acciones = null }) {
   return [
     h('div', { class: 'cabecera-fila cabecera-titulo' }, h('h1', { class: clsTitulo, tabindex: '-1', text: titulo }), acciones),
-    h('div', { class: 'cabecera-fila cabecera-semana' }, selectorSemana(app), h('p', { class: 'lista-semana', text: etiquetaSemana(sem.weekId) })),
+    h('div', { class: 'cabecera-fila cabecera-semana' }, selectorSemana(app), h('p', { class: 'lista-semana solo-imprimir', text: etiquetaSemana(sem.weekId) })),
     sem.proxima ? notaProxima(MODO_NOMBRE[app.state.config.menuInicial] ?? 'Variado') : null,
   ].filter(Boolean);
 }

@@ -22,6 +22,9 @@ const plegadas = new Set();
 const ANCHO = matchMedia('(min-width: 600px)');
 let costoAbierto = null;
 const ESCRITORIO = { get matches() { return costoAbierto ?? ANCHO.matches; } };
+const BARRA_ESCRITORIO = matchMedia('(min-width: 1024px)');
+// Al cruzar los 600 px, «Por categoría / Por tienda» entra o sale de la pantalla.
+ANCHO.addEventListener?.('change', () => { const a = window.__lcApp; if (a?.vista === 'lista' && !a.bienvenida) a.render(); });
 // Secciones completas que se abrieron a mano (las completas se pliegan solas).
 const abiertas = new Set();
 // Grupos «En casa» abiertos (por sección): lo que ya hay en casa va al final de cada sección, plegado.
@@ -102,8 +105,20 @@ function compraVista(app) {
   return d === 0 || d >= 4 ? 2 : 1;
 }
 
+function selectorOrden(app, { alCambiar } = {}) {
+  const porTienda = app.state.prefs.listaPorTienda;
+  return h('div', { class: 'segmentado lista-orden', role: 'group', 'aria-label': 'Agrupar la lista' },
+    [[false, 'Por categoría'], [true, 'Por tienda']].map(([v, t]) => h('button', {
+      type: 'button', class: 'segmento', 'aria-pressed': String(porTienda === v), 'data-fk': `orden-${v ? 'tienda' : 'categoria'}`,
+      onclick: () => { alCambiar?.(); if (porTienda !== v) app.commitPrefs('listaPorTienda', v); },
+    }, t)));
+}
+
 function abrirMenuLista(app, opener) {
   abrirHoja((cuerpo) => {
+    cuerpo.append(
+      h('p', { class: 'lista-mas-titulo', text: 'Agrupar la lista' }),
+      selectorOrden(app, { alCambiar: () => cerrarHoja() }));
     cuerpo.append(h('div', { class: 'lista-acciones' },
       btn('Desmarcar todo', {
         icon: 'undo', attrs: { 'data-autofocus': '' },
@@ -164,7 +179,10 @@ export function renderLista(app, root) {
     btn('Compartir', { icon: 'share', cls: 'btn-compacto', onClick: (e) => compartir(app, e.currentTarget), attrs: { 'data-fk': 'compartir', 'aria-label': 'Compartir la lista' } }),
     btn('Imprimir', { icon: 'print', cls: 'btn-compacto', onClick: () => window.print(), attrs: { 'data-fk': 'imprimir', 'aria-label': 'Imprimir la lista' } }),
     superM ? null : masAcciones());
-  root.append(...cabeceraSemana(app, sem, { titulo: 'Lista de compras', clsTitulo: 'lista-titulo', acciones }));
+  // Teléfono y tableta: los botones van en la barra de arriba, que ya dice «Lista de compras».
+  const enBarra = !superM && !BARRA_ESCRITORIO.matches;
+  if (enBarra) app.barraAcciones = acciones;
+  root.append(...cabeceraSemana(app, sem, { titulo: 'Lista de compras', clsTitulo: 'lista-titulo', acciones: enBarra ? null : acciones }));
 
   const pend = sem.proxima ? [] : app.pendientes();
   if (pend.length) {
@@ -191,12 +209,9 @@ export function renderLista(app, root) {
   const estaPlegada = (g) => plegadas.has(g.cat) || (hechosDe(g) === g.items.length && !abiertas.has(g.cat));
   // Índice: salta a una sección (y la abre); las completas van al final, en verde y con ✓.
   const indice = [...grupos].sort((x, y) => (hechosDe(x) === x.items.length) - (hechosDe(y) === y.items.length));
+  // «Por categoría / Por tienda»: a la vista desde 600 px; en el teléfono, en «Más acciones» (se cambia poco).
   root.append(h('div', { class: 'lista-navegacion no-imprimir' },
-    h('div', { class: 'segmentado lista-orden', role: 'group', 'aria-label': 'Agrupar la lista' },
-      [[false, 'Por categoría'], [true, 'Por tienda']].map(([v, t]) => h('button', {
-        type: 'button', class: 'segmento', 'aria-pressed': String(porTienda === v), 'data-fk': `orden-${v ? 'tienda' : 'categoria'}`,
-        onclick: () => { if (porTienda !== v) app.commitPrefs('listaPorTienda', v); },
-      }, t))),
+    ANCHO.matches ? selectorOrden(app) : null,
     h('nav', { class: 'lista-indice', 'aria-label': 'Ir a una sección' }, indice.map((g) => {
       const n = hechosDe(g); const completa = n === g.items.length;
       return h('button', {
@@ -249,8 +264,9 @@ export function renderLista(app, root) {
   if (ocultar && visibles === 0 && total) root.append(h('p', { class: 'vacio', text: dos ? `Todo comprado en la ${compra === 1 ? 'primera' : 'segunda'} compra` : 'Todo comprado' }));
 }
 
-// Una fila de la lista: casilla, nombre y precio; cantidad con «Tengo parte» y «Ya lo tengo»; notas; para qué
-// es (días y comidas) y el producto concreto.
+// Una fila de la lista: casilla, nombre y precio; cantidad con una sola acción («Ya lo tengo»); notas.
+// Lo demás (para qué es, el producto concreto, «Tengo una parte» o cuánto hay en la despensa) va en la ficha
+// del artículo, que se abre al tocar el nombre. En modo supermercado el nombre marca la casilla.
 function filaItem(app, it, { compras, cambiados, parte, costos, ocultar }) {
   const marcado = compras[it.id] !== undefined;
   const tengo = compras[it.id] === TENGO;
@@ -259,58 +275,79 @@ function filaItem(app, it, { compras, cambiados, parte, costos, ocultar }) {
   const cst = costos.items[it.id];
   const base = it.item ?? it.id;
   const k = parte[it.id];
-  const deDespensa = esDeDespensa(base);
-  const cubre = !!it.despensa?.cubre && tengo && compras[it.id] === TENGO;
-  const conParte = !tengo && !deDespensa && parteValida(it, k);
+  const cubre = !!it.despensa?.cubre && tengo;
+  const conParte = !tengo && !esDeDespensa(base) && parteValida(it, k);
   // Vista sencilla: sin las notas técnicas (pesos usados, faltantes, precio sin verificar); quedan las prácticas.
   const notas = (it.notas ?? []).filter((n) => verDetalles() || !NOTA_TECNICA.test(n));
   if (conParte) notas.unshift(`De ${it.cant}, ya hay ${k} en casa`);
-  // ¿Por qué polvos? Con los precios de la app, son de las proteínas más baratas para una cena en tazón.
-  if (POLVOS_PROTEINA.has(base)) notas.push('Está en la cena porque su proteína sale más barata que la del yogur, la leche o el queso');
   if (cst?.envase && !cubre) notas.push(`El ${ITEM[base].pres.nombre} cuesta ~${pesos(cst.envase)}; el total cuenta solo lo de esta semana`);
   if (cst?.fuente === 'estimado' && verDetalles()) notas.push('Precio estimado, sin verificar');
   const precio = tengo ? h('span', { class: 'item-costo item-en-casa', text: 'En casa' })
     : cst ? h('span', { class: 'item-costo' }, pesos(cst.compra), cst.envase ? h('span', { class: 'item-costo-sub', text: 'esta semana' }) : h('span', { class: 'sr-only', text: ' a pagar' })) : null;
-  // Varias etiquetas del mismo casillero (nombre, cantidad, notas): los botones quedan fuera de ellas.
+  // Varias etiquetas del mismo casillero (cantidad, notas): los botones quedan fuera de ellas.
   const cid2 = `chk-${it.id}`;
+  const superM = app.state.prefs.modoSuper;
+  const nombre = superM ? h('label', { class: 'item-nombre', for: cid2, text: it.nombre })
+    : h('button', {
+      type: 'button', class: 'item-nombre item-ficha', 'data-fk': `ficha-${it.id}`, 'aria-haspopup': 'dialog',
+      'aria-label': `${it.nombre}: para qué es y más opciones`,
+      onclick: (e) => abrirFicha(app, it, e.currentTarget),
+    }, h('span', { text: it.nombre }), icon('right', 'icono-mini item-ficha-icono'));
+  const ref = resumenProducto(base);
   return h('li', { class: `item ${marcado ? 'marcado' : ''} ${tengo ? 'tengo' : ''} ${oculto ? 'oculto-pantalla' : ''}` }, h('div', {
     class: 'item-fila',
     // El espacio libre de la fila también marca (como cuando toda la fila era una etiqueta).
-    onclick: (e) => { if (e.target === e.currentTarget || e.target.classList.contains('item-textos')) e.currentTarget.querySelector('input').click(); },
+    onclick: (e) => { if (e.target === e.currentTarget || e.target.classList.contains('item-textos') || e.target.classList.contains('item-cabeza')) e.currentTarget.querySelector('input').click(); },
   },
     h('input', {
       type: 'checkbox', id: cid2, checked: marcado, 'data-fk': `item-${it.id}`,
+      'aria-label': it.nombre,
       // Lo que alcanza con la despensa se desmarca diciendo cuánto hay en realidad.
       onchange: (e) => { if (cubre) { e.target.checked = true; abrirDespensaItem(app, base, e.target); } else marcarItem(app, it, e.target.checked, e.target); },
     }),
     h('div', { class: 'item-textos' },
-      h('label', { class: 'item-cabeza', for: cid2 }, h('span', { class: 'item-nombre', text: it.nombre }), precio),
+      h('div', { class: 'item-cabeza' }, nombre, precio ? h('label', { for: cid2 }, precio) : null),
       h('div', { class: 'item-linea' },
         h('label', { class: 'item-cant', for: cid2, text: conParte ? cantConParte(it, k) : it.cant ?? it.texto }),
-        h('span', { class: 'item-botones no-imprimir' },
-          deDespensa ? h('button', {
-            type: 'button', class: 'item-tengo item-parte', 'aria-pressed': String(!!it.despensa), 'data-fk': `desp-${it.id}`,
-            'aria-label': it.despensa ? `Hay ${textoDespensa(base, it.despensa.hay)} de ${it.nombre.toLowerCase()} en la despensa: corregir` : `¿Cuánto hay de ${it.nombre.toLowerCase()} en casa?`,
-            title: 'Lo que hay en la despensa se descuenta esta semana y las siguientes',
-            onclick: (e) => abrirDespensaItem(app, base, e.currentTarget),
-          }, it.despensa ? 'Corregir' : '¿Hay en casa?') : null,
-          !deDespensa && it.fraccionable && !tengo ? h('button', {
-            type: 'button', class: 'item-tengo item-parte', 'aria-pressed': String(conParte), 'data-fk': `parte-${it.id}`,
-            'aria-label': conParte ? `Ya hay ${k} en casa de ${it.nombre.toLowerCase()}: cambiar` : `Ya tengo parte de ${it.nombre.toLowerCase()}`,
-            title: 'Ya hay algo en casa: se compra solo lo que falta',
-            onclick: (e) => abrirParte(app, it, e.currentTarget),
-          }, conParte ? `Tengo ${k}` : 'Tengo parte') : null,
-          cubre ? null : h('button', {
-            type: 'button', class: 'item-tengo', 'aria-pressed': String(tengo), 'data-fk': `tengo-${it.id}`,
-            'aria-label': `Ya tengo ${it.nombre.toLowerCase()} en casa`, title: 'Ya hay en casa: no se compra ni se suma a la caja',
-            onclick: (e) => marcarItem(app, it, !tengo, e.currentTarget, TENGO),
-          }, tengo ? icon('check', 'icono-mini') : null, 'Ya lo tengo'))),
+        cubre ? null : h('button', {
+          type: 'button', class: 'item-tengo no-imprimir', 'aria-pressed': String(tengo), 'data-fk': `tengo-${it.id}`,
+          'aria-label': `Ya tengo ${it.nombre.toLowerCase()} en casa`, title: 'Ya hay en casa: no se compra ni se suma a lo que se paga',
+          onclick: (e) => marcarItem(app, it, !tengo, e.currentTarget, TENGO),
+        }, tengo ? icon('check', 'icono-mini') : null, 'Ya lo tengo')),
       notas.length ? h('label', { class: 'item-notas', for: cid2, text: `${notas.join('. ')}.` }) : null,
       cambio ? h('span', { class: 'item-cambio', text: 'cantidad cambió' }) : null,
-      h('div', { class: 'item-pie' },
-        h('details', { class: 'item-producto-det item-usos no-imprimir' }, h('summary', { 'data-fk': `usos-${it.id}`, text: 'Para qué es' }),
-          h('p', { class: 'item-usos-txt', text: `${textoUsos(it.usos)}.` })),
-        productoRef(base, it.id)))));
+      // En papel no hay ficha: el producto concreto va en una línea.
+      ref ? h('p', { class: 'item-producto solo-imprimir', text: ref }) : null)));
+}
+
+// Ficha del artículo: cuánto y cuánto cuesta, para qué es, el producto concreto y lo que hay en casa.
+// Los botones de «en casa» reemplazan esta hoja por la suya (no se apilan) y el foco vuelve a la fila.
+function abrirFicha(app, it, opener) {
+  const sem = app.semanaElegida();
+  const base = it.item ?? it.id;
+  const tengo = sem.compras[it.id] === TENGO;
+  const k = sem.parte[it.id];
+  const conParte = !tengo && !esDeDespensa(base) && parteValida(it, k);
+  const p = PRODUCTOS[base];
+  const e = p ? enlaceProducto(p) : null;
+  abrirHoja((cuerpo) => {
+    cuerpo.append(...[
+      h('p', { class: 'ficha-cant' }, h('strong', { text: conParte ? cantConParte(it, k) : it.cant ?? it.texto }),
+        conParte ? h('span', { class: 'ficha-sub', text: ` (de ${it.cant}; ya hay ${k} en casa)` }) : null),
+      h('h3', { class: 'ficha-sub-titulo', text: 'Para qué es' }),
+      h('p', { class: 'item-usos-txt', text: `${textoUsos(it.usos)}.` }),
+      POLVOS_PROTEINA.has(base) ? h('p', { class: 'ayuda-texto', text: 'Está en la cena porque su proteína sale más barata que la del yogur, la leche o el queso.' }) : null,
+      p ? h('h3', { class: 'ficha-sub-titulo', text: 'Qué comprar' }) : null,
+      p ? h('p', { class: 'item-producto-resumen', text: resumenProducto(base) }) : null,
+      p?.detalle ? h('p', { class: 'item-producto-txt', text: `${mayus(p.detalle)}.` }) : null,
+      e ? h('p', {}, h('a', { class: 'item-producto-link', href: e.url, target: '_blank', rel: 'noopener noreferrer' },
+        e.texto, icon('externo', 'icono-mini'), h('span', { class: 'sr-only', text: ' (se abre en otra pestaña)' }))) : null,
+      esDeDespensa(base) ? h('div', { class: 'hoja-acciones' }, btn(it.despensa ? `Hay ${textoDespensa(base, it.despensa.hay)}: corregir` : '¿Cuánto hay en casa?', {
+        icon: 'list', attrs: { 'data-fk': `desp-${it.id}` }, onClick: () => abrirDespensaItem(app, base, opener),
+      })) : it.fraccionable && !tengo ? h('div', { class: 'hoja-acciones' }, btn(conParte ? `Hay ${k} en casa: cambiar` : 'Tengo una parte', {
+        icon: 'minus', attrs: { 'data-fk': `parte-${it.id}`, 'aria-pressed': String(conParte) }, onClick: () => abrirParte(app, it, opener),
+      })) : null].filter(Boolean));
+  }, { titulo: it.nombre, opener, clase: 'hoja-ficha' });
 }
 
 // «Tengo parte»: cuántos envases o unidades hay en casa (de 0 a n − 1); en caja cuenta solo lo que falta.
@@ -551,16 +588,10 @@ function resumenCosto(c, personas, compra = 0, ahorro = null) {
 }
 
 // Producto concreto (marca, presentación, tienda) donde importa: data/purchase.js, PRODUCTOS. Una línea
-// («ZOI 510 g · D1 · $17.950»); el detalle se abre al tocarla.
+// («ZOI 510 g · D1 · $17.950»); en la ficha del artículo, con su detalle y el enlace a la tienda.
 const mayus = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-function productoRef(id, fila = id) {
+function resumenProducto(id) {
   const p = PRODUCTOS[id];
   if (!p) return null;
-  const resumen = [[p.marca, p.pres].filter(Boolean).join(' '), p.tienda, p.precio].filter(Boolean).join(' · ');
-  const e = enlaceProducto(p);
-  return h('div', { class: 'item-producto' },
-    h('details', { class: 'item-producto-det' }, h('summary', { 'data-fk': `prod-${fila}`, text: resumen }),
-      h('p', { class: 'item-producto-txt', text: `${mayus(p.detalle)}.` })),
-    e ? h('a', { class: 'item-producto-link no-imprimir', href: e.url, target: '_blank', rel: 'noopener noreferrer' },
-      e.texto, icon('externo', 'icono-mini'), h('span', { class: 'sr-only', text: ' (se abre en otra pestaña)' })) : null);
+  return [[p.marca, p.pres].filter(Boolean).join(' '), p.tienda, p.precio].filter(Boolean).join(' · ');
 }

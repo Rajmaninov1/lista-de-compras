@@ -318,15 +318,17 @@ function render() {
   }
   nav.hidden = !!app.state.prefs.modoSuper && app.vista === 'lista';
   barra.hidden = nav.hidden; // solo el modo supermercado la cambia por su franja
-  renderBarra(barra);
-  medirBarra();
   renderNav(nav);
   clear(root);
+  // La vista puede dejar sus botones para la barra (la lista, en el teléfono): se arma antes que la barra.
+  app.barraAcciones = null;
   const sec = h('section', { id: `vista-${app.vista}`, class: `vista vista-${app.vista}` });
   if (app.vista === 'menu') renderMenu(app, sec);
   else if (app.vista === 'lista') renderLista(app, sec);
   else renderAjustes(app, sec);
   root.append(sec);
+  renderBarra(barra);
+  medirBarra();
   if (hojaAbierta()) refrescarHoja();
   restaurarFoco(fk, document);
 }
@@ -341,10 +343,20 @@ export function botonDeshacerGlobal(extraCls = '') {
 }
 app.botonDeshacerGlobal = botonDeshacerGlobal;
 
+// Barra de arriba. En el teléfono y la tableta dice en qué pestaña se está (la pestaña no repite su título)
+// y lleva los botones de la lista; en el escritorio, la navegación ya lo dice: queda el nombre de la app.
+const TITULO_VISTA = { menu: 'Menú', lista: 'Lista de compras', ajustes: 'Ajustes' };
 function renderBarra(barra) {
   clear(barra);
-  barra.append(h('span', { class: 'barra-titulo', text: 'Menú y lista de compras' }), botonDeshacerGlobal());
+  barra.append(
+    h('span', { class: 'barra-titulo' },
+      app.bienvenida ? h('span', { text: 'Menú y lista de compras' }) : [
+        h('span', { class: 'barra-titulo-app', text: 'Menú y lista de compras' }),
+        h('span', { class: 'barra-titulo-vista', 'aria-hidden': 'true', text: TITULO_VISTA[app.vista] })]),
+    h('span', { class: 'barra-acciones' }, app.barraAcciones, botonDeshacerGlobal()));
 }
+// Al cruzar el ancho del escritorio, los botones de la lista cambian de sitio.
+matchMedia('(min-width: 1024px)').addEventListener('change', () => { if (!app.bienvenida) render(); });
 
 // La franja de la lista se fija justo debajo de la barra, que crece si el título ocupa dos líneas.
 function medirBarra() {

@@ -240,7 +240,8 @@ function tarjetaDia(app, dia) {
   const valido = diaValido(day, dia, hogar);
   const nota = valorNotaDia(day, dia, hogar);
   const compatibles = almuerzosCompatibles(day, dia, hogar);
-  const enA = mostrar(nota).letra === 'A';
+  const { letra, numero } = mostrar(nota);
+  const enA = letra === 'A';
   const ahoraHora = dia === diaActual(app.now()) ? comidaDeLaHora(app, dia) : null;
   // «Ahora» solo si alguien come esa comida en casa.
   const ahora = ahoraHora && hogar.some((p) => enCasa(p, dia, ahoraHora)) ? ahoraHora : null;
@@ -251,9 +252,12 @@ function tarjetaDia(app, dia) {
     h('button', { type: 'button', class: 'btn btn-icono', 'aria-label': 'Día siguiente', title: 'Día siguiente', disabled: dia === 'dom', onclick: () => moverDia(app, 1), 'data-fk': 'dia-sig' }, icon('right')),
   ));
   card.append(h('div', { class: 'tarjeta-acciones' },
-    insignia(nota, { onClick: (e) => abrirDetalle(app, dia, e.currentTarget), fk: 'insignia-dia', label: `Nota del ${DIA_NOMBRE[dia].toLowerCase()}`, etiqueta: 'Día' }),
-    // «Optimizar» a secas: el día ya está en el título de la tarjeta. Con el día en A, «Optimizar» pasa a segundo plano y «Porciones» es la acción principal.
-    h('button', { type: 'button', class: `btn ${enA ? '' : 'btn-primario'}`, 'data-fk': 'optimizar', onclick: (e) => optimizar(app, dia, e.currentTarget) },
+    // En el teléfono la tarjeta no tiene fila de título (los días ya están arriba): la insignia dice el día.
+    insignia(nota, { onClick: (e) => abrirDetalle(app, dia, e.currentTarget), fk: 'insignia-dia', label: `Nota del ${DIA_NOMBRE[dia].toLowerCase()}`,
+      etiqueta: [h('span', { class: 'etiqueta-movil', text: DIA_NOMBRE[dia] }), h('span', { class: 'etiqueta-escritorio', text: 'Día' })] }),
+    // «Optimizar» a secas: el día ya está en el título de la tarjeta. Con el día en A pasa a segundo plano y
+    // «Porciones» es la acción principal; con 100 no se muestra (no hay nada que mejorar).
+    numero >= 100 ? null : h('button', { type: 'button', class: `btn ${enA ? '' : 'btn-primario'}`, 'data-fk': 'optimizar', onclick: (e) => optimizar(app, dia, e.currentTarget) },
       h('span', { class: 'btn-text' }, 'Optimizar')),
     btn('Porciones', { icon: 'list', cls: `btn-porciones ${enA ? 'btn-primario' : ''}`, onClick: () => abrirPorciones(app, dia), attrs: { 'data-fk': 'porciones-dia', 'aria-label': `Porciones del ${DIA_NOMBRE[dia].toLowerCase()}` } }),
     btn('Más acciones del día', { icon: 'menu', soloIcono: true, cls: 'btn-icono', onClick: (e) => abrirAcciones(app, dia, e.currentTarget), attrs: { 'data-fk': 'acciones-dia' } }),

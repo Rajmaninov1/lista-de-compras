@@ -395,7 +395,7 @@ let enBienvenida = false;
 // Personas del hogar y filas de ajustes, con el detalle en una hoja (móvil) o a la derecha (escritorio).
 // La usan Ajustes y la bienvenida. filas: ajustes de «Menú y comidas»; trasPersonas y final: lo que
 // va tras la lista de personas y al final del índice.
-export function vistaHogar(app, { filas = ['exclusiones', 'menu', 'guardadas', 'reparto'], trasPersonas = null, final = null, bienvenida = false } = {}) {
+export function vistaHogar(app, { filas = ['exclusiones', 'menu', 'guardadas', 'reparto', 'vista'], trasPersonas = null, final = null, bienvenida = false } = {}) {
   enBienvenida = bienvenida;
   refrescarAjustes = () => app.render();
   const personas = app.hogar();
@@ -453,7 +453,7 @@ export function vistaHogar(app, { filas = ['exclusiones', 'menu', 'guardadas', '
     ajusteElegido = null;
     if (escritorio) refrescarAjustes(); else abrir(opener);
   };
-  if (ajusteElegido && (!AJUSTES[ajusteElegido] || !(['info', 'vista', 'instalar'].includes(ajusteElegido) || filas.includes(ajusteElegido)))) ajusteElegido = null;
+  if (ajusteElegido && (!AJUSTES[ajusteElegido] || !(['info', 'instalar'].includes(ajusteElegido) || filas.includes(ajusteElegido)))) ajusteElegido = null;
   const indice = h('div', { class: 'ajustes-indice' },
     h('h2', { class: 'ajustes-sub', id: 'personas-titulo', text: 'Personas del hogar' }),
     listaPersonas(personas, escritorio && ajusteElegido ? -1 : iSel, { elegir, anadir, escritorio }),
@@ -461,7 +461,7 @@ export function vistaHogar(app, { filas = ['exclusiones', 'menu', 'guardadas', '
     h('h2', { class: 'ajustes-sub', id: 'menu-ajustes-titulo', text: 'Menú y comidas' }),
     h('ul', { class: 'personas-lista ajustes-lista', 'aria-labelledby': 'menu-ajustes-titulo' }, filas.map((id) => filaAjuste(app, id, escritorio))),
     h('h2', { class: 'ajustes-sub', id: 'mas-titulo', text: 'Más información' }),
-    h('ul', { class: 'personas-lista ajustes-lista', 'aria-labelledby': 'mas-titulo' }, bienvenida ? null : filaAjuste(app, 'vista', escritorio), bienvenida ? null : filaAjuste(app, 'instalar', escritorio), filaAjuste(app, 'info', escritorio),
+    h('ul', { class: 'personas-lista ajustes-lista', 'aria-labelledby': 'mas-titulo' }, bienvenida ? null : filaAjuste(app, 'instalar', escritorio), filaAjuste(app, 'info', escritorio),
       bienvenida ? null : h('li', {}, h('button', {
         type: 'button', class: 'persona-fila fila-ajuste', 'data-fk': 'fila-informe', 'aria-haspopup': 'dialog',
         onclick: (e) => abrirImprimirMenu(app, { opener: e.currentTarget, informe: true }),

@@ -1,6 +1,6 @@
 // Insignia de nota y hoja de detalle (§7A, §10). Las cifras de nutrientes van plegadas, por persona.
 
-import { h, sr } from './dom.js';
+import { h, sr, icon } from './dom.js';
 import { mostrar, notaDia, notaSemana, plantasSemana } from '../core/score.js';
 import { VARIEDAD } from '../data/nutrients.js';
 import { DIA_NOMBRE } from '../core/menu.js';
@@ -20,7 +20,7 @@ export function insignia(nota, { onClick, fk, label, pequena = false, etiqueta =
   const contenido = [
     h('span', { class: `insignia-letra nota-${letra}`, 'aria-hidden': 'true', text: letra }),
     pequena ? null : etiqueta
-      ? h('span', { class: 'insignia-texto', 'aria-hidden': 'true' }, h('span', { class: 'insignia-etiqueta', text: etiqueta }), num)
+      ? h('span', { class: 'insignia-texto', 'aria-hidden': 'true' }, h('span', { class: 'insignia-etiqueta' }, etiqueta), num)
       : num,
     sr(`${label ? `${label}: ` : ''}nota ${letra}, ${numero}`),
   ];
@@ -57,14 +57,15 @@ export function abrirDetalle(app, dia, opener) {
         : `Cuenta los 7 días: la media de las notas diarias, el omega-3 de pescado y la variedad de plantas (${plantas} distintas; meta: ${VARIEDAD.meta}). Por eso puede diferir de la nota del día.` }),
       h('div', { class: 'det-general' }, insignia(r.nota, { label: dia ? 'Día' : 'Semana', etiqueta: dia ? DIA_NOMBRE[dia] : 'Semana', semana: !dia }), h('div', {}, lineaListas(r.bajoDet, r.altoDet))),
       h('h3', { class: 'det-sub', text: 'Por persona' }),
-      h('ul', { class: 'det-personas' }, r.personas.map((p, i, todas) => h('li', { class: 'det-persona' },
+      dia ? null : h('p', { class: 'ayuda-texto det-sub-nota', text: 'Las cifras de cada persona son la media diaria de la semana.' }),
+      h('ul', { class: 'det-personas' }, r.personas.map((p, i) => h('li', { class: 'det-persona' },
         h('div', { class: 'det-persona-cab' }, insignia(p.nota, { pequena: true, label: p.nombre || `Persona ${i + 1}` }),
           h('span', { class: 'det-persona-nombre', text: p.nombre || `Persona ${i + 1}` })),
-        // Si nadie tiene nada por mejorar, ya lo dice la línea general: no se repite por persona.
-        todas.some((x) => x.bajoDet.length || x.altoDet.length) || r.bajoDet.length || r.altoDet.length ? lineaListas(p.bajoDet, p.altoDet) : null,
+        // Lo que tiene por mejorar, o «Nada por mejorar»: igual en la nota del día y en la de la semana.
+        lineaListas(p.bajoDet, p.altoDet),
         // Cifras para la nutricionista o un usuario avanzado, plegadas.
         h('details', { class: 'det-nutrientes' },
-          h('summary', { 'data-fk': `nutrientes-${i}`, text: dia ? 'Nutrientes en cifras' : 'Nutrientes en cifras (media diaria de la semana)' }),
+          h('summary', { 'data-fk': `nutrientes-${i}` }, h('span', { text: 'Nutrientes en cifras' }), icon('right', 'icono-mini det-nutrientes-flecha')),
           tablaNutrientes(informe[i].filas, { caption: `Nutrientes de ${p.nombre || `Persona ${i + 1}`}` }))))),
       h('p', { class: 'texto-info', text: TEXTO_INFO }),
       h('p', { class: 'texto-info', text: NOTA_INFORME }),
