@@ -101,11 +101,11 @@ function renderPanel(app) {
   const tarjetas = panel.resultado || [];
   const n = tarjetas.length;
   let rotulo;
-  if (panel.calculando && !panel.resultado) rotulo = 'Buscando mejoras…';
-  else if (panel.calculando) rotulo = 'Buscando mejoras…';
+  if (panel.calculando) rotulo = 'Buscando mejoras…';
   else rotulo = n === 0 ? 'Sin mejoras ahora' : n === 1 ? '1 mejora posible' : `${n} mejoras posibles`;
   // Sin mejoras no ocupa sitio: el panel aparece cuando hay algo que proponer.
-  if (!panel.calculando && panel.resultado && !n && !panel.abierto) return null;
+  // La primera búsqueda tampoco: si no encuentra nada, el panel no aparece y luego desaparece.
+  if (!n && !panel.abierto) return null;
   const cuerpoId = 'panel-mejoras-cuerpo';
   const cab = h('h2', { class: 'panel-cab' }, h('button', {
     type: 'button', class: 'panel-toggle', 'aria-expanded': String(panel.abierto), 'aria-controls': cuerpoId, 'data-fk': 'panel-toggle',
@@ -232,7 +232,7 @@ function tarjetaDia(app, dia) {
     h('button', { type: 'button', class: 'btn btn-icono', 'aria-label': 'Día siguiente', title: 'Día siguiente', disabled: dia === 'dom', onclick: () => moverDia(app, 1), 'data-fk': 'dia-sig' }, icon('right')),
   ));
   card.append(h('div', { class: 'tarjeta-acciones' },
-    insignia(nota, { onClick: (e) => abrirDetalle(app, dia, e.currentTarget), fk: 'insignia-dia', label: `Nota del ${DIA_NOMBRE[dia].toLowerCase()}` }),
+    insignia(nota, { onClick: (e) => abrirDetalle(app, dia, e.currentTarget), fk: 'insignia-dia', label: `Nota del ${DIA_NOMBRE[dia].toLowerCase()}`, etiqueta: 'Día' }),
     // «Optimizar» a secas: el día ya está en el título de la tarjeta. Con el día en A, «Optimizar» pasa a segundo plano y «Porciones» es la acción principal.
     h('button', { type: 'button', class: `btn ${enA ? '' : 'btn-primario'}`, 'data-fk': 'optimizar', onclick: (e) => optimizar(app, dia, e.currentTarget) },
       h('span', { class: 'btn-text' }, 'Optimizar')),

@@ -7,6 +7,7 @@
   --text: #1b1f1c;
   --muted: #5a625c;
   --border: #d4d9d3;
+  --control-border: #808a82; /* borde de campos y controles: 3:1 con el fondo */
   --primary: #1f7a4d;
   --primary-text: #ffffff;
   --focus: #0b5cad;
@@ -29,6 +30,7 @@
     --text: #e9ece8;
     --muted: #a9b2aa;
     --border: #3a413c;
+    --control-border: #737c75;
     --primary: #4cc38a;
     --primary-text: #0b1a12;
     --focus: #7cb7ff;
@@ -51,7 +53,7 @@ body {
   color: var(--text);
   padding-bottom: calc(var(--nav-h) + var(--safe-b) + 88px); /* espacio para el aviso sobre la navegación */
 }
-h1 { font-size: 1.35rem; margin: 0; line-height: 1.25; }
+h1 { font-size: 1.5rem; margin: 0; line-height: 1.25; }
 h2 { font-size: 1.15rem; margin: 0; }
 h3 { font-size: 1rem; margin: 0; }
 p { margin: 0.5rem 0; }
@@ -151,9 +153,9 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .dia-resumen { display: none; }
 .dia-cab { display: contents; }
 .dia-largo, .tira-cabecera, .tira-fijos { display: none; }
-.dia-hoy { font-size: 0.7rem; font-weight: 700; color: var(--primary); text-transform: lowercase; }
+.dia-hoy { font-size: 0.75rem; font-weight: 700; color: var(--primary); text-transform: lowercase; }
 .menu-titulo { display: flex; flex-direction: column; line-height: 1.15; }
-.menu-titulo-kicker { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.menu-titulo-kicker { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
 .menu-titulo-rango { font-size: 1.5rem; }
 
 .tarjeta-dia {
@@ -177,24 +179,23 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .fila-titulo { font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%; }
 .fila-titulo-texto { display: inline-flex; align-items: center; gap: 0.35rem; }
 /* Que se note que la comida se puede cambiar: «✎ Cambiar» a la derecha del título. */
-.fila-editar { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.8rem; font-weight: 600; color: var(--primary); }
+.fila-editar { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.85rem; font-weight: 600; color: var(--primary); }
 .fila-editar .icon { width: 0.95rem; height: 0.95rem; }
-.fila-comida:hover .fila-editar { text-decoration: underline; }
 /* La comida que toca a esta hora (solo hoy). */
-.etiqueta-ahora { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--primary-text); background: var(--primary); border-radius: 999px; padding: 0.1rem 0.45rem; }
+.etiqueta-ahora { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--primary-text); background: var(--primary); border-radius: 999px; padding: 0.1rem 0.45rem; }
 .fila-comida.es-ahora, .bloque-comida.es-ahora { box-shadow: inset 0 0 0 2px var(--primary); scroll-margin-top: calc(var(--barra-h, 56px) + 0.75rem); }
 .bloque-comida.es-ahora .fila-comida { box-shadow: none; }
 .dia-resumen-linea.es-ahora { margin: -0.15rem -0.3rem; padding: 0.15rem 0.3rem; border-radius: 6px; background: color-mix(in srgb, var(--primary) 12%, transparent); box-shadow: inset 2px 0 0 var(--primary); }
 .para-manana { margin-top: 0.5rem; padding: 0.6rem 0.75rem; border-radius: 8px; border: 1px dashed var(--border); }
-.para-manana-titulo { font-size: 0.9rem; margin: 0 0 0.25rem; }
-.para-manana ul { margin: 0; padding-left: 1.1rem; font-size: 0.9rem; }
+.para-manana-titulo { font-size: 0.85rem; margin: 0 0 0.25rem; }
+.para-manana ul { margin: 0; padding-left: 1.1rem; font-size: 0.85rem; }
 .para-manana li + li { margin-top: 0.15rem; }
-.fila-partes { display: grid; grid-template-columns: 6.4rem minmax(0, 1fr); column-gap: 0.75rem; row-gap: 0.2rem; width: 100%; font-size: 0.9rem; line-height: 1.35; }
+.fila-partes { display: grid; grid-template-columns: 6.4rem minmax(0, 1fr); column-gap: 0.75rem; row-gap: 0.2rem; width: 100%; font-size: 0.85rem; line-height: 1.35; }
 .fila-parte { display: contents; }
-.fila-etiqueta { color: var(--muted); font-size: 0.8rem; padding-top: 0.08rem; }
+.fila-etiqueta { color: var(--muted); font-size: 0.85rem; padding-top: 0.08rem; }
 .fila-valor { color: var(--text); overflow-wrap: anywhere; }
 .fila-parte.principal .fila-valor { font-weight: 700; }
-.fila-iguales { color: var(--muted); font-size: 0.8rem; margin-top: 0.15rem; }
+.fila-iguales { color: var(--muted); font-size: 0.85rem; margin-top: 0.15rem; }
 .bloque-comida { margin-top: 0.5rem; border-radius: 8px; background: var(--surface-2); }
 .bloque-comida .fila-comida { margin-top: 0; background: transparent; }
 .bloque-comida .compatibles { padding: 0 0.75rem 0.6rem; margin: -0.2rem 0 0; font-size: 0.85rem; }
@@ -202,12 +203,12 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .energia-dia { display: none; }
 @media (min-width: 1024px) {
   .energia-dia { display: block; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--border); }
-  .energia-titulo { font-size: 0.95rem; margin-bottom: 0.35rem; }
-  .energia-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; font-size: 0.9rem; }
+  .energia-titulo { font-size: 1rem; margin-bottom: 0.35rem; }
+  .energia-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; font-size: 0.85rem; }
   .energia-fila { display: flex; justify-content: space-between; gap: 0.75rem; }
   .energia-nombre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .energia-kcal { font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .energia-meta { color: var(--muted); font-size: 0.8rem; }
+  .energia-meta { color: var(--muted); font-size: 0.85rem; }
   .energia-porciones { margin-top: 0.4rem; font-size: 0.85rem; }
 }
 .tarjeta-acciones { flex-wrap: nowrap; }
@@ -378,7 +379,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
   .porciones-filtros { grid-template-columns: auto minmax(0, 28rem) 1fr; column-gap: 1.5rem; grid-template-areas: "unidad comidas compartir"; }
   .porciones-filtros .porciones-compartir { justify-self: end; }
 }
-.porciones-comidas .segmento { min-height: 2.75rem; padding: 0.4rem 0.25rem; font-size: 0.95rem; }
+.porciones-comidas .segmento { min-height: 2.75rem; padding: 0.4rem 0.25rem; font-size: 1rem; }
 /* Cabecera: «Medidas de cocina | Gramos» y compartir (solo icono) en una línea, en celular y escritorio. */
 .segmentado.porciones-unidad { display: grid; grid-template-columns: 1fr 1fr; min-width: 0; align-self: stretch; }
 .porciones-unidad .segmento { padding-inline: 0.5rem; }
@@ -386,12 +387,11 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 /* Dos controles distintos en la cabecera: «Medidas | Gramos» es un interruptor (píldora gris, la opción
    elegida en blanco) y las comidas son pestañas (subrayado verde). */
 .porciones-filtros .segmentado.porciones-unidad { border: 0; border-radius: 999px; padding: 3px; gap: 2px; background: var(--surface-2); align-self: center; }
-.porciones-filtros .porciones-unidad .segmento { padding-inline: 0.9rem; min-height: 2.25rem; border: 0; border-radius: 999px; font-size: 0.9rem; color: var(--muted); }
+.porciones-filtros .porciones-unidad .segmento { padding-inline: 0.9rem; min-height: 2.25rem; border: 0; border-radius: 999px; font-size: 0.85rem; color: var(--muted); }
 .porciones-filtros .porciones-unidad .segmento[aria-pressed="true"] { background: var(--surface); color: var(--text); font-weight: 700; box-shadow: 0 1px 3px rgb(0 0 0 / 18%); }
 .porciones-filtros .segmentado.porciones-comidas { border: 0; border-radius: 0; background: none; overflow: visible; border-bottom: 1px solid var(--border); }
 .porciones-filtros .porciones-comidas .segmento { border: 0; border-bottom: 3px solid transparent; border-radius: 0; margin-bottom: -1px; color: var(--muted); font-weight: 600; }
 .porciones-filtros .porciones-comidas .segmento[aria-pressed="true"] { background: none; color: var(--primary); border-bottom-color: var(--primary); font-weight: 700; }
-.porciones-filtros .porciones-comidas .segmento:hover { color: var(--text); }
 @media (min-width: 700px) {
   .porciones-filtros .porciones-comidas { align-self: end; }
   .porciones-filtros { padding-bottom: 0; }
@@ -400,15 +400,15 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .porciones-compartir { flex: none; }
 @media (max-width: 420px) { .porciones-unidad .solo-ancho { display: none; } }
 .porciones-contenido { --zebra: color-mix(in srgb, var(--surface-2) 60%, var(--surface)); }
-.porciones-cambios { list-style: none; margin: 0.75rem 0 0; padding: 0.6rem 0.8rem; border-radius: 8px; background: var(--surface-2); font-size: 0.95rem; }
+.porciones-cambios { list-style: none; margin: 0.75rem 0 0; padding: 0.6rem 0.8rem; border-radius: 8px; background: var(--surface-2); font-size: 1rem; }
 .porciones-cambios li + li { margin-top: 0.3rem; }
 .cambio-flecha { color: var(--primary); font-weight: 700; }
 .porc-persona { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
-.porc-fila { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.7rem 0.9rem; font-size: 1.05rem; }
+.porc-fila { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.7rem 0.9rem; font-size: 1rem; }
 .porc-fila:nth-child(even) { background: var(--zebra); }
 .porc-alimento { min-width: 0; }
 .porc-cant { flex: none; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
-.porc-cant .cant-peso { display: block; font-size: 0.8rem; font-weight: 400; color: var(--muted); }
+.porc-cant .cant-peso { display: block; font-size: 0.85rem; font-weight: 400; color: var(--muted); }
 .porc-energia, .porc-total { border-top: 2px solid var(--border); }
 .porc-energia .porc-alimento, .porc-fuera .porc-cant { color: var(--muted); }
 .porc-fuera .porc-cant { font-weight: 400; font-style: italic; }
@@ -428,6 +428,15 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .progreso progress { flex: 1; height: 8px; accent-color: var(--primary); }
 .interruptor { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; cursor: pointer; }
 .interruptor input { flex: none; width: 1.25rem; height: 1.25rem; accent-color: var(--primary); }
+/* Las casillas con role="switch" se ven como los interruptores de Ajustes (.switch-marca): un solo control
+   para encender o apagar algo. El botón blanco es un degradado radial, sin pseudo-elementos en el input. */
+.interruptor input[role="switch"] {
+  appearance: none; width: 2.6rem; height: 1.5rem; border-radius: 999px; cursor: pointer;
+  background: radial-gradient(circle closest-side, var(--surface) 92%, transparent) no-repeat 0.2rem 50% / 1.1rem 1.1rem, var(--control-border);
+  transition: background-position 0.15s, background-color 0.15s;
+}
+.interruptor input[role="switch"]:checked { background-color: var(--primary); background-position: calc(100% - 0.2rem) 50%; }
+@media (prefers-reduced-motion: reduce) { .interruptor input[role="switch"] { transition: none; } }
 .lista-semana { color: var(--muted); margin-top: 0; }
 .lista-botones { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0 0.75rem; }
 .aviso-pendientes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; background: var(--warn-bg); color: var(--warn-text); padding: 0.4rem 0.6rem; border-radius: 8px; }
@@ -475,7 +484,7 @@ body.modo-super .item-fila input { width: 2rem; height: 2rem; }
 .personas { list-style: none; padding: 0; margin: 0 0 0.75rem; display: flex; flex-direction: column; gap: 0.75rem; }
 .persona { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; }
 .persona-cab { display: flex; gap: 0.5rem; align-items: center; }
-.nombre-input, .kcal-input, .campo { min-height: 44px; padding: 0.4rem 0.6rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.nombre-input, .kcal-input, .campo { min-height: 44px; padding: 0.4rem 0.6rem; border: 1px solid var(--control-border); border-radius: 8px; background: var(--surface); }
 .nombre-input { flex: 1; min-width: 0; font-weight: 600; }
 .kcal-input { width: 6.5rem; min-width: 0; padding-inline: 0.25rem; text-align: center; }
 .segmentado { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; align-self: flex-start; background: var(--surface); }
@@ -494,7 +503,7 @@ body.modo-super .item-fila input { width: 2rem; height: 2rem; }
 .kcal-control { display: flex; align-items: center; gap: 0.5rem; }
 .atajos { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .chip-calculada { display: inline-flex; align-items: center; gap: 0.35rem; }
-.chip-etiqueta { font-size: 0.72rem; font-weight: 600; opacity: 0.85; }
+.chip-etiqueta { font-size: 0.75rem; font-weight: 600; opacity: 0.85; }
 .nota-creatina { margin-top: -0.35rem; }
 /* Duplicar y quitar: al final de la ficha, con su nombre (no iconos junto al nombre). */
 .persona-acciones { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--border); }
@@ -512,14 +521,14 @@ section > .ajustes-sub:first-child { margin: 0; }
 .vista-bienvenida > h1 { margin-bottom: 0.5rem; }
 .bienvenida-somos { margin: 1.25rem 0 1.5rem; }
 .bienvenida-somos-titulo { font-weight: 700; margin: 0 0 0.5rem; }
-.bienvenida-somos .chip-numero { min-width: 3rem; min-height: 2.75rem; justify-content: center; font-size: 1.05rem; }
+.bienvenida-somos .chip-numero { min-width: 3rem; min-height: 2.75rem; justify-content: center; font-size: 1rem; }
 .bienvenida-importar { margin-top: 1.75rem; }
 /* «Ver el menú» fijo abajo, con el resumen del hogar. */
 .bienvenida-pie {
   position: sticky; bottom: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
   margin: 1.5rem -0.75rem 0; padding: 0.75rem 0.75rem calc(0.75rem + var(--safe-b)); background: var(--surface); border-top: 1px solid var(--border);
 }
-.bienvenida-pie-resumen { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 0.9rem; color: var(--muted); line-height: 1.3; }
+.bienvenida-pie-resumen { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 0.85rem; color: var(--muted); line-height: 1.3; }
 .bienvenida-pie-resumen strong { display: block; font-size: 1rem; color: var(--text); }
 .bienvenida-pie .btn { flex: none; width: auto; margin: 0; padding: 0 1.25rem; flex-direction: row-reverse; gap: 0.4rem; }
 @media (min-width: 700px) {
@@ -549,6 +558,10 @@ body.modo-super .avisos { bottom: calc(var(--safe-b) + 8px); }
   .categoria-toggle[aria-expanded="true"]:hover, .panel-toggle[aria-expanded="true"]:hover { border-radius: var(--radius) var(--radius) 0 0; }
   .btn-primario:hover:not(:disabled) { background: var(--primary); filter: brightness(1.08); }
   .btn-aviso:hover:not(:disabled) { background: transparent; text-decoration: underline; }
+  .fila-comida:hover .fila-editar { text-decoration: underline; }
+  .porciones-filtros .porciones-comidas .segmento:hover { color: var(--text); }
+  .persona-fila:hover, .opcion-fila:hover { background: color-mix(in srgb, var(--primary) 6%, var(--surface)); }
+  .item-tengo:hover { background: var(--surface-2); }
 }
 
 /* ── Escritorio ───────────────────────────────────────────────────── */
@@ -622,6 +635,12 @@ body.modo-super .avisos { bottom: calc(var(--safe-b) + 8px); }
 .selector-semana { margin: 0.75rem 0 0.5rem; }
 .nota-proxima { margin: 0 0 0.5rem; }
 .nota-proxima summary, .plegable summary { cursor: pointer; padding: 0.75rem 0; }
+/* Todo lo que se despliega a lo ancho lleva la misma flecha a la derecha (como las secciones de la persona). */
+.nota-proxima > summary, .plegable > summary { list-style: none; display: flex; align-items: center; gap: 0.75rem; }
+.nota-proxima > summary::-webkit-details-marker, .plegable > summary::-webkit-details-marker { display: none; }
+.nota-proxima > summary::after, .plegable > summary::after { content: ''; flex: none; margin-left: auto; width: 0.55rem; height: 0.55rem; margin-right: 0.35rem; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-2px, -2px); transition: transform 0.15s; }
+.nota-proxima[open] > summary::after, .plegable[open] > summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
+@media (prefers-reduced-motion: reduce) { .nota-proxima > summary::after, .plegable > summary::after { transition: none; } }
 .nota-proxima p, .plegable p { margin: 0 0 0.5rem; }
 /* El título recibe el foco al cambiar de vista para los lectores de pantalla: sin recuadro */
 h1[tabindex="-1"]:focus, h1[tabindex="-1"]:focus-visible { outline: none; }
@@ -656,11 +675,11 @@ body.modo-super .progreso progress { display: none; }
 /* Perfil de la persona: edad, embarazo o lactancia y calculadora de kcal. */
 .campo-num { display: flex; flex-direction: column; gap: 0.25rem; }
 .campo-num-control { display: inline-flex; align-items: center; gap: 0.4rem; }
-.num-input { width: 5.5rem; min-height: 44px; padding: 0 0.6rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: inherit; font: inherit; font-variant-numeric: tabular-nums; }
+.num-input { width: 5.5rem; min-height: 44px; padding: 0 0.6rem; border: 1px solid var(--control-border); border-radius: 8px; background: var(--surface); color: inherit; font: inherit; font-variant-numeric: tabular-nums; }
 .campo-unidad, .nota-campo { color: var(--muted); font-size: 0.85rem; }
 .nota-campo { margin: 0; }
 .fila-edad { display: flex; flex-direction: column; gap: 0.25rem; }
-.select { min-height: 44px; padding: 0 0.5rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: inherit; font: inherit; max-width: 100%; }
+.select { min-height: 44px; padding: 0 0.5rem; border: 1px solid var(--control-border); border-radius: 8px; background: var(--surface); color: inherit; font: inherit; max-width: 100%; }
 .campo-estado, .campo-select { display: flex; flex-direction: column; gap: 0.25rem; }
 /* Secciones plegables de la persona (calculadora, comidas fuera): cabecera con resumen y flecha;
    al abrirse, el contenido va en un recuadro propio con más aire entre los campos. */
@@ -691,17 +710,16 @@ body.modo-super .progreso progress { display: none; }
 .dia-fuera.activo { background: var(--text, #1d1d1b); border-color: var(--text, #1d1d1b); color: var(--surface); font-weight: 600; }
 /* Etiqueta visible de la insignia: «Semana» (los 7 días) frente al nombre del día. */
 .insignia-texto { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.05; }
-.insignia-etiqueta { font-size: 0.7rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.insignia-etiqueta { font-size: 0.75rem; font-weight: 600; color: var(--muted); }
 .insignia-semana.insignia-boton { border-width: 2px; border-color: var(--primary); }
-.det-alcance { margin: 0 0 0.75rem; color: var(--muted); font-size: 0.9rem; }
+.det-alcance { margin: 0 0 0.75rem; color: var(--muted); font-size: 0.85rem; }
 /* Personas (Ajustes): lista resumida + detalle. */
 .personas-maestro { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.75rem; }
 .personas-lista { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
 .personas-lista li + li { border-top: 1px solid var(--border); }
 .persona-fila { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 60px; padding: 0.55rem 0.75rem; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.persona-fila:hover { background: color-mix(in srgb, var(--primary) 6%, var(--surface)); }
 .persona-fila:focus-visible { outline-offset: -3px; }
-.persona-fila[aria-current="true"] { background: color-mix(in srgb, var(--primary) 12%, var(--surface)); box-shadow: inset 4px 0 0 var(--primary); }
+.persona-fila[aria-current="true"] { background: color-mix(in srgb, var(--primary) 12%, var(--surface)); }
 .persona-fila > .icon { color: var(--muted); }
 .persona-avatar { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: 50%;
   background: color-mix(in srgb, var(--primary) 16%, var(--surface)); color: var(--primary); font-weight: 700; }
@@ -709,7 +727,7 @@ body.modo-super .progreso progress { display: none; }
 .persona-fila-nombre { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 700; overflow-wrap: anywhere; }
 .persona-revisar { display: inline-flex; color: var(--warn-text); }
 .persona-fila-meta, .persona-fila-extra { font-size: 0.85rem; color: var(--muted); }
-.persona-fila-extra { font-size: 0.8rem; }
+.persona-fila-extra { font-size: 0.85rem; }
 .persona-fila-nueva { color: var(--primary); }
 .persona-fila-nueva .persona-avatar { background: none; border: 2px dashed currentColor; }
 .persona-fila-nueva:disabled { color: var(--muted); cursor: not-allowed; }
@@ -723,7 +741,7 @@ body.modo-super .progreso progress { display: none; }
 .pasar-config-texto .texto-ayuda { margin: 0; }
 .pasar-config-botones { flex: 1 1 16rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
 .btn-grande { min-height: 48px; justify-content: center; font-weight: 700; }
-.codigo-exportar { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; word-break: break-all; }
+.codigo-exportar { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; word-break: break-all; }
 .pasos-exportar { margin: 0 0 0.75rem; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.3rem; }
 .exportar-acciones { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 /* Ajustes como índice: grupos de filas con su valor actual; el detalle en hoja (móvil) o a la derecha. */
@@ -738,14 +756,13 @@ body.modo-super .progreso progress { display: none; }
 .opciones-lista { list-style: none; margin: 0; padding: 0; align-self: stretch; display: flex; flex-direction: column; gap: 0.5rem; }
 .opcion-fila { display: flex; align-items: flex-start; gap: 0.75rem; width: 100%; min-height: 48px; padding: 0.7rem 0.8rem; border: 1px solid var(--border); border-radius: var(--radius);
   background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.opcion-fila:hover { background: color-mix(in srgb, var(--primary) 6%, var(--surface)); }
 .opcion-fila[aria-pressed="true"], .opcion-fila[aria-checked="true"] { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); background: color-mix(in srgb, var(--primary) 8%, var(--surface)); }
 .opcion-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
 .opcion-nombre { font-weight: 700; }
 .opcion-detalle { font-size: 0.85rem; color: var(--muted); }
 .marca-radio { flex: none; width: 1.2rem; height: 1.2rem; margin-top: 0.1rem; border: 2px solid var(--muted); border-radius: 50%; }
 [aria-pressed="true"] > .marca-radio { border-color: var(--primary); background: radial-gradient(circle, var(--primary) 0 45%, transparent 50%); }
-.switch-marca { flex: none; position: relative; width: 2.6rem; height: 1.5rem; margin-top: 0.05rem; border-radius: 999px; background: var(--border); transition: background 0.15s; }
+.switch-marca { flex: none; position: relative; width: 2.6rem; height: 1.5rem; margin-top: 0.05rem; border-radius: 999px; background: var(--control-border); transition: background 0.15s; }
 .switch-marca::after { content: ''; position: absolute; top: 0.2rem; left: 0.2rem; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 2px rgb(0 0 0 / 0.3); transition: transform 0.15s; }
 [aria-checked="true"] > .switch-marca { background: var(--primary); }
 [aria-checked="true"] > .switch-marca::after { transform: translateX(1.1rem); }
@@ -761,7 +778,7 @@ body.modo-super .progreso progress { display: none; }
 .rest-fila .btn { width: 100%; justify-content: center; }
 @media (prefers-reduced-motion: reduce) { .switch-marca, .switch-marca::after { transition: none; } }
 /* Cambios para quien no come algo (bajo la comida en el menú). */
-.fila-cambio { display: block; margin-top: 0.15rem; font-size: 0.8rem; color: var(--primary); }
+.fila-cambio { display: block; margin-top: 0.15rem; font-size: 0.85rem; color: var(--primary); }
 .fila-cambio::before { content: '↪ '; }
 .opcion-fila:disabled { cursor: not-allowed; opacity: 0.65; }
 
@@ -769,9 +786,9 @@ body.modo-super .progreso progress { display: none; }
 .costo-semana { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.9rem 1rem; margin-bottom: 0.75rem; }
 .costo-titulo { font-size: 1rem; margin: 0 0 0.6rem; }
 .costo-cifra { display: flex; flex-direction: column; margin: 0; }
-.costo-valor { font-size: 1.6rem; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; color: var(--primary); }
+.costo-valor { font-size: 1.5rem; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; color: var(--primary); }
 .costo-etiqueta { color: var(--muted); font-size: 0.85rem; }
-.costo-nota { color: var(--muted); font-size: 0.82rem; margin-top: 0.6rem; padding-top: 0.25rem; border-top: 1px solid var(--border); }
+.costo-nota { color: var(--muted); font-size: 0.85rem; margin-top: 0.6rem; padding-top: 0.25rem; border-top: 1px solid var(--border); }
 .costo-nota summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; color: var(--primary); font-weight: 600; }
 .costo-nota p { margin: 0.25rem 0 0; }
 .categoria-nombre { text-align: left; }
@@ -779,18 +796,21 @@ body.modo-super .progreso progress { display: none; }
 .categoria-costo { font-weight: 600; font-variant-numeric: tabular-nums; }
 .item-textos { flex: 1; gap: 0.1rem; }
 .item-cabeza { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; }
-.item-costo { flex: none; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.9rem; font-weight: 600; }
-.item .item-cant { color: var(--text); font-size: 0.95rem; }
-.item-notas { color: var(--muted); font-size: 0.82rem; line-height: 1.35; }
+.item-costo { flex: none; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.85rem; font-weight: 600; }
+.item .item-cant { color: var(--text); font-size: 1rem; }
+.item-notas { color: var(--muted); font-size: 0.85rem; line-height: 1.35; }
 .item.marcado .item-cant, .item.marcado .item-costo { color: var(--muted); }
 .item-costo { display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.2; }
-.item-costo-sub { font-size: 0.72rem; font-weight: 500; }
+.item-costo-sub { font-size: 0.75rem; font-weight: 500; }
 .item-en-casa { color: var(--primary); }
 .item.tengo .item-nombre { color: var(--muted); }
 /* Cantidad y «Ya lo tengo» en la misma línea; producto en una línea que se abre al tocarla. */
 .item-cabeza, .item-cant, .item-notas { cursor: pointer; }
-.item-linea { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
-.item-producto { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.75rem; font-size: 0.82rem; color: var(--muted); line-height: 1.4; }
+/* La cantidad no se parte para dejar sitio a los botones: si no caben juntos, los botones bajan a su línea. */
+.item-linea { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 0.5rem; }
+.item-linea .item-cant { flex: 1 0 auto; max-width: 100%; }
+.item-linea .item-botones { margin-left: auto; }
+.item-producto { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.75rem; font-size: 0.85rem; color: var(--muted); line-height: 1.4; }
 .item-producto-det { min-width: 0; }
 .item-producto-det summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; gap: 0.3rem; color: var(--text); }
 .item-producto-det summary::before { content: '›'; display: inline-block; color: var(--muted); transition: transform 0.15s; }
@@ -801,9 +821,8 @@ body.modo-super .progreso progress { display: none; }
    táctiles el área que se toca llega a 44 px de alto sin agrandar el botón. */
 .item-tengo {
   position: relative; flex: none; display: inline-flex; align-items: center; gap: 0.25rem; min-height: 32px; padding: 0.1rem 0.7rem;
-  border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font-size: 0.8rem; font-weight: 500; cursor: pointer;
+  border: 1px solid var(--control-border); border-radius: 999px; background: var(--surface); color: var(--text); font-size: 0.75rem; font-weight: 500; cursor: pointer;
 }
-.item-tengo:hover { background: var(--surface-2); }
 .item-tengo[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); font-weight: 600; background: color-mix(in srgb, var(--primary) 10%, var(--surface)); }
 @media (pointer: coarse) { .item-tengo::after { content: ''; position: absolute; inset: -6px 0; } }
 /* Navegación de la lista: agrupar por categoría o por tienda e índice de secciones. */
@@ -820,7 +839,7 @@ body.modo-super .progreso progress { display: none; }
 .categoria-cab { scroll-margin-top: 80px; }
 .categoria-nombre { display: inline-flex; align-items: center; gap: 0.35rem; }
 .categoria-ok { color: var(--primary); }
-.costo-come { margin: 0.35rem 0 0; font-size: 0.9rem; color: var(--text); }
+.costo-come { margin: 0.35rem 0 0; font-size: 0.85rem; color: var(--text); }
 .icono-mini { width: 0.95rem; height: 0.95rem; }
 @media (min-width: 900px) { .vista-lista { max-width: 48rem; margin-inline: auto; } }
 /* Pantalla ancha: dos columnas de secciones; costo, progreso e índice a todo el ancho. */
@@ -855,7 +874,7 @@ body.modo-super .progreso progress { display: none; }
   .lista-botones .btn-compacto .btn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .vista-lista .cabecera-semana { margin-top: 0.25rem; }
   .vista-lista .selector-semana { margin: 0.5rem 0 0.25rem; }
-  .vista-lista .lista-semana { margin-bottom: 0.5rem; font-size: 0.9rem; }
+  .vista-lista .lista-semana { margin-bottom: 0.5rem; font-size: 0.85rem; }
   /* El progreso queda como una línea fina en el borde de la franja: deja sitio a «Ir de compras». */
   body:not(.modo-super) .franja-lista { flex-wrap: nowrap; padding-bottom: 0.5rem; }
   body:not(.modo-super) .franja-lista .progreso { flex: 0 0 auto; min-width: 0; }
@@ -868,19 +887,18 @@ body.modo-super .progreso progress { display: none; }
 .costo-semana > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.5rem; min-height: 32px; }
 .costo-semana > summary::-webkit-details-marker { display: none; }
 .costo-semana .costo-titulo { margin: 0; font-weight: 700; flex: 1 1 100%; }
-.costo-linea { color: var(--muted); font-size: 0.9rem; }
+.costo-linea { color: var(--muted); font-size: 0.85rem; }
 .costo-valor-corto { color: var(--primary); font-size: 1.15rem; font-variant-numeric: tabular-nums; }
 .costo-ver { margin-left: auto; color: var(--primary); font-weight: 600; font-size: 0.85rem; }
 .costo-semana:not([open]) { padding-block: 0.55rem; }
-.costo-semana:not([open]) .costo-titulo { flex: 0 1 auto; font-size: 0.9rem; font-weight: 600; }
-.costo-semana:not([open]) .costo-titulo::after { content: ':'; }
+.costo-semana:not([open]) .costo-titulo { flex: 0 1 auto; font-size: 0.85rem; font-weight: 600; }
 .costo-semana[open] .costo-linea, .costo-semana[open] .costo-ver { display: none; }
 .costo-semana[open] > summary { margin-bottom: 0.6rem; }
 /* Compra dividida: primera (lun a mié) o segunda (jue a dom). */
 .selector-compra { display: flex; margin: 0 0 0.75rem; }
 .selector-compra .segmento { display: flex; flex-direction: column; align-items: center; line-height: 1.2; flex: 1; white-space: nowrap; }
 @media (min-width: 600px) { .selector-compra { max-width: 26rem; } }
-.segmento-sub { font-size: 0.78rem; font-weight: 400; opacity: 0.85; }
+.segmento-sub { font-size: 0.75rem; font-weight: 400; opacity: 0.85; }
 .lista-dividir { align-items: flex-start; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--border); }
 .lista-dividir input { margin-top: 0.15rem; }
 .compartir-grupo { border: 0; padding: 0; margin: 0 0 0.75rem; }
@@ -889,7 +907,7 @@ body.modo-super .progreso progress { display: none; }
 .compartir-grupo .segmento { flex: 1; }
 /* Botones de cada artículo: «Tengo parte» y «Ya lo tengo». */
 .item-botones { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 0.15rem; flex: none; }
-.item-pie { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 1rem; font-size: 0.82rem; color: var(--muted); line-height: 1.4; }
+.item-pie { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 1rem; font-size: 0.85rem; color: var(--muted); line-height: 1.4; }
 /* «Para qué es», el producto y su enlace son piezas sueltas de la misma línea: caben juntas en el teléfono y
    solo bajan de línea las que no caben. Un detalle abierto ocupa toda la línea. */
 .item-pie .item-producto { display: contents; }
@@ -906,7 +924,7 @@ body.modo-super .progreso progress { display: none; }
 .item-extra .btn-quitar { flex: none; min-height: 36px; min-width: 36px; color: var(--muted); }
 .extra-form { display: flex; gap: 0.5rem; padding: 0.5rem 0.75rem 0.75rem; }
 .extra-form .campo { flex: 1; min-width: 0; }
-.extra-ayuda { margin: -0.25rem 0.75rem 0.75rem; color: var(--muted); font-size: 0.82rem; }
+.extra-ayuda { margin: -0.25rem 0.75rem 0.75rem; color: var(--muted); font-size: 0.85rem; }
 .categoria-extras .items:empty { display: none; }
 /* Índice: las secciones terminadas, en verde y al final. */
 .indice-chip.completa { background: color-mix(in srgb, var(--primary) 10%, var(--surface)); font-weight: 600; }
@@ -916,7 +934,7 @@ body.modo-super .progreso progress { display: none; }
 body.sencillo .fila-partes { grid-template-columns: minmax(0, 1fr); row-gap: 0.15rem; }
 body.sencillo .fila-etiqueta { display: none; }
 .porc-bloque { margin: 0.25rem 0 1rem; }
-.porc-bloque-titulo { font-size: 1.05rem; margin: 0 0 0.15rem; }
+.porc-bloque-titulo { font-size: 1rem; margin: 0 0 0.15rem; }
 .porc-bloque-ayuda { color: var(--muted); font-size: 0.85rem; margin: 0 0 0.4rem; }
 .porc-servir { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
 /* «Para cocinar» usa la misma rejilla: en pantallas anchas ocupa dos columnas de «Para servir». */
@@ -927,10 +945,10 @@ body.sencillo .fila-etiqueta { display: none; }
 .porc-chips { gap: 0.4rem; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--hoja-pad, 0.75rem)) 0.6rem; padding: 0 var(--hoja-pad, 0.75rem); }
 .porc-chips::-webkit-scrollbar { display: none; }
 .porc-chip { flex: none; display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.5rem; padding: 0.2rem 0.75rem 0.2rem 0.3rem;
-  border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 0.9rem; cursor: pointer; white-space: nowrap; }
+  border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 0.85rem; cursor: pointer; white-space: nowrap; }
 .porc-chip:not(:has(.porc-avatares)) { padding-left: 0.75rem; }
 .porc-chip > span:last-child { max-width: 11rem; overflow: hidden; text-overflow: ellipsis; }
-.porc-chip .persona-avatar { width: 1.75rem; height: 1.75rem; font-size: 0.8rem; }
+.porc-chip .persona-avatar { width: 1.75rem; height: 1.75rem; font-size: 0.85rem; }
 .porc-chip[aria-current="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-text); font-weight: 700; }
 .porc-chip[aria-current="true"] .persona-avatar { border-color: var(--primary); }
 @media (max-width: 699px) { .porc-chips { display: flex; } }
@@ -951,17 +969,17 @@ body.sencillo .fila-etiqueta { display: none; }
   background: color-mix(in srgb, var(--primary) 9%, var(--surface)); border-bottom: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; }
 .porc-cocinar .porc-tarjeta-cab { background: var(--surface-2); }
 .porc-tarjeta-titulos { min-width: 0; }
-.porc-tarjeta .porc-tarjeta-nombre { margin: 0; font-size: 1.1rem; line-height: 1.25; }
+.porc-tarjeta .porc-tarjeta-nombre { margin: 0; font-size: 1.15rem; line-height: 1.25; }
 .porc-avatares { display: inline-flex; flex: none; }
-.porc-avatares .persona-avatar { width: 2rem; height: 2rem; font-size: 0.9rem; border: 2px solid var(--surface); }
+.porc-avatares .persona-avatar { width: 2rem; height: 2rem; font-size: 0.85rem; border: 2px solid var(--surface); }
 .porc-avatares .persona-avatar + .persona-avatar { margin-left: -0.55rem; }
 .porc-servir + .porciones-medidas-nota, .porc-carrusel + .porciones-medidas-nota, .porc-servir + .porciones-cambios, .porc-carrusel + .porciones-cambios { margin-top: 0.75rem; }
 /* Tarjetas compactas: menos alto por fila y el peso al lado de la cantidad, no debajo. */
-.porc-tarjeta-pie { margin: 0.35rem 0 0; color: var(--muted); font-size: 0.8rem; }
+.porc-tarjeta-pie { margin: 0.35rem 0 0; color: var(--muted); font-size: 0.85rem; }
 .cant-cocinar { color: var(--muted); font-style: italic; text-align: center; }
-.porc-tarjeta-tipo { margin: 0; color: var(--muted); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.porc-tarjeta-tipo { margin: 0; color: var(--muted); font-size: 0.85rem; font-weight: 600; }
 .porc-cocinar { background: color-mix(in srgb, var(--primary) 6%, var(--surface)); }
-.porc-tarjeta .porc-fila { padding: 0.28rem 0; font-size: 0.95rem; gap: 0.75rem; }
+.porc-tarjeta .porc-fila { padding: 0.28rem 0; font-size: 1rem; gap: 0.75rem; }
 .porc-tarjeta .porc-cant .cant-peso { display: inline; margin-left: 0.35rem; font-size: 0.75rem; }
 .porc-tarjeta .porc-energia .porc-cant .cant-peso { display: block; margin-left: 0; }
 .porc-tarjeta .alimento-detalle { font-size: 0.75rem; }
@@ -979,7 +997,7 @@ body.sencillo .fila-etiqueta { display: none; }
 }
 .porc-cant .cant-peso { white-space: nowrap; }
 .porc-tarjeta { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.5rem 0.75rem; background: var(--surface); }
-.porc-tarjeta-nombre { font-size: 0.95rem; margin: 0 0 0.25rem; }
+.porc-tarjeta-nombre { font-size: 1rem; margin: 0 0 0.25rem; }
 .porc-tarjeta.porc-fuera { opacity: 0.75; }
 .porc-bloque .porc-persona { margin: 0; }
 .porc-bloque .porc-cant { cursor: pointer; }
@@ -988,8 +1006,8 @@ body.sencillo .fila-etiqueta { display: none; }
 .porc-tarjeta .porc-fila + .porc-fila { border-top: 1px solid var(--border); }
 /* Gramos de cada medida: al tocar una cantidad (los lectores de pantalla los leen siempre). */
 .cant-gramos { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.mostrar-gramos .cant-gramos { position: static; width: auto; height: auto; clip: auto; display: block; color: var(--muted); font-size: 0.78rem; font-weight: 400; }
-.porciones-medidas-nota { color: var(--muted); font-size: 0.82rem; margin: 0.5rem 0 0; }
+.mostrar-gramos .cant-gramos { position: static; width: auto; height: auto; clip: auto; display: block; color: var(--muted); font-size: 0.75rem; font-weight: 400; }
+.porciones-medidas-nota { color: var(--muted); font-size: 0.85rem; margin: 0.5rem 0 0; }
 .plegable-kcal { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); margin: 0.5rem 0; }
 .plegable-kcal summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 0.75rem; }
 .plegable-kcal .plegable-titulo { font-weight: 600; }
@@ -1134,7 +1152,7 @@ body.sencillo .fila-etiqueta { display: none; }
 /* Lo que ya hay en casa: al final de cada sección, en una línea que se abre al tocarla. */
 .en-casa-grupo { border-top: 1px solid var(--border); }
 .en-casa-grupo:first-child { border-top: 0; }
-.en-casa > summary { display: flex; align-items: baseline; gap: 0.5rem; min-height: 44px; padding: 0.6rem 0.25rem; cursor: pointer; list-style: none; color: var(--muted); font-size: 0.88rem; }
+.en-casa > summary { display: flex; align-items: baseline; gap: 0.5rem; min-height: 44px; padding: 0.6rem 0.25rem; cursor: pointer; list-style: none; color: var(--muted); font-size: 0.85rem; }
 .en-casa > summary::-webkit-details-marker { display: none; }
 .en-casa > summary::before { content: '›'; flex: none; transition: transform 0.15s; }
 .en-casa[open] > summary::before { transform: rotate(90deg); }
@@ -1142,3 +1160,12 @@ body.sencillo .fila-etiqueta { display: none; }
 .en-casa-nombres { min-width: 0; }
 .en-casa > .items { margin: 0; padding: 0; }
 @media print { .en-casa > summary { display: none; } .en-casa-grupo { border-top: 0; } }
+
+/* Pantallas táctiles: 44 px de alto para lo que se toca (modern-web-guidance, form-factor-adaptation). Las
+   filas que se desplazan de lado recortan lo que sobresale, así que ahí crece el control; en el resto, el área
+   que se toca crece sin cambiar cómo se ve. */
+@media (pointer: coarse) {
+  .indice-chip, .porc-chip, .porciones-filtros .porciones-unidad .segmento, .lista-orden .segmento { min-height: 44px; }
+  .item-pie summary, .item-producto-link { position: relative; }
+  .item-pie summary::after, .item-producto-link::after { content: ''; position: absolute; inset: -6px 0; }
+}

@@ -283,7 +283,7 @@ function plegarKcal(p, ...partes) {
   if (verDetalles()) return partes;
   return h('details', { class: 'plegable plegable-kcal', open: kcalAbiertas.has(p.id), ontoggle: (e) => { if (e.currentTarget.open) kcalAbiertas.add(p.id); else kcalAbiertas.delete(p.id); } },
     h('summary', { 'data-fk': `kcal-plegable-${p.id}` }, h('span', { class: 'plegable-titulo', text: 'Calorías' }),
-      h('span', { class: 'plegable-resumen', text: `${num(p.kcal)} al día · ajustar` })),
+      h('span', { class: 'plegable-resumen', text: `${num(p.kcal)} al día` })),
     ...partes);
 }
 const kcalAbiertas = new Set();
@@ -332,7 +332,8 @@ function listaPersonas(personas, iSel, { elegir, anadir, escritorio }) {
       }, h('span', { class: 'persona-avatar', 'aria-hidden': 'true' }, icon('plus')),
       h('span', { class: 'persona-fila-texto' }, h('span', { class: 'persona-fila-nombre', text: 'Añadir persona' }),
         lleno ? h('span', { class: 'persona-fila-meta', text: `Máximo ${MAX_PERSONAS} personas` }) : null)))),
-    h('p', { class: 'personas-total', text: `Hogar: ${personas.length} ${personas.length === 1 ? 'persona' : 'personas'}${verDetalles() ? ` · ${num(total)} kcal al día` : ''}` }));
+    // El número de personas ya se ve en la lista; con detalles, la línea suma las calorías del hogar.
+    verDetalles() ? h('p', { class: 'personas-total', text: `Hogar: ${personas.length} ${personas.length === 1 ? 'persona' : 'personas'} · ${num(total)} kcal al día` }) : null);
 }
 
 let refrescarAjustes = () => {};

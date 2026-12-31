@@ -654,7 +654,9 @@ try {
 
   // Ajustes: lista de personas + hoja de detalle (añadir abre la nueva; ‹ › navega; duplicar; quitar cierra)
   const nFilas = await page.locator('.persona-fila:not(.persona-fila-nueva):not(.fila-ajuste)').count();
-  assert.match(await page.locator('.personas-total').textContent(), new RegExp(`^Hogar: ${nFilas} personas`));
+  assert.ok(nFilas >= 1);
+  // Con detalles, debajo va la cuenta de personas con las calorías del hogar (en la vista sencilla no se repite).
+  if (await page.locator('.personas-total').count()) assert.match(await page.locator('.personas-total').textContent(), new RegExp(`^Hogar: ${nFilas} personas · `));
   await page.locator('[data-fk="anadir"]').click();
   await dialogo(page).waitFor();
   assert.match(await page.locator('.hoja-titulo').textContent(), new RegExp(`· ${nFilas + 1} de ${nFilas + 1}$`));
@@ -836,7 +838,7 @@ try {
     await pb.getByRole('heading', { name: '¿Quiénes comen en casa?' }).waitFor();
     await pb.screenshot({ path: join(SHOTS, 'bienvenida-lista-390.png') });
     await pb.locator('[data-fk="b-somos-2"]').click();
-    await pb.locator('.personas-total', { hasText: 'Hogar: 2 personas' }).waitFor();
+    await pb.locator('.bienvenida-pie strong', { hasText: '2 personas' }).waitFor();
     assert.equal(await pb.locator('.bienvenida-pie strong').textContent(), '2 personas');
     await pb.locator('.persona-fila').nth(1).click();
     await dialogo(pb).getByRole('heading', { name: 'Persona 2 · 2 de 2' }).waitFor();
