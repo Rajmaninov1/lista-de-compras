@@ -4,6 +4,7 @@ import { EXCLUSIONES, EXCLUSION_NOMBRE, exclusiones as exclusionesHogar } from '
 import { h, icon, sr, btn, uid } from './dom.js';
 import { DIAS, DIA_NOMBRE, DIA_CORTO, COMIDAS, COMIDA_NOMBRE, MODO_NOMBRE } from '../core/menu.js';
 import { MAX_PERSONAS, parsearKcal, acotar, PESO_MIN, PESO_MAX, ESTATURA_MIN, ESTATURA_MAX, PROT_POR_KG, enCasa, comidasFuera, nuevoId } from '../core/household.js';
+import { verDetalles } from './detalle.js';
 import { kcalSugeridas, admiteObjetivo, ACTIVIDADES, ACTIVIDAD_NOMBRE, OBJETIVOS, OBJETIVO_NOMBRE } from '../core/calorias.js';
 import { KCAL_MIN, KCAL_MAX } from '../core/portions.js';
 import { diaValido } from '../core/compat.js';
@@ -168,7 +169,7 @@ export function tarjetaPersona(ctx, p, i, total) {
     h('div', { class: 'fila-edad' }, campoNumero('anios', 'Edad', 'años', ANIOS_MIN, ANIOS_MAX, { entero: true }),
       p.anios === null ? h('p', { class: 'nota-campo', text: `Sin edad: se usan las metas de ${EDAD_NOMBRE[p.edad]}.` }) : null),
     seccionEstado,
-    h('div', { class: 'kcal-fila' },
+    plegarKcal(p, h('div', { class: 'kcal-fila' },
       h('label', { for: kid, class: 'kcal-label', text: 'Calorías diarias' }),
       h('div', { class: 'kcal-control' },
         btn('Restar 50 kcal', { icon: 'minus', soloIcono: true, cls: 'btn-icono', onClick: () => paso(-50), attrs: { 'data-fk': `menos-${p.id}` } }),
@@ -185,7 +186,7 @@ export function tarjetaPersona(ctx, p, i, total) {
       h('p', { class: 'nota-campo', text: sugA
         ? (p.kcal === sugA ? 'Calculadas con su peso, estatura, edad y actividad.' : `Con su peso, estatura, edad y actividad le corresponden unas ${num(sugA)} kcal.`)
         : 'Cifras de referencia. Para una a su medida, abre «Calcular calorías y proteína».' })),
-    calc,
+    calc),
     seccionExcluye(p, i, actualizar),
     seccionFuera(p, i, actualizar),
     h('label', { class: 'interruptor' },
@@ -275,11 +276,21 @@ function seccionFuera(p, i, actualizar) {
 // ── Personas: lista resumida + detalle (como la vista Menú). En escritorio, la lista a la izquierda y la
 // tarjeta de la elegida a la derecha; en móvil, la tarjeta se abre en una hoja con «‹ 3 de 8 ›».
 let personaElegida = null;
+// Vista sencilla: las calorías y la calculadora, plegadas bajo «Calorías: 1.900 al día».
+function plegarKcal(p, ...partes) {
+  if (verDetalles()) return partes;
+  return h('details', { class: 'plegable plegable-kcal', open: kcalAbiertas.has(p.id), ontoggle: (e) => { if (e.currentTarget.open) kcalAbiertas.add(p.id); else kcalAbiertas.delete(p.id); } },
+    h('summary', { 'data-fk': `kcal-plegable-${p.id}` }, h('span', { class: 'plegable-titulo', text: 'Calorías' }),
+      h('span', { class: 'plegable-resumen', text: `${num(p.kcal)} al día · ajustar` })),
+    ...partes);
+}
+const kcalAbiertas = new Set();
 const ESCRITORIO = typeof matchMedia === 'function' ? matchMedia('(min-width: 900px)') : { matches: false, addEventListener() {} };
 let hojaPersonaAbierta = false;
 
 const ESTADO_CORTO = { embarazo1: 'Embarazo (1.er trim.)', embarazo2: 'Embarazo (2.º trim.)', embarazo3: 'Embarazo (3.er trim.)', lactancia: 'Lactancia' };
-const resumenPersona = (p) => [p.genero === 'M' ? 'Mujer' : 'Hombre', p.anios !== null ? `${p.anios} años` : null, `${num(p.kcal)} kcal`].filter(Boolean).join(' · ');
+// En la vista sencilla, sin las calorías (están en la tarjeta de la persona, en «Calorías»).
+const resumenPersona = (p) => [p.genero === 'M' ? 'Mujer' : 'Hombre', p.anios !== null ? `${p.anios} años` : null, verDetalles() ? `${num(p.kcal)} kcal` : null].filter(Boolean).join(' · ');
 // Días en rangos: «Lu–Vi», «Lu, Mi y Vi», «Sa–Do».
 export function textoDias(ds) {
   const idx = DIAS.map((d, j) => (ds.includes(d) ? j : -1)).filter((j) => j >= 0);
@@ -319,7 +330,7 @@ function listaPersonas(personas, iSel, { elegir, anadir, escritorio }) {
       }, h('span', { class: 'persona-avatar', 'aria-hidden': 'true' }, icon('plus')),
       h('span', { class: 'persona-fila-texto' }, h('span', { class: 'persona-fila-nombre', text: 'Añadir persona' }),
         lleno ? h('span', { class: 'persona-fila-meta', text: `Máximo ${MAX_PERSONAS} personas` }) : null)))),
-    h('p', { class: 'personas-total', text: `Hogar: ${personas.length} ${personas.length === 1 ? 'persona' : 'personas'} · ${num(total)} kcal al día` }));
+    h('p', { class: 'personas-total', text: `Hogar: ${personas.length} ${personas.length === 1 ? 'persona' : 'personas'}${verDetalles() ? ` · ${num(total)} kcal al día` : ''}` }));
 }
 
 let refrescarAjustes = () => {};
@@ -427,7 +438,7 @@ export function vistaHogar(app, { filas = ['exclusiones', 'menu', 'reparto'], tr
     ajusteElegido = null;
     if (escritorio) refrescarAjustes(); else abrir(opener);
   };
-  if (ajusteElegido && (!AJUSTES[ajusteElegido] || !(ajusteElegido === 'info' || filas.includes(ajusteElegido)))) ajusteElegido = null;
+  if (ajusteElegido && (!AJUSTES[ajusteElegido] || !(ajusteElegido === 'info' || ajusteElegido === 'vista' || filas.includes(ajusteElegido)))) ajusteElegido = null;
   const indice = h('div', { class: 'ajustes-indice' },
     h('h2', { class: 'ajustes-sub', id: 'personas-titulo', text: 'Personas del hogar' }),
     listaPersonas(personas, escritorio && ajusteElegido ? -1 : iSel, { elegir, anadir, escritorio }),
@@ -435,7 +446,7 @@ export function vistaHogar(app, { filas = ['exclusiones', 'menu', 'reparto'], tr
     h('h2', { class: 'ajustes-sub', id: 'menu-ajustes-titulo', text: 'Menú y comidas' }),
     h('ul', { class: 'personas-lista ajustes-lista', 'aria-labelledby': 'menu-ajustes-titulo' }, filas.map((id) => filaAjuste(app, id, escritorio))),
     h('h2', { class: 'ajustes-sub', id: 'mas-titulo', text: 'Más información' }),
-    h('ul', { class: 'personas-lista ajustes-lista', 'aria-labelledby': 'mas-titulo' }, filaAjuste(app, 'info', escritorio)),
+    h('ul', { class: 'personas-lista ajustes-lista', 'aria-labelledby': 'mas-titulo' }, bienvenida ? null : filaAjuste(app, 'vista', escritorio), filaAjuste(app, 'info', escritorio)),
     final);
   return (escritorio
     ? h('div', { class: 'ajustes-md' }, indice, h('div', { class: 'ajustes-detalle' }, ajusteElegido
@@ -465,6 +476,8 @@ const AJUSTES = {
   menu: { titulo: 'Menú inicial', icono: 'plate', panel: panelMenuInicial, valor: (st) => `${MODO_NOMBRE[st.config.menuInicial]} · ${MODO_CORTO[st.config.menuInicial]}` },
   reparto: { titulo: 'Reparto de las comidas', icono: 'pie', panel: panelReparto,
     valor: (st) => { const r = st.config.reparto ?? REPARTO_DEFECTO; return `${nombreReparto(r)} · ${pctTexto(r)} %`; } },
+  vista: { titulo: 'Cantidades y detalles', icono: 'list', panel: panelVista,
+    valor: (st) => (st.prefs.detalles ? 'Gramos exactos, calorías y notas' : 'Medidas de cocina · vista sencilla') },
   info: { titulo: 'Cómo se calcula', icono: 'info', panel: panelInfo, valor: () => 'Cantidades, reglas de salud y precios' },
 };
 
@@ -557,6 +570,17 @@ function panelExclusiones(app) {
       fk: `excluir-${e}`, nombre: EXCLUSION_NOMBRE[e], detalle: AYUDA_EXCLUSION[e], pulsada: actual.includes(e), interruptor: true, onClick: () => alternar(e),
     }))),
     actual.length ? h('p', { class: 'ayuda', text: 'Revisa las etiquetas del pan, la granola y los polvos: pueden llevar leche o huevo.' }) : null);
+}
+
+// Vista sencilla (medidas de cocina) o con detalles (gramos exactos, calorías, rótulos y notas técnicas).
+function panelVista(app) {
+  const det = !!app.state.prefs.detalles;
+  const elegir = (v) => { if (det !== v) app.commitPrefs('detalles', v); };
+  return h('div', { class: 'panel-ajuste panel-vista' },
+    h('p', { class: 'ayuda', text: 'Cómo se ven las cantidades en el menú, las porciones y la lista. Las cuentas son las mismas: solo cambia cómo se muestran.' }),
+    h('ul', { class: 'opciones-lista' },
+      opcionFila({ fk: 'vista-sencilla', nombre: 'Sencilla', detalle: 'Tazas, cucharadas y palmas; el menú como platos y la nota en palabras («Bien»). Toca una cantidad para ver los gramos.', pulsada: !det, onClick: () => elegir(false) }),
+      opcionFila({ fk: 'vista-detalles', nombre: 'Con detalles', detalle: 'Gramos exactos, calorías de cada persona y comida, la nota con número, los rótulos del menú y las notas técnicas de la lista.', pulsada: det, onClick: () => elegir(true) })));
 }
 
 function panelMenuInicial(app) {

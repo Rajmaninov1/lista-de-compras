@@ -4,6 +4,7 @@ import { setExclusiones } from './data/exclusiones.js';
 import { setHogarExclusiones } from './core/exclusiones.js';
 import { DIAS, setModoInicial, MENUS_ID } from './core/menu.js';
 import { setReparto } from './core/portions.js';
+import { aplicarDetalles } from './ui/detalle.js';
 import * as S from './core/state.js';
 import {
   cargarConfig, cargarPrefs, cargarSemana, escribirJSON, semanaNueva, semanaSiguiente, heredarFijadas, contarFijadas, K_OBSOLETAS, K_CONFIG, K_SEMANA, K_PREFS,
@@ -254,6 +255,7 @@ app.verificarSemana = verificarSemana;
 
 // ── Render ──────────────────────────────────────────────────────────────
 function render() {
+  aplicarDetalles(app.state.prefs.detalles);
   setModoInicial(app.state.config.menuInicial);
   setReparto(app.state.config.reparto);
   fijarContexto(app.state.config);

@@ -10,6 +10,15 @@ import { FOOD, gramos } from '../data/foods.js';
 import { enCasa } from './household.js';
 import { cambiosComida } from './persona-dia.js';
 import { EXCLUSION_NOMBRE } from '../data/exclusiones.js';
+import { medidaCasera, unidadesCasera } from './medidas.js';
+
+// Vista sencilla (Ajustes → «Cantidades y detalles»): las cantidades en medidas de cocina en vez de gramos.
+let medidasCasa = false;
+export function setMedidasCasa(v) { medidasCasa = !!v; }
+export const usaMedidasCasa = () => medidasCasa;
+// Medida de cocina de g gramos; lo que se cuenta por piezas (naranja, mango) va en unidades.
+const medidaDe = (food, g, crudo) => medidaCasera(food.id, g, { crudo })
+  ?? (food.gPorUnidad && g > 0 ? unidadesCasera({ u: Math.max(0.5, g / food.gPorUnidad) }) : null);
 
 const num = (x) => Math.round(x).toLocaleString('es-CO');
 
@@ -36,9 +45,24 @@ export function textoCrudo(food, g) {
   return `${Math.max(step, Math.round(gramosCrudos(food, g) / step) * step)} g`;
 }
 
+// Cantidad de una porción para mostrar: { texto, peso, gramos }. texto: lo principal (gramos, unidades o, en
+// la vista sencilla, la medida de cocina); peso: el peso aproximado de las unidades; gramos: el peso exacto
+// (en la vista sencilla, lo que se ve al tocar).
+export function cantidadMostrada(food, x, modo) {
+  const crudo = modo === 'crudo' && food.forma === 'cocido' && x.q.g !== undefined;
+  const exacto = crudo ? textoCrudo(food, x.g) : x.q.u !== undefined ? (pesoUnidades(food, x.q) ?? textoCantidad(food, x.q)) : textoCantidad(food, x.q);
+  if (medidasCasa) {
+    const t = x.q.u !== undefined ? unidadesCasera(x.q) : medidaDe(food, crudo ? gramosCrudos(food, x.g) : x.q.g, crudo);
+    if (t) return { texto: t, peso: null, gramos: exacto };
+  }
+  if (crudo) return { texto: textoCrudo(food, x.g), peso: null, gramos: null };
+  return { texto: textoCantidad(food, x.q), peso: pesoUnidades(food, x.q), gramos: null };
+}
+
 // Texto de la cantidad de una porción x ({ food, g, q }) en el modo 'crudo' | 'cocido'.
 export function cantidadPorcion(x, modo) {
   const food = FOOD[x.food];
+  if (medidasCasa) return cantidadMostrada(food, x, modo).texto;
   if (modo === 'crudo' && food.forma === 'cocido' && x.q.g !== undefined) return textoCrudo(food, x.g);
   const peso = pesoUnidades(food, x.q);
   return peso ? `${textoCantidad(food, x.q)} (${peso})` : textoCantidad(food, x.q);
@@ -49,6 +73,17 @@ export function cantidadPorcion(x, modo) {
 // o gramos/ml sumados. null si no hay porciones.
 export function cantidadTotal(food, xs, modo) {
   if (!xs.length) return null;
+  if (medidasCasa) {
+    if (xs.every((x) => x.q.u !== undefined)) {
+      const porTam = new Map();
+      for (const x of xs) porTam.set(x.q.tam ?? '', (porTam.get(x.q.tam ?? '') ?? 0) + x.q.u);
+      return [...porTam].map(([tam, u]) => unidadesCasera({ u, tam: tam || undefined })).join(' + ');
+    }
+    const crudo = modo === 'crudo' && food.forma === 'cocido';
+    const g = xs.reduce((t, x) => t + (crudo ? gramosCrudos(food, x.g) : x.q.g ?? gramos(food, x.q)), 0);
+    const t = medidaDe(food, g, crudo);
+    if (t) return t;
+  }
   const unidad = food.forma === 'liquido' && food.id !== 'aceite' ? 'ml' : 'g';
   const redondear = (g, step) => Math.max(step, Math.round(g / step) * step);
   if (modo === 'crudo' && food.forma === 'cocido' && xs.every((x) => x.q.g !== undefined)) {

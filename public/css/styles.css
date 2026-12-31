@@ -931,6 +931,32 @@ body.modo-super .progreso progress { display: none; }
 .indice-chip.completa { background: color-mix(in srgb, var(--primary) 10%, var(--surface)); font-weight: 600; }
 .indice-chip.completa .indice-cuenta { color: inherit; }
 
+/* ── Vista sencilla (sin «Ver detalles»): menú como platos, nota en palabras, medidas de cocina ── */
+body.sencillo .fila-partes { grid-template-columns: minmax(0, 1fr); row-gap: 0.15rem; }
+body.sencillo .fila-etiqueta { display: none; }
+.insignia-palabra { font-size: 1rem; }
+.porciones-vista { flex: none; }
+.porc-bloque { margin: 0.25rem 0 1rem; }
+.porc-bloque-titulo { font-size: 1.05rem; margin: 0 0 0.15rem; }
+.porc-bloque-ayuda { color: var(--muted); font-size: 0.85rem; margin: 0 0 0.4rem; }
+.porc-servir { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+.porc-tarjeta { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.5rem 0.75rem; background: var(--surface); }
+.porc-tarjeta-nombre { font-size: 0.95rem; margin: 0 0 0.25rem; }
+.porc-tarjeta.porc-fuera { opacity: 0.75; }
+.porc-bloque .porc-persona { margin: 0; }
+.porc-bloque .porc-cant { cursor: pointer; }
+.porc-tarjeta .porc-persona { border: 0; border-radius: 0; max-width: none; }
+.porc-tarjeta .porc-fila { padding: 0.35rem 0; font-size: 1rem; background: none; }
+.porc-tarjeta .porc-fila + .porc-fila { border-top: 1px solid var(--border); }
+/* Gramos de cada medida: al tocar una cantidad (los lectores de pantalla los leen siempre). */
+.cant-gramos { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.mostrar-gramos .cant-gramos { position: static; width: auto; height: auto; clip: auto; display: block; color: var(--muted); font-size: 0.78rem; font-weight: 400; }
+.porciones-medidas-nota { color: var(--muted); font-size: 0.82rem; margin: 0.5rem 0 0; }
+.plegable-kcal { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); margin: 0.5rem 0; }
+.plegable-kcal summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 0.75rem; }
+.plegable-kcal .plegable-titulo { font-weight: 600; }
+.plegable-kcal .plegable-resumen { color: var(--muted); }
+
 /* ── Impresión de la lista: una columna y una fila por artículo ───────
    ☐ Nombre ............ cantidad ............ precio, con las notas y el producto debajo en letra pequeña.
    Va al final del archivo para ganar a las reglas de pantalla con la misma especificidad. */

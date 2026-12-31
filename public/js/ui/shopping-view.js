@@ -11,9 +11,11 @@ import { mostrarAviso } from './toast.js';
 import { cabeceraSemana } from './semana-selector.js';
 import { costosLista, pesos } from '../core/costs.js';
 import { PRODUCTOS, ITEM, TENGO, tiendaDe, TIENDAS_ORDEN, enlaceProducto } from '../data/purchase.js';
+import { verDetalles } from './detalle.js';
 import { listaDeCompra, parteValida, cantConParte, textoUsos } from '../core/shopping.js';
 import { PRECIOS_INFO } from '../data/precios-info.js';
 
+const NOTA_TECNICA = /^(Se usan|Unos |Faltan|Sobran|~|\d+ unidad)/;
 const plegadas = new Set();
 // La tarjeta del costo: abierta en pantallas anchas; en el teléfono, cerrada hasta que se toca (y se recuerda).
 const ANCHO = matchMedia('(min-width: 600px)');
@@ -232,10 +234,11 @@ function filaItem(app, it, { compras, cambiados, parte, costos, ocultar }) {
   const base = it.item ?? it.id;
   const k = parte[it.id];
   const conParte = !tengo && parteValida(it, k);
-  const notas = [...(it.notas ?? [])];
+  // Vista sencilla: sin las notas técnicas (pesos usados, faltantes, precio sin verificar); quedan las prácticas.
+  const notas = (it.notas ?? []).filter((n) => verDetalles() || !NOTA_TECNICA.test(n));
   if (conParte) notas.unshift(`De ${it.cant}, ya hay ${k} en casa`);
   if (cst?.envase) notas.push(`El ${ITEM[base].pres.nombre} cuesta ~${pesos(cst.envase)}; arriba cuenta solo lo de esta semana`);
-  if (cst?.fuente === 'estimado') notas.push('Precio estimado, sin verificar');
+  if (cst?.fuente === 'estimado' && verDetalles()) notas.push('Precio estimado, sin verificar');
   const precio = tengo ? h('span', { class: 'item-costo item-en-casa', text: 'En casa' })
     : cst ? h('span', { class: 'item-costo' }, pesos(cst.compra), cst.envase ? h('span', { class: 'item-costo-sub', text: 'esta semana' }) : h('span', { class: 'sr-only', text: ' en caja' })) : null;
   // Varias etiquetas del mismo casillero (nombre, cantidad, notas): los botones quedan fuera de ellas.

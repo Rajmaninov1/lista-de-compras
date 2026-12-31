@@ -72,7 +72,8 @@ export function cargarConfig(store) {
 }
 
 // ── Preferencias ────────────────────────────────────────────────────────
-export const PREFS_DEF = { bienvenidaVista: false, ocultarComprados: false, modoSuper: false, listaPorTienda: false };
+// detalles: gramos exactos, calorías, rótulos y notas técnicas (sin él, la vista sencilla con medidas de cocina).
+export const PREFS_DEF = { bienvenidaVista: false, ocultarComprados: false, modoSuper: false, listaPorTienda: false, detalles: false };
 // Peso que muestra la tabla de porciones para lo que se cocina: crudo (como la lista) o cocido.
 export const PESOS_PORCIONES = ['crudo', 'cocido'];
 
@@ -80,6 +81,8 @@ export function validarPrefs(m) {
   const out = { version: VERSION, ...PREFS_DEF, pesoPorciones: 'crudo' };
   if (m && typeof m === 'object') {
     for (const k of Object.keys(PREFS_DEF)) out[k] = m[k] === true;
+    // Quien ya usaba la app antes de la vista sencilla sigue viendo los gramos y los detalles.
+    if (m.detalles === undefined && m.bienvenidaVista === true) out.detalles = true;
     if (PESOS_PORCIONES.includes(m.pesoPorciones)) out.pesoPorciones = m.pesoPorciones;
   }
   return out;

@@ -1,6 +1,7 @@
 // Bienvenida (§10): «¿Quiénes comen en casa?», con la misma lista de personas y filas que Ajustes. Lo que se
 // cambia aquí se guarda al momento (y se puede deshacer); «Ver el menú» solo cierra la bienvenida.
 
+import { verDetalles } from './detalle.js';
 import { h, btn } from './dom.js';
 import * as S from '../core/state.js';
 import { num } from '../core/shopping.js';
@@ -28,7 +29,7 @@ export function renderBienvenida(app, alTerminar) {
       'aria-label': `${k} ${k === 1 ? 'persona' : 'personas'}`,
       onclick: () => { if (k !== n) app.commit((st) => ajustarPersonas(st, k), `Hogar de ${k}`, { aviso: `Hogar de ${k} ${k === 1 ? 'persona' : 'personas'}` }); },
     }, String(k)))),
-    h('p', { class: 'texto-ayuda', text: 'Luego toca a cada persona para ajustar su nombre, edad, calorías y lo que no come.' }));
+    h('p', { class: 'texto-ayuda', text: verDetalles() ? 'Luego toca a cada persona para ajustar su nombre, edad, calorías y lo que no come.' : 'Luego toca a cada persona para poner su nombre, su edad y lo que no come.' }));
   const importar = h('section', { class: 'pasar-config bienvenida-importar', 'aria-labelledby': 'b-importar-titulo' },
     h('div', { class: 'pasar-config-texto' },
       h('h2', { class: 'pasar-config-titulo', id: 'b-importar-titulo', text: '¿Ya usas la app en otro teléfono o computador?' }),
@@ -40,7 +41,7 @@ export function renderBienvenida(app, alTerminar) {
       })));
   const pie = h('div', { class: 'bienvenida-pie' },
     h('p', { class: 'bienvenida-pie-resumen', 'aria-live': 'polite' },
-      h('strong', { text: `${n} ${n === 1 ? 'persona' : 'personas'}` }), h('span', { text: `${num(kcal)} kcal al día` })),
+      h('strong', { text: `${n} ${n === 1 ? 'persona' : 'personas'}` }), h('span', { text: verDetalles() ? `${num(kcal)} kcal al día` : 'El menú y la lista ya están listos' })),
     btn('Ver el menú', {
       cls: 'btn-primario btn-grande', icon: 'right', attrs: { 'data-fk': 'b-listo' },
       onClick: () => alTerminar(),

@@ -110,12 +110,36 @@ try {
   await page.getByRole('heading', { name: '¿Quiénes comen en casa?' }).waitFor();
   assert.ok(await page.locator('#nav').isHidden());
   await page.screenshot({ path: join(SHOTS, 'bienvenida-390.png') });
+  assert.ok(!(await page.locator('.vista-bienvenida').textContent()).includes('kcal'), 'la bienvenida no muestra calorías');
   await page.getByRole('button', { name: 'Ver el menú' }).click();
   await page.getByRole('heading', { name: 'Semana del 7 al 13 de dic.' }).waitFor();
   await page.reload();
   await page.getByRole('heading', { name: 'Semana del 7 al 13 de dic.' }).waitFor();
   assert.equal(await page.getByRole('heading', { name: '¿Quiénes comen en casa?' }).count(), 0);
   paso('bienvenida aparece solo la primera vez');
+
+  // Vista sencilla (la de la primera visita): menú sin rótulos, nota en palabras y porciones en medidas de cocina.
+  {
+    assert.equal(await page.locator('.tarjeta-dia .fila-etiqueta').filter({ visible: true }).count(), 0, 'sin rótulos');
+    assert.match(await page.locator('[data-fk="insignia-semana"]').textContent(), /Bien|Mejorable|Revisar/);
+    await page.getByRole('button', { name: /^Lu,/ }).click();
+    await page.locator('[data-fk="porciones-dia"]').click();
+    await dialogo(page).getByRole('heading', { name: 'Para servir' }).waitFor();
+    assert.ok(await dialogo(page).getByRole('heading', { name: 'Para cocinar' }).count());
+    assert.ok(await page.locator('.porc-bloque .porc-cant').filter({ hasText: /taza|cda|cdta|palma|unidad|tajada|puñado/ }).count() > 5, 'medidas de cocina');
+    const conGramos = await page.evaluate(() => [...document.querySelectorAll('.porc-bloque .porc-cant')].filter((e) => /\d (g|ml)$/.test(e.firstChild?.textContent ?? '')).map((e) => e.closest('li').textContent));
+    assert.equal(conGramos.length, 0, `sin gramos a la vista: ${conGramos.join(' | ')}`);
+    await page.locator('.porc-servir .porc-cant').first().click();
+    await page.locator('.porciones-contenido.mostrar-gramos').waitFor();
+    await page.screenshot({ path: join(SHOTS, 'porciones-sencilla-390.png') });
+    // «Ver gramos» pasa a la vista con detalles (y se recuerda): el resto de la prueba la usa.
+    await page.locator('[data-fk="porciones-vista"]').click();
+    await page.locator('[data-fk="peso-crudo"]').waitFor();
+    await page.keyboard.press('Escape');
+    await dialogo(page).waitFor({ state: 'detached' });
+    assert.match(await page.locator('[data-fk="insignia-semana"]').textContent(), /\d/);
+  }
+  paso('vista sencilla: menú sin rótulos, nota en palabras, «Para cocinar» y «Para servir» en medidas de cocina');
 
   // Tarjeta del día: «Cambiar» en cada comida, «Para mañana» con la víspera del martes, «Optimizar» secundario en A.
   await page.getByRole('button', { name: /^Lu,/ }).click();
@@ -694,7 +718,9 @@ try {
   await otro.page.getByRole('button', { name: /^Ma, martes/ }).click();
   assert.match(await otro.page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), new RegExp(`${esc(VERDURA_SEL)}.*${esc(FRUTA_SEL)}`));
   await otro.page.locator('[data-fk="nav-ajustes"]').click();
-  assert.match(await otro.page.locator('.persona-fila').first().textContent(), /1\.900 kcal/);
+  // Dispositivo nuevo, en la vista sencilla: la fila no muestra calorías; el hogar guardado sigue igual.
+  assert.ok(!(await otro.page.locator('.persona-fila').first().textContent()).includes('kcal'));
+  assert.equal(await otro.page.evaluate(() => JSON.parse(localStorage.getItem('lc:config')).personas[0].kcal), 1900);
   await otro.ctx.close();
   paso('exportar (código corto y mensaje) e importar solo el código: el menú fijado pasa a la semana del otro dispositivo; el hogar desmarcado no cambia');
 
