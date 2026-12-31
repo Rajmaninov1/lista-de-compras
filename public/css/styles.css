@@ -210,8 +210,6 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
   .energia-kcal { font-variant-numeric: tabular-nums; white-space: nowrap; }
   .energia-meta { color: var(--muted); font-size: 0.8rem; }
   .energia-porciones { margin-top: 0.4rem; font-size: 0.85rem; }
-  /* Aquí las porciones se abren desde «Energía del día»: el botón de la cabecera sobra. */
-  .tarjeta-acciones .btn-porciones { display: none; }
 }
 .tarjeta-acciones { flex-wrap: nowrap; }
 .tarjeta-acciones .btn-primario { flex: 1 1 auto; min-width: 0; }
@@ -371,35 +369,19 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
   margin: 0 calc(-1 * var(--hoja-pad, 0.75rem)) 0.75rem; padding: 0.5rem var(--hoja-pad, 0.75rem); background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
-.porciones-comidas { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.segmentado.porciones-comidas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-self: stretch; }
+@media (min-width: 700px) { .segmentado.porciones-comidas { max-width: 32rem; } }
 .porciones-comidas .segmento { min-height: 2.75rem; padding: 0.4rem 0.25rem; font-size: 0.95rem; }
-.porciones-personas { gap: 0.4rem; }
-@media (max-width: 699px) {
-  /* Móvil: las personas en una sola fila que se desliza; peso y compartir en la misma línea. */
-  .porciones-personas { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--hoja-pad, 0.75rem)); padding: 0 var(--hoja-pad, 0.75rem); }
-  .porciones-personas .chip { flex: none; }
-  .porciones-cab { flex-wrap: nowrap; }
-  .porciones-cab .porciones-peso { flex: 1 1 auto; }
-  .porciones-compartir .btn-text { display: none; }
-  .porciones-peso .solo-ancho { display: none; }
-  .porciones-compartir { flex: none; width: 2.75rem; padding: 0; justify-content: center; }
-}
-.porciones-personas .chip { min-height: 2.25rem; padding: 0.25rem 0.8rem; }
+/* Cabecera: «Medidas de cocina | Gramos» y compartir (solo icono) en una línea, en celular y escritorio. */
+.porciones-cab { flex-wrap: nowrap; }
+.segmentado.porciones-unidad { display: grid; grid-template-columns: 1fr 1fr; flex: 0 1 22rem; min-width: 0; }
+.porciones-unidad .segmento { padding-inline: 0.5rem; }
+.porciones-compartir { flex: none; }
+@media (max-width: 420px) { .porciones-unidad .solo-ancho { display: none; } }
 .porciones-contenido { --zebra: color-mix(in srgb, var(--surface-2) 60%, var(--surface)); }
-.porciones-contenido .tabla-porciones { font-size: 1rem; }
-.porciones-contenido .tabla-porciones th, .porciones-contenido .tabla-porciones td { padding: 0.55rem 0.7rem; }
-.porciones-contenido .tabla-porciones tbody tr:nth-child(even):not(.fila-seccion) > * { background: var(--zebra); }
-.porciones-contenido .tabla-porciones tbody tr:not(.fila-seccion):hover > * { background: color-mix(in srgb, var(--primary) 10%, var(--surface)); }
-.porciones-contenido .tabla-porciones .cant-peso, .porciones-contenido .persona-meta, .porciones-contenido .energia-macros { font-size: 0.8rem; }
-.porciones-contenido .persona-nombre { font-size: 1rem; }
-.porciones-contenido .fila-energia > * { border-top: 2px solid var(--border); }
-.tabla-porciones .col-todos { font-weight: 700; border-left: 2px solid var(--border); }
-.porciones-contenido .tabla-porciones tr > .col-todos, .porciones-contenido .tabla-porciones tbody tr:nth-child(even):not(.fila-seccion) > .col-todos { background: color-mix(in srgb, var(--primary) 7%, var(--surface)); }
 .porciones-cambios { list-style: none; margin: 0.75rem 0 0; padding: 0.6rem 0.8rem; border-radius: 8px; background: var(--surface-2); font-size: 0.95rem; }
 .porciones-cambios li + li { margin-top: 0.3rem; }
 .cambio-flecha { color: var(--primary); font-weight: 700; }
-.porciones-notas { margin-top: 1rem; }
-.porciones-notas summary { cursor: pointer; font-weight: 600; color: var(--muted); min-height: 2.75rem; display: flex; align-items: center; }
 .porc-persona { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
 .porc-fila { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.7rem 0.9rem; font-size: 1.05rem; }
 .porc-fila:nth-child(even) { background: var(--zebra); }
@@ -410,31 +392,6 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .porc-energia .porc-alimento, .porc-fuera .porc-cant { color: var(--muted); }
 .porc-fuera .porc-cant { font-weight: 400; font-style: italic; }
 .porc-vacio { padding: 1rem; border: 1px dashed var(--border); border-radius: 8px; color: var(--muted); }
-@media (min-width: 1024px) {
-  .porciones-personas { justify-content: flex-start; }
-  .porc-persona { max-width: 34rem; }
-}
-@media (max-width: 699px) {
-  .porciones-contenido .tabla-porciones.apilable, .porciones-contenido .apilable thead, .porciones-contenido .apilable tbody { display: block; min-width: 0; }
-  .porciones-contenido .apilable tr { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); }
-  .porciones-contenido .apilable thead th:first-child { display: none; }
-  .porciones-contenido .tabla-marco:has(.apilable), .porciones-contenido .tabla-scroll:has(.apilable) { overflow: visible; }
-  .porciones-contenido .apilable thead { position: sticky; top: calc(var(--filtros-h, 0px) - var(--hoja-pad, 0.75rem)); z-index: 2; background: var(--surface); box-shadow: 0 1px 0 var(--border); }
-  .porciones-contenido .apilable th, .porciones-contenido .apilable td { text-align: center; white-space: normal; }
-  .porciones-contenido .apilable tbody th[scope="row"], .porciones-contenido .apilable .fila-seccion th {
-    grid-column: 1 / -1; position: static; width: auto; min-width: 0; max-width: none; box-shadow: none;
-    text-align: left; border-bottom: 0; padding: 0.55rem 0.6rem 0.1rem; font-weight: 600;
-  }
-  .porciones-contenido .apilable .fila-seccion th { padding-bottom: 0.45rem; border-bottom: 1px solid var(--border); }
-  .porciones-contenido .apilable td.cant { min-width: 0; padding: 0.15rem 0.25rem 0.55rem; }
-  .porciones-contenido .apilable th.col-persona { min-width: 0; padding: 0.5rem 0.25rem; }
-  .porciones-contenido .apilable .persona-nombre { margin: 0 auto; max-width: none; }
-  .porciones-contenido .apilable .fila-energia > * { border-top: 0; }
-  .porciones-contenido .apilable .fila-energia th[scope="row"] { border-top: 2px solid var(--border); }
-  .porciones-contenido .tabla-porciones { font-size: 0.95rem; }
-  .porciones-contenido .tabla-porciones th, .porciones-contenido .tabla-porciones td { padding: 0.5rem 0.4rem; }
-  .porciones-comidas .segmento { font-size: 0.9rem; }
-}
 
 /* ── Lista ────────────────────────────────────────────────────────── */
 /* Tarjeta fija, separada 8px de la barra de arriba; ::before tapa la lista en ese hueco y ::after es la tarjeta. */
@@ -507,7 +464,6 @@ body.modo-super .item-fila input { width: 2rem; height: 2rem; }
 .segmento:focus-visible { outline-offset: -3px; }
 @media (max-width: 520px) {
   .segmentado { display: grid; grid-template-columns: 1fr 1fr; align-self: stretch; }
-  .porciones-peso { flex: 1 1 100%; }
   .segmentado-3 { grid-template-columns: repeat(3, 1fr); }
   .segmento { padding: 0.4rem 0.25rem; min-width: 0; overflow-wrap: break-word; }
 }
@@ -935,11 +891,14 @@ body.modo-super .progreso progress { display: none; }
 body.sencillo .fila-partes { grid-template-columns: minmax(0, 1fr); row-gap: 0.15rem; }
 body.sencillo .fila-etiqueta { display: none; }
 .insignia-palabra { font-size: 1rem; }
-.porciones-vista { flex: none; }
 .porc-bloque { margin: 0.25rem 0 1rem; }
 .porc-bloque-titulo { font-size: 1.05rem; margin: 0 0 0.15rem; }
 .porc-bloque-ayuda { color: var(--muted); font-size: 0.85rem; margin: 0 0 0.4rem; }
 .porc-servir { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+/* «Para cocinar» usa la misma rejilla: en pantallas anchas ocupa dos columnas de «Para servir». */
+.porc-cocinar-rejilla { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+@media (min-width: 700px) { .porc-cocinar-rejilla .porc-tarjeta { grid-column: span 2; } }
+.porc-cant .cant-peso { white-space: nowrap; }
 .porc-tarjeta { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.5rem 0.75rem; background: var(--surface); }
 .porc-tarjeta-nombre { font-size: 0.95rem; margin: 0 0 0.25rem; }
 .porc-tarjeta.porc-fuera { opacity: 0.75; }

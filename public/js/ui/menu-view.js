@@ -11,7 +11,7 @@ import { porcionesComida } from '../core/portions.js';
 import { cantidadMostrada, cantidadTotal, usaMedidasCasa } from '../core/portions-text.js';
 import { verDetalles } from './detalle.js';
 import { enCasa } from '../core/household.js';
-import { cambiosComida, diaDePersona } from '../core/persona-dia.js';
+import { cambiosComida } from '../core/persona-dia.js';
 import { partesComida, fijosSemana, rangoSemana } from '../core/menu-lectura.js';
 import { abrirCompartirMenu } from './menu-share-view.js';
 import { escalasEnvase } from '../core/envases.js';
@@ -233,10 +233,9 @@ function tarjetaDia(app, dia) {
   ));
   card.append(h('div', { class: 'tarjeta-acciones' },
     insignia(nota, { onClick: (e) => abrirDetalle(app, dia, e.currentTarget), fk: 'insignia-dia', label: `Nota del ${DIA_NOMBRE[dia].toLowerCase()}` }),
-    // En pantallas estrechas se lee «Optimizar» (el día ya está en el título de la tarjeta).
-    // Con el día en A, «Optimizar» pasa a segundo plano y «Porciones» es la acción principal.
+    // «Optimizar» a secas: el día ya está en el título de la tarjeta. Con el día en A, «Optimizar» pasa a segundo plano y «Porciones» es la acción principal.
     h('button', { type: 'button', class: `btn ${enA ? '' : 'btn-primario'}`, 'data-fk': 'optimizar', onclick: (e) => optimizar(app, dia, e.currentTarget) },
-      h('span', { class: 'btn-text' }, 'Optimizar', h('span', { class: 'solo-ancho' }, ' día'))),
+      h('span', { class: 'btn-text' }, 'Optimizar')),
     btn('Porciones', { icon: 'list', cls: `btn-porciones ${enA ? 'btn-primario' : ''}`, onClick: () => abrirPorciones(app, dia), attrs: { 'data-fk': 'porciones-dia', 'aria-label': `Porciones del ${DIA_NOMBRE[dia].toLowerCase()}` } }),
     btn('Más acciones del día', { icon: 'menu', soloIcono: true, cls: 'btn-icono', onClick: (e) => abrirAcciones(app, dia, e.currentTarget), attrs: { 'data-fk': 'acciones-dia' } }),
   ));
@@ -420,10 +419,9 @@ function optimizar(app, dia, opener) {
   }, { titulo: `Optimizar ${DIA_NOMBRE[dia].toLowerCase()}`, opener });
 }
 
-// Comida y persona que se ven en la hoja de porciones; duran mientras la app está abierta.
-const vistaPorciones = { comida: null, persona: 'todos' };
+// Comida que se ve en la hoja de porciones; dura mientras la app está abierta.
+const vistaPorciones = { comida: null };
 const PESTANAS = [...COMIDAS, 'total'];
-const nombrePestana = (c) => (c === 'total' ? 'Total del día' : COMIDA_NOMBRE[c]);
 // La comida que toca a esta hora (si se mira el día de hoy); otro día abre en el desayuno.
 function comidaDeLaHora(app, dia) {
   if (dia !== diaActual(app.now())) return 'desayuno';
@@ -431,177 +429,112 @@ function comidaDeLaHora(app, dia) {
   return hora < 10.5 ? 'desayuno' : hora < 16 ? 'almuerzo' : 'cena';
 }
 
+// Hoja de porciones, igual en medidas de cocina y en gramos: arriba cómo ver las cantidades y compartir;
+// debajo la comida; luego «Para cocinar» (todo junto, en crudo) y «Para servir» (una tarjeta por persona,
+// cocido). En gramos cada tarjeta suma su energía y hay una pestaña «Total» con el día de cada persona.
 function abrirPorciones(app, dia) {
   if (vistaPorciones.dia !== dia) { vistaPorciones.dia = dia; vistaPorciones.comida = comidaDeLaHora(app, dia); }
   abrirHoja((cuerpo) => {
     const day = app.dias()[dia];
     const hogar = app.hogar();
-    if (vistaPorciones.persona !== 'todos' && !hogar[vistaPorciones.persona]) vistaPorciones.persona = 'todos';
-    // Peso de los alimentos que se cocinan: en crudo (para preparar, como la lista de compras) o
-    // cocido (servido). Se recuerda en las preferencias.
-    const modo = app.state.prefs.pesoPorciones === 'cocido' ? 'cocido' : 'crudo';
-    // Vista sencilla: «Para cocinar» (todo junto, en crudo) y «Para servir» (el plato de cada persona), en
-    // medidas de cocina; los gramos, al tocar o con «Ver gramos».
-    const sencillo = !verDetalles();
-    if (sencillo && vistaPorciones.comida === 'total') vistaPorciones.comida = comidaDeLaHora(app, dia);
-    const cambiarVista = btn(sencillo ? 'Ver gramos' : 'Ver medidas de cocina', {
-      cls: 'porciones-vista', onClick: () => app.commitPrefs('detalles', sencillo),
-      attrs: { 'data-fk': 'porciones-vista', title: sencillo ? 'Gramos exactos y calorías (se recuerda en Ajustes)' : 'Tazas, cucharadas y palmas (se recuerda en Ajustes)' },
-    });
-    const opcion = (m, texto) => h('button', {
-      type: 'button', class: 'segmento', 'aria-pressed': String(modo === m), 'data-fk': `peso-${m}`,
-      onclick: () => { if (modo !== m) app.commitPrefs('pesoPorciones', m); },
+    const detalles = verDetalles();
+    if (!detalles && vistaPorciones.comida === 'total') vistaPorciones.comida = comidaDeLaHora(app, dia);
+    const vista = (v, texto) => h('button', {
+      type: 'button', class: 'segmento', 'aria-pressed': String(detalles === v), 'data-fk': `porciones-${v ? 'gramos' : 'medidas'}`,
+      onclick: () => { if (detalles !== v) app.commitPrefs('detalles', v); },
     }, texto);
     cuerpo.append(h('div', { class: 'porciones-cab' },
-      sencillo ? cambiarVista : h('div', { class: 'segmentado porciones-peso', role: 'group', 'aria-label': 'Peso de lo que se cocina' },
-        opcion('crudo', ['Crudo', h('span', { class: 'solo-ancho', text: ' (para preparar)' })]),
-        opcion('cocido', ['Cocido', h('span', { class: 'solo-ancho', text: ' (servido)' })])),
-      sencillo ? null : cambiarVista,
-      btn('Compartir', { icon: 'share', cls: 'porciones-compartir', onClick: () => abrirCompartirMenu(app, { dia }), attrs: { 'data-fk': 'porciones-compartir', 'aria-label': 'Compartir por WhatsApp', title: 'Compartir por WhatsApp' } })));
+      h('div', { class: 'segmentado porciones-unidad', role: 'group', 'aria-label': 'Cantidades en' },
+        vista(false, ['Medidas', h('span', { class: 'solo-ancho', text: ' de cocina' })]), vista(true, 'Gramos')),
+      btn('Compartir por WhatsApp', { icon: 'share', soloIcono: true, cls: 'btn-icono porciones-compartir', onClick: () => abrirCompartirMenu(app, { dia }), attrs: { 'data-fk': 'porciones-compartir', title: 'Compartir por WhatsApp' } })));
 
-    // Qué se ve: una comida (o el total del día) y todo el hogar o una persona. Se cambia sin cerrar la hoja.
-    const contenido = h('div', { class: 'porciones-contenido', 'aria-live': 'polite' });
-    const marcar = (grupo, b) => { for (const x of grupo.children) x.setAttribute('aria-pressed', String(x === b)); };
-    const pestanas = h('div', { class: 'porciones-comidas', role: 'group', 'aria-label': 'Comida' }, PESTANAS.filter((c) => !sencillo || c !== 'total').map((c) => h('button', {
+    const contenido = h('div', { class: `porciones-contenido ${detalles ? 'con-gramos' : 'con-medidas'}`, 'aria-live': 'polite' });
+    const pestanas = h('div', { class: 'segmentado porciones-comidas', role: 'group', 'aria-label': 'Comida' }, PESTANAS.filter((c) => detalles || c !== 'total').map((c) => h('button', {
       type: 'button', class: 'segmento', 'aria-pressed': String(vistaPorciones.comida === c), 'data-fk': `porc-comida-${c}`,
       'data-autofocus': vistaPorciones.comida === c ? '' : undefined,
-      onclick: (e) => { vistaPorciones.comida = c; marcar(pestanas, e.currentTarget); pintar(); },
+      onclick: (e) => {
+        vistaPorciones.comida = c;
+        for (const x of pestanas.children) x.setAttribute('aria-pressed', String(x === e.currentTarget));
+        pintar();
+      },
     }, c === 'total' ? 'Total' : COMIDA_NOMBRE[c])));
+    cuerpo.append(h('div', { class: 'porciones-filtros' }, pestanas), contenido);
+    // En medidas de cocina, tocar una cantidad muestra (o esconde) los gramos.
+    if (!detalles) contenido.addEventListener('click', (e) => { if (e.target.closest('.porc-cant')) contenido.classList.toggle('mostrar-gramos'); });
     const nombres = hogar.map((p, i) => p.nombre || `Persona ${i + 1}`);
-    const personas = hogar.length < 2 || sencillo ? null : h('div', { class: 'porciones-personas chips', role: 'group', 'aria-label': 'Ver porciones de' },
-      ['todos', ...hogar.keys()].map((k) => h('button', {
-        type: 'button', class: 'chip', 'aria-pressed': String(vistaPorciones.persona === k), 'data-fk': `porc-persona-${k}`,
-        onclick: (e) => { vistaPorciones.persona = k; marcar(personas, e.currentTarget); pintar(); },
-      }, k === 'todos' ? 'Todos' : nombres[k])));
-    const filtros = h('div', { class: 'porciones-filtros' }, pestanas, personas);
-    cuerpo.append(filtros, contenido);
-    // Alto de los filtros fijos: la fila de personas de la tabla se fija justo debajo.
-    const roFiltros = new ResizeObserver(() => {
-      if (!filtros.isConnected) { roFiltros.disconnect(); return; }
-      contenido.style.setProperty('--filtros-h', `${filtros.offsetHeight}px`);
-    });
-    roFiltros.observe(filtros);
 
-    let notas = null;
-    // Vista sencilla: tocar una cantidad muestra (o esconde) los gramos.
-    if (sencillo) contenido.addEventListener('click', (e) => { if (e.target.closest('.porc-cant')) contenido.classList.toggle('mostrar-gramos'); });
     const pintar = () => {
-      contenido.replaceChildren();
       const c = vistaPorciones.comida;
-      const k = vistaPorciones.persona;
-      if (sencillo) {
-        contenido.append(...porcionesSencillas(day, dia, hogar, c, nombres));
-        const cs = cambiosComida(day, dia, hogar, c, nombres).map((x) => x.texto);
-        if (cs.length) {
-          contenido.append(h('ul', { class: 'porciones-cambios', 'aria-label': 'Cambios para quien no come algo' },
-            cs.map((x) => h('li', {}, h('span', { class: 'cambio-flecha', 'aria-hidden': 'true', text: '↪ ' }), x))));
-        }
-        contenido.append(h('p', { class: 'porciones-medidas-nota', text: 'Medidas aproximadas: taza de 240 ml, cda. = cucharada, cdta. = cucharadita, palma = un trozo del tamaño de la palma de la mano, sin los dedos. Toca una cantidad para ver los gramos.' }));
+      contenido.replaceChildren();
+      if (c === 'total') {
+        contenido.append(h('section', { class: 'porc-bloque', 'aria-labelledby': 'porc-total' },
+          h('h3', { class: 'porc-bloque-titulo', id: 'porc-total', text: 'Energía del día' }),
+          h('p', { class: 'porc-bloque-ayuda', text: 'Lo que suma el menú de cada persona frente a su meta.' }),
+          h('div', { class: 'porc-servir' }, hogar.map((p, i) => h('div', { class: 'porc-tarjeta' },
+            h('h4', { class: 'porc-tarjeta-nombre', text: nombres[i] }), listaPersona(day, dia, hogar, i, 'cocido', 'total').lista)))));
+        contenido.append(h('p', { class: 'porciones-medidas-nota', text: 'Dato informativo, calculado con las porciones sin redondear: proteína y carbohidratos dan 4 kcal por gramo y la grasa 9. Los % pueden sumar algo más de 100 porque los carbohidratos incluyen la fibra.' }));
         return;
       }
-      const comidas = c === 'total' ? [] : [c];
-      let t;
-      if (k === 'todos') {
-        t = tablaPorciones(day, dia, hogar, modo, { comidas, total: c === 'total', seccion: false, resumen: c === 'total' });
-        t.tabla.setAttribute('aria-label', `${nombrePestana(c)}: porciones por persona`);
-        // Móvil, hasta 5 personas: cada alimento en su línea y las cantidades debajo, una columna por persona.
-        if (hogar.length <= 4) { t.tabla.classList.add('apilable'); t.tabla.style.setProperty('--n', String(hogar.length + (hogar.length > 1 ? 1 : 0))); }
-        contenido.append(marcoDesplazable(t.tabla));
-      } else {
-        t = listaPersona(day, dia, hogar, k, modo, c);
-        contenido.append(t.lista);
-      }
-      // Lo que cambia para quien no come algo, justo debajo de la comida.
-      const cambios = (c === 'total' ? COMIDAS : [c]).flatMap((cc) => (k === 'todos'
-        ? cambiosComida(day, dia, hogar, cc, nombres).map((x) => x.texto)
-        : diaDePersona(day, dia, hogar[k]).cambios.filter((x) => x.comida === cc).map((x) => `${capital(x.a)} en vez de ${minuscula(x.de)}`))
-        .map((x) => (c === 'total' ? `${COMIDA_NOMBRE[cc]}: ${x}` : x)));
-      if (cambios.length) {
+      contenido.append(...porcionesTarjetas(day, dia, hogar, c, nombres, detalles));
+      const cs = cambiosComida(day, dia, hogar, c, nombres).map((x) => x.texto);
+      if (cs.length) {
         contenido.append(h('ul', { class: 'porciones-cambios', 'aria-label': 'Cambios para quien no come algo' },
-          cambios.map((x) => h('li', {}, h('span', { class: 'cambio-flecha', 'aria-hidden': 'true', text: '↪ ' }), x))));
+          cs.map((x) => h('li', {}, h('span', { class: 'cambio-flecha', 'aria-hidden': 'true', text: '↪ ' }), x))));
       }
-      // Notas (plegadas): las mismas de antes, sin los cambios, que ya se ven arriba.
-      const abiertas = notas?.open ?? false;
-      const lineas = leyendaPorciones(day, dia, hogar, modo, todoElDia(day, dia, hogar, modo)).filter((x) => !x.startsWith('Para quien no come'));
-      notas = h('details', { class: 'porciones-notas', open: abiertas },
-        h('summary', { text: 'Notas de la tabla' }),
-        h('ul', { class: 'leyenda leyenda-lista' }, lineas.map((x) => h('li', { text: x }))));
-      contenido.append(notas);
+      contenido.append(h('p', { class: 'porciones-medidas-nota', text: detalles
+        ? 'Para cocinar: arroz, pasta y legumbres en seco y carnes crudas, como en la lista de compras. Para servir: ya cocido. Debajo de las unidades, su peso aproximado sin cáscara ni semillas. P, C y G = proteína, carbohidratos y grasa.'
+        : 'Medidas aproximadas: taza de 240 ml, cda. = cucharada, cdta. = cucharadita, palma = un trozo del tamaño de la palma de la mano, sin los dedos. Toca una cantidad para ver los gramos.' }));
     };
     pintar();
   }, { titulo: `${DIA_NOMBRE[dia]}: porciones`, clase: 'hoja-ancha' });
 }
 
-// «Para cocinar» y «Para servir» de una comida, en medidas de cocina (vista sencilla).
-function porcionesSencillas(day, dia, hogar, c, nombres) {
+// «Para cocinar» y «Para servir» de una comida, en medidas de cocina o (con detalles) en gramos, con la
+// energía de cada plato.
+function porcionesTarjetas(day, dia, hogar, c, nombres, detalles) {
   const esc = escalasEnvase(day, dia, hogar);
   const porPersona = hogar.map((p) => (enCasa(p, dia, c) ? porcionesComida(c, day, dia, p, esc[c] ?? null) : null));
   const comen = porPersona.filter(Boolean).length;
   if (!comen) return [h('p', { class: 'porc-vacio', text: `Nadie come el ${COMIDA_NOMBRE[c].toLowerCase()} en casa este día.` })];
   const foods = [...new Set(porPersona.flatMap((l) => (l ? l.map((y) => y.food) : [])))];
-  const fila = (nombre, cant, gramos, detalle = null) => h('li', { class: 'porc-fila' },
+  const fila = (nombre, cant, { gramos = null, sub = null, detalle = null, clase = '' } = {}) => h('li', { class: `porc-fila ${clase}` },
     h('span', { class: 'porc-alimento' }, nombre, detalle ? h('span', { class: 'alimento-detalle', text: ` ${detalle}` }) : null),
-    h('span', { class: 'porc-cant' }, cant, gramos ? h('span', { class: 'cant-gramos', text: gramos }) : null));
+    h('span', { class: 'porc-cant' }, cant, sub ? h('span', { class: 'cant-peso', text: sub }) : null, gramos ? h('span', { class: 'cant-gramos', text: gramos }) : null));
   const out = [];
-  const hayCocido = foods.some((f) => FOOD[f].forma === 'cocido');
-  if (comen > 1 || hayCocido) {
+  if (comen > 1 || foods.some((f) => FOOD[f].forma === 'cocido')) {
     out.push(h('section', { class: 'porc-bloque', 'aria-labelledby': 'porc-cocinar' },
       h('h3', { class: 'porc-bloque-titulo', id: 'porc-cocinar', text: 'Para cocinar' }),
       h('p', { class: 'porc-bloque-ayuda', text: comen > 1 ? `Todo junto, para ${comen} personas. Arroz, pasta, legumbres y carnes, en crudo.` : 'Arroz, pasta, legumbres y carnes, en crudo.' }),
-      h('ul', { class: 'porc-persona' }, foods.map((f) => {
+      h('div', { class: 'porc-cocinar-rejilla' }, h('div', { class: 'porc-tarjeta porc-cocinar' }, h('ul', { class: 'porc-persona' }, foods.map((f) => {
         const food = FOOD[f];
         const xs = porPersona.flatMap((l) => (l ? l.filter((y) => y.food === f) : []));
-        return fila(partesNombre(food).base, cantidadTotal(food, xs, 'crudo'), null, food.forma === 'cocido' ? '(en crudo)' : null);
-      }))));
+        return fila(partesNombre(food).base, cantidadTotal(food, xs, 'crudo'), { detalle: food.forma === 'cocido' ? '(en crudo)' : null });
+      }))))));
   }
   out.push(h('section', { class: 'porc-bloque', 'aria-labelledby': 'porc-servir' },
     h('h3', { class: 'porc-bloque-titulo', id: 'porc-servir', text: 'Para servir' }),
-    h('div', { class: 'porc-servir' }, hogar.map((p, i) => h('div', { class: `porc-tarjeta ${porPersona[i] ? '' : 'porc-fuera'}` },
-      h('h4', { class: 'porc-tarjeta-nombre', text: nombres[i] }),
-      porPersona[i]
-        ? h('ul', { class: 'porc-persona' }, porPersona[i].map((x) => {
-          const food = FOOD[x.food];
-          const m = cantidadMostrada(food, x, 'cocido');
-          return fila(partesNombre(food).base, m.texto, m.gramos);
-        }))
-        : h('p', { class: 'porc-vacio', text: 'Come fuera de casa.' }))))));
+    h('p', { class: 'porc-bloque-ayuda', text: comen > 1 ? 'El plato de cada persona, ya cocido.' : 'El plato, ya cocido.' }),
+    h('div', { class: 'porc-servir' }, hogar.map((p, i) => {
+      if (!porPersona[i]) {
+        return h('div', { class: 'porc-tarjeta porc-fuera' }, h('h4', { class: 'porc-tarjeta-nombre', text: nombres[i] }),
+          h('p', { class: 'porc-vacio', text: 'Come fuera de casa.' }));
+      }
+      const items = porPersona[i].map((x) => {
+        const food = FOOD[x.food];
+        const m = cantidadMostrada(food, x, 'cocido');
+        return fila(partesNombre(food).base, m.texto, { gramos: m.gramos, sub: m.peso });
+      });
+      if (detalles) {
+        const v = nutrientesComida(c, day, dia, p, esc[c] ?? null);
+        items.push(fila('Energía', `${num(v.kcal)} kcal`, { sub: `P ${num(v.prot)} · C ${num(v.carb)} · G ${num(v.grasa)} g`, clase: 'porc-energia' }));
+      }
+      return h('div', { class: 'porc-tarjeta' }, h('h4', { class: 'porc-tarjeta-nombre', text: nombres[i] }), h('ul', { class: 'porc-persona' }, items));
+    }))));
   const conSup = hogar.map((p, i) => (p.suplementos ? nombres[i] : null)).filter(Boolean);
-  if (conSup.length) out.push(h('p', { class: 'porciones-medidas-nota', text: `Creatina: 1 cdta. (${num(SUPLEMENTOS[0].gramosDia)} g) al día para ${conSup.join(', ')}, a cualquier hora.` }));
+  if (conSup.length) out.push(h('p', { class: 'porciones-medidas-nota', text: `Creatina: ${detalles ? '' : '1 cdta. ('}${num(SUPLEMENTOS[0].gramosDia)} g${detalles ? '' : ')'} al día para ${conSup.join(', ')}, a cualquier hora.` }));
   return out;
 }
 
-const capital = (t) => (t ? t[0].toUpperCase() + t.slice(1) : '');
-const minuscula = (t) => (t && !/^[A-ZÁÉÍÓÚ]{2}/.test(t) ? t[0].toLowerCase() + t.slice(1) : t || '');
-
-// Banderas de las notas para todo el día (no solo la comida que se ve).
-function todoElDia(day, dia, hogar, modo) {
-  const t = tablaPorciones(day, dia, hogar, modo);
-  return { hayCocido: t.hayCocido, hayFuera: t.hayFuera, conSup: t.conSup };
-}
-
-// Con varias personas la tabla puede no caber: se desplaza a lo ancho (la columna de alimentos queda
-// fija) y un degradado y un aviso indican que hay más personas a la derecha.
-function marcoDesplazable(tabla) {
-  const scroll = h('div', { class: 'tabla-scroll', tabindex: '0', role: 'region', 'aria-label': 'Porciones por persona' }, tabla);
-  const marco = h('div', { class: 'tabla-marco' }, scroll);
-  const aviso = h('p', { class: 'aviso-desliza', 'aria-hidden': 'true', text: 'Desliza para ver a todas las personas, o elige una arriba' });
-  let ro = null;
-  const actualizar = () => {
-    if (!scroll.isConnected) { ro?.disconnect(); return; }
-    const hay = scroll.scrollWidth - scroll.clientWidth > 2;
-    marco.classList.toggle('mas-derecha', hay && scroll.scrollLeft + scroll.clientWidth < scroll.scrollWidth - 2);
-    marco.classList.toggle('mas-izquierda', hay && scroll.scrollLeft > 2);
-    aviso.hidden = !hay;
-  };
-  scroll.addEventListener('scroll', actualizar, { passive: true });
-  ro = new ResizeObserver(actualizar);
-  ro.observe(scroll);
-  requestAnimationFrame(actualizar);
-  return h('div', { class: 'tabla-envoltura' }, aviso, marco);
-}
-
-// Cantidad de un alimento para una persona: el texto principal y, debajo, el peso aproximado.
-const cantidadDe = (food, x, modo) => cantidadMostrada(food, x, modo);
 const partesNombre = (food) => {
   const [, base, detalle] = food.nombre.match(/^(.*?)(?:\s*(\(.*\)))?$/);
   return { base, detalle };
@@ -634,7 +567,7 @@ function listaPersona(day, dia, hogar, i, modo, c) {
   const items = porcionesComida(c, day, dia, p, esc[c] ?? null).map((x) => {
     const food = FOOD[x.food];
     const { base, detalle } = partesNombre(food);
-    const { texto, peso, gramos } = cantidadDe(food, x, modo);
+    const { texto, peso, gramos } = cantidadMostrada(food, x, modo);
     return fila(`${base}${food.forma === 'cocido' ? '\u00a0*' : ''}`, texto, { detalle, sub: peso ?? gramos });
   });
   const v = nutrientesComida(c, day, dia, p, esc[c] ?? null);
@@ -677,7 +610,7 @@ export function tablaPorciones(day, dia, hogar, modo, { compacta = false, comida
           if (fuera[i]) return celdaFuera();
           const x = lst.find((y) => y.food === f);
           if (!x) return h('td', { class: 'cant', text: '—' });
-          const { texto, peso, gramos } = cantidadDe(food, x, modo);
+          const { texto, peso, gramos } = cantidadMostrada(food, x, modo);
           return h('td', { class: 'cant' }, texto, peso ? h('span', { class: 'cant-peso', text: peso }) : null, gramos ? h('span', { class: 'cant-peso', text: gramos }) : null);
         }),
         paraTodos ? h('td', { class: 'cant col-todos', text: cantidadTotal(food, porPersona.flatMap((lst, i) => (fuera[i] ? [] : lst.filter((y) => y.food === f))), modo) ?? '—' }) : null));

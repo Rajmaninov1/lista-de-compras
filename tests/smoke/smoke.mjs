@@ -14,7 +14,7 @@ import { vispera, textoVispera } from '../../public/js/core/preparacion.js';
 import { panelSemana, optimizarDia } from '../../public/js/core/recommend.js';
 import { estadosComida, OK } from '../../public/js/core/compat.js';
 import { mostrar, valorNotaDia } from '../../public/js/core/score.js';
-import { HOGAR_POR_DEFECTO } from '../../public/js/core/household.js';
+import { HOGAR_POR_DEFECTO, enCasa } from '../../public/js/core/household.js';
 import { nutrientesDia } from '../../public/js/core/nutrition.js';
 import { escalasEnvase } from '../../public/js/core/envases.js';
 import { FOOD } from '../../public/js/data/foods.js';
@@ -132,9 +132,10 @@ try {
     await page.locator('.porc-servir .porc-cant').first().click();
     await page.locator('.porciones-contenido.mostrar-gramos').waitFor();
     await page.screenshot({ path: join(SHOTS, 'porciones-sencilla-390.png') });
-    // «Ver gramos» pasa a la vista con detalles (y se recuerda): el resto de la prueba la usa.
-    await page.locator('[data-fk="porciones-vista"]').click();
-    await page.locator('[data-fk="peso-crudo"]').waitFor();
+    // «Gramos» pasa a la vista con detalles (y se recuerda): el resto de la prueba la usa.
+    await page.locator('[data-fk="porciones-gramos"]').click();
+    await page.locator('.porciones-contenido.con-gramos').waitFor();
+    assert.equal(await page.locator('[data-fk="porciones-gramos"]').getAttribute('aria-pressed'), 'true');
     await page.keyboard.press('Escape');
     await dialogo(page).waitFor({ state: 'detached' });
     assert.match(await page.locator('[data-fk="insignia-semana"]').textContent(), /\d/);
@@ -157,29 +158,23 @@ try {
   // Porciones: energía por comida y total del día, con la misma cuenta del motor
   await page.getByRole('button', { name: /^Lu,/ }).click();
   await page.locator('[data-fk="porciones-dia"]').click();
-  // Una comida a la vez: cada pestaña muestra sus alimentos y su energía; «Total» las kcal de cada comida.
+  // Una comida a la vez, en gramos: «Para cocinar» y una tarjeta por persona con su energía.
   for (const c of ['desayuno', 'almuerzo', 'cena']) {
     await dialogo(page).locator(`[data-fk="porc-comida-${c}"]`).click();
-    assert.equal(await dialogo(page).locator('.fila-energia').count(), 1, `energía de ${c}`);
-    assert.ok(await dialogo(page).locator('.tabla-porciones tbody tr').count() > 2, `alimentos de ${c}`);
+    const comen = HG.filter((p) => enCasa(p, 'lun', c)).length;
+    assert.equal(await dialogo(page).locator('.porc-servir .porc-energia').count(), comen, `energía de ${c}`);
+    assert.ok(await dialogo(page).locator('.porc-cocinar .porc-fila').count() > 2, `alimentos de ${c}`);
   }
-  // Una persona: lista con su cantidad de cada alimento; «Todos» vuelve a la tabla.
-  await dialogo(page).locator('[data-fk="porc-persona-0"]').click();
-  assert.equal(await dialogo(page).locator('.tabla-porciones').count(), 0);
-  assert.ok(await dialogo(page).locator('.porc-persona .porc-fila').count() > 3);
-  await dialogo(page).locator('[data-fk="porc-persona-todos"]').click();
+  // «Total»: una tarjeta por persona con las kcal de cada comida, el día y la creatina de quien la usa.
   await dialogo(page).locator('[data-fk="porc-comida-total"]').click();
-  await dialogo(page).getByRole('rowheader', { name: 'Total del día' }).waitFor();
-  assert.equal(await dialogo(page).locator('.fila-resumen').count(), 3);
+  await dialogo(page).getByRole('heading', { name: 'Energía del día' }).waitFor();
+  assert.equal(await dialogo(page).locator('.porc-tarjeta').count(), HG.length);
   const kcalLun = Math.round(nutrientesDia(VAR.lun, 'lun', HG[0], escalasEnvase(VAR.lun, 'lun', HG)).kcal).toLocaleString('es-CO');
-  const celdaTotal = await dialogo(page).locator('.fila-total').first().locator('td').first().textContent();
+  const celdaTotal = await dialogo(page).locator('.porc-tarjeta').first().locator('.porc-total .porc-cant').textContent();
   assert.ok(celdaTotal.startsWith(`${kcalLun} kcal`), `total del día: ${celdaTotal} (esperado ${kcalLun} kcal)`);
-  // Creatina: la dosis de quien la usa (en el hogar por defecto, los hombres) y «—» para el resto
-  const creatina = await dialogo(page).locator('.fila-suplemento td:not(.col-todos)').allTextContents();
+  const creatina = await dialogo(page).locator('.porc-tarjeta').evaluateAll((ts) => ts.map((t) => t.querySelector('.porc-sup .porc-cant')?.textContent ?? '—'));
   assert.deepEqual(creatina, HG.map((p) => (p.suplementos ? '3 g' : '—')));
-  // «Para todos»: la suma del hogar (aquí, la creatina de quienes la usan).
-  assert.equal(await dialogo(page).locator('.fila-suplemento .col-todos').textContent(), `${3 * HG.filter((p) => p.suplementos).length} g`);
-  await dialogo(page).locator('.fila-total').last().scrollIntoViewIfNeeded();
+  await dialogo(page).locator('.porc-tarjeta').last().scrollIntoViewIfNeeded();
   await page.screenshot({ path: join(SHOTS, 'porciones-energia-390.png') });
   paso(`porciones: energía de cada comida, creatina y total del día (${kcalLun} kcal para la persona 1 el lunes)`);
 
