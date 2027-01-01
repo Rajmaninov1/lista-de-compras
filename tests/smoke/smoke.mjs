@@ -548,7 +548,11 @@ try {
   await page.locator('[data-fk="compartir"]').scrollIntoViewIfNeeded();
   await page.locator('[data-fk="compartir"]').click();
   // Hoja de opciones: toda la lista o solo lo que falta.
+  const vistaAntes = await page.locator('[data-fk="compartir-vista"]').textContent();
   await page.locator('[data-fk="compartir-que-true"]').click();
+  // La vista previa muestra lo que se va a enviar y cambia con la opción.
+  assert.match(vistaAntes, /\S/);
+  assert.notEqual(await page.locator('[data-fk="compartir-vista"]').textContent(), vistaAntes);
   await page.locator('[data-fk="compartir-enviar"]').click();
   await Promise.race([
     page.locator('.aviso', { hasText: 'Lista copiada' }).waitFor({ timeout: 4000 }),
@@ -978,7 +982,7 @@ try {
     assert.equal(await pg.evaluate(() => window.__lcApp.state.prefs.guiaVista), true);
     // Una niña de 6 años: su cena sin polvos, con la nota en el menú
     await pg.evaluate(async () => { const S = await import('/js/core/state.js'); const a = window.__lcApp; const id = a.state.config.personas[3].id; a.commit((st) => S.actualizarPersona(st, id, { anios: 6, nombre: 'Sofía' }), 'edad'); });
-    await pg.locator('.tarjeta-dia', { hasText: 'Sofía: yogur griego' }).waitFor();
+    await pg.locator('.tarjeta-dia', { hasText: /Sofía: (más )?yogur griego/ }).waitFor();
     assert.deepEqual(await pg.evaluate(() => window.__lcApp.state.config.personas[3].excluye), ['suplementos']);
     // Porciones: la línea de cómo prepararlo en «Para cocinar»
     await pg.locator('[data-fk^="porciones"]').first().click();

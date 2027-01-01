@@ -161,3 +161,17 @@ test('costo de cada preferencia de cenas: distinto del tazón y sin cambiar la p
   assert.ok(t > 0 && a > 0 && t !== a, `${t} ${a}`);
   assert.equal(cenasPreferidas(), 'tazon');
 });
+
+test('niños: verduras y hojas en plato de niño (60 % de 4 a 8 años, 80 % de 9 a 13), y el día sigue cumpliendo', async () => {
+  const { porcionesComida, factorVerdura } = await import('../public/js/core/portions.js');
+  const [adulto, nina, nino] = validarHogar([{ genero: 'M', kcal: 1300 }, { genero: 'M', kcal: 1300, anios: 6 }, { genero: 'H', kcal: 1900, anios: 11 }]);
+  assert.equal(factorVerdura(nina), 0.6); assert.equal(factorVerdura(nino), 0.8); assert.equal(factorVerdura(adulto), 1);
+  const d = defaultDay('mar');
+  const g = (p, f) => porcionesComida('almuerzo', d, 'mar', p).filter((x) => x.food === f).reduce((t, x) => t + x.g, 0);
+  const verdura = porcionesComida('almuerzo', d, 'mar', adulto).find((x) => FOOD[x.food].rol === 'fijo' && !FOOD[x.food].alCocinar);
+  if (verdura) assert.ok(Math.abs(g(nina, verdura.food) / g(adulto, verdura.food) - 0.6) < 0.05, verdura.food);
+  const H = [adulto, nina];
+  setHogarExclusiones(H); setExclusiones([]);
+  const s = semanaInicial('variado');
+  for (const dd of DIAS) assert.ok(diaValido(s[dd], dd, H), dd);
+});

@@ -220,7 +220,15 @@ export function textoMenuPorciones({ dias, hogar, diasElegidos = DIAS, modo = 'c
       // bajo su propio título: el aceite ya no queda pegado al último grupo.
       if (varias && enCasaI.length > 1) {
         lineas.push(`*Para preparar, todo junto (${enCasaI.length}):*`);
-        for (const [f, xs] of cocinar) lineas.push(item(f, `${cantidadTotal(FOOD[f], xs, 'crudo')}${FOOD[f].forma === 'cocido' && xs.every((x) => x.q.g !== undefined) ? ' en crudo' : ''}`));
+        for (const [f, xs] of cocinar) {
+          // Lo que no comen todos dice para quién es, como en Porciones.
+          const quienes = enCasaI.filter((i) => cant.get(f)?.has(i));
+          const para = !FOOD[f].alCocinar && quienes.length && quienes.length < enCasaI.length
+            ? (quienes.length <= enCasaI.length / 2 ? ` (para ${listaNombres(quienes.map((i) => nombres[i]))})`
+              : ` (todos menos ${listaNombres(enCasaI.filter((i) => !quienes.includes(i)).map((i) => nombres[i]))})`)
+            : '';
+          lineas.push(`• ${nombreCorto(FOOD[f])}${para}: ${cantidadTotal(FOOD[f], xs, 'crudo')}${FOOD[f].forma === 'cocido' && xs.every((x) => x.q.g !== undefined) ? ' en crudo' : ''}`);
+        }
       } else for (const [f, xs] of cocinar) if (FOOD[f].alCocinar && varias) lineas.push(item(f, `${cantidadTotal(FOOD[f], xs, modo)} para cocinar`));
       if (fueraI.length) lineas.push(`_${listaNombres(fueraI.map((i) => nombres[i]))}: come${fueraI.length > 1 ? 'n' : ''} fuera._`);
     }

@@ -115,3 +115,9 @@ test('lo que se compra entero va en piezas, con el peso de referencia', async ()
   const rep = lista.flatMap((g) => g.items).find((x) => x.id === 'repollo');
   if (rep) assert.match(rep.cant, /^\d+ repollos? \(~[\d,.]+ k?g\)$/);
 });
+
+test('un paquete que dura varias semanas dice cuánto sobra y para cuánto alcanza', () => {
+  const lista = generarLista(semanaInicial('variado'), HOGAR_POR_DEFECTO);
+  const it = lista.flatMap((g) => g.items).find((x) => x.id === 'granola');
+  if (it) assert.match(it.notas.join(' / '), /Sobran ~[\d,.]+ k?g: alcanza para (otra semana|~\d+ semanas más)/);
+});

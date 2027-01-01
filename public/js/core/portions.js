@@ -3,7 +3,7 @@
 // Cada opción trae una porción de referencia para un adulto de REF_KCAL. Para una persona de K kcal:
 //   1. Objetivo de cada comida: T = K × reparto[comida] (el hogar elige el reparto en Ajustes).
 //   2. Escala por categoría (rol del alimento, data/foods-base.js):
-//      - verduras y hojas («fijo»): misma porción para todos;
+//      - verduras y hojas («fijo»): misma porción para todos los mayores de 13; menos para los niños (FACTOR_VERDURA);
 //      - fruta: √(K / REF_KCAL), entre 0,75 y 1,15 (una fruta mediana o pequeña);
 //      - proteicos: √(K / REF_KCAL), entre 0,75 y 1,4 (menos si con pocas kcal no caben en la comida);
 //      - grasas y polvos (frutos secos, semillas, aceite, bebidas en polvo): (K / REF_KCAL)^0,75, entre 0,6 y 1,3;
@@ -76,8 +76,12 @@ export function factorProteina(persona) {
 // Lo que cambia las porciones de una persona además de sus kcal (para las cachés).
 export const clavePorciones = (p) => `${p.genero}|${p.kcal}|${esMenor(perfilDe(p).edad) ? perfilDe(p).edad : ''}|${factorProteina(p).toFixed(3)}|${p.excluye?.join(',') ?? ''}`;
 
-// Factores de escala por categoría. fProt: factorProteina de la persona.
-export function factores(items, K, T, fProt = 1) {
+// Verduras y hojas de los niños: un plato de niño, no el de un adulto (½ lechuga a los 6 años era mucho).
+export const FACTOR_VERDURA = { '4-8': 0.6, '9-13': 0.8 };
+export const factorVerdura = (persona) => FACTOR_VERDURA[perfilDe(persona).edad] ?? 1;
+
+// Factores de escala por categoría. fProt: factorProteina de la persona; fFijo: factorVerdura.
+export function factores(items, K, T, fProt = 1, fFijo = 1) {
   const r = acotarKcal(K) / REF_KCAL;
   const fFruta = clamp(Math.sqrt(r), 0.75, 1.15);
   const fGrasa = clamp(r ** 0.75, 0.6, 1.3);
@@ -86,7 +90,7 @@ export function factores(items, K, T, fProt = 1) {
     const k = kcalDe(it.food, gramos(FOOD[it.food], it.q));
     const rol = rolDe(it.food);
     if (rol === 'fruta') F += k * fFruta; else if (rol === 'grasa') F += k * fGrasa;
-    else if (rol === 'fijo') F += k; else if (rol === 'proteico') P += k; else E += k;
+    else if (rol === 'fijo') F += k * fFijo; else if (rol === 'proteico') P += k; else E += k;
   }
   // Proteicos: base parecida para todos (√r); con pocas kcal pesan más en el plato.
   let p = clamp(Math.sqrt(r), 0.75, 1.4) * fProt;
@@ -97,7 +101,7 @@ export function factores(items, K, T, fProt = 1) {
     const sobra = F + P * p - T;
     if (sobra > 0 && P > 0) p = Math.max(0.5, Math.min(p, (T - F) / P));
   }
-  return { fijo: 1, fruta: fFruta, grasa: fGrasa, proteico: p, energetico: e };
+  return { fijo: fFijo, fruta: fFruta, grasa: fGrasa, proteico: p, energetico: e };
 }
 
 const ROUND = (x, step) => Math.round(x / step) * step;
@@ -284,7 +288,7 @@ function calcularPorciones(comida, day, dia, persona, escala) {
   const { genero, kcal: K } = persona;
   const items = itemsDe(comida, day);
   const T = objetivo(comida, dia, genero, K);
-  const fac = factores(items, K, T, factorProteina(persona));
+  const fac = factores(items, K, T, factorProteina(persona), factorVerdura(persona));
   const filas = [];
   for (const it of items) {
     const food = FOOD[it.food];

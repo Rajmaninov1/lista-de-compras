@@ -549,6 +549,20 @@ function abrirPorciones(app, dia) {
   }, { titulo: `${DIA_NOMBRE[dia]}: porciones`, clase: 'hoja-ancha' });
 }
 
+// Orden de «Para cocinar»: lo que comen todos, luego lo que es solo para algunos justo después de lo
+// que reemplaza (lo que no comen todos), y lo que va en la preparación (aceite) al final.
+function ordenCocinar(foods, porPersona) {
+  const comen = porPersona.filter(Boolean).length;
+  const n = (f) => porPersona.filter((l) => l?.some((y) => y.food === f)).length;
+  const aceite = foods.filter((f) => FOOD[f].alCocinar);
+  const resto = foods.filter((f) => !FOOD[f].alCocinar);
+  const pocos = resto.filter((f) => n(f) <= comen / 2 && n(f) < comen);
+  const out = resto.filter((f) => !pocos.includes(f));
+  const ultimoParcial = out.map((f) => n(f) < comen).lastIndexOf(true);
+  out.splice(ultimoParcial >= 0 ? ultimoParcial + 1 : out.length, 0, ...pocos);
+  return [...out, ...aceite];
+}
+
 // «Para cocinar» y «Para servir» de una comida, en medidas de cocina o (con detalles) en gramos, con la
 // energía de cada plato.
 function porcionesTarjetas(day, dia, hogar, c, nombres, detalles) {
@@ -568,11 +582,17 @@ function porcionesTarjetas(day, dia, hogar, c, nombres, detalles) {
   if (comen > 1 || alCocinar.length || foods.some((f) => FOOD[f].forma === 'cocido')) {
     tarjetas.push(h('div', { class: 'porc-tarjeta porc-cocinar', 'data-chip': 'Para cocinar' },
       cabTarjeta({ tipo: 'Para cocinar · en crudo', nombre: comen > 1 ? `Todo junto, para ${comen}` : 'Lo que se prepara' }),
-      h('ul', { class: 'porc-persona' }, foods.map((f) => {
+      h('ul', { class: 'porc-persona' }, ordenCocinar(foods, porPersona).map((f) => {
         const food = FOOD[f];
         const xs = porPersona.flatMap((l) => (l ? l.filter((y) => y.food === f) : []));
+        // Lo que no comen todos dice para quién es: «Pechuga (para Sofía)», «Tilapia (todos menos Sofía)».
+        const quienes = porPersona.map((l, i) => (l?.some((y) => y.food === f) ? i : -1)).filter((i) => i >= 0);
+        const para = comen > 1 && quienes.length < comen && !food.alCocinar
+          ? (quienes.length <= comen / 2 ? `para ${unirLista(quienes.map((i) => nombres[i]))}`
+            : `todos menos ${unirLista(porPersona.map((l, i) => (l && !quienes.includes(i) ? nombres[i] : null)).filter(Boolean))}`)
+          : null;
         // Cómo prepararlo: una línea práctica (tiempos de casa) bajo cada alimento.
-        return fila(partesNombre(food).base, cantidadTotal(food, xs, 'crudo'), { prep: PREPARACION[f] ?? null });
+        return fila(partesNombre(food).base, cantidadTotal(food, xs, 'crudo'), { prep: PREPARACION[f] ?? null, detalle: para ? `(${para})` : null });
       })),
       alCocinar.length ? h('p', { class: 'porc-tarjeta-pie', text: `${unirLista(alCocinar.map((f) => partesNombre(FOOD[f]).base))}: va en la preparación; cada plato lleva su parte.` }) : null));
   }

@@ -189,6 +189,11 @@ export function presentar(item, a) {
       cant = textoCombo(c.partes); compraG = c.T;
       notas.push(`Se usan ~${textoUso(a.uso, liq)}`);
       if (falta) notas.push(mayus(notaFalta(falta, liq).slice(2)));
+      // Lo que dura (despensa): si sobra más de lo que se usa, cuántas semanas alcanza, como el aceite.
+      if (DESPENSA.has(item.id) && a.uso > 0 && c.T - a.uso >= a.uso) {
+        const mas = Math.floor((c.T - a.uso) / a.uso);
+        notas.push(`Sobran ~${textoUso(c.T - a.uso, liq)}: alcanza${mas === 1 ? ' para otra semana' : ` para ~${mas} semanas más`} (queda en la despensa)`);
+      }
       break;
     }
     case 'largo': {

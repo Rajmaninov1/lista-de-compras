@@ -76,25 +76,33 @@ function compartir(app, opener) {
   const sem = app.semanaElegida();
   const dos = !!app.state.config.dosCompras;
   if (opcCompartir.compra === null || (!dos && opcCompartir.compra)) opcCompartir.compra = dos ? compraVista(app) : 0;
-  const enviar = () => {
-    cerrarHoja();
+  const textoActual = () => {
     const lista = listaDeCompra(sem.lista, opcCompartir.compra);
-    const texto = textoLista(lista, sem.compras, etiquetaSemana(sem.weekId), costosLista(lista, sem.compras, sem.parte), {
+    return textoLista(lista, sem.compras, etiquetaSemana(sem.weekId), costosLista(lista, sem.compras, sem.parte), {
       extras: sem.extras, parte: sem.parte, soloFaltan: opcCompartir.soloFaltan, subtitulo: opcCompartir.compra ? COMPRA_NOMBRE[opcCompartir.compra] : '',
     });
+  };
+  // Vista previa: lo que se va a enviar, como en «Compartir el menú».
+  const vista = h('pre', { class: 'compartir-menu-vista', 'aria-label': 'Vista previa del mensaje', tabindex: '0', 'data-fk': 'compartir-vista' });
+  const pintarVista = () => { vista.textContent = textoActual(); };
+  const enviar = () => {
+    const texto = textoActual();
+    cerrarHoja();
     compartirTexto(texto, { titulo: 'Lista de compras', avisoCopiado: 'Lista copiada', etiqueta: 'Texto de la lista' });
   };
   const grupo = (etiqueta, fk, opciones, valor, poner) => h('fieldset', { class: 'compartir-grupo' },
     h('legend', { text: etiqueta }),
     h('div', { class: 'segmentado' }, opciones.map(([v, t]) => h('button', {
       type: 'button', class: 'segmento', 'aria-pressed': String(valor() === v), 'data-fk': `${fk}-${v}`,
-      onclick: (e) => { poner(v); e.currentTarget.parentElement.querySelectorAll('.segmento').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); },
+      onclick: (e) => { poner(v); e.currentTarget.parentElement.querySelectorAll('.segmento').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget))); pintarVista(); },
     }, t))));
+  pintarVista();
   abrirHoja((cuerpo) => {
     cuerpo.append(
       grupo('Qué enviar', 'compartir-que', [[false, 'Toda la lista'], [true, 'Solo lo que falta']], () => opcCompartir.soloFaltan, (v) => { opcCompartir.soloFaltan = v; }),
       dos ? grupo('Compra', 'compartir-compra', [[1, 'Primera'], [2, 'Segunda'], [0, 'Las dos']], () => opcCompartir.compra, (v) => { opcCompartir.compra = v; }) : null,
       h('p', { class: 'ayuda-texto', text: '«Solo lo que falta» quita lo comprado y lo que ya hay en casa: útil para enviárselo a quien va a comprar.' }),
+      vista,
       btn('Compartir', { icon: 'share', cls: 'btn-primario', onClick: enviar, attrs: { 'data-fk': 'compartir-enviar', 'data-autofocus': '' } }));
   }, { titulo: 'Compartir la lista', opener });
 }

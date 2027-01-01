@@ -131,16 +131,29 @@ export const listaNombres = (ns) => (ns.length < 2 ? ns[0] ?? '' : `${ns.slice(0
 // Cambios de una comida para quien no come algo, agrupados: [{ nombres, de, a, texto }] con
 // texto «Ana: lentejas (como proteína) en vez de pechuga». nombres: los de las personas (en orden).
 export function cambiosComida(day, dia, hogar, comida, nombres) {
+  // Una línea por persona (o por grupo con los mismos cambios): «Sofía: más yogur griego y bebida de
+  // almendras en vez de los polvos», no una línea por ranura con los nombres largos de las opciones.
   const grupos = new Map();
   hogar.forEach((p, i) => {
-    for (const x of diaDePersona(day, dia, p).cambios) {
-      if (x.comida !== comida) continue;
-      const k = `${x.de}→${x.a}`;
-      if (!grupos.has(k)) grupos.set(k, { nombres: [], de: x.de, a: x.a });
-      grupos.get(k).nombres.push(nombres[i]);
-    }
+    const xs = diaDePersona(day, dia, p).cambios.filter((x) => x.comida === comida);
+    if (!xs.length) return;
+    const k = xs.map((x) => `${x.de}→${x.a}`).join('|');
+    if (!grupos.has(k)) grupos.set(k, { nombres: [], xs, de: xs.map((x) => x.de).join(' y '), a: xs.map((x) => x.a).join(' y ') });
+    grupos.get(k).nombres.push(nombres[i]);
   });
-  return [...grupos.values()].map((g) => ({ ...g, texto: `${listaNombres(g.nombres)}: ${minus(g.a)} en vez de ${minus(g.de)}` }));
+  return [...grupos.values()].map((g) => ({ nombres: g.nombres, de: g.de, a: g.a, texto: `${listaNombres(g.nombres)}: ${textoCambios(g.xs)}` }));
+}
+
+// «más yogur griego» (porción adicional), sin «en polvo»; los polvos que se quitan, juntos: «los polvos».
+const POLVO = /proteína vegetal|en polvo/i;
+const limpio = (n) => {
+  const t = minus(n ?? '').replace(/\s+en polvo/, '');
+  return /\(porción adicional\)/.test(t) ? `más ${t.replace(/\s*\(porción adicional\)/, '')}` : t;
+};
+export function textoCambios(xs) {
+  const as = listaNombres(xs.map((x) => limpio(x.a)));
+  const des = xs.length > 1 && xs.every((x) => POLVO.test(x.de ?? '')) ? 'los polvos' : listaNombres(xs.map((x) => limpio(x.de)));
+  return `${as} en vez de ${des}`;
 }
 
 // Cambios de todo el hogar en un día (cada ranura cambiada a cada persona cuenta uno).
