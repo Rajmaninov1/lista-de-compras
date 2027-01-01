@@ -21,7 +21,7 @@ import { SUPLEMENTOS } from '../data/foods.js';
 import { PRODUCTOS } from '../data/purchase.js';
 import { etiquetaSemana } from '../core/week.js';
 import { MAX_GUARDADAS, LARGO_NOMBRE_GUARDADA, validarPresupuesto } from '../core/storage.js';
-import { pesos } from '../core/costs.js';
+import { pesos, costosLista } from '../core/costs.js';
 import { costoPorModo, costoConCenas, modoQueCabe, MODOS_POR_VARIEDAD } from '../core/presupuesto.js';
 
 const mensajes = new Map(); // id persona → mensaje en línea de kcal
@@ -327,7 +327,8 @@ let hojaPersonaAbierta = false;
 
 const ESTADO_CORTO = { embarazo1: 'Embarazo (1.er trim.)', embarazo2: 'Embarazo (2.º trim.)', embarazo3: 'Embarazo (3.er trim.)', lactancia: 'Lactancia' };
 // En la vista sencilla, sin las calorías (están en la tarjeta de la persona, en «Calorías»).
-const resumenPersona = (p) => [p.genero === 'M' ? 'Mujer' : 'Hombre', p.anios !== null ? `${p.anios} años` : 'sin edad', verDetalles() ? `${num(p.kcal)} kcal` : null].filter(Boolean).join(' · ');
+// Sin edad cuenta como adulto (metas de 19 a 50 años): «Hombre · adulto», no «sin edad».
+const resumenPersona = (p) => [p.genero === 'M' ? 'Mujer' : 'Hombre', p.anios !== null ? `${p.anios} años` : 'adulto', verDetalles() ? `${num(p.kcal)} kcal` : null].filter(Boolean).join(' · ');
 // Días en rangos: «Lu–Vi», «Lu, Mi y Vi», «Sa–Do».
 export function textoDias(ds) {
   const idx = DIAS.map((d, j) => (ds.includes(d) ? j : -1)).filter((j) => j >= 0);
@@ -520,9 +521,9 @@ const AJUSTES = {
       return [hogar, ...pers].join(' · ');
     } },
   menu: { titulo: 'Menú inicial', icono: 'plate', panel: panelMenuInicial, valor: (st) => `${MODO_NOMBRE[st.config.menuInicial]} · ${MODO_CORTO[st.config.menuInicial]}` },
-  cenas: { titulo: 'Cenas', icono: 'plate', panel: panelCenas, valor: (st) => CENAS_NOMBRE[st.config.cenas ?? 'tazon'] },
+  cenas: { titulo: 'Cenas', icono: 'bowl', panel: panelCenas, valor: (st) => CENAS_NOMBRE[st.config.cenas ?? 'tazon'] },
   presupuesto: { titulo: 'Presupuesto de la semana', icono: 'cart', panel: panelPresupuesto,
-    valor: (st) => (st.config.presupuesto ? `Hasta ${pesos(st.config.presupuesto)} a la semana` : '¿Cuánto puedes gastar a la semana? (opcional)') },
+    valor: (st) => textoPresupuesto(st) },
   guardadas: { titulo: 'Semanas guardadas', icono: 'copy', panel: panelGuardadas,
     valor: (st) => { const n = st.guardadas?.length ?? 0; return n ? `${n} ${n === 1 ? 'guardada' : 'guardadas'}: ${st.guardadas.map((g) => g.nombre).join(', ')}` : 'Guarda una semana que le guste al hogar para repetirla'; } },
   reparto: { titulo: 'Reparto de las comidas', icono: 'pie', panel: panelReparto,
@@ -533,6 +534,17 @@ const AJUSTES = {
   instalar: { titulo: 'Sin conexión e instalar', icono: 'import', panel: panelInstalar,
     valor: () => (window.__lcApp?.instalada() ? 'Instalada · abre sin conexión' : 'Abre sin conexión · instálala en el teléfono') },
 };
+
+// La fila del presupuesto dice cómo está, como las demás: «Sin tope · esta semana ~$456.100»,
+// «Tope $400.000 · cabe» o «Tope $400.000 · te pasas ~$56.100». El costo: lo que se paga de esta semana.
+function textoPresupuesto(st) {
+  const lista = window.__lcApp?.lista;
+  const costo = lista ? costosLista(lista, st.semana.compras, st.semana.parte).compra : null;
+  const tope = st.config.presupuesto;
+  if (!tope) return costo ? `Sin tope · esta semana ~${pesos(costo)}` : 'Sin tope';
+  if (costo == null) return `Tope ${pesos(tope)}`;
+  return costo > tope ? `Tope ${pesos(tope)} · te pasas ~${pesos(costo - tope)}` : `Tope ${pesos(tope)} · esta semana cabe (~${pesos(costo)})`;
+}
 
 function filaAjuste(app, id, escritorio) {
   const a = AJUSTES[id];

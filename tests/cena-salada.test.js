@@ -184,5 +184,5 @@ test('el editor dice por qué un día no cumple: a quién le falta qué', async 
   const nombres = H.map((p, i) => `Persona ${i + 1}`);
   assert.equal(motivoDia(s.vie, 'vie', H, nombres), null);
   const d = aplicarCambio(s.vie, { comida: 'almuerzo', ranura: 'proteina', opcion: 'huevo' });
-  if (!diaValido(d, 'vie', H)) assert.match(motivoDia(d, 'vie', H, nombres), /^A Persona .+ les? falta .+ hoy\.$/);
+  if (!diaValido(d, 'vie', H)) assert.match(motivoDia(d, 'vie', H, nombres), /^A Persona .+ les? falta ~\d+ g de proteína hoy(: con un cambio pequeño alcanza)?\.$/);
 });

@@ -31,22 +31,30 @@ export function motivoDia(day, dia, hogar, nombres) {
   const esc = escalasEnvase(day, dia, hogar);
   const grupos = new Map();
   hogar.forEach((p, i) => {
-    const fs = fallos(nutrientesDia(day, dia, p, esc), umbrales(p));
+    const v = nutrientesDia(day, dia, p, esc); const u = umbrales(p);
+    const fs = fallos(v, u);
     if (!fs.length) return;
-    const k = fs.join('|');
-    if (!grupos.has(k)) grupos.set(k, { fs, ns: [] });
+    // Proteína y fibra, con los gramos que faltan (redondeados hacia arriba): «~1 g de proteína».
+    const gramos = Object.fromEntries(fs.filter((f) => f === 'prot' || f === 'fibra').map((f) => [f, Math.max(1, Math.ceil(u.min[f] - v[f]))]));
+    const k = fs.map((f) => `${f}${gramos[f] ?? ''}`).join('|');
+    if (!grupos.has(k)) grupos.set(k, { fs, gramos, ns: [] });
     grupos.get(k).ns.push(nombres[i]);
   });
   if (!grupos.size) return null;
   const y = (xs) => (xs.length < 2 ? xs[0] : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`);
-  return [...grupos.values()].map(({ fs, ns }) => {
+  let poco = true;
+  const out = [...grupos.values()].map(({ fs, gramos, ns }) => {
     const falta = fs.filter((f) => !/de más$/.test(FALLO_TEXTO[f] ?? ''));
     const sobra = fs.filter((f) => /de más$/.test(FALLO_TEXTO[f] ?? ''));
     const partes = [];
-    if (falta.length) partes.push(`${ns.length > 1 ? 'les' : 'le'} falta ${y(falta.map((f) => FALLO_TEXTO[f] ?? f))}`);
+    const nombre = (f) => (gramos[f] ? `~${gramos[f]} g de ${FALLO_TEXTO[f]}` : FALLO_TEXTO[f] ?? f);
+    if (fs.some((f) => !gramos[f] || gramos[f] > 5)) poco = false;
+    if (falta.length) partes.push(`${ns.length > 1 ? 'les' : 'le'} falta ${y(falta.map(nombre))}`);
     if (sobra.length) partes.push(`${partes.length ? '' : (ns.length > 1 ? 'les ' : 'le ')}sobra ${y(sobra.map((f) => FALLO_TEXTO[f].replace(/ de más$/, '')))}`.trim());
     return `A ${y(ns)} ${partes.join(' y ')}`;
-  }).join('; ') + ' hoy.';
+  }).join('; ');
+  // Si falta poco, que se entienda que una sugerencia pequeña (cambiar la fruta) basta.
+  return `${out} hoy${poco ? ': con un cambio pequeño alcanza' : ''}.`;
 }
 
 // ¿Le falta pescado graso a la semana? Alguna persona queda por debajo de la media de omega-3 (EPA y DHA).

@@ -993,6 +993,9 @@ try {
     await pg.keyboard.press('Escape');
     // Presupuesto: elige el menú más variado que cabe; la lista dice si cabe
     await pg.locator('[data-fk="nav-ajustes"]').click();
+    // Las filas dicen cómo está cada cosa: el presupuesto con el costo de la semana; sin edad, «adulto».
+    assert.match(await pg.locator('[data-fk="fila-presupuesto"]').innerText(), /Sin tope · esta semana ~\$[\d.]+/);
+    assert.ok(await pg.locator('.fila-persona, .persona-fila', { hasText: 'adulto' }).count() > 0);
     await pg.locator('[data-fk="fila-presupuesto"]').click();
     await dialogo(pg).locator('[data-fk="presupuesto-input"]').fill('100');
     await dialogo(pg).locator('[data-fk="presupuesto-guardar"]').click();
