@@ -214,9 +214,14 @@ export function presentar(item, a) {
       if (Object.keys(a.tamanos).length) {
         const partes = [];
         mostrada = {};
+        // En la tienda se compra de un solo tamaño: todo en medianos (las porciones pequeñas salen de
+        // partirlos; Porciones dice el tamaño de cada plato).
+        const g = a.gTamano;
+        const enMed = g?.mediano ? Object.entries(a.tamanos).reduce((x, [t, u]) => x + (u * g[t]) / g.mediano, 0) : null;
+        const cuenta = enMed != null ? { mediano: enMed } : a.tamanos;
         for (const tam of ['mediano', 'pequeno']) {
-          if (!a.tamanos[tam]) continue;
-          const n = Math.ceil(a.tamanos[tam] - 1e-9);
+          if (!cuenta[tam]) continue;
+          const n = Math.ceil(cuenta[tam] - 1e-9);
           mostrada[tam] = n;
           partes.push(`${n} ${TAM_NOMBRE[tam][n === 1 ? 0 : 1]}`);
         }
@@ -225,8 +230,9 @@ export function presentar(item, a) {
         if (a.gTamano) {
           const total = Object.entries(mostrada).reduce((s, [t, n]) => s + n * a.gTamano[t], 0);
           notas.push(`Unos ${textoUso(total)} en total: ${Object.keys(mostrada).map((t) => `${TAM_NOMBRE[t][1]} de ~${g5(a.gTamano[t])} g`).join(', ')}${pesoDe(item)}`);
+          if (enMed != null && a.tamanos.pequeno) notas.push('Las porciones pequeñas salen de partirlos');
         }
-        const fr = Object.values(a.tamanos).reduce((x, y) => x + y, 0);
+        const fr = Object.values(cuenta).reduce((x, y) => x + y, 0);
         compraG = fr > 0 ? a.uso * Object.values(mostrada).reduce((x, y) => x + y, 0) / fr : a.uso;
       } else {
         const n = Math.max(1, Math.ceil(a.unidades - 1e-9));

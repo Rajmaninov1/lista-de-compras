@@ -258,15 +258,15 @@ function tarjetaDia(app, dia) {
     // En el teléfono la tarjeta no tiene fila de título (los días ya están arriba): la insignia dice el día.
     insignia(nota, { onClick: (e) => abrirDetalle(app, dia, e.currentTarget), fk: 'insignia-dia', label: `Nota del ${DIA_NOMBRE[dia].toLowerCase()}`,
       etiqueta: [h('span', { class: 'etiqueta-movil', text: DIA_NOMBRE[dia] }), h('span', { class: 'etiqueta-escritorio', text: 'Día' })] }),
-    // «Optimizar» a secas: el día ya está en el título de la tarjeta. Con el día en A pasa a segundo plano y
-    // «Porciones» es la acción principal; con 100 no se muestra (no hay nada que mejorar).
-    numero >= 100 ? null : h('button', { type: 'button', class: `btn ${enA ? '' : 'btn-primario'}`, 'data-fk': 'optimizar', onclick: (e) => optimizar(app, dia, e.currentTarget) },
+    // «Optimizar» a secas: el día ya está en el título de la tarjeta. Solo a la vista cuando hay algo que
+    // mejorar (nota B o menos); en A el día ya cumple y queda en «Más acciones del día».
+    enA ? null : h('button', { type: 'button', class: 'btn btn-primario', 'data-fk': 'optimizar', onclick: (e) => optimizar(app, dia, e.currentTarget) },
       h('span', { class: 'btn-text' }, 'Optimizar')),
     btn('Porciones', { icon: 'list', cls: `btn-porciones ${enA ? 'btn-primario' : ''}`, onClick: () => abrirPorciones(app, dia), attrs: { 'data-fk': 'porciones-dia', 'aria-label': `Porciones del ${DIA_NOMBRE[dia].toLowerCase()}` } }),
-    btn('Más acciones del día', { icon: 'menu', soloIcono: true, cls: 'btn-icono', onClick: (e) => abrirAcciones(app, dia, e.currentTarget), attrs: { 'data-fk': 'acciones-dia' } }),
+    btn('Más acciones del día', { icon: 'menu', soloIcono: true, cls: 'btn-icono', onClick: (e) => abrirAcciones(app, dia, e.currentTarget, { optimizable: enA && numero < 100 }), attrs: { 'data-fk': 'acciones-dia' } }),
   ));
-  // La nota en palabras, para quien no sabe qué es «A 100».
-  if (valido) card.append(h('p', { class: 'nota-palabras', 'data-fk': 'nota-palabras' }, notaEnPalabras(day, dia, hogar, nota)));
+  // La nota en palabras, solo cuando hay algo que decir: en A la insignia ya dice que el día cumple.
+  if (valido && !enA) card.append(h('p', { class: 'nota-palabras', 'data-fk': 'nota-palabras' }, notaEnPalabras(day, dia, hogar, nota)));
   if (!valido) {
     card.append(h('div', { class: 'banda-pendiente', role: 'note' },
       icon('alert'), h('span', { class: 'banda-texto', text: 'Revisa este día' }),
@@ -391,9 +391,10 @@ function guiaPrimerUso(app) {
 }
 
 // ── Hojas de acciones ───────────────────────────────────────────────────
-function abrirAcciones(app, dia, opener) {
+function abrirAcciones(app, dia, opener, { optimizable = false } = {}) {
   abrirHoja((cuerpo) => {
     cuerpo.append(h('div', { class: 'lista-acciones' },
+      optimizable ? btn('Optimizar (ya cumple; sube la nota)', { icon: 'check', onClick: () => optimizar(app, dia, opener), attrs: { 'data-fk': 'optimizar' } }) : null,
       btn('Copiar a otros días', { icon: 'copy', onClick: () => abrirCopiar(app, dia), attrs: { 'data-autofocus': '' } }),
       btn('Restaurar este día', { icon: 'undo', onClick: () => { cerrarHoja(); restaurar(app, dia); } })));
   }, { titulo: `${DIA_NOMBRE[dia]}: acciones`, opener });

@@ -151,3 +151,13 @@ test('informe: la proteína por comida y por origen suma el total', async () => 
   assert.equal(origenProteina('soya'), 'vegetal');
   assert.equal(origenProteina('proteina_vegetal'), 'polvos');
 });
+
+test('costo de cada preferencia de cenas: distinto del tazón y sin cambiar la preferencia vigente', async () => {
+  const { costoConCenas } = await import('../public/js/core/presupuesto.js');
+  const { setCenas, cenasPreferidas } = await import('../public/js/core/menu.js');
+  setHogarExclusiones(hogar); setExclusiones([]); setCenas('tazon');
+  const st = { config: { personas: hogar, menuInicial: 'variado', exclusiones: [], cenas: 'tazon' } };
+  const [t, a] = ['tazon', 'algunas'].map((v) => costoConCenas(st, v));
+  assert.ok(t > 0 && a > 0 && t !== a, `${t} ${a}`);
+  assert.equal(cenasPreferidas(), 'tazon');
+});

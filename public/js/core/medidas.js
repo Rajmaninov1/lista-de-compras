@@ -40,7 +40,7 @@ export function medidaCasera(foodId, g, { crudo = false } = {}) {
   if (m.punado) return medios(g / m.punado, ['puñado', 'puñados']);
   if (m.tajada) return medios(g / m.tajada, ['tajada', 'tajadas']);
   if (m.unidad) return medios(g / m.unidad, m.nombre);
-  if (m.atado && g >= m.atado / 2) return medios(g / m.atado, ['atado', 'atados']);
+  if (m.envase && g >= m.envase[0] / 2) return medios(g / m.envase[0], m.envase.slice(1));
   const taza = crudo && m.tazaCrudo ? m.tazaCrudo : m.taza;
   const cda = m.cda ?? taza / 16;
   if (taza && !m.soloCda && g / taza >= 0.22) return tazas(g / taza);

@@ -3,8 +3,8 @@
 // sin báscula; las cuentas de la app siguen en gramos exactos. Taza de 240 ml; cucharada de 15 ml.
 // taza / tazaCrudo: g por taza servido (cocido) y en crudo (arroz, pasta y legumbres en seco).
 // palma / palmaCrudo: trozo de carne o pescado del tamaño de la palma de la mano, sin los dedos.
-// atado: g de un atado de hojas (espinaca, acelga) en la plaza; desde medio atado se cuenta en atados:
-// 200 g de espinaca cruda son ~7 tazas (se reduce a ~1 taza al saltearla).
+// envase: hojas (espinaca, acelga) en cantidad: desde medio envase se cuentan como en la lista de compras
+// (bolsa de 300 g, paquete de 500 g), no en decenas de tazas: 200 g de espinaca cruda son ~7 tazas.
 // soloCda: se mide siempre con cucharadas (semillas, polvos, aceite). cda: g por cucharada si no es taza/16.
 // Referencias: USDA FoodData Central (porciones «1 cup», «1 tbsp») y tablas de medidas caseras del ICBF.
 
@@ -12,8 +12,8 @@ export const MEDIDAS = {
   // Verduras y hojas (picadas, crudas)
   tomate: { taza: 180 }, calabacin: { taza: 125 }, cebollin: { taza: 100 }, puerro: { taza: 90 },
   champinon: { taza: 70 }, pimenton: { taza: 150 }, brocoli: { taza: 90 }, lechuga: { taza: 40 },
-  pepino: { taza: 105 }, zanahoria: { taza: 125 }, habichuela: { taza: 100 }, espinaca: { taza: 30, atado: 250 },
-  acelga: { taza: 36, atado: 300 }, repollo: { taza: 90 }, platano: { taza: 150 }, yuca: { taza: 200 },
+  pepino: { taza: 105 }, zanahoria: { taza: 125 }, habichuela: { taza: 100 }, espinaca: { taza: 30, envase: [300, 'bolsa', 'bolsas'] },
+  acelga: { taza: 36, envase: [500, 'paquete', 'paquetes'] }, repollo: { taza: 90 }, platano: { taza: 150 }, yuca: { taza: 200 },
   mazorca: { taza: 145 }, ahuyama: { taza: 115 },
   // Frutas en trozos (las que se cuentan por unidad ya van en unidades)
   papaya: { taza: 145 }, fresa: { taza: 150 }, pina: { taza: 165 }, mora: { taza: 145 }, arandanos: { taza: 150 },

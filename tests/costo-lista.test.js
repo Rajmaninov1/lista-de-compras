@@ -98,6 +98,9 @@ test('lo que se compra por unidad aclara el peso por unidad y el total', () => {
   const lista = generarLista(semanaInicial('variado'), HOGAR_POR_DEFECTO);
   const it = (id) => lista.flatMap((g) => g.items).find((x) => x.id === id);
   assert.match(it('guayaba').notas.join(' / '), /Unos [\d,.]+ (k?g) en total: unidades de ~100 g$/);
-  assert.match(it('banano').notas.join(' / '), /medianos de ~190 g, pequeños de ~120 g con cáscara/);
+  assert.match(it('banano').notas.join(' / '), /medianos de ~190 g con cáscara/);
+  // Un solo tamaño en la tienda: las porciones pequeñas salen de partir los medianos.
+  assert.match(it('banano').cant, /^\d+ medianos?$/);
+  assert.match(it('banano').notas.join(' / '), /porciones pequeñas salen de partirlos/);
   assert.match(it('huevos').notas.join(' / '), /huevos de ~52 g/);
 });

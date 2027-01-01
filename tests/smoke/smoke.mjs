@@ -123,7 +123,10 @@ try {
     assert.equal(await page.locator('.tarjeta-dia .fila-etiqueta').filter({ visible: true }).count(), 0, 'sin rótulos');
     assert.match(await page.locator('[data-fk="insignia-semana"]').textContent(), /[A-E][^A-Za-z]*\d/, 'la nota sigue en letra y puntaje');
     // La nota también en palabras, bajo las acciones del día.
-    assert.match(await page.locator('[data-fk="nota-palabras"]').textContent(), /^(Comida sana: cumple las reglas de salud\.|(Bien, pero s|S)e puede mejorar)/);
+    // La nota en palabras solo cuando el día tiene algo que mejorar (en A la insignia basta).
+    const palabras = page.locator('[data-fk="nota-palabras"]');
+    if (await palabras.count()) assert.match(await palabras.textContent(), /^(Bien, pero s|S)e puede mejorar/);
+    else assert.match(await page.locator('[data-fk="insignia-dia"]').textContent(), /A/);
     // Nutrientes en cifras (plegados) para cada persona en la hoja de la nota.
     await page.locator('[data-fk="insignia-dia"]').click();
     await dialogo(page).locator('[data-fk="nutrientes-0"]').click();
@@ -166,8 +169,7 @@ try {
   const prepMar = textoVispera(vispera(VAR.mar, 'mar', HG));
   if (prepMar.length) assert.deepEqual(await page.locator('[data-fk="para-manana"] li').allTextContents(), prepMar);
   const notaLun = mostrar(valorNotaDia(VAR.lun, 'lun', HG));
-  if (notaLun.numero >= 100) assert.equal(await page.locator('[data-fk="optimizar"]').count(), 0, 'con 100 no hay «Optimizar»');
-  else if (notaLun.letra === 'A') assert.ok(!(await page.locator('[data-fk="optimizar"]').getAttribute('class')).includes('btn-primario'));
+  if (notaLun.letra === 'A') assert.equal(await page.locator('[data-fk="optimizar"]').count(), 0, 'en A «Optimizar» va en «Más acciones del día»');
   if (notaLun.letra === 'A') assert.ok((await page.locator('[data-fk="porciones-dia"]').getAttribute('class')).includes('btn-primario'));
   // En el teléfono la tarjeta no repite el título del día con flechas: la insignia dice el día.
   assert.ok(await page.locator('[data-fk="dia-ant"]').isHidden());
@@ -290,7 +292,9 @@ try {
   };
   for (const d of ['Lu', 'Ma']) {
     await page.getByRole('button', { name: new RegExp(`^${d},`) }).click();
-    if (!(await page.locator('[data-fk="optimizar"]').count())) continue;
+    // En A, «Optimizar» está en «Más acciones del día».
+    if (!(await page.locator('[data-fk="optimizar"]').count())) await page.locator('[data-fk="acciones-dia"]').click();
+    if (!(await page.locator('[data-fk="optimizar"]').count())) { await page.keyboard.press('Escape'); continue; }
     await page.locator('[data-fk="optimizar"]').click();
     await page.waitForTimeout(150);
     if (await dialogo(page).count()) await page.keyboard.press('Escape');
@@ -416,6 +420,8 @@ try {
   await page.keyboard.press('Escape');
   await dialogo(page).waitFor({ state: 'detached' });
   const notaAntes = await page.locator('[data-fk="insignia-dia"]').textContent();
+  // Con el día todavía en A, «Optimizar» está en «Más acciones del día».
+  if (!(await page.locator('[data-fk="optimizar"]').count())) await page.locator('[data-fk="acciones-dia"]').click();
   await page.locator('[data-fk="optimizar"]').click();
   await page.getByRole('heading', { name: `Optimizar ${DIA_NOMBRE[PEOR.dia].toLowerCase()}` }).waitFor();
   const notaDespues = await page.locator('[data-fk="insignia-dia"]').textContent();
@@ -1008,6 +1014,8 @@ try {
     await ps.locator('[data-fk="fila-cenas"]').click();
     await dialogo(ps).locator('[data-fk="cenas-algunas"]').click();
     await ps.waitForFunction(() => window.__lcApp.state.config.cenas === 'algunas');
+    // Cada opción dice cuánto costaría la semana
+    await ps.waitForFunction(() => /\$/.test(document.querySelector('[data-fk="cenas-costo-salada"]')?.textContent ?? ''), null, { timeout: 30000 });
     assert.deepEqual(await ps.evaluate(() => ['jue', 'sab'].map((d) => window.__lcApp.state.semana.dias[d].cena.tipo)), ['salada', 'salada']);
     await ps.keyboard.press('Escape');
     // Ficha de la soya en la lista: cómo es, dónde se consigue y el precio estimado

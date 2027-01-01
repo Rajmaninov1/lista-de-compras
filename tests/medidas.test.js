@@ -91,9 +91,10 @@ test('cómo prepararlo: todo lo que se cocina tiene su línea', async () => {
   assert.ok(PREPARACION.linaza && PREPARACION.chia, 'las semillas dicen dónde van');
 });
 
-test('las hojas verdes en cantidad van en atados, no en decenas de tazas', async () => {
-  assert.equal(medidaCasera('espinaca', 200), '1 atado');
-  assert.equal(medidaCasera('espinaca', 800), '3 atados');
+test('las hojas verdes en cantidad van en bolsas o paquetes, como en la lista, no en decenas de tazas', async () => {
+  assert.equal(medidaCasera('espinaca', 300), '1 bolsa');
+  assert.equal(medidaCasera('espinaca', 900), '3 bolsas');
+  assert.equal(medidaCasera('acelga', 750), '1½ paquetes');
   assert.match(medidaCasera('acelga', 50), /taza/, 'una porción pequeña sigue en tazas');
   assert.match(medidaCasera('espinaca', 50), /taza/);
 });

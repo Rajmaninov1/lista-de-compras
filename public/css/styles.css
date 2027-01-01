@@ -831,6 +831,7 @@ body.modo-super .progreso progress { display: none; }
 .opcion-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
 .opcion-nombre { font-weight: 700; }
 .opcion-detalle { font-size: 0.85rem; color: var(--muted); }
+.opcion-costo { color: var(--text); font-variant-numeric: tabular-nums; }
 .marca-radio { flex: none; width: 1.2rem; height: 1.2rem; margin-top: 0.1rem; border: 2px solid var(--muted); border-radius: 50%; }
 [aria-pressed="true"] > .marca-radio { border-color: var(--primary); background: radial-gradient(circle, var(--primary) 0 45%, transparent 50%); }
 .switch-marca { flex: none; position: relative; width: 2.6rem; height: 1.5rem; margin-top: 0.05rem; border-radius: 999px; background: var(--control-border); transition: background 0.15s; }

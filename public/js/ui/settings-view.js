@@ -22,7 +22,7 @@ import { PRODUCTOS } from '../data/purchase.js';
 import { etiquetaSemana } from '../core/week.js';
 import { MAX_GUARDADAS, LARGO_NOMBRE_GUARDADA, validarPresupuesto } from '../core/storage.js';
 import { pesos } from '../core/costs.js';
-import { costoPorModo, modoQueCabe, MODOS_POR_VARIEDAD } from '../core/presupuesto.js';
+import { costoPorModo, costoConCenas, modoQueCabe, MODOS_POR_VARIEDAD } from '../core/presupuesto.js';
 
 const mensajes = new Map(); // id persona → mensaje en línea de kcal
 const stepper = new Map(); // id persona → { timer, base, entryId }
@@ -672,7 +672,7 @@ const AYUDA_EXCLUSION = {
 };
 
 // Opción con nombre y explicación siempre visibles (tarjeta para elegir una, o interruptor).
-function opcionFila({ fk, nombre, detalle, pulsada, interruptor = false, onClick, extra = null }) {
+function opcionFila({ fk, nombre, detalle, pulsada, interruptor = false, onClick, extra = null, pie = null }) {
   const idDet = uid('op');
   const boton = h('button', {
     type: 'button', class: `opcion-fila${interruptor ? ' opcion-interruptor' : ''}`, 'data-fk': fk, 'aria-describedby': idDet,
@@ -680,7 +680,7 @@ function opcionFila({ fk, nombre, detalle, pulsada, interruptor = false, onClick
     onclick: onClick,
   },
   interruptor ? null : h('span', { class: 'marca-radio', 'aria-hidden': 'true' }),
-  h('span', { class: 'opcion-texto' }, h('span', { class: 'opcion-nombre', text: nombre }), h('span', { class: 'opcion-detalle', id: idDet, text: detalle })),
+  h('span', { class: 'opcion-texto' }, h('span', { class: 'opcion-nombre', text: nombre }), h('span', { class: 'opcion-detalle', id: idDet, text: detalle }, pie)),
   interruptor ? h('span', { class: 'switch-marca', 'aria-hidden': 'true' }) : null);
   return h('li', {}, boton, extra);
 }
@@ -784,7 +784,7 @@ function panelMenuInicial(app) {
 // ── Cenas: tazón o salada caliente ───────────────────────────────────────
 const CENAS_NOMBRE = { tazon: 'Tazón de leche o yogur', algunas: 'Salada martes, jueves y sábado', salada: 'Salada todos los días' };
 const CENAS_AYUDA = {
-  tazon: 'Leche o yogur con cereal, semilla y fruta. Es la más fácil y la más barata con los polvos.',
+  tazon: 'Leche o yogur con cereal, semilla y fruta. Es la más fácil: no se cocina.',
   algunas: 'Tres noches de huevos, fríjoles o soya con arepa y verdura; las demás, tazón.',
   salada: 'Huevos, fríjoles, queso o soya con arepa o pan, verdura y fruta todas las noches.',
 };
@@ -794,11 +794,24 @@ function panelCenas(app) {
     if (v === actual) return;
     app.commit((st) => S.setCenas(st, v), `Cenas: ${CENAS_NOMBRE[v]}`, { aviso: `Cenas: ${CENAS_NOMBRE[v].toLowerCase()}. Los días con la cena fijada no cambian` });
   };
+  // Lo que costaría la semana con cada opción (menú inicial del hogar, paquetes enteros). Se calcula de a
+  // una opción después de pintar, porque con exclusiones tarda un poco.
+  const OPS = ['tazon', 'algunas', 'salada'];
+  const cifras = Object.fromEntries(OPS.map((v) => [v, h('span', { class: 'opcion-costo', 'data-fk': `cenas-costo-${v}`, text: ' Calculando lo que cuesta…' })]));
+  const st0 = app.state;
+  const calcular = (i) => {
+    if (i >= OPS.length || app.state !== st0 || !cifras[OPS[i]].isConnected) return;
+    const v = OPS[i];
+    cifras[v].textContent = ` ≈ ${pesos(costoConCenas(st0, v))} a la semana.`;
+    setTimeout(() => calcular(i + 1), 0);
+  };
+  setTimeout(() => calcular(0), 30);
   return h('div', { class: 'panel-ajuste panel-cenas' },
     h('p', { class: 'ayuda', text: 'Cómo prefieren cenar en casa. Cambia esta semana y las siguientes, y cada día se ajusta para seguir cumpliendo.' }),
-    h('ul', { class: 'opciones-lista' }, ['tazon', 'algunas', 'salada'].map((v) => opcionFila({
-      fk: `cenas-${v}`, nombre: CENAS_NOMBRE[v], detalle: CENAS_AYUDA[v], pulsada: actual === v, onClick: () => elegir(v),
+    h('ul', { class: 'opciones-lista' }, OPS.map((v) => opcionFila({
+      fk: `cenas-${v}`, nombre: CENAS_NOMBRE[v], detalle: CENAS_AYUDA[v], pulsada: actual === v, onClick: () => elegir(v), pie: cifras[v],
     }))),
+    h('p', { class: 'ayuda', text: `Costo con el menú ${MODO_NOMBRE[st0.config.menuInicial]?.toLowerCase() ?? ''} y paquetes enteros, sin descontar lo que hay en casa.` }),
     h('p', { class: 'ayuda', text: 'Un día también se cambia solo: en su cena, «Tipo de cena».' }));
 }
 
