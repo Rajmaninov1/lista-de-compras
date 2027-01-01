@@ -222,7 +222,9 @@ try {
   assert.match(soloLunes, /^\*MENÚ Y PORCIONES\*\nSemana del /);
   assert.ok(soloLunes.includes('*LUNES*') && !soloLunes.includes('*MARTES*'), 'solo el lunes');
   assert.match(soloLunes, /peso cocido/);
-  assert.match(soloLunes, new RegExp(`🔥 \\*Energía del día:\\* \\S.* ${esc(kcalLun)} kcal`), 'kcal del lunes como en la tabla');
+  // Para quien cocina: el total de cada comida, sin calorías.
+  assert.ok(!/kcal/.test(soloLunes), 'sin calorías en el texto');
+  assert.match(soloLunes, /\*Para preparar, todo junto \(\d\):\*/);
   // El hogar de ejemplo no trae creatina: el texto no la nombra (con creatina, va su dosis).
   if (HG.some((p) => p.suplementos)) assert.match(soloLunes, /💊 Creatina: 3 g al día/); else assert.ok(!soloLunes.includes('Creatina'));
   await dialogo(page).locator('[data-fk="compartir-semana"]').click();

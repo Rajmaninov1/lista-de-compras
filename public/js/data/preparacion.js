@@ -2,6 +2,10 @@
 // aproximados (fuego medio, olla a presión cuando se dice). Lo que se come crudo o tal cual no lleva línea.
 
 export const PREPARACION = {
+  // Polvos de la cena: la medida es en cucharadas rasas del polvo.
+  proteina_vegetal: 'Se disuelve en la leche, el yogur o el agua del tazón, sin calentar: batir o agitar en un frasco con tapa.',
+  bebida_proteica: 'Se disuelve en agua o leche fría, sin calentar: batir o agitar en un frasco con tapa.',
+  bebida_almendras: 'Se disuelve en agua fría o tibia; batir bien.',
   arroz_integral: 'Por taza de arroz, 2 tazas de agua; 40 min tapado a fuego bajo.',
   arroz_blanco: 'Por taza de arroz, 1½ a 2 tazas de agua; 20 min tapado a fuego bajo.',
   pasta_integral: 'En agua hirviendo con sal, 10 a 12 min; escurrir.',

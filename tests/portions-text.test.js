@@ -25,12 +25,13 @@ test('texto del menú: 7 días con las 3 comidas y las cantidades de la tabla de
   const dias = semanaInicial('economico');
   const H = HOGAR_POR_DEFECTO;
   const t = textoMenuPorciones({ dias, hogar: H, etiquetaSemana: ETQ });
-  assert.match(t, /^\*MENÚ Y PORCIONES\*\nSemana del 28 de dic\. al 3 de ene\.\n\n👥 \*Hogar\*\n• Persona 1: hombre, /);
+  assert.match(t, /^\*MENÚ Y PORCIONES\*\nSemana del 28 de dic\. al 3 de ene\.\n\n💊 Creatina/);
+  assert.doesNotMatch(t, /kcal|Energía del día/, 'sin calorías: no sirven a quien cocina');
   assert.equal((t.match(/^\*[A-ZÁÉÍÓÚ]+\*$/gm) || []).length, 7);
   assert.equal((t.match(/^🍳 \*Desayuno\*$/gm) || []).length, 7);
-  assert.equal((t.match(/^🔥 \*Energía del día:\* /gm) || []).length, 7);
+  assert.equal((t.match(/^\*Para preparar, todo junto \(4\):\*$/gm) || []).length, 21, 'total para cocinar en cada comida');
   assert.doesNotMatch(t, / \/ \d/, 'sin cantidades en fila «3 / 3 / 2»');
-  assert.match(t, /^💊 Creatina: 3 g al día \(Persona 1 y Persona 2\)$/m);
+  assert.match(t, /^💊 Creatina: 3 g al día \(Personas 1 y 2\)$/m);
   // Las cantidades del lunes son las de porcionesComida (con el ajuste a latas del hogar).
   const esc = escalasEnvase(dias.lun, 'lun', H);
   const lunes = t.slice(t.indexOf('*LUNES*'), t.indexOf('*MARTES*'));
@@ -42,8 +43,13 @@ test('texto del menú: 7 días con las 3 comidas y las cantidades de la tabla de
   }
   // El aceite se usa al cocinar: una sola línea con el total del hogar, no una cantidad por persona.
   const aceiteAlm = H.flatMap((p) => porcionesComida('almuerzo', dias.lun, 'lun', p, esc.almuerzo ?? null).filter((x) => x.food === 'aceite'));
-  if (aceiteAlm.length) assert.ok(lunes.includes(`: ${cantidadTotal(FOOD.aceite, aceiteAlm, 'cocido')} en total, para cocinar`), 'aceite como total');
-  assert.ok(t.length < 12000, `largo ${t.length}`);
+  if (aceiteAlm.length) {
+    const alm = lunes.slice(lunes.indexOf('*Almuerzo*'), lunes.indexOf('*Cena*'));
+    const bloque = alm.slice(alm.indexOf('*Para preparar, todo junto'));
+    assert.ok(bloque.includes(`• Aceite de girasol: ${cantidadTotal(FOOD.aceite, aceiteAlm, 'crudo')}`), 'aceite bajo «Para cocinar»');
+    assert.equal((alm.match(/Aceite/g) || []).length, 1, 'el aceite no va en los grupos de personas');
+  }
+  assert.ok(t.length < 15000, `largo ${t.length}`); // con el total para cocinar; WhatsApp admite mucho más
   assert.ok(enlaceWhatsApp(t).startsWith('https://wa.me/?text=*MEN%C3%9A'));
 });
 
@@ -51,7 +57,7 @@ test('texto del menú: un día y una persona; cocido por defecto', () => {
   const dias = semanaInicial('variado');
   const p = [{ ...HOGAR_POR_DEFECTO[0], nombre: 'Ana' }];
   const uno = textoMenuPorciones({ dias, hogar: p, diasElegidos: ['mie'], etiquetaSemana: ETQ });
-  assert.match(uno, /\n👤 \*Persona\*\n• Ana: hombre, /);
+  assert.doesNotMatch(uno, /Para preparar, todo junto/, 'una sola persona: su plato es lo que se cocina');
   assert.doesNotMatch(uno, /Igual para todos/);
   assert.deepEqual(uno.match(/^\*[A-ZÁÉÍÓÚ]+\*$/gm), ['*MIÉRCOLES*']);
   assert.doesNotMatch(uno, / c\/u| \/ \d/);
@@ -83,6 +89,7 @@ test('agrupa por personas: lo común una vez, cada grupo con su nombre; quien co
   assert.match(des, /\*Igual para todos:\*/);
   assert.match(des, /\*Ana y Sofía:\*/);
   // Ningún alimento común se repite en los grupos.
-  const comunes = des.split('*Igual para todos:*')[1].split('\n*')[0].match(/^• [^:]+/gm);
-  for (const c of comunes) assert.equal(des.split(`${c}:`).length - 1, 1, c);
+  const servir = des.split('*Para preparar')[0];
+  const comunes = servir.split('*Igual para todos:*')[1].split('\n*')[0].match(/^• [^:]+/gm);
+  for (const c of comunes) assert.equal(servir.split(`${c}:`).length - 1, 1, c);
 });

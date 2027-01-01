@@ -107,3 +107,12 @@ test('los totales para cocinar se redondean hacia arriba: nunca falta', async ()
   assert.equal(unidadesCasera({ u: 2.2 }, { arriba: true }), '2½ unidades');
   assert.equal(unidadesCasera({ u: 2.2 }), '2 unidades');
 });
+
+test('la lechuga y el repollo en cantidad van en piezas, como en la lista', async () => {
+  const { medidaCasera } = await import('../public/js/core/medidas.js');
+  assert.equal(medidaCasera('lechuga', 200), '½ lechuga');
+  assert.equal(medidaCasera('lechuga', 800, { arriba: true }), '2 lechugas');
+  assert.equal(medidaCasera('repollo', 360, { arriba: true }), '½ repollo');
+  assert.equal(medidaCasera('repollo', 300), '¼ de repollo');
+  assert.match(medidaCasera('lechuga', 40), /taza/);
+});

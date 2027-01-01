@@ -16,6 +16,26 @@ export function nombreCorto(r, o) {
   return unirNombres(o.partes.map((id) => corto(r.opciones.find((x) => x.id === id) ?? { id, nombre: id })));
 }
 
+// Polvos (se disuelven en la leche, el yogur o el agua): la tarjeta lo dice, porque «Proteína vegetal» solo
+// no dice qué es ni cómo se toma.
+export const POLVOS = new Set(['proteina_vegetal', 'bebida_proteica', 'bebida_almendras']);
+export function esPolvo(comida, day, ranura) {
+  const r = ranurasDe(comida, day).find((x) => x.id === ranura);
+  const o = r ? buscarOpcion(r, seleccionDe(comida, day)[ranura]) : null;
+  const items = o?.items ?? [];
+  return items.length > 0 && items.every((x) => POLVOS.has(x.food));
+}
+
+// «En polvo, toda la semana: proteína vegetal y bebida proteica» / «Toda la semana: granola · en polvo: …».
+export function textoFijos(comida, day, partes) {
+  const polvo = partes.filter((p) => esPolvo(comida, day, p.ranura));
+  const otros = partes.filter((p) => !polvo.includes(p));
+  const y = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`);
+  const enPolvo = y(polvo.map((p) => p.nombre.toLowerCase()));
+  if (!otros.length) return `En polvo, toda la semana: ${enPolvo}`;
+  return `Toda la semana: ${otros.map((p) => p.nombre).join(' · ')}${polvo.length ? ` · en polvo: ${enPolvo}` : ''}`;
+}
+
 // Partes de una comida: [{ ranura, etiqueta, nombre, principal, sel }] (editables y no vacías), la principal primero.
 export function partesComida(comida, day) {
   const sel = seleccionDe(comida, day);

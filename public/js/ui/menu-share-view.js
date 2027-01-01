@@ -39,7 +39,7 @@ export function abrirCompartirMenu(app, { opener, dia = null } = {}) {
     cuerpo.append(h('div', { class: 'compartir-menu-opciones' },
       h('div', { class: 'segmentado', role: 'group', 'aria-label': 'Qué compartir' },
         seg('semana', 'Toda la semana'), seg('dia', `Solo el ${DIA_NOMBRE[diaSolo].toLowerCase()}`)),
-      h('p', { class: 'texto-ayuda', text: 'Las cantidades van cocidas, como se sirven. Lo que se cocina en crudo está en Porciones → «Para cocinar».' })),
+      h('p', { class: 'texto-ayuda', text: 'Cada comida trae lo que se sirve a cada persona (cocido) y lo que se prepara todo junto (en crudo), para mandarlo a quien cocina.' })),
       vista,
       h('div', { class: 'compartir-menu-acciones' }, whatsapp,
         btn('Copiar texto', {

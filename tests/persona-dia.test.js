@@ -51,7 +51,8 @@ test('lista de compras, WhatsApp y exportación llevan lo de la persona', () => 
   const vegetal = (l) => ['lentejas', 'frijoles', 'garbanzos', 'soya'].reduce((s, k) => s + (l[k]?.uso ?? 0), 0);
   assert.ok(vegetal(lista) > vegetal(base), 'más legumbres o soya');
   const t = textoMenuPorciones({ dias: sem, hogar: H, etiquetaSemana: 'x' });
-  assert.match(t, /• Ana: mujer, [\d.]+ kcal · vegetariano/);
+  assert.match(t, /🚫 \*Lo que no comen\*\n• Ana: vegetariano/);
+  assert.doesNotMatch(t, /kcal/, 'sin calorías: no sirven a quien cocina');
   assert.match(t, /↪ _Ana: .+ en vez de .+_/);
   const nombres = H.map((p, i) => p.nombre || `Persona ${i + 1}`);
   const cs = DIAS.flatMap((d) => COMIDAS.flatMap((c) => cambiosComida(sem[d], d, H, c, nombres)));

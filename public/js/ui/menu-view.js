@@ -12,7 +12,7 @@ import { cantidadMostrada, cantidadTotal, usaMedidasCasa } from '../core/portion
 import { verDetalles } from './detalle.js';
 import { enCasa } from '../core/household.js';
 import { cambiosComida } from '../core/persona-dia.js';
-import { partesComida, fijosSemana, rangoSemana } from '../core/menu-lectura.js';
+import { partesComida, fijosSemana, rangoSemana, textoFijos } from '../core/menu-lectura.js';
 import { abrirCompartirMenu } from './menu-share-view.js';
 import { escalasEnvase } from '../core/envases.js';
 import { vispera, textoVispera } from '../core/preparacion.js';
@@ -189,7 +189,7 @@ function filaComida(app, dia, comida, fijos, { ahora = false } = {}) {
     h('span', { class: 'fila-editar', 'aria-hidden': 'true' }, icon('edit'), 'Cambiar')),
   h('span', { class: 'fila-partes' }, varian.map((p) => h('span', { class: `fila-parte ${p.principal ? 'principal' : ''}` },
     h('span', { class: 'fila-etiqueta', text: p.etiqueta }), sr(': '), h('span', { class: 'fila-valor', text: p.nombre }), sr('. ')))),
-  iguales.length ? h('span', { class: 'fila-iguales', text: `Toda la semana: ${iguales.map((p) => p.nombre).join(' · ')}` }) : null,
+  iguales.length ? h('span', { class: 'fila-iguales', text: textoFijos(comida, day, iguales) }) : null,
   todosFuera ? h('span', { class: 'fila-iguales fila-fuera', 'data-fk': `fuera-${dia}-${comida}`, text: hogar.length > 1 ? 'Todos comen fuera de casa: no se sirve ni se compra.' : 'Come fuera de casa: no se sirve ni se compra.' }) : null,
   cs.map((c) => h('span', { class: 'fila-cambio', text: c.texto })),
   sr(', editar'));
