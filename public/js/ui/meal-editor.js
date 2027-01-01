@@ -8,6 +8,7 @@ import {
 } from '../core/menu.js';
 import { estadosComida, estadoOpcion, diaValido, solucionesDia, motivoDia, OK, CAMBIO, BLOQ } from '../core/compat.js';
 import { sugeridos } from '../core/recommend.js';
+import { costoDia, pesos } from '../core/costs.js';
 import { valorNotaDia } from '../core/score.js';
 import { ajustarCena } from '../core/exclusiones.js';
 import * as S from '../core/state.js';
@@ -82,7 +83,7 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
       }, icon('pin'));
     };
 
-    const chip = (ranura, o, est, sug, seleccionada, { alClic, motivo = MOTIVO } = {}) => {
+    const chip = (ranura, o, est, sug, seleccionada, { alClic, motivo = MOTIVO, costo = null } = {}) => {
       const motivoId = uid('motivo');
       const lleno = est === LLENO && !seleccionada;
       const estTexto = seleccionada ? 'elegida' : lleno ? 'quita otra para elegirla' : est === OK ? (pendiente ? 'lo resuelve' : 'permitida') : est === CAMBIO ? 'requiere cambio' : 'bloqueada';
@@ -100,6 +101,7 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
       // repetido en 7 de 10 opciones no dejaba leer la lista.
       h('span', { class: 'chip-nombre' }, o.nombre),
       sug ? h('span', { class: 'chip-sugerido', 'aria-hidden': 'true', text: 'Sugerido' }) : null,
+      costo ? h('span', { class: `chip-costo ${costo.startsWith('+') ? 'mas' : 'menos'}`, text: costo }) : null,
       sr(`, ${estTexto}${sug ? ', sugerida' : ''}`));
       const wrap = [b];
       if (est === BLOQ && !seleccionada) wrap.push(h('span', { id: motivoId, class: 'chip-motivo', text: motivo }));
@@ -121,13 +123,29 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
       if (ed.platoAbierto) {
         const sugs = sugeridos(day, dia, hogar, 'almuerzo', 'plato', est, app.dias());
         if (!ed.platoOrden) ed.platoOrden = ordenarIds(PLATOS, est, sugs);
-        const g = h('div', { id: selId, class: 'selector-platos', role: 'group', 'aria-label': 'Platos' });
-        for (const id of ed.platoOrden) {
-          const sel = id === day.almuerzo.plato;
-          g.append(...chip('plato', PLATO[id], est[id], sugs.includes(id), sel).map((x) => { x.classList?.add('chip-plato'); return x; }));
-        }
+        // Cuánto cambia el costo del día para el hogar con cada plato: «−$10.000» o «+$36.600».
+        const base = costoDia(day, dia, hogar);
+        const costoDe = (id) => {
+          if (id === day.almuerzo.plato) return null;
+          const dlt = Math.round((costoDia(aplicarCambio(day, { comida: 'almuerzo', ranura: 'plato', opcion: id }), dia, hogar) - base) / 100) * 100;
+          return Math.abs(dlt) < 1000 ? null : `${dlt > 0 ? '+' : '−'}${pesos(Math.abs(dlt))}`;
+        };
+        const chipPlato = (id) => chip('plato', PLATO[id], est[id], sugs.includes(id), id === day.almuerzo.plato, { costo: costoDe(id) })
+          .map((x) => { x.classList?.add('chip-plato'); return x; });
+        // Primero los que combinan (y el elegido); los que requieren otro cambio, plegados aparte.
+        const combinan = ed.platoOrden.filter((id) => id === day.almuerzo.plato || est[id] === OK);
+        const otros = ed.platoOrden.filter((id) => !combinan.includes(id));
+        const g = h('div', { id: selId, class: 'selector-platos', role: 'group', 'aria-label': 'Platos que combinan' });
+        for (const id of combinan) g.append(...chipPlato(id));
         rovingGroup(g); setRovingTabindex(g);
-        cuerpo.append(g);
+        cuerpo.append(h('p', { class: 'ranura-ayuda', text: 'Junto a cada plato: cuánto sube o baja lo que cuesta el día para el hogar.' }), g);
+        if (otros.length) {
+          const g2 = h('div', { class: 'selector-platos', role: 'group', 'aria-label': 'Platos que requieren otro cambio' });
+          for (const id of otros) g2.append(...chipPlato(id));
+          rovingGroup(g2); setRovingTabindex(g2);
+          cuerpo.append(h('details', { class: 'platos-otros', 'data-fk': 'platos-otros', open: ed.platosOtros || undefined, ontoggle: (e) => { ed.platosOtros = e.currentTarget.open; } },
+            h('summary', { text: `${otros.length} ${otros.length === 1 ? 'plato más que requiere' : 'platos más que requieren'} otro cambio` }), g2));
+        }
       }
     }
 

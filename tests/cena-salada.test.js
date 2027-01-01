@@ -186,3 +186,18 @@ test('el editor dice por qué un día no cumple: a quién le falta qué', async 
   const d = aplicarCambio(s.vie, { comida: 'almuerzo', ranura: 'proteina', opcion: 'huevo' });
   if (!diaValido(d, 'vie', H)) assert.match(motivoDia(d, 'vie', H, nombres), /^A Persona .+ les? falta ~\d+ g de proteína hoy(: con un cambio pequeño alcanza)?\.$/);
 });
+
+test('rotación semanal: la próxima semana corre los días un lugar y todos siguen cumpliendo', async () => {
+  const { rotacionDe, diaInicial, setCenas } = await import('../public/js/core/menu.js');
+  const { semanaNueva } = await import('../public/js/core/storage.js');
+  assert.equal((rotacionDe('2027-01-04') - rotacionDe('2026-12-28') + 7) % 7, 1);
+  const H = HOGAR_POR_DEFECTO;
+  setHogarExclusiones(H); setExclusiones([]); setCenas('tazon');
+  const s0 = semanaInicial('variado', 0); const s1 = semanaInicial('variado', 1);
+  assert.deepEqual(s1.mar, s0.lun, 'el martes toma el menú del lunes');
+  assert.deepEqual(s1.lun, s0.dom);
+  for (const d of DIAS) assert.ok(diaValido(s1[d], d, H), d);
+  // semanaNueva con la rotación de la semana pedida
+  const n = semanaNueva('2027-01-04', 'variado', rotacionDe('2027-01-04'));
+  assert.deepEqual(n.dias.lun, diaInicial('lun', 'variado', rotacionDe('2027-01-04')));
+});

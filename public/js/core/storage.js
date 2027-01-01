@@ -206,13 +206,14 @@ function validarParte(raw) {
   return out;
 }
 
-export function semanaNueva(wid, modo = 'variado') {
+// rot: la rotación del menú inicial (core/menu.js); por defecto la de la semana en curso, que fija main.js.
+export function semanaNueva(wid, modo = 'variado', rot = undefined) {
   return {
     version: VERSION,
     weekId: wid,
     menuInicial: validarModoSemana(modo),
     menus: MENUS_ID,
-    dias: Object.fromEntries(DIAS.map((d) => [d, diaInicial(d, validarModoSemana(modo))])),
+    dias: Object.fromEntries(DIAS.map((d) => [d, diaInicial(d, validarModoSemana(modo), rot)])),
     fijadas: Object.fromEntries(DIAS.map((d) => [d, []])),
     descartadas: [],
     compras: {},

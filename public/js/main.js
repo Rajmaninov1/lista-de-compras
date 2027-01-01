@@ -2,7 +2,7 @@
 
 import { setExclusiones } from './data/exclusiones.js';
 import { setHogarExclusiones } from './core/exclusiones.js';
-import { DIAS, setModoInicial, MENUS_ID, setCenas } from './core/menu.js';
+import { DIAS, setModoInicial, MENUS_ID, setCenas, setRotacion, rotacionDe } from './core/menu.js';
 import { setReparto } from './core/portions.js';
 import { aplicarDetalles } from './ui/detalle.js';
 import * as S from './core/state.js';
@@ -79,7 +79,8 @@ app.proxima = function proxima() {
   const wid = weekId(proximoReinicio(this.now()));
   const { semana, config, despensa } = this.state;
   if (cacheProxima && cacheProxima.semana === semana && cacheProxima.config === config && cacheProxima.despensa === despensa && cacheProxima.wid === wid) return cacheProxima.datos;
-  const s = heredarFijadas(semanaNueva(wid, config.menuInicial), semana);
+  // La próxima semana con su propia rotación: no repite los días de esta.
+  const s = heredarFijadas(semanaNueva(wid, config.menuInicial, rotacionDe(wid)), semana);
   const stock = this.despensaProxima(wid);
   const lista = listaDe(s.dias, config, stock);
   const bolsa = semana.comprasProxima?.weekId === wid ? semana.comprasProxima : null;
@@ -105,7 +106,9 @@ configurarHojas(app);
 configurarImpresionMenu(app);
 
 // Exclusiones del hogar y hogar con el que se repara el menú inicial (core/exclusiones.js).
-function fijarContexto(config) {
+// wid: la semana en curso (su rotación del menú inicial, core/menu.js).
+function fijarContexto(config, wid = app.state?.semana.weekId) {
+  setRotacion(rotacionDe(wid));
   setExclusiones(config.exclusiones);
   setCenas(config.cenas);
   setHogarExclusiones(config.personas);
@@ -118,7 +121,7 @@ function cargarTodo() {
   const wid = weekId(app.now());
   setModoInicial(config.menuInicial);
   setReparto(config.reparto);
-  fijarContexto(config);
+  fijarContexto(config, wid);
   // La despensa pasa a esta semana con lo que dejó la semana guardada (antes de que cargarSemana la reemplace).
   const desp0 = cargarDespensa(store);
   const despensa = avanzarDespensa(desp0, semanaGuardada(store, config.menuInicial), wid, (dias, stock) => listaDe(dias, config, stock));
@@ -264,6 +267,7 @@ function verificarSemana({ silencioso = false } = {}) {
   else {
     const { config } = app.state;
     const despensa = avanzarDespensa(app.state.despensa, app.state.semana, wid, (dias, stock) => listaDe(dias, config, stock));
+    setRotacion(rotacionDe(wid)); // la semana nueva arranca con su rotación
     app.state = { ...app.state, despensa, semana: semanaSiguiente(wid, config.menuInicial, app.state.semana) };
   }
   app.semanaVista = 'actual';

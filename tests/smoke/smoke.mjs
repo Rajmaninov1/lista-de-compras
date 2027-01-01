@@ -9,7 +9,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { iniciar } from './serve.mjs';
-import { semanaInicial, aplicarCambio, nombreOpcion, DIA_NOMBRE } from '../../public/js/core/menu.js';
+import { semanaInicial, aplicarCambio, nombreOpcion, DIA_NOMBRE, rotacionDe } from '../../public/js/core/menu.js';
 import { vispera, textoVispera } from '../../public/js/core/preparacion.js';
 import { panelSemana, optimizarDia } from '../../public/js/core/recommend.js';
 import { estadosComida, OK } from '../../public/js/core/compat.js';
@@ -23,8 +23,9 @@ import { destino } from '../escenario.mjs';
 
 // Lo esperado se calcula con los mismos módulos, porque los menús por precio se regeneran cada semana.
 const HG = HOGAR_POR_DEFECTO;
-const VAR = semanaInicial('variado');
-const ECO = semanaInicial('economico');
+// Las páginas abren el 10 de diciembre de 2026 (semana del 7): el menú inicial con la rotación de esa semana.
+const VAR = semanaInicial('variado', rotacionDe('2026-12-07'));
+const ECO = semanaInicial('economico', rotacionDe('2026-12-07'));
 const nomD = (day, ranura, id) => nombreOpcion('desayuno', day, ranura, id);
 const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // Martes: una fruta y una verdura del desayuno distintas de las del menú que dejan el día válido.
@@ -402,6 +403,17 @@ try {
   assert.equal(await page.evaluate(() => document.activeElement?.dataset.fk), 'fila-mar-desayuno');
   const compat = (await page.locator('.compatibles').count()) ? await page.locator('.compatibles').textContent() : 'sin otros almuerzos';
   assert.match(compat, /almuerzos? compatibles?|sin otros/);
+  // Almuerzos compatibles: los que combinan primero, con lo que sube o baja el costo; los demás, plegados.
+  if (await page.locator('.compatibles').count()) {
+    const n = Number(compat.match(/\d+/)[0]);
+    await page.locator('.compatibles').click();
+    await dialogo(page).waitFor();
+    assert.equal(await dialogo(page).locator('.selector-platos').first().locator('.chip-plato').count(), n + 1);
+    assert.ok(await dialogo(page).locator('.chip-costo').count() > 0);
+    assert.ok(!(await dialogo(page).locator('[data-fk="platos-otros"]').count()) || !(await dialogo(page).locator('[data-fk="platos-otros"]').evaluate((d) => d.open)));
+    await page.keyboard.press('Escape');
+    await dialogo(page).waitFor({ state: 'detached' });
+  }
   paso(`Esc cierra el editor y devuelve el foco · ${compat}`);
 
   // «Atrás» del navegador cierra el editor sin salir del sitio
@@ -848,8 +860,9 @@ try {
   await page.locator('.aviso', { hasText: 'Nueva semana' }).waitFor({ timeout: 5000 });
   await page.getByRole('heading', { name: 'Semana del 14 al 20 de dic.' }).waitFor();
   await page.getByRole('button', { name: /^Lu, lunes/ }).click();
-  // Semana nueva con el menú variado: el lunes desayuna la fruta del menú
-  assert.match(await page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), new RegExp(esc(nomD(VAR.lun, 'fruta', VAR.lun.desayuno.fruta))));
+  // Semana nueva con el menú variado y la rotación de esa semana: el lunes desayuna lo que el domingo anterior
+  const VAR2 = semanaInicial('variado', rotacionDe('2026-12-14'));
+  assert.match(await page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), new RegExp(esc(nomD(VAR2.lun, 'fruta', VAR2.lun.desayuno.fruta))));
   // El martes conserva lo que se fijó en el editor (fruta y verdura)
   await page.getByRole('button', { name: /^Ma, martes/ }).click();
   assert.match(await page.locator('.fila-comida', { hasText: 'Desayuno' }).textContent(), new RegExp(`${esc(VERDURA_SEL)}.*${esc(FRUTA_SEL)}`));

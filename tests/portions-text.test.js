@@ -93,3 +93,13 @@ test('agrupa por personas: lo común una vez, cada grupo con su nombre; quien co
   const comunes = servir.split('*Igual para todos:*')[1].split('\n*')[0].match(/^• [^:]+/gm);
   for (const c of comunes) assert.equal(servir.split(`${c}:`).length - 1, 1, c);
 });
+
+test('WhatsApp: cada día trae «Para mañana» cuando hay que remojar o descongelar', async () => {
+  const { vispera } = await import('../public/js/core/preparacion.js');
+  const { DIAS } = await import('../public/js/core/menu.js');
+  const H = HOGAR_POR_DEFECTO;
+  const dias = semanaInicial('variado');
+  const t = textoMenuPorciones({ dias, hogar: H, etiquetaSemana: 'x' });
+  const conPrep = DIAS.slice(1).filter((d) => { const v = vispera(dias[d], d, H); return v.remojar.length || v.descongelar.length; });
+  assert.equal((t.match(/🌙 \*Para mañana/g) ?? []).length, conPrep.length);
+});

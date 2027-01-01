@@ -10,6 +10,7 @@ import { enCasa } from './household.js';
 import { cambiosComida } from './persona-dia.js';
 import { EXCLUSION_NOMBRE } from '../data/exclusiones.js';
 import { medidaCasera, unidadesCasera } from './medidas.js';
+import { vispera, textoVispera } from './preparacion.js';
 
 // Vista sencilla (Ajustes → «Cantidades y detalles»): las cantidades en medidas de cocina en vez de gramos.
 let medidasCasa = false;
@@ -232,6 +233,10 @@ export function textoMenuPorciones({ dias, hogar, diasElegidos = DIAS, modo = 'c
       } else for (const [f, xs] of cocinar) if (FOOD[f].alCocinar && varias) lineas.push(item(f, `${cantidadTotal(FOOD[f], xs, modo)} para cocinar`));
       if (fueraI.length) lineas.push(`_${listaNombres(fueraI.map((i) => nombres[i]))}: come${fueraI.length > 1 ? 'n' : ''} fuera._`);
     }
+    // Lo que hay que dejar listo hoy para mañana (remojar, descongelar), como en la tarjeta del día.
+    const manana = DIAS[DIAS.indexOf(d) + 1];
+    const prep = manana && dias[manana] ? textoVispera(vispera(dias[manana], manana, hogar)) : [];
+    if (prep.length) lineas.push('', `🌙 *Para mañana (${DIA_NOMBRE[manana].toLowerCase()}):*`, ...prep.map((t) => `• ${t}`));
   }
   return lineas.join('\n');
 }

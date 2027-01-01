@@ -268,14 +268,30 @@ export const validarCenas = (v) => (CENAS.includes(v) ? v : 'tazon');
 export function setCenas(v) { PREF_CENAS = validarCenas(v); }
 export const cenasPreferidas = () => PREF_CENAS;
 export const tipoPreferido = (dia, pref = PREF_CENAS) => (DIAS_SALADA[pref].includes(dia) ? 'salada' : 'tazon');
-export function diaInicial(dia, modo = MODO) {
-  const d = aplicarMenu(defaultDay(dia), dia, MENUS[modo]);
+// Rotación semanal: cada semana los días completos del menú inicial se corren un lugar (el menú del lunes
+// pasa al martes…), para no empezar cada lunes con lo mismo. Cada día cumple por sí solo y las reglas
+// semanales suman los mismos siete días, así que la semana sigue cumpliendo. 0: sin rotar (pruebas).
+let ROT = 0;
+export function setRotacion(k) { ROT = ((Math.trunc(k) % 7) + 7) % 7; }
+// Semanas desde una fecha fija, módulo 7, a partir del id de la semana («2026-12-28»).
+export function rotacionDe(wid) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(wid ?? '');
+  if (!m) return 0;
+  const semanas = Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / (7 * 864e5));
+  return ((semanas % 7) + 7) % 7;
+}
+export function diaInicial(dia, modo = MODO, rot = ROT) {
+  // El día de origen: con rot = 1, el martes toma el menú del lunes. Las cenas preferidas (saladas los
+  // martes…) y las exclusiones se aplican al día de destino (el reparador recibe `dia`).
+  const i = DIAS.indexOf(dia);
+  const src = i < 0 || !rot ? dia : DIAS[(i - rot + 7) % 7];
+  const d = aplicarMenu(defaultDay(src), src, MENUS[modo]);
   // También un día sin nada excluido: con menos opciones, el generado puede quedar cerca de cumplir sin llegar.
   return REPARADOR && (claveExclusiones() || PREF_CENAS !== 'tazon') ? REPARADOR(d, dia, modo) : d;
 }
 
-export function semanaInicial(modo = MODO) {
-  return Object.fromEntries(DIAS.map((d) => [d, diaInicial(d, modo)]));
+export function semanaInicial(modo = MODO, rot = ROT) {
+  return Object.fromEntries(DIAS.map((d) => [d, diaInicial(d, modo, rot)]));
 }
 
 // Identificador de los menús vigentes: cambia cuando se regeneran.
