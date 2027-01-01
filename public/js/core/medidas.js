@@ -63,6 +63,16 @@ export function medidaCasera(foodId, g, { crudo = false, arriba = false } = {}) 
   return md(cdas * 3, ['cdta.', 'cdtas.']);
 }
 
+// Gramos de la medida que se cuenta de a media (palma, puñado, tajada, unidad) o null si el alimento se mide
+// en tazas, cucharadas, envases o piezas. Sirve para que un total sea la suma de lo que se sirve.
+export function gramosPorConteo(foodId) {
+  const m = MEDIDAS[foodId];
+  if (!m) return null;
+  return m.palma ?? m.punado ?? m.tajada ?? m.unidad ?? null;
+}
+// Lo que muestra un plato, en medias unidades (como medios() sin «arriba»): al menos media.
+export const mediasServidas = (x) => Math.max(0.5, Math.round(x * 2) / 2);
+
 // Unidades en palabras: «1 unidad», «2 unidades», «½ unidad», «1 mediano», «2 pequeños».
 // Por debajo de media unidad, «¼» (¼ de tortilla o de arepa en una mezcla).
 export function unidadesCasera(q, { arriba = false } = {}) {

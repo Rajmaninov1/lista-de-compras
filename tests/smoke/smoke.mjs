@@ -910,6 +910,11 @@ try {
     await pd.locator('[data-fk="menu-lista"]').click();
     await pd.locator('[data-fk="abrir-despensa"]').click();
     await dialogo(pd).locator('[data-fk="despensa-avena"]', { hasText: 'Alcanza para esta semana' }).waitFor();
+    // Lo que no se usa esta semana va plegado aparte.
+    if (await dialogo(pd).locator('[data-fk="despensa-otros"]').count()) {
+      assert.equal(await dialogo(pd).locator('[data-fk="despensa-otros"]').evaluate((d) => d.open), false);
+      assert.equal(await dialogo(pd).locator('.despensa-lista').first().locator('text=No se usa esta semana').count(), 0);
+    }
     await pd.screenshot({ path: join(SHOTS, 'despensa-390.png') });
     await pd.keyboard.press('Escape');
     // Sin conexión: la app abre igual, con lo guardado

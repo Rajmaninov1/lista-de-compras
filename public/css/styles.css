@@ -352,6 +352,9 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .chip-costo { flex: none; font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .chip-costo.menos { color: var(--primary); }
 .platos-otros { margin-top: 0.75rem; }
+.despensa-otros { margin-top: 0.75rem; }
+.despensa-otros > summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; padding: 0.35rem 0; }
+.despensa-otros > .despensa-lista { margin-top: 0.5rem; }
 .platos-otros > summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; padding: 0.35rem 0; }
 .platos-otros > .selector-platos { margin-top: 0.5rem; }
 .chip[aria-pressed="true"] .chip-sugerido, .chip[aria-pressed="true"] .chip-icono { color: inherit; }
@@ -899,6 +902,7 @@ body.modo-super .progreso progress { display: none; }
 .solo-imprimir { display: none; }
 /* Ficha del artículo */
 .ficha-cant { margin: 0 0 0.25rem; font-size: 1.15rem; }
+.ficha-peso { margin: 0 0 0.5rem; color: var(--muted); font-size: 0.9rem; }
 .ficha-sub { font-size: 0.85rem; color: var(--muted); font-weight: 400; }
 .ficha-sub-titulo { margin: 1rem 0 0.25rem; font-size: 1rem; }
 .hoja-ficha p { margin: 0 0 0.35rem; }

@@ -116,3 +116,12 @@ test('la lechuga y el repollo en cantidad van en piezas, como en la lista', asyn
   assert.equal(medidaCasera('repollo', 300), '¼ de repollo');
   assert.match(medidaCasera('lechuga', 40), /taza/);
 });
+
+test('«Para cocinar»: lo que se cuenta suma lo que se sirve a cada uno (4 guayabas, 2 tajadas)', () => {
+  setMedidasCasa(true);
+  try {
+    const g = (food, gs) => gs.map((x) => ({ food, q: { g: x }, g: x }));
+    assert.equal(cantidadTotal(FOOD.guayaba, g('guayaba', [100, 100, 80, 80]), 'crudo'), '4 unidades');
+    assert.equal(cantidadTotal(FOOD.pan_integral, g('pan_integral', [20, 20, 20, 20]), 'crudo'), '2 tajadas');
+  } finally { setMedidasCasa(false); }
+});

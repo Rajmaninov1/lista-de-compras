@@ -351,6 +351,8 @@ function abrirFicha(app, it, opener) {
     cuerpo.append(...[
       h('p', { class: 'ficha-cant' }, h('strong', { text: conParte ? cantConParte(it, k) : it.cant ?? it.texto }),
         conParte ? h('span', { class: 'ficha-sub', text: ` (de ${it.cant}; ya hay ${k} en casa)` }) : null),
+      // El peso de lo que se compra por unidades, también en la vista sencilla: sirve para pedirlo o pesarlo.
+      ...(it.notas ?? []).filter((n) => n.startsWith('Unos ')).map((n) => h('p', { class: 'ficha-peso', 'data-fk': 'ficha-peso', text: `${n}.` })),
       h('h3', { class: 'ficha-sub-titulo', text: 'Para qué es' }),
       h('p', { class: 'item-usos-txt', text: `${textoUsos(it.usos)}.` }),
       POLVOS_PROTEINA.has(base) ? h('p', { class: 'ayuda-texto', text: 'Está en la cena porque su proteína sale más barata que la del yogur, la leche o el queso.' }) : null,
@@ -439,6 +441,27 @@ function abrirDespensaItem(app, id, opener) {
 }
 
 // Toda la despensa: lo que hay y lo que pide esta semana de lo que dura varias semanas.
+// Primero lo que pide esta semana; lo que no se usa, plegado aparte (con lo que hay, si hay).
+function listasDespensa(app, ids, filas, sem) {
+  const fila = (id) => {
+    const hay = sem.stock?.[id] ?? 0;
+    const f = filas.get(id);
+    const estado = !f ? 'No se usa esta semana' : f.despensa?.cubre ? 'Alcanza para esta semana' : `Se compra ${f.cant}`;
+    return h('li', {}, h('button', {
+      type: 'button', class: 'persona-fila fila-ajuste', 'data-fk': `despensa-${id}`, onclick: (e) => abrirDespensaItem(app, id, e.currentTarget),
+    }, h('span', { class: 'persona-fila-texto' }, h('span', { class: 'persona-fila-nombre', text: ITEM[id].nombre }),
+      h('span', { class: 'persona-fila-meta', text: `${hay > 0 ? `Hay ${textoDespensa(id, hay)}` : 'No hay'} · ${estado}` })), icon('right')));
+  };
+  const usados = ids.filter((id) => filas.has(id));
+  const otros = ids.filter((id) => !filas.has(id));
+  return [
+    h('ul', { class: 'personas-lista despensa-lista' }, usados.map(fila)),
+    otros.length ? h('details', { class: 'despensa-otros', 'data-fk': 'despensa-otros' },
+      h('summary', { text: `${otros.length} ${otros.length === 1 ? 'que no se usa' : 'que no se usan'} esta semana` }),
+      h('ul', { class: 'personas-lista despensa-lista' }, otros.map(fila))) : null,
+  ];
+}
+
 function abrirDespensa(app) {
   const sem = app.semanaElegida();
   const filas = new Map(sem.lista.flatMap((g) => g.items).filter((x) => esDeDespensa(x.item ?? x.id)).map((x) => [x.item ?? x.id, x]));
@@ -446,15 +469,7 @@ function abrirDespensa(app) {
   abrirHoja((cuerpo) => {
     cuerpo.append(
       h('p', { class: 'ayuda-texto', text: `Lo que dura varias semanas: granos, legumbres, semillas, aceite, polvos y huevos. Al empezar cada semana se suma lo que marcaste como comprado y se resta lo que pidió el menú. Si no coincide con lo que ves, corrígelo${sem.proxima ? ' (en la próxima semana: lo que habrá el lunes)' : ''}.` }),
-      h('ul', { class: 'personas-lista despensa-lista' }, ids.map((id) => {
-        const hay = sem.stock?.[id] ?? 0;
-        const f = filas.get(id);
-        const estado = !f ? 'No se usa esta semana' : f.despensa?.cubre ? 'Alcanza para esta semana' : `Se compra ${f.cant}`;
-        return h('li', {}, h('button', {
-          type: 'button', class: 'persona-fila fila-ajuste', 'data-fk': `despensa-${id}`, onclick: (e) => abrirDespensaItem(app, id, e.currentTarget),
-        }, h('span', { class: 'persona-fila-texto' }, h('span', { class: 'persona-fila-nombre', text: ITEM[id].nombre }),
-          h('span', { class: 'persona-fila-meta', text: `${hay > 0 ? `Hay ${textoDespensa(id, hay)}` : 'No hay'} · ${estado}` })), icon('right')));
-      })));
+      ...listasDespensa(app, ids, filas, sem));
   }, { titulo: sem.proxima ? 'Despensa (próxima semana)' : 'Despensa' });
 }
 

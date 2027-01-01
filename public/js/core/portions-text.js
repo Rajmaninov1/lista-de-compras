@@ -9,7 +9,7 @@ import { FOOD, gramos } from '../data/foods.js';
 import { enCasa } from './household.js';
 import { cambiosComida } from './persona-dia.js';
 import { EXCLUSION_NOMBRE } from '../data/exclusiones.js';
-import { medidaCasera, unidadesCasera } from './medidas.js';
+import { medidaCasera, unidadesCasera, gramosPorConteo, mediasServidas } from './medidas.js';
 import { vispera, textoVispera } from './preparacion.js';
 
 // Vista sencilla (Ajustes → «Cantidades y detalles»): las cantidades en medidas de cocina en vez de gramos.
@@ -93,7 +93,16 @@ export function cantidadTotal(food, xs, modo) {
     // Para cocinar se redondea hacia arriba: que no falte.
     if (porTam) return [...porTam].map(([tam, u]) => unidadesCasera({ u, tam: tam || undefined }, { arriba: true })).join(' + ');
     const crudo = modo === 'crudo' && food.forma === 'cocido';
-    const g = xs.reduce((t, x) => t + (crudo ? gramosCrudos(food, x.g) : x.q.g !== undefined ? x.g : gramos(food, x.q)), 0);
+    const gDe = (x) => (x.q.g !== undefined ? x.g : gramos(food, x.q));
+    // Lo que se cuenta (guayabas, tajadas, palmas): el total es la suma de lo que se sirve a cada uno,
+    // no los gramos redondeados de nuevo (4 guayabas servidas, no «3½ unidades» para cocinar).
+    const porConteo = crudo ? null : gramosPorConteo(food.id);
+    if (porConteo) return medidaCasera(food.id, xs.reduce((t, x) => t + mediasServidas(gDe(x) / porConteo), 0) * porConteo);
+    if (!crudo && medidaCasera(food.id, 1) === null && food.gPorUnidad) {
+      const u = xs.reduce((t, x) => { const v = gDe(x) / food.gPorUnidad; return t + (v < 0.375 ? 0.25 : Math.round(v * 2) / 2); }, 0);
+      return unidadesCasera({ u });
+    }
+    const g = xs.reduce((t, x) => t + (crudo ? gramosCrudos(food, x.g) : gDe(x)), 0);
     const t = medidaDe(food, g, crudo, true);
     if (t) return t;
   }
