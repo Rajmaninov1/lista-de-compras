@@ -33,7 +33,8 @@ test('pesos redondea a la centena con punto de miles', () => {
 test('cada ítem de la lista trae la cantidad a comprar y sus notas por separado', () => {
   const lista = generarLista(semanaInicial('variado'), HOGAR_POR_DEFECTO);
   for (const it of lista.flatMap((g) => g.items)) {
-    assert.ok(it.cant && it.texto.startsWith(it.cant.split(':')[0]) || it.texto.includes(it.cant), `${it.id}: ${it.cant} / ${it.texto}`);
+    // (el paréntesis final de la cantidad puede sumar «; mejor en dos compras»)
+    assert.ok(it.cant && it.texto.startsWith(it.cant.split(':')[0].replace(/\)$/, '')) || it.texto.includes(it.cant), `${it.id}: ${it.cant} / ${it.texto}`);
     assert.ok(Array.isArray(it.notas) && it.notas.every((n) => n && n[0] === n[0].toUpperCase()), it.id);
     assert.ok(it.compraG > 0, it.id);
   }
@@ -103,4 +104,14 @@ test('lo que se compra por unidad aclara el peso por unidad y el total', () => {
   assert.match(it('banano').cant, /^\d+ medianos?$/);
   assert.match(it('banano').notas.join(' / '), /porciones pequeñas salen de partirlos/);
   assert.match(it('huevos').notas.join(' / '), /huevos de ~52 g/);
+});
+
+test('lo que se compra entero va en piezas, con el peso de referencia', async () => {
+  const { textoPiezas } = await import('../public/js/core/shopping.js');
+  assert.equal(textoPiezas(290, { g: 1500, nombre: 'papaya', plural: 'papayas', partes: true }), '¼ de papaya');
+  assert.equal(textoPiezas(2800, { g: 1200, nombre: 'repollo', plural: 'repollos' }), '3 repollos');
+  assert.equal(textoPiezas(1300, { g: 1200, nombre: 'repollo', plural: 'repollos' }), '1 repollo');
+  const lista = generarLista(semanaInicial('variado'), HOGAR_POR_DEFECTO);
+  const rep = lista.flatMap((g) => g.items).find((x) => x.id === 'repollo');
+  if (rep) assert.match(rep.cant, /^\d+ repollos? \(~[\d,.]+ k?g\)$/);
 });

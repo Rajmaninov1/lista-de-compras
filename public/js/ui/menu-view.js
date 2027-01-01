@@ -536,6 +536,11 @@ function abrirPorciones(app, dia) {
         contenido.append(h('ul', { class: 'porciones-cambios', 'aria-label': 'Cambios para quien no come algo' },
           cs.map((x) => h('li', {}, h('span', { class: 'cambio-flecha', 'aria-hidden': 'true', text: '↪ ' }), x))));
       }
+      // Sin nombres, «Personas 1 y 2» no dice quién es quién al servir: una línea para ponerlos.
+      if (hogar.length > 1 && hogar.every((p) => !p.nombre)) {
+        contenido.append(h('p', { class: 'porciones-nombres', 'data-fk': 'porciones-nombres' }, '¿Quién es quién? ',
+          h('button', { type: 'button', class: 'btn-enlace', onclick: () => { addEventListener('popstate', () => setTimeout(() => app.irA('ajustes'), 0), { once: true }); cerrarHoja(); } }, 'Ponles nombre en Ajustes')));
+      }
       contenido.append(h('p', { class: 'porciones-medidas-nota', text: detalles
         ? 'Para cocinar: pesos en crudo (arroz, pasta y legumbres secos; carnes crudas), como en la lista. Para servir: pesos cocidos. Junto a las unidades, su peso sin cáscara. P, C, G = proteína, carbohidratos, grasa.'
         : 'Medidas aproximadas: taza = 240 ml; cda. = cucharada; cdta. = cucharadita; palma = trozo del tamaño de la palma, sin los dedos. Toca una cantidad para ver los gramos.' }));

@@ -98,3 +98,12 @@ test('las hojas verdes en cantidad van en bolsas o paquetes, como en la lista, n
   assert.match(medidaCasera('acelga', 50), /taza/, 'una porción pequeña sigue en tazas');
   assert.match(medidaCasera('espinaca', 50), /taza/);
 });
+
+test('los totales para cocinar se redondean hacia arriba: nunca falta', async () => {
+  const { medidaCasera, unidadesCasera } = await import('../public/js/core/medidas.js');
+  assert.equal(medidaCasera('espinaca', 200), '½ bolsa');
+  assert.equal(medidaCasera('espinaca', 200, { arriba: true }), '1 bolsa');
+  assert.equal(medidaCasera('espinaca', 304, { arriba: true }), '1 bolsa', 'un 2 % de tolerancia');
+  assert.equal(unidadesCasera({ u: 2.2 }, { arriba: true }), '2½ unidades');
+  assert.equal(unidadesCasera({ u: 2.2 }), '2 unidades');
+});

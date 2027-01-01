@@ -51,24 +51,27 @@ export function abrirDetalle(app, dia, opener) {
     const r = dia ? notaDia(app.dias()[dia], dia, app.hogar()) : notaSemana(app.dias(), app.hogar());
     const plantas = dia ? 0 : plantasSemana(app.dias()).size;
     const informe = informeNutrientes(app.dias(), app.hogar(), dia);
+    // Con todo en orden basta una línea: «Nada por mejorar» no se repite en cada persona.
+    const sinNada = (x) => !x.bajoDet.length && !x.altoDet.length;
+    const todosBien = sinNada(r) && r.personas.every(sinNada);
     cuerpo.append(
       h('p', { class: 'det-alcance', text: dia
         ? `Solo las tres comidas del ${DIA_NOMBRE[dia].toLowerCase()}. La nota de la semana cuenta los 7 días.`
         : `Cuenta los 7 días: la media de las notas diarias, el omega-3 de pescado y la variedad de plantas (${plantas} distintas; meta: ${VARIEDAD.meta}). Por eso puede diferir de la nota del día.` }),
-      h('div', { class: 'det-general' }, insignia(r.nota, { label: dia ? 'Día' : 'Semana', etiqueta: dia ? DIA_NOMBRE[dia] : 'Semana', semana: !dia }), h('div', {}, lineaListas(r.bajoDet, r.altoDet))),
+      h('div', { class: 'det-general' }, insignia(r.nota, { label: dia ? 'Día' : 'Semana', etiqueta: dia ? DIA_NOMBRE[dia] : 'Semana', semana: !dia }), h('div', {}, todosBien ? h('p', { class: 'det-linea', 'data-fk': 'todos-cumplen', text: r.personas.length > 1 ? 'Todos cumplen: nada por mejorar' : 'Nada por mejorar' }) : lineaListas(r.bajoDet, r.altoDet))),
       h('h3', { class: 'det-sub', text: 'Por persona' }),
       dia ? null : h('p', { class: 'ayuda-texto det-sub-nota', text: 'Las cifras de cada persona son la media diaria de la semana.' }),
       h('ul', { class: 'det-personas' }, r.personas.map((p, i) => h('li', { class: 'det-persona' },
         h('div', { class: 'det-persona-cab' }, insignia(p.nota, { pequena: true, label: p.nombre || `Persona ${i + 1}` }),
           h('span', { class: 'det-persona-nombre', text: p.nombre || `Persona ${i + 1}` })),
         // Lo que tiene por mejorar, o «Nada por mejorar»: igual en la nota del día y en la de la semana.
-        lineaListas(p.bajoDet, p.altoDet),
+        todosBien ? null : lineaListas(p.bajoDet, p.altoDet),
         // Cifras para la nutricionista o un usuario avanzado, plegadas.
         h('details', { class: 'det-nutrientes' },
           h('summary', { 'data-fk': `nutrientes-${i}` }, h('span', { text: 'Nutrientes en cifras' }), icon('right', 'icono-mini det-nutrientes-flecha')),
           tablaNutrientes(informe[i].filas, { caption: `Nutrientes de ${p.nombre || `Persona ${i + 1}`}` }))))),
-      h('p', { class: 'texto-info', text: TEXTO_INFO }),
-      h('p', { class: 'texto-info', text: NOTA_INFORME }),
+      // Un solo párrafo al pie (antes, dos que repetían la sal de cocina).
+      h('p', { class: 'texto-info', text: `${TEXTO_INFO.replace(/ El sodio incluye[^.]*\./, '')} ${NOTA_INFORME}` }),
     );
   }, { titulo, opener, clase: 'hoja-detalle' });
 }

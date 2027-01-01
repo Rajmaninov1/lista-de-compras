@@ -132,6 +132,9 @@ try {
     await dialogo(page).locator('[data-fk="nutrientes-0"]').click();
     const filasNutr = await dialogo(page).locator('.det-persona').first().locator('.tabla-nutrientes tbody th[scope="row"]').allTextContents();
     for (const n of ['Energía', 'Proteína', 'Fibra', 'Hierro', 'Calcio', 'Vitamina C', 'Folato', 'Sodio']) assert.ok(filasNutr.includes(n), `falta ${n} en la tabla: ${filasNutr.join(', ')}`);
+    // Con todos en orden, «Nada por mejorar» va una sola vez.
+    assert.ok(await dialogo(page).getByText('Nada por mejorar').count() <= 1, '«Nada por mejorar» repetido');
+    assert.equal(await dialogo(page).locator('.texto-info').count(), 1, 'un solo párrafo al pie');
     await page.keyboard.press('Escape');
     await dialogo(page).waitFor({ state: 'detached' });
     await page.getByRole('button', { name: /^Lu,/ }).click();
@@ -153,6 +156,14 @@ try {
     await page.locator('.porc-plato .porc-cant').first().click();
     await page.locator('.porciones-contenido.mostrar-gramos').waitFor();
     await page.screenshot({ path: join(SHOTS, 'porciones-sencilla-390.png') });
+    // Hogar sin nombres: una línea lleva a Ajustes para ponerlos.
+    if (await page.locator('[data-fk="porciones-nombres"]').count()) {
+      await page.locator('[data-fk="porciones-nombres"] button').click();
+      await page.waitForFunction(() => location.hash === '#ajustes' && !document.querySelector('[role="dialog"]'));
+      await page.locator('[data-fk="nav-menu"]').click();
+      await page.locator('[data-fk="porciones-dia"]').click();
+      await dialogo(page).waitFor();
+    }
     // «Gramos» pasa a la vista con detalles (y se recuerda): el resto de la prueba la usa.
     await page.locator('[data-fk="porciones-gramos"]').click();
     await page.locator('.porciones-contenido.con-gramos').waitFor();

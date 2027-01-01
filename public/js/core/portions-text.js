@@ -18,7 +18,7 @@ export function setMedidasCasa(v) { medidasCasa = !!v; }
 export const usaMedidasCasa = () => medidasCasa;
 // Medida de cocina de g gramos; lo que se cuenta por piezas (naranja, mango) va en unidades. Menos de ¼ de
 // unidad (12 g de arepa en una mezcla) queda en gramos: «½ unidad» sería mucho más de lo que se cuenta.
-const medidaDe = (food, g, crudo) => medidaCasera(food.id, g, { crudo })
+const medidaDe = (food, g, crudo, arriba = false) => medidaCasera(food.id, g, { crudo, arriba })
   ?? (food.gPorUnidad && g >= food.gPorUnidad / 4 ? unidadesCasera({ u: g / food.gPorUnidad }) : null);
 
 const num = (x) => Math.round(x).toLocaleString('es-CO');
@@ -70,20 +70,32 @@ export function cantidadPorcion(x, modo) {
   return peso ? `${textoCantidad(food, x.q)} (${peso})` : textoCantidad(food, x.q);
 }
 
+// Unidades sumadas por tamaño. La fruta con tamaños se cuenta toda en medianos, como se compra (la lista
+// pide un solo tamaño): las porciones pequeñas salen de partirlos.
+function sumaPorTamano(food, xs) {
+  const porTam = new Map();
+  const med = food.tamanos?.mediano;
+  for (const x of xs) {
+    const enMed = med && x.q.tam;
+    const tam = enMed ? 'mediano' : x.q.tam ?? '';
+    const u = enMed ? (x.q.u * food.tamanos[x.q.tam]) / med : x.q.u;
+    porTam.set(tam, (porTam.get(tam) ?? 0) + u);
+  }
+  return porTam;
+}
+
 // Cantidad para todo el hogar de un alimento (porciones x de quienes lo comen en casa), para cocinar de una
 // vez: gramos en crudo de lo que se cocina (modo 'crudo'), unidades sumadas («9 uds.», «2 med. + 1 peq.»)
 // o gramos/ml sumados. null si no hay porciones.
 export function cantidadTotal(food, xs, modo) {
   if (!xs.length) return null;
+  const porTam = xs.every((x) => x.q.u !== undefined) ? sumaPorTamano(food, xs) : null;
   if (medidasCasa) {
-    if (xs.every((x) => x.q.u !== undefined)) {
-      const porTam = new Map();
-      for (const x of xs) porTam.set(x.q.tam ?? '', (porTam.get(x.q.tam ?? '') ?? 0) + x.q.u);
-      return [...porTam].map(([tam, u]) => unidadesCasera({ u, tam: tam || undefined })).join(' + ');
-    }
+    // Para cocinar se redondea hacia arriba: que no falte.
+    if (porTam) return [...porTam].map(([tam, u]) => unidadesCasera({ u, tam: tam || undefined }, { arriba: true })).join(' + ');
     const crudo = modo === 'crudo' && food.forma === 'cocido';
     const g = xs.reduce((t, x) => t + (crudo ? gramosCrudos(food, x.g) : x.q.g !== undefined ? x.g : gramos(food, x.q)), 0);
-    const t = medidaDe(food, g, crudo);
+    const t = medidaDe(food, g, crudo, true);
     if (t) return t;
   }
   const unidad = food.forma === 'liquido' && food.id !== 'aceite' ? 'ml' : 'g';
@@ -92,10 +104,8 @@ export function cantidadTotal(food, xs, modo) {
     const step = food.gran === 0.5 ? 5 : food.gran;
     return `${redondear(xs.reduce((t, x) => t + gramosCrudos(food, x.g), 0), step)} g`;
   }
-  if (xs.every((x) => x.q.u !== undefined)) {
-    const porTam = new Map();
-    for (const x of xs) porTam.set(x.q.tam ?? '', (porTam.get(x.q.tam ?? '') ?? 0) + x.q.u);
-    const n = (u) => String(u < 0.375 ? 0.25 : Math.round(u * 2) / 2).replace('.', ',');
+  if (porTam) {
+    const n = (u) => String(u < 0.375 ? 0.25 : Math.ceil(u * 2 * 0.98) / 2).replace('.', ',');
     const partes = [...porTam].map(([tam, u]) => (tam ? `${n(u)} ${tam === 'mediano' ? 'med.' : 'peq.'}` : `${n(u)} ${u <= 1 ? 'ud.' : 'uds.'}`));
     return partes.join(' + ');
   }

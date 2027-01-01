@@ -265,6 +265,9 @@ export function presentar(item, a) {
       const r = redondeoPeso(a.uso);
       mostrada = r;
       texto = `~${textoPeso(r, liq)}`;
+      // Lo que se compra entero (repollo, lechuga, papaya…): primero las piezas, el peso de referencia.
+      const pz = item.pieza ? textoPiezas(a.uso, item.pieza) : null;
+      if (pz) texto = `${pz} (${texto})`;
       cant = texto; compraG = r;
     }
   }
@@ -274,6 +277,16 @@ export function presentar(item, a) {
     notas.push('Mejor en dos compras');
   }
   return { texto, mostrada, cant, notas, compraG, envase, fraccionable };
+}
+
+// Piezas aproximadas: enteras hacia arriba (con 15 % de tolerancia), o en cuartos para las frutas que se
+// venden partidas (pieza.partes): «¼ de papaya», «2 repollos».
+const CUARTOS = ['', '¼', '½', '¾'];
+export function textoPiezas(g, { g: gp, nombre, plural, partes = false }) {
+  const n = g / gp;
+  if (partes && n < 0.85) return `${CUARTOS[Math.min(3, Math.max(1, Math.ceil(n * 4 - 0.15)))]} de ${nombre}`;
+  const k = Math.max(1, Math.ceil(n - 0.15));
+  return `${k} ${k === 1 ? nombre : plural}`;
 }
 
 // ── Compras en dos veces ────────────────────────────────────────────────

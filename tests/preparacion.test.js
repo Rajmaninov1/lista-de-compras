@@ -36,7 +36,7 @@ test('víspera: quien come fuera no cuenta', () => {
 test('cantidad para todos: suma unidades, gramos y gramos en crudo', () => {
   const huevo = FOOD.huevo;
   assert.equal(cantidadTotal(huevo, [{ q: { u: 3 } }, { q: { u: 2 } }], 'cocido'), '5 uds.');
-  assert.equal(cantidadTotal(FOOD.banano, [{ q: { u: 0.5, tam: 'mediano' } }, { q: { u: 1, tam: 'pequeno' } }], 'cocido'), '0,5 med. + 1 peq.');
+  assert.equal(cantidadTotal(FOOD.banano, [{ q: { u: 0.5, tam: 'mediano' } }, { q: { u: 1, tam: 'pequeno' } }], 'cocido'), '1,5 med.', 'la fruta se cuenta en medianos, como se compra, y hacia arriba');
   assert.equal(cantidadTotal(FOOD.leche, [{ q: { g: 200 } }, { q: { g: 150 } }], 'cocido'), '350 ml');
   assert.equal(cantidadTotal(FOOD.huevo, [], 'cocido'), null);
   // En crudo, la suma de lo que se cocina coincide (redondeo aparte) con sumar el crudo de cada persona.

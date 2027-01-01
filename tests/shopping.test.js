@@ -115,7 +115,7 @@ test('las mezclas fijas de antes (ensalada, verduras) pasan a sus verduras suelt
   // Una mezcla de verduras sueltas se compra por ingrediente, sin perder ni duplicar peso.
   for (const d of ['lun', 'mie', 'vie']) dias[d] = aplicarCambio(dias[d], { comida: 'almuerzo', ranura: 'verdura', opcion: 'tomate+lechuga+pepino' });
   const l = Object.fromEntries(generarLista(dias, H).flatMap((g) => g.items).map((i) => [i.id, i]));
-  assert.match(l.lechuga.texto, /^~\d/);
+  assert.match(l.lechuga.texto, /^\d+ lechugas? batavia \(~\d/);
   assert.ok(l.pepino && l.tomate);
 });
 
