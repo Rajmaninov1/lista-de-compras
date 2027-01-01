@@ -6,7 +6,7 @@ import {
 } from './menu.js';
 import { claveExclusiones, sinPescado, listaSinPescado } from '../data/exclusiones.js';
 import { nutrientesDia } from './nutrition.js';
-import { cumple, cumpleSemana } from './thresholds.js';
+import { cumple, cumpleSemana, fallos, umbrales } from './thresholds.js';
 import { escalasEnvase } from './envases.js';
 
 export const OK = 'ok';
@@ -18,6 +18,35 @@ export function diaValido(day, dia, hogar) {
   const esc = escalasEnvase(day, dia, hogar);
   for (const p of hogar) if (!cumple(nutrientesDia(day, dia, p, esc), p)) return false;
   return true;
+}
+
+// Por qué un día no cumple, en palabras: «A Persona 1 y Persona 2 les falta proteína hoy». null si cumple o
+// si es por algo que el hogar no come. nombres: los de las personas (en orden).
+const FALLO_TEXTO = {
+  prot: 'proteína', hierro: 'hierro', vitC: 'vitamina C', fibra: 'fibra', ala: 'omega-3 vegetal', calcio: 'calcio', folato: 'folato',
+  'grasa alta': 'grasa de más', 'grasa baja': 'grasa', 'grasa saturada': 'grasa saturada de más',
+};
+export function motivoDia(day, dia, hogar, nombres) {
+  if (claveExclusiones() && diaExcluido(day)) return null;
+  const esc = escalasEnvase(day, dia, hogar);
+  const grupos = new Map();
+  hogar.forEach((p, i) => {
+    const fs = fallos(nutrientesDia(day, dia, p, esc), umbrales(p));
+    if (!fs.length) return;
+    const k = fs.join('|');
+    if (!grupos.has(k)) grupos.set(k, { fs, ns: [] });
+    grupos.get(k).ns.push(nombres[i]);
+  });
+  if (!grupos.size) return null;
+  const y = (xs) => (xs.length < 2 ? xs[0] : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`);
+  return [...grupos.values()].map(({ fs, ns }) => {
+    const falta = fs.filter((f) => !/de más$/.test(FALLO_TEXTO[f] ?? ''));
+    const sobra = fs.filter((f) => /de más$/.test(FALLO_TEXTO[f] ?? ''));
+    const partes = [];
+    if (falta.length) partes.push(`${ns.length > 1 ? 'les' : 'le'} falta ${y(falta.map((f) => FALLO_TEXTO[f] ?? f))}`);
+    if (sobra.length) partes.push(`${partes.length ? '' : (ns.length > 1 ? 'les ' : 'le ')}sobra ${y(sobra.map((f) => FALLO_TEXTO[f].replace(/ de más$/, '')))}`.trim());
+    return `A ${y(ns)} ${partes.join(' y ')}`;
+  }).join('; ') + ' hoy.';
 }
 
 // ¿Le falta pescado graso a la semana? Alguna persona queda por debajo de la media de omega-3 (EPA y DHA).

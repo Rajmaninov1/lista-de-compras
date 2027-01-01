@@ -175,3 +175,14 @@ test('niños: verduras y hojas en plato de niño (60 % de 4 a 8 años, 80 % de 9
   const s = semanaInicial('variado');
   for (const dd of DIAS) assert.ok(diaValido(s[dd], dd, H), dd);
 });
+
+test('el editor dice por qué un día no cumple: a quién le falta qué', async () => {
+  const { motivoDia } = await import('../public/js/core/compat.js');
+  const H = HOGAR_POR_DEFECTO;
+  setHogarExclusiones(H); setExclusiones([]);
+  const s = semanaInicial('variado');
+  const nombres = H.map((p, i) => `Persona ${i + 1}`);
+  assert.equal(motivoDia(s.vie, 'vie', H, nombres), null);
+  const d = aplicarCambio(s.vie, { comida: 'almuerzo', ranura: 'proteina', opcion: 'huevo' });
+  if (!diaValido(d, 'vie', H)) assert.match(motivoDia(d, 'vie', H, nombres), /^A Persona .+ les? falta .+ hoy\.$/);
+});

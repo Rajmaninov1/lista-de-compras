@@ -121,3 +121,15 @@ test('un paquete que dura varias semanas dice cuánto sobra y para cuánto alcan
   const it = lista.flatMap((g) => g.items).find((x) => x.id === 'granola');
   if (it) assert.match(it.notas.join(' / '), /Sobran ~[\d,.]+ k?g: alcanza para (otra semana|~\d+ semanas más)/);
 });
+
+test('lo perecedero dice cómo repartir la compra, y lo que falta ofrece comprar uno más con su precio', () => {
+  const lista = generarLista(semanaInicial('variado'), HOGAR_POR_DEFECTO);
+  const its = lista.flatMap((g) => g.items);
+  const frescos = its.filter((x) => x.dosCompras).flatMap((x) => x.notas);
+  assert.ok(!frescos.includes('Mejor en dos compras'), 'sin la nota genérica');
+  assert.ok(frescos.some((n) => /^Mejor en dos compras: .+ el lunes y .+ el jueves$/.test(n)));
+  for (const x of its) for (const n of x.notas.filter((y) => y.startsWith('Faltan'))) assert.match(n, /o compra 1 .+ más/, x.id);
+  // Dividida en dos compras, la nota desaparece: ya está repartida.
+  const dos = generarLista(semanaInicial('variado'), HOGAR_POR_DEFECTO, { dosCompras: true }).flatMap((g) => g.items);
+  assert.ok(!dos.some((x) => x.notas.some((n) => n.startsWith('Mejor en dos compras'))));
+});

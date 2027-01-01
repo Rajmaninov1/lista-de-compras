@@ -2,6 +2,7 @@
 
 import { FOOD, SUPLEMENTOS } from '../data/foods.js';
 import { ITEM, ITEMS, CATEGORIAS, TENGO, DESPENSA } from '../data/purchase.js';
+import { PRECIO_G } from '../data/precios.js';
 import { alcanza, textoDespensa } from './despensa.js';
 import { DIAS, COMIDAS, DIA_NOMBRE } from './menu.js';
 import { porcionesComida } from './portions.js';
@@ -132,6 +133,13 @@ function notaFalta(falta, liq) {
   return `; faltan ~${textoUso(falta, liq)}: usa lo que sobró o sirve un poco menos`;
 }
 
+// Nota de lo que falta con las dos salidas, y la de comprar con su precio: «Faltan ~130 ml: usa lo que sobró,
+// sirve un poco menos o compra 1 bolsa de 900 ml más (~$3.200)». pres: el envase más pequeño.
+function notaFaltaCompra(item, falta, pres) {
+  const precio = PRECIO_G[item.id] ? Math.round((pres.cantidad * PRECIO_G[item.id]) / 100) * 100 : 0;
+  return `Faltan ~${textoUso(falta, !!item.liquido)}: usa lo que sobró, sirve un poco menos o compra 1 ${pres.nombre} más${precio ? ` (~$${precio.toLocaleString('es-CO')})` : ''}`;
+}
+
 // Huevos (§8.3): se priorizan las cubetas de 30 (más baratas por huevo y duran semanas). Lo que
 // falta tras las cubetas enteras se ignora si es ≤ 10 % (margen), se cubre con un paquete de 12 si
 // son 12 o menos, y si no, con otra cubeta. Devuelve un combo como los de combos.js.
@@ -188,7 +196,7 @@ export function presentar(item, a) {
       mostrada = varias ? c.T : c.n;
       cant = textoCombo(c.partes); compraG = c.T;
       notas.push(`Se usan ~${textoUso(a.uso, liq)}`);
-      if (falta) notas.push(mayus(notaFalta(falta, liq).slice(2)));
+      if (falta) notas.push(notaFaltaCompra(item, falta, lista[lista.length - 1]));
       // Lo que dura (despensa): si sobra más de lo que se usa, cuántas semanas alcanza, como el aceite.
       if (DESPENSA.has(item.id) && a.uso > 0 && c.T - a.uso >= a.uso) {
         const mas = Math.floor((c.T - a.uso) / a.uso);
@@ -211,7 +219,7 @@ export function presentar(item, a) {
         cant = `${n} ${n === 1 ? item.pres.nombre : item.pres.plural}`; compraG = n * item.pres.cantidad;
         if (n >= 2) fraccionable = { n, nombre: item.pres.nombre, plural: item.pres.plural };
         notas.push(`Se usan ~${textoUso(a.uso, liq)}`);
-        if (falta) notas.push(mayus(notaFalta(falta, liq).slice(2)));
+        if (falta) notas.push(notaFaltaCompra(item, falta, item.pres));
       }
       break;
     }
@@ -385,10 +393,25 @@ export function generarLista(dias, hogar, { dosCompras = false, despensa = null 
     const { texto, mostrada, cant, notas, compraG, envase, fraccionable } = compra ? sinNotaDos(p) : p;
     return { id, item: item.id, compra, nombre: item.nombre, texto, mostrada, uso: a.uso, cant, notas, compraG, envase, fraccionable, usos: us ?? new Set() };
   };
+  // Sin dividir la compra, lo perecedero dice cómo repartirlo: «1 paquete de 500 g ahora y 2 paquetes el jueves».
+  let mitades = null;
+  const reparto = (item) => {
+    mitades ??= [1, 2].map((k) => agregar(dias, hogar, DIAS_COMPRA[k]));
+    const [c1, c2] = mitades.map((m) => (m[item.id]?.uso > 1e-9 ? presentar(item, m[item.id]).cant : null));
+    if (c1 && c2) return `Mejor en dos compras: ${c1} el lunes y ${c2} el jueves`;
+    // Todo en la segunda mitad de la semana: más fresco si se compra el jueves.
+    return c2 ? 'Se usa de jueves a domingo: mejor cómpralo el jueves' : 'Se usa de lunes a miércoles';
+  };
   for (const item of ITEMS) {
     const a = acc[item.id];
     if (!a || a.uso <= 1e-9) continue;
-    if (partes && esPerecible(item)) {
+    if (!partes && esPerecible(item)) {
+      const f = fila(item, a, item.id, 0, usos[item.id]);
+      const r = reparto(item);
+      if (r) f.notas = f.notas.map((n) => (n === 'Mejor en dos compras' ? r : n));
+      f.dosCompras = true;
+      porCat[item.cat].items.push(f);
+    } else if (partes && esPerecible(item)) {
       for (const { k, acc: ak, usos: uk } of partes) {
         const b = ak[item.id];
         if (b && b.uso > 1e-9) porCat[item.cat].items.push(fila(item, b, k === 2 ? item.id + SUF_COMPRA2 : item.id, k, uk[item.id]));

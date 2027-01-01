@@ -574,6 +574,8 @@ try {
   await page.waitForTimeout(100);
   assert.ok(await page.locator('#nav').isHidden());
   assert.ok(await page.locator('[data-fk="salir-super"]').isVisible());
+  // En la tienda no estorban Compartir, Imprimir ni el aviso del menú.
+  assert.equal(await page.locator('[data-fk="compartir"]:visible, [data-fk="imprimir"]:visible, .aviso-pendientes').count(), 0);
   // El modo supermercado oculta lo comprado; al salir, «Ocultar comprados» vuelve a como estaba.
   assert.ok(await page.locator('[data-fk="ocultar"]').isChecked());
   assert.ok(await page.locator('.item.marcado').first().isHidden());

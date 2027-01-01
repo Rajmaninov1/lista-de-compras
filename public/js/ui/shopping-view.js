@@ -139,6 +139,7 @@ function abrirMenuLista(app, opener) {
         },
       }),
       btn('Despensa', { icon: 'list', attrs: { 'data-fk': 'abrir-despensa' }, onClick: () => abrirDespensa(app) }),
+      app.state.prefs.modoSuper ? btn('Compartir la lista', { icon: 'share', attrs: { 'data-fk': 'compartir-super' }, onClick: () => compartir(app, opener) }) : null,
       btn(app.state.prefs.modoSuper ? 'Salir del modo supermercado' : 'Ir de compras (modo supermercado)', {
         icon: 'cart',
         onClick: () => { cerrarHoja(); if (app.state.prefs.modoSuper) salirModoSuper(app); else entrarModoSuper(app); },
@@ -192,9 +193,10 @@ export function renderLista(app, root) {
   // Teléfono y tableta: los botones van en la barra de arriba, que ya dice «Lista de compras».
   const enBarra = !superM && !BARRA_ESCRITORIO.matches;
   if (enBarra) app.barraAcciones = acciones;
-  root.append(...cabeceraSemana(app, sem, { titulo: 'Lista de compras', clsTitulo: 'lista-titulo', acciones: enBarra ? null : acciones }));
+  // En la tienda, Compartir e Imprimir y el aviso del menú no sirven: Compartir queda en «Más acciones».
+  root.append(...cabeceraSemana(app, sem, { titulo: 'Lista de compras', clsTitulo: 'lista-titulo', acciones: enBarra || superM ? null : acciones }));
 
-  const pend = sem.proxima ? [] : app.pendientes();
+  const pend = sem.proxima || superM ? [] : app.pendientes();
   if (pend.length) {
     root.append(h('div', { class: 'aviso-pendientes', role: 'note' }, icon('alert'), h('span', { text: 'Hay días por revisar: ' }),
       pend.map((d, i) => [i ? ', ' : '', h('button', { type: 'button', class: 'btn-enlace', onclick: () => app.irA('menu', { dia: d }) }, DIA_NOMBRE[d])])));
@@ -325,6 +327,11 @@ function filaItem(app, it, { compras, cambiados, parte, costos, ocultar }) {
           onclick: (e) => marcarItem(app, it, !tengo, e.currentTarget, TENGO),
         }, tengo ? icon('check', 'icono-mini') : null, 'Ya lo tengo')),
       notas.length ? h('label', { class: 'item-notas', for: cid2, text: `${notas.join('. ')}.` }) : null,
+      // Lo perecedero que conviene repartir: un toque divide toda la lista en dos compras.
+      it.dosCompras && notas.some((n) => n.startsWith('Mejor en dos compras')) ? h('button', {
+        type: 'button', class: 'btn-enlace item-dividir no-imprimir', 'data-fk': `dividir-${it.id}`,
+        onclick: () => { app.compraVista = null; app.commit((st) => S.setDosCompras(st, true), 'Dividir en dos compras', { aviso: 'Lista dividida en dos compras' }); },
+      }, 'Dividir la lista en dos compras') : null,
       cambio ? h('span', { class: 'item-cambio', text: 'cantidad cambió' }) : null,
       // En papel no hay ficha: el producto concreto va en una línea.
       ref ? h('p', { class: 'item-producto solo-imprimir', text: ref }) : null)));

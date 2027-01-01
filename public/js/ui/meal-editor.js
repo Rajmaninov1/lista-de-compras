@@ -6,7 +6,7 @@ import {
   DIA_NOMBRE, COMIDA_NOMBRE, ranurasDe, seleccionDe, PLATOS, PLATO, nombreAlmuerzo, idsDe, tocarOpcion, opcionPermitida,
   TIPOS_CENA, tipoCena, aplicarCambio,
 } from '../core/menu.js';
-import { estadosComida, estadoOpcion, diaValido, solucionesDia, OK, CAMBIO, BLOQ } from '../core/compat.js';
+import { estadosComida, estadoOpcion, diaValido, solucionesDia, motivoDia, OK, CAMBIO, BLOQ } from '../core/compat.js';
 import { sugeridos } from '../core/recommend.js';
 import { valorNotaDia } from '../core/score.js';
 import { ajustarCena } from '../core/exclusiones.js';
@@ -96,8 +96,9 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
         onclick: alClic ?? (() => elegir(ranura, o.id, seleccionada ? null : est)),
       },
       ic ? icon(ic, 'chip-icono') : null,
-      h('span', { class: 'chip-nombre' }, o.nombre,
-        est === CAMBIO && !seleccionada ? h('span', { class: 'chip-nota', 'aria-hidden': 'true', text: 'Requiere otro cambio' }) : null),
+      // «Requiere otro cambio» lo dicen el ícono (explicado en la leyenda) y el texto para lector de pantalla:
+      // repetido en 7 de 10 opciones no dejaba leer la lista.
+      h('span', { class: 'chip-nombre' }, o.nombre),
       sug ? h('span', { class: 'chip-sugerido', 'aria-hidden': 'true', text: 'Sugerido' }) : null,
       sr(`, ${estTexto}${sug ? ', sugerida' : ''}`));
       const wrap = [b];
@@ -237,6 +238,9 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
         onclick: () => { ed.solPlegadas = !ed.solPlegadas; refrescar(); },
       }, h('strong', { text: 'Para que funcione' }), h('span', { text: ed.solPlegadas ? `(${Math.min(3, sols.length)})` : '' })));
       const cont = h('div', { id: zid, class: 'zona-lista', hidden: ed.solPlegadas });
+      // Por qué: la nota puede seguir en A y aun así faltar algo (una regla del día no se cumple).
+      const motivo = motivoDia(day, dia, hogar, hogar.map((p, i) => p.nombre || `Persona ${i + 1}`));
+      if (motivo) cont.append(h('p', { class: 'zona-motivo', 'data-fk': 'zona-motivo', text: motivo }));
       if (!sols.length) cont.append(h('p', { text: 'No hay un cambio simple que lo resuelva' }));
       else cont.append(listaSoluciones(app, dia, sols, 3, (c) => {
         ed.ambar = null;
