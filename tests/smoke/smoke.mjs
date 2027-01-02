@@ -253,6 +253,9 @@ try {
   assert.equal((semanaWa.match(/^\*[A-ZÁÉÍÓÚ]+\*$/gm) || []).length, 7, 'los 7 días');
   assert.doesNotMatch(semanaWa, /Huevo: [^\n]*\d,5/, 'sin medios huevos');
   await dialogo(page).locator('[data-fk="compartir-cantidades"]').uncheck();
+  // «Copiar texto» e «Imprimir…» lado a lado, bajo WhatsApp (antes Imprimir quedaba solo, cortado).
+  const [bc, bi] = await Promise.all(['compartir-copiar', 'compartir-imprimir'].map((k) => dialogo(page).locator(`[data-fk="${k}"]`).boundingBox()));
+  assert.ok(Math.abs(bc.y - bi.y) < 2, 'Copiar e Imprimir en la misma fila');
   await page.screenshot({ path: join(SHOTS, 'compartir-menu-390.png') });
   await page.keyboard.press('Escape');
   await dialogo(page).waitFor({ state: 'hidden' });

@@ -11,6 +11,7 @@ import { cambiosComida } from './persona-dia.js';
 import { EXCLUSION_NOMBRE } from '../data/exclusiones.js';
 import { medidaCasera, unidadesCasera, gramosPorConteo, mediasServidas } from './medidas.js';
 import { vispera, textoVispera } from './preparacion.js';
+import { partesComida, fijosSemana, esPolvo, modoPolvo } from './menu-lectura.js';
 
 // Vista sencilla (Ajustes → «Cantidades y detalles»): las cantidades en medidas de cocina en vez de gramos.
 let medidasCasa = false;
@@ -168,14 +169,33 @@ function agrupar(indices, clave) {
 // dias: { lun: day, … }; diasElegidos: subconjunto de DIAS; hogar: personas; modo: 'crudo' | 'cocido'.
 // La semana solo con los platos (una línea por comida): corto, para el chat de la familia. Las cantidades
 // van en el texto de un día o con «Con cantidades».
+// Como la tarjeta del menú: el principal primero (en negrita) y los nombres cortos; lo que se repite los
+// 7 días va una sola vez, arriba («Toda la semana»), con cómo se toman los polvos.
 export function textoMenuPlatos({ dias, hogar, etiquetaSemana }) {
   const nombres = hogar.map(nombrePersona);
   const lineas = ['*MENÚ DE LA SEMANA*', etiquetaSemana];
+  const fijos = fijosSemana(dias);
+  const y = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}`);
+  const lineaFija = (c) => {
+    const ps = partesComida(c, dias.lun).filter((p) => fijos[c].has(p.ranura));
+    if (!ps.length) return null;
+    const polvos = ps.filter((p) => esPolvo(c, dias.lun, p.ranura));
+    const otros = ps.filter((p) => !polvos.includes(p));
+    const partes = [
+      otros.length ? y(otros.map((p) => p.nombre.toLowerCase())) : null,
+      polvos.length ? `${y(polvos.map((p) => p.nombre.toLowerCase()))}, en polvo, ${modoPolvo(polvos.length)}` : null,
+    ].filter(Boolean);
+    return `• ${{ desayuno: 'En el desayuno', almuerzo: 'En el almuerzo', cena: 'En la cena' }[c]}: ${partes.join('; ')}`;
+  };
+  const fijasTxt = COMIDAS.map(lineaFija).filter(Boolean);
+  if (fijasTxt.length) lineas.push('', '*Toda la semana*', ...fijasTxt);
   for (const d of DIAS) {
     const day = dias[d];
     lineas.push('', `*${DIA_NOMBRE[d]}*`);
     for (const c of COMIDAS) {
-      lineas.push(`${EMOJI_COMIDA[c]} ${nombreComida(c, day)}: ${nombreSeleccion(c, day).join(' · ')}`);
+      const ps = partesComida(c, day).filter((p) => !fijos[c].has(p.ranura));
+      const platos = ps.map((p) => (p.principal ? `*${p.nombre}*` : p.nombre)).join(' · ');
+      lineas.push(`${EMOJI_COMIDA[c]} ${nombreComida(c, day)}: ${platos || nombreSeleccion(c, day).join(' · ')}`);
       for (const x of cambiosComida(day, d, hogar, c, nombres)) lineas.push(`   ↪ _${x.texto}_`);
     }
   }

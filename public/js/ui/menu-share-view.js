@@ -57,7 +57,7 @@ export function abrirCompartirMenu(app, { opener, dia = null } = {}) {
       whatsapp.href = enlaceWhatsApp(t);
       filaCant.hidden = alcance !== 'semana';
       ayuda.textContent = soloPlatos()
-        ? 'Los platos de cada día, para el chat de la familia. Las cantidades de cada persona van al compartir un día.'
+        ? 'Los platos de cada día, para el chat de la familia. Marca «Con cantidades» para añadir lo de cada persona.'
         : 'Cada comida trae lo que se sirve a cada persona (cocido) y lo que se prepara todo junto (en crudo), para mandarlo a quien cocina.';
     };
     cuerpo.append(h('div', { class: 'compartir-menu-opciones' },

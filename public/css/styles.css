@@ -162,7 +162,10 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .proxima-comidas { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.2rem; font-size: 0.9rem; }
 .menu-compartir { flex: none; }
 .compartir-menu-opciones { display: flex; flex-direction: column; gap: 0.75rem; }
-.compartir-menu-acciones { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+/* WhatsApp a todo el ancho; debajo, Copiar e Imprimir lado a lado (antes Imprimir quedaba solo, cortado). */
+.compartir-menu-acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 1rem; }
+.compartir-menu-acciones > :first-child { grid-column: 1 / -1; }
+.compartir-menu-acciones .btn { justify-content: center; }
 .compartir-menu-acciones a.btn { text-decoration: none; display: inline-flex; align-items: center; gap: 0.5rem; }
 .compartir-menu-vista { max-height: 40vh; overflow: auto; white-space: pre-wrap; font-family: inherit; font-size: 0.85rem; line-height: 1.45; background: var(--surface-2, var(--surface)); border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 0.75rem; margin: 0.75rem 0 0; }
 .compartir-menu-vista + .btn { margin-top: 0.75rem; }

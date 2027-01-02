@@ -4,6 +4,7 @@ import { DIAS, COMIDAS, semanaInicial } from '../public/js/core/menu.js';
 import { porcionesComida } from '../public/js/core/portions.js';
 import { escalasEnvase } from '../public/js/core/envases.js';
 import { HOGAR_POR_DEFECTO as HOGAR_APP } from '../public/js/core/household.js';
+import { partesComida, fijosSemana } from '../public/js/core/menu-lectura.js';
 // Hogar de ejemplo con creatina para los dos hombres (el de la app ya no la trae): prueba también la creatina.
 const HOGAR_POR_DEFECTO = HOGAR_APP.map((p) => ({ ...p, suplementos: p.genero === 'H' }));
 import { textoMenuPorciones, cantidadesJuntas, cantidadPorcion, cantidadTotal, enlaceWhatsApp } from '../public/js/core/portions-text.js';
@@ -111,4 +112,14 @@ test('la semana solo con los platos: una línea por comida y corta', async () =>
   assert.equal((t.match(/^🍳 /gm) || []).length, 7);
   assert.ok(t.split('\n').length < 60);
   assert.doesNotMatch(t, /\d+ (g|tazas?|cdas?\.)\b/, 'sin cantidades');
+  // Como la tarjeta: el principal primero y en negrita, con nombres cortos.
+  assert.match(t, /^🍳 Desayuno: \*[^*]+\* · /m);
+  assert.doesNotMatch(t, /semidescremada|en polvo ·/);
+  // Lo que se repite los 7 días va una vez, arriba, y no en cada día.
+  const fijos = fijosSemana(semanaInicial('variado'));
+  if (fijos.cena.size) {
+    assert.match(t, /\*Toda la semana\*\n• En la cena: /);
+    const nombre = partesComida('cena', semanaInicial('variado').lun).find((p) => fijos.cena.has(p.ranura)).nombre;
+    assert.equal(t.split('\n').filter((l) => l.startsWith('🌙') && l.includes(nombre)).length, 0, `${nombre} repetido en los días`);
+  }
 });

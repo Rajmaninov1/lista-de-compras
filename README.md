@@ -36,6 +36,8 @@ La creatina viene apagada en cada persona (no hace falta para comer sano) y no s
 
 **Cenas del hogar** (Ajustes → «Cenas», también en la bienvenida): tazón, salada martes, jueves y sábado, o salada todos los días (`config.cenas`; `setCenas` en `core/state.js` cambia los días de la semana sin pines en la cena; el reparador lo aplica al menú inicial y repara el día si queda sin cumplir). La tarjeta, el menú impreso y el texto para WhatsApp la llaman «Cena salada» (`nombreComida`).
 
+**Compartir el menú, como la tarjeta**: el mensaje de la semana pone primero el plato principal, en negrita, y usa los nombres cortos de la tarjeta. Lo que se repite los 7 días va una sola vez arriba («Toda la semana»), con cómo se toman los polvos. La ayuda ya no contradice «Con cantidades». «Abrir WhatsApp» va a todo el ancho y, debajo, «Copiar texto» e «Imprimir…» lado a lado.
+
 **Computador**: en la tabla de la semana, la fila «Toda la semana» también dice cómo se toman los polvos. Una persona sin nombre dice «falta nombre y edad», sin «toca», porque en computador se usa el ratón. El título «Ajustes» ya no queda pegado a «Personas del hogar».
 
 **Menú del día más claro**: la tarjeta con polvos dice cómo se toman («disueltas en la leche, el yogur o el agua (sin calentar)»). En «Porciones», «en crudo» y «cocido» salen solo si la comida tiene algo que cambia de peso al cocinarse. Una cena de yogur y fruta dice «Para preparar» y «Para servir». La etiqueta de la comida de la hora dice «Ahora» (antes, «AHORA» en mayúsculas).
