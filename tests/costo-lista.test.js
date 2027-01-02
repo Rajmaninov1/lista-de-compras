@@ -53,7 +53,7 @@ test('productos de referencia: ítems que existen, enlaces https y fuente de pre
 test('el texto para compartir lleva el costo estimado', () => {
   const lista = generarLista(semanaInicial('variado'), HOGAR_POR_DEFECTO);
   const t = textoLista(lista, {}, 'Semana', costosLista(lista));
-  assert.match(t.split('\n')[1], /^Costo estimado: ~\$[\d.]+ a pagar \(paquetes enteros\); se come \$[\d.]+$/);
+  assert.match(t.split('\n')[1], /^Costo estimado: ~\$[\d.]+ a pagar \(paquetes enteros\)$/);
   const t2 = textoLista(lista, { huevos: TENGO }, 'Semana', costosLista(lista, { huevos: TENGO }));
   assert.match(t2, /sin lo que ya hay en casa/);
   assert.match(t2, /• Huevos: .*\(ya en casa\)/);

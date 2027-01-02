@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { DIAS, aplicarCambio, semanaInicial, defaultWeek } from '../public/js/core/menu.js';
 import { HOGAR_POR_DEFECTO } from '../public/js/core/household.js';
 import { agregar, generarLista, presentar, redondeoPeso, reconciliar, aumento, conFraccion } from '../public/js/core/shopping.js';
-import { textoLista } from '../public/js/core/share-text.js';
+import { textoLista, textoParaComprar } from '../public/js/core/share-text.js';
 import { ITEM } from '../public/js/data/purchase.js';
 
 const H = HOGAR_POR_DEFECTO;
@@ -192,4 +192,16 @@ test('porciones en crudo: suman lo mismo que la lista de compras', async () => {
   for (const id of ['arroz_integral', 'arroz_blanco', 'pasta_integral', 'lentejas', 'pechuga', 'pernil']) {
     assert.ok(Math.abs(acc[id].uso - suma[id]) < 1e-6, `${id}: ${acc[id].uso} vs ${suma[id]}`);
   }
+});
+
+test('el texto para compartir deja lo de comprar y quita lo de la cocina', () => {
+  assert.equal(textoParaComprar('3 bolsas de 900 ml (se usan ~2,8 L; faltan ~130 ml: usa lo que sobró o sirve un poco menos)'), '3 bolsas de 900 ml');
+  assert.equal(textoParaComprar('3 paquetes de 500 g (se usan ~1,2 kg; mejor en dos compras)'), '3 paquetes de 500 g (mejor en dos compras)');
+  assert.equal(textoParaComprar('6 lechugas batavia (~2,2 kg; mejor en dos compras)'), '6 lechugas batavia (~2,2 kg; mejor en dos compras)');
+  assert.equal(textoParaComprar('1 bolsa de 1 kg, alcanza ~14 semanas (compra solo si se acabó)'), '1 bolsa de 1 kg, alcanza ~14 semanas (compra solo si se acabó)');
+  assert.equal(textoParaComprar('~600 g · bandejas de ~500 g'), '~600 g · bandejas de ~500 g');
+  assert.equal(textoParaComprar('~370 g · bolsa congelada; 3–5 min en agua hirviendo'), '~370 g · bolsa congelada');
+  assert.equal(textoParaComprar('~340 g · remójalos 12–24 h con 1 cucharadita de bicarbonato por litro, bota el agua, enjuaga y 20–25 min en olla a presión'), '~340 g');
+  assert.equal(textoParaComprar('¼ de papaya (~290 g)'), '¼ de papaya (~290 g)');
+  assert.equal(textoParaComprar('14 medianos'), '14 medianos');
 });

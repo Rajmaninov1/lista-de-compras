@@ -6,7 +6,7 @@ import { etiquetaSemana } from '../core/week.js';
 import { textoLista } from '../core/share-text.js';
 import { compartirTexto } from './share.js';
 import * as S from '../core/state.js';
-import { abrirHoja, cerrarHoja } from './sheet.js';
+import { abrirHoja, cerrarHoja, refrescarHoja } from './sheet.js';
 import { mostrarAviso } from './toast.js';
 import { cabeceraSemana } from './semana-selector.js';
 import { costosLista, pesos } from '../core/costs.js';
@@ -74,6 +74,8 @@ const COMPRA_NOMBRE = { 1: 'Primera compra: lunes a miércoles', 2: 'Segunda com
 const opcCompartir = { soloFaltan: false, compra: null };
 function compartir(app, opener) {
   const sem = app.semanaElegida();
+  // Si ya se compró o se tiene algo, casi siempre se quiere enviar lo que falta: se abre así (se puede cambiar).
+  opcCompartir.soloFaltan = Object.keys(sem.compras ?? {}).length > 0 || Object.keys(sem.parte ?? {}).length > 0 || (sem.extras ?? []).some((x) => x.hecho);
   const dos = !!app.state.config.dosCompras;
   if (opcCompartir.compra === null || (!dos && opcCompartir.compra)) opcCompartir.compra = dos ? compraVista(app) : 0;
   const textoActual = () => {
@@ -415,18 +417,25 @@ function abrirParte(app, it, opener) {
 
 // Despensa (core/despensa.js): cuánto hay en casa antes de comprar, en la semana que se ve (esta o la próxima).
 function abrirDespensaItem(app, id, opener) {
+  abrirHoja((cuerpo) => {
+    cuerpo.append(...cuerpoDespensaItem(app, id, { alGuardar: () => cerrarHoja() }));
+  }, { titulo: ITEM[id].nombre, opener });
+}
+
+// El control de «cuánto hay» de un artículo: en su propia hoja (desde la lista) o dentro de la despensa.
+function cuerpoDespensaItem(app, id, { alGuardar, volver = null }) {
   const sem = app.semanaElegida();
   const wid = sem.proxima ? sem.weekId : null;
   const fila = sem.lista.flatMap((g) => g.items).find((x) => (x.item ?? x.id) === id);
   const nombre = ITEM[id].nombre;
   const u = unidadDespensa(id);
   const max = u.factor === 1 ? 5000 : id === 'huevos' ? 90 : 10;
+  const orig = sem.stock?.[id] ?? 0;
   // Lo que hay, exacto; el control va por pasos. Si no se toca, se conserva el valor exacto (abrir y
   // guardar no lo redondea: «un poco» no pasa a «nada»).
-  const orig = sem.stock?.[id] ?? 0;
   let n = Math.round((orig / u.factor) / u.paso) * u.paso;
   let tocado = false;
-  abrirHoja((cuerpo) => {
+  {
     const valor = h('output', { class: 'parte-valor', 'aria-live': 'polite' });
     const menos = btn('Menos', { icon: 'minus', soloIcono: true, cls: 'btn-icono', attrs: { 'data-fk': 'desp-menos' }, onClick: () => { n = Math.max(0, +(n - u.paso).toFixed(2)); tocado = true; pintar(); } });
     const mas = btn('Más', { icon: 'plus', soloIcono: true, cls: 'btn-icono', attrs: { 'data-fk': 'desp-mas' }, onClick: () => { n = Math.min(max, +(n + u.paso).toFixed(2)); tocado = true; pintar(); } });
@@ -436,29 +445,31 @@ function abrirDespensaItem(app, id, opener) {
     };
     pintar();
     const guardar = (v) => {
-      cerrarHoja();
+      alGuardar();
       const g = v === null ? orig : v * u.factor;
       app.commit((st) => S.setDespensa(st, wid, id, g), `Despensa: ${nombre}`, { aviso: g > 0 ? `${nombre}: hay ${textoDespensa(id, g)}` : `${nombre}: no hay en casa` });
     };
-    cuerpo.append(
+    return [
+      volver ? h('p', {}, btn('Volver a la despensa', { icon: 'left', cls: 'btn-enlace', onClick: volver, attrs: { 'data-fk': 'desp-volver' } })) : null,
+      volver ? h('h3', { class: 'desp-item-titulo', text: nombre }) : null,
       h('p', { text: sem.proxima ? `¿Cuánto habrá de ${nombre.toLowerCase()} en casa el lunes, antes de comprar?` : `¿Cuánto hay de ${nombre.toLowerCase()} en casa, antes de comprar?` }),
       h('div', { class: 'parte-control' }, menos, valor, mas),
       h('p', { class: 'parte-resumen', text: fila ? `Esta semana se usan ~${textoUso(fila.uso, ITEM[id].liquido)}. Lo que hay se descuenta de la lista; la semana siguiente se suma lo que marques como comprado y se resta lo que pide el menú.` : 'Esta semana no se usa: queda para las siguientes.' }),
       h('div', { class: 'hoja-acciones' },
         btn('Guardar', { cls: 'btn-primario', onClick: () => guardar(tocado ? n : null), attrs: { 'data-fk': 'desp-guardar', 'data-autofocus': '' } }),
-        btn('No hay nada', { onClick: () => guardar(0), attrs: { 'data-fk': 'desp-nada' } })));
-  }, { titulo: nombre, opener });
+        btn('No hay nada', { onClick: () => guardar(0), attrs: { 'data-fk': 'desp-nada' } }))].filter(Boolean);
+  }
 }
 
 // Toda la despensa: lo que hay y lo que pide esta semana de lo que dura varias semanas.
 // Primero lo que pide esta semana; lo que no se usa, plegado aparte (con lo que hay, si hay).
-function listasDespensa(app, ids, filas, sem) {
+function listasDespensa(app, ids, filas, sem, editar) {
   const fila = (id) => {
     const hay = sem.stock?.[id] ?? 0;
     const f = filas.get(id);
     const estado = !f ? 'No se usa esta semana' : f.despensa?.cubre ? 'Alcanza para esta semana' : `Se compra ${f.cant}`;
     return h('li', {}, h('button', {
-      type: 'button', class: 'persona-fila fila-ajuste', 'data-fk': `despensa-${id}`, onclick: (e) => abrirDespensaItem(app, id, e.currentTarget),
+      type: 'button', class: 'persona-fila fila-ajuste', 'data-fk': `despensa-${id}`, onclick: () => editar(id),
     }, h('span', { class: 'persona-fila-texto' }, h('span', { class: 'persona-fila-nombre', text: ITEM[id].nombre }),
       h('span', { class: 'persona-fila-meta', text: `${hay > 0 ? `Hay ${textoDespensa(id, hay)}` : 'No hay'} · ${estado}` })), icon('right')));
   };
@@ -476,10 +487,29 @@ function abrirDespensa(app) {
   const sem = app.semanaElegida();
   const filas = new Map(sem.lista.flatMap((g) => g.items).filter((x) => esDeDespensa(x.item ?? x.id)).map((x) => [x.item ?? x.id, x]));
   const ids = [...new Set([...filas.keys(), ...Object.keys(sem.stock ?? {})])].sort((a, b) => ITEM[a].nombre.localeCompare(ITEM[b].nombre, 'es'));
+  // Cada artículo se edita dentro de la misma hoja; al guardar o volver, la lista sigue donde estaba.
+  let editando = null; let volverA = null;
+  const editar = (id) => { editando = id; refrescarHoja(); document.querySelector('[data-fk="desp-guardar"]')?.focus(); };
+  const alLista = () => {
+    const id = editando; editando = null; volverA = id; refrescarHoja();
+  };
   abrirHoja((cuerpo) => {
+    const s = app.semanaElegida();
+    if (editando) { cuerpo.append(...cuerpoDespensaItem(app, editando, { alGuardar: alLista, volver: alLista })); return; }
+    const filasAhora = new Map(s.lista.flatMap((g) => g.items).filter((x) => esDeDespensa(x.item ?? x.id)).map((x) => [x.item ?? x.id, x]));
+    const idsAhora = [...new Set([...filasAhora.keys(), ...Object.keys(s.stock ?? {}), ...ids])].sort((a, b) => ITEM[a].nombre.localeCompare(ITEM[b].nombre, 'es'));
     cuerpo.append(
-      h('p', { class: 'ayuda-texto', text: `Lo que dura varias semanas: granos, legumbres, semillas, aceite, polvos y huevos. Al empezar cada semana se suma lo que marcaste como comprado y se resta lo que pidió el menú. Si no coincide con lo que ves, corrígelo${sem.proxima ? ' (en la próxima semana: lo que habrá el lunes)' : ''}.` }),
-      ...listasDespensa(app, ids, filas, sem));
+      h('p', { class: 'ayuda-texto', text: `Lo que ya hay en casa se descuenta de la lista. Toca un artículo para decir cuánto ${s.proxima ? 'habrá el lunes' : 'hay'}.` }),
+      ...listasDespensa(app, idsAhora, filasAhora, s, editar));
+    if (volverA) {
+      const fk = `despensa-${volverA}`; volverA = null;
+      requestAnimationFrame(() => {
+        const el = document.querySelector(`[data-fk="${CSS.escape(fk)}"]`);
+        if (!el) return;
+        el.closest('details')?.setAttribute('open', '');
+        el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true });
+      });
+    }
   }, { titulo: sem.proxima ? 'Despensa (próxima semana)' : 'Despensa' });
 }
 

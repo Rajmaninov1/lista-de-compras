@@ -573,7 +573,11 @@ try {
   await page.locator('[data-fk="compartir"]').click();
   // Hoja de opciones: toda la lista o solo lo que falta.
   const vistaAntes = await page.locator('[data-fk="compartir-vista"]').textContent();
-  await page.locator('[data-fk="compartir-que-true"]').click();
+  // Con algo ya marcado, se abre en «Solo lo que falta».
+  const haMarcados = (await page.evaluate(() => Object.keys(window.__lcApp.semanaElegida().compras).length)) > 0;
+  assert.equal(await page.locator('[data-fk="compartir-que-true"]').getAttribute('aria-pressed'), String(haMarcados));
+  assert.doesNotMatch(vistaAntes, /se usan ~|se come /, 'el texto compartido no trae notas de cocina');
+  await page.locator(`[data-fk="compartir-que-${!haMarcados}"]`).click();
   // La vista previa muestra lo que se va a enviar y cambia con la opción.
   assert.match(vistaAntes, /\S/);
   assert.notEqual(await page.locator('[data-fk="compartir-vista"]').textContent(), vistaAntes);
@@ -932,6 +936,14 @@ try {
       assert.equal(await dialogo(pd).locator('.despensa-lista').first().locator('text=No se usa esta semana').count(), 0);
     }
     await pd.screenshot({ path: join(SHOTS, 'despensa-390.png') });
+    // Cada artículo se edita dentro de la despensa: al guardar, vuelve a la despensa con el artículo a la vista.
+    await dialogo(pd).locator('[data-fk="despensa-chia"]').click();
+    await dialogo(pd).locator('[data-fk="desp-mas"]').click();
+    await dialogo(pd).locator('[data-fk="desp-guardar"]').click();
+    await dialogo(pd).locator('[data-fk="despensa-chia"]', { hasText: 'Hay' }).waitFor();
+    await dialogo(pd).locator('[data-fk="despensa-lentejas"]').click();
+    await dialogo(pd).locator('[data-fk="desp-volver"]').click();
+    await dialogo(pd).locator('[data-fk="despensa-lentejas"]').waitFor();
     await pd.keyboard.press('Escape');
     // Sin conexión: la app abre igual, con lo guardado
     await cd.setOffline(true);
