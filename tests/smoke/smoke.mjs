@@ -1105,6 +1105,26 @@ try {
     paso('sin espacio para guardar: se avisa y se puede deshacer');
   }
 
+  // Ficha de una persona: escribir el nombre y tocar la edad (o la flecha) no pierde el toque.
+  {
+    const { ctx: cf, page: pf } = await nuevaPagina({ hasTouch: true, isMobile: true });
+    await pf.goto(URL);
+    await pf.locator('.persona-fila:not(.fila-ajuste)').nth(1).click();
+    await pf.locator('[role="dialog"] [data-fk^="nombre-"]').fill('Tomás');
+    await pf.locator('[role="dialog"] [data-fk^="anios-"]').tap();
+    await pf.waitForFunction(() => document.activeElement?.dataset?.fk?.startsWith('anios-'));
+    await pf.keyboard.type('6');
+    await pf.keyboard.press('Tab');
+    await pf.waitForFunction(() => window.__lcApp.hogar()[1].anios === 6);
+    assert.equal(await pf.evaluate(() => window.__lcApp.hogar()[1].nombre), 'Tomás');
+    await pf.locator('[role="dialog"] [data-fk^="nombre-"]').fill('Tomás José');
+    await pf.locator('[role="dialog"] button[aria-label*="iguiente"]').first().tap();
+    await pf.locator('[role="dialog"]', { hasText: '3 de' }).waitFor();
+    assert.equal(await pf.evaluate(() => window.__lcApp.hogar()[1].nombre), 'Tomás José');
+    await cf.close();
+    paso('ficha de una persona: nombre y luego edad o «siguiente» sin perder el toque');
+  }
+
   // Capturas: escritorio y modo oscuro
   for (const [nombre, opts] of [
     ['menu-1280-claro', { viewport: { width: 1280, height: 860 } }],

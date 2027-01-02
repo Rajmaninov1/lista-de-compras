@@ -30,6 +30,29 @@ const stepper = new Map(); // id persona → { timer, base, entryId }
 const EDAD_NOMBRE = { '4-8': '4 a 8 años', '9-13': '9 a 13 años', '14-18': '14 a 18 años', '19-50': '19 a 50 años', '51-70': '51 a 70 años', '71+': '71 años o más' };
 const ESTADO_NOMBRE = { embarazo1: 'Embarazo, 1.er trimestre', embarazo2: 'Embarazo, 2.º trimestre', embarazo3: 'Embarazo, 3.er trimestre', lactancia: 'Lactancia' };
 const calculadoraAbierta = new Set(); // ids de persona con la calculadora desplegada
+
+// Un campo de texto se guarda al salir de él («change»), y guardar vuelve a dibujar la ficha. Si se sale
+// tocando otro campo o un botón (la edad, la flecha «siguiente»), ese toque caía sobre algo que ya no
+// existía: la edad escrita se perdía y la flecha no avanzaba. Se guarda después del toque (al soltar el
+// dedo, tras el clic) y el foco vuelve al campo tocado.
+let punteroAbajo = false;
+if (typeof document !== 'undefined') {
+  document.addEventListener('pointerdown', () => { punteroAbajo = true; }, true);
+  for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => { punteroAbajo = false; }, true);
+}
+export function trasToque(guardar) {
+  return (e) => {
+    const correr = () => {
+      const fk = document.activeElement?.dataset?.fk;
+      guardar(e);
+      if (!fk) return;
+      const el = document.querySelector(`[data-fk="${CSS.escape(fk)}"]`);
+      if (el && el !== document.activeElement) el.focus({ preventScroll: true });
+    };
+    if (punteroAbajo) document.addEventListener('pointerup', () => setTimeout(correr, 0), { once: true, capture: true });
+    else setTimeout(correr, 0);
+  };
+}
 // En la vista sencilla, sin peso ni estatura, la calculadora abre desplegada (es el camino para una cifra
 // propia) salvo que se haya cerrado.
 const calculadoraCerrada = new Set();
@@ -63,7 +86,7 @@ export function tarjetaPersona(ctx, p, i, total) {
     'aria-describedby': mensajes.has(p.id) ? msgId : undefined,
   });
   kcalInput.value = num(p.kcal);
-  kcalInput.addEventListener('change', () => {
+  kcalInput.addEventListener('change', trasToque(() => {
     const v = parsearKcal(kcalInput.value);
     if (v === null) {
       mensajes.set(p.id, 'Escribe un número; se mantiene el valor anterior.');
@@ -76,7 +99,7 @@ export function tarjetaPersona(ctx, p, i, total) {
     else mensajes.delete(p.id);
     if (a !== p.kcal) actualizar({ kcal: a }, `${nombreDe(p, i)} · kcal`, `Calorías de ${nombreDe(p, i)}: ${num(a)}`);
     else { kcalInput.value = num(a); ctx.refrescar(); }
-  });
+  }));
   const paso = (delta) => {
     const nuevo = acotar(p.kcal + delta);
     if (nuevo === p.kcal) return;
@@ -98,7 +121,7 @@ export function tarjetaPersona(ctx, p, i, total) {
       ...(msg ? { 'aria-invalid': 'true', 'aria-describedby': msgNumId } : {}),
     });
     input.value = p[clave] === null ? '' : decimal(p[clave]);
-    input.addEventListener('change', () => {
+    input.addEventListener('change', trasToque(() => {
       const v = leerNumero(input.value);
       if (v === undefined || (v !== null && (v < min || v > max))) {
         mensajes.set(`${p.id}:${clave}`, `Escribe un número entre ${num(min)} y ${num(max)}.`);
@@ -115,7 +138,7 @@ export function tarjetaPersona(ctx, p, i, total) {
         return;
       }
       if (val !== p[clave]) actualizar({ [clave]: val }, `${nombreDe(p, i)} · ${etiqueta.toLowerCase()}`, null);
-    });
+    }));
     return h('div', { class: 'campo-num' },
       h('label', { for: id, text: etiqueta }),
       h('span', { class: 'campo-num-control' }, input, h('span', { class: 'campo-unidad', text: unidad })),
@@ -177,10 +200,10 @@ export function tarjetaPersona(ctx, p, i, total) {
   p.protPorKg ? h('p', { class: 'nota-campo', text: protDia ? `≈ ${num(protDia)} g de proteína al día (hasta un 33 % de las calorías).` : 'Escribe el peso para usar esta meta.' }) : null));
   const nombreInput = h('input', { type: 'text', class: 'nombre-input', placeholder: 'Nombre (opcional)', maxlength: '40', 'data-fk': `nombre-${p.id}`, 'aria-label': `Nombre de la persona ${i + 1}` });
   nombreInput.value = p.nombre;
-  nombreInput.addEventListener('change', () => {
+  nombreInput.addEventListener('change', trasToque(() => {
     const v = nombreInput.value.trim().slice(0, 40);
     if (v !== p.nombre) actualizar({ nombre: v }, `Nombre de ${nombreDe(p, i)}`, null);
-  });
+  }));
   return h('li', { class: 'persona' },
     h('div', { class: 'persona-cab' }, nombreInput),
     p.revisar ? h('p', { class: 'revisar', role: 'note' }, icon('alert'), ' Revisa estos datos') : null,
