@@ -141,6 +141,8 @@ try {
     // Con todos en orden, «Nada por mejorar» va una sola vez.
     assert.ok(await dialogo(page).getByText('Nada por mejorar').count() <= 1, '«Nada por mejorar» repetido');
     assert.equal(await dialogo(page).locator('.texto-info').count(), 1, 'un solo párrafo al pie');
+    assert.equal(await dialogo(page).locator('.texto-info').isVisible(), false, 'el método va plegado en «Cómo se calcula»');
+    if (await dialogo(page).locator('[data-fk="det-por-persona"]').count()) assert.match(await dialogo(page).locator('[data-fk="det-por-persona"] > summary').innerText(), /personas, todos cumplen\)$/);
     await page.keyboard.press('Escape');
     await dialogo(page).waitFor({ state: 'detached' });
     await page.getByRole('button', { name: /^Lu,/ }).click();
@@ -1144,6 +1146,9 @@ try {
     const verMenu = pq.getByRole('button', { name: 'Ver el menú' });
     if (await verMenu.count()) await verMenu.click();
     if (await pq.locator('[data-fk="guia-cerrar"]').count()) await pq.locator('[data-fk="guia-cerrar"]').click();
+    // Teléfono: la nota de la semana sigue en la línea del título (sin «Imprimir» en la cabecera).
+    const tB = await pq.locator('.menu-titulo').boundingBox(); const iB = await pq.locator('[data-fk="insignia-semana"]').boundingBox();
+    assert.ok(iB.y < tB.y + tB.height, `la insignia bajó de línea: título ${tB.y}–${tB.y + tB.height}, insignia ${iB.y}`);
     await pq.locator('[data-fk="nav-ajustes"]').click();
     await pq.locator('[data-fk="fila-presupuesto"]').click();
     const d = pq.locator('[role="dialog"]');

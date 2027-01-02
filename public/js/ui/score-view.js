@@ -55,7 +55,7 @@ export function abrirDetalle(app, dia, opener) {
     const sinNada = (x) => !x.bajoDet.length && !x.altoDet.length;
     // «Por persona»: si todos cumplen, plegado (repetiría «nota A» en cada una); si no, abierto.
     const porPersona = (plegar, nodos) => (plegar
-      ? [h('details', { class: 'det-por-persona', 'data-fk': 'det-por-persona' }, h('summary', { class: 'det-sub', text: 'Ver por persona' }), ...nodos)]
+      ? [h('details', { class: 'det-por-persona', 'data-fk': 'det-por-persona' }, h('summary', { class: 'det-sub', text: `Ver por persona (${r.personas.length} personas, todos cumplen)` }), ...nodos)]
       : [h('h3', { class: 'det-sub', text: 'Por persona' }), ...nodos]);
     const todosBien = sinNada(r) && r.personas.every(sinNada);
     cuerpo.append(
@@ -75,8 +75,9 @@ export function abrirDetalle(app, dia, opener) {
           h('summary', { 'data-fk': `nutrientes-${i}` }, h('span', { text: 'Nutrientes en cifras' }), icon('right', 'icono-mini det-nutrientes-flecha')),
           tablaNutrientes(informe[i].filas, { caption: `Nutrientes de ${p.nombre || `Persona ${i + 1}`}` }))))),
       ]),
-      // Un solo párrafo al pie (antes, dos que repetían la sal de cocina).
-      h('p', { class: 'texto-info', text: `${TEXTO_INFO.replace(/ El sodio incluye[^.]*\./, '')} ${NOTA_INFORME}` }),
+      // El método, para la nutricionista: plegado, como en la tarjeta del costo (a la vista tapaba la nota).
+      h('details', { class: 'det-como', 'data-fk': 'det-como' }, h('summary', { text: 'Cómo se calcula' }),
+        h('p', { class: 'texto-info', text: `${TEXTO_INFO.replace(/ El sodio incluye[^.]*\./, '')} ${NOTA_INFORME}` })),
     );
   }, { titulo, opener, clase: 'hoja-detalle' });
 }

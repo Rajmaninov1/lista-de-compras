@@ -1345,3 +1345,10 @@ body.sencillo .fila-etiqueta { display: none; }
   /* «Otras cosas» vacía no se imprime. */
   .lista-grupos .categoria.sin-extras, main .categoria.sin-extras { display: none !important; }
 }
+
+/* En el teléfono, «Imprimir menú» va en Compartir: junto a la insignia no cabe y la bajaría de línea. */
+@media (max-width: 1023px) { .menu-imprimir { display: none; } }
+/* «Cómo se calcula» de la nota, plegado como el del costo. */
+.det-como { color: var(--muted); font-size: 0.85rem; margin-top: 0.75rem; padding-top: 0.25rem; border-top: 1px solid var(--border); }
+.det-como summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; color: var(--primary); font-weight: 600; }
+.det-como p { margin: 0.25rem 0 0; }

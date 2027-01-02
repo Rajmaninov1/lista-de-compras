@@ -365,8 +365,9 @@ export function renderMenu(app, root) {
       h('span', { class: 'menu-titulo-rango', 'aria-hidden': 'true', text: rangoSemana(app.state.semana.weekId) }),
       sr(etiquetaSemana(app.state.semana.weekId).replace(/^Semana del /, ''))),
     btn('Compartir menú', { icon: 'share', soloIcono: true, cls: 'btn-icono menu-compartir', onClick: (e) => abrirCompartirMenu(app, { opener: e.currentTarget }), attrs: { 'data-fk': 'compartir-menu' } }),
-    // Imprimir el menú (para la nevera), como en la lista; antes solo desde Compartir o Ajustes.
-    btn('Imprimir menú', { icon: 'print', soloIcono: true, cls: 'btn-icono menu-compartir', onClick: (e) => abrirImprimirMenu(app, { opener: e.currentTarget }), attrs: { 'data-fk': 'imprimir-menu' } }),
+    // Imprimir el menú (para la nevera), como en la lista. Solo en el computador: en el teléfono no cabe junto a
+    // la nota de la semana, y sigue en Compartir.
+    btn('Imprimir menú', { icon: 'print', soloIcono: true, cls: 'btn-icono menu-compartir menu-imprimir', onClick: (e) => abrirImprimirMenu(app, { opener: e.currentTarget }), attrs: { 'data-fk': 'imprimir-menu' } }),
     insignia(sem.nota, { onClick: (e) => abrirDetalle(app, null, e.currentTarget), fk: 'insignia-semana', label: 'Nota de la semana (los 7 días)', etiqueta: 'Semana', semana: true })));
   const guia = app.state.prefs.guiaVista ? null : guiaPrimerUso(app);
   // La próxima semana, para consultar (se edita desde el lunes): de jueves a domingo, cuando se planea la
