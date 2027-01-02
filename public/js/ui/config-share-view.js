@@ -112,7 +112,7 @@ export function abrirImportar(app, { opener, enBienvenida = false, alAplicar } =
   }, { titulo: 'Importar ajustes', opener });
 }
 
-// Bloque de Ajustes (arriba, bien visible): dos botones grandes.
+// Bloque de Ajustes (abajo, antes de Restablecer): dos botones grandes.
 export function seccionExportarImportar(app) {
   return h('section', { class: 'pasar-config', 'aria-labelledby': 'exportar-titulo' },
     h('div', { class: 'pasar-config-texto' },

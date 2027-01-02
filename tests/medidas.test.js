@@ -73,12 +73,13 @@ test('unidades en palabras: «¼» por debajo de media unidad', () => {
   assert.equal(unidadesCasera({ u: 1.5, tam: 'mediano' }), '1½ medianos');
 });
 
-test('desde 8 cucharadas, en tazas (1 taza = 16 cdas.)', async () => {
+test('hasta 10 cucharadas, en cucharadas; desde 11, en tazas (1 taza = 16 cdas.)', async () => {
   const { medidaCasera } = await import('../public/js/core/medidas.js');
   const cdas = (n) => medidaCasera('proteina_vegetal', n * 8);
   assert.equal(cdas(7), '7 cdas.');
-  assert.equal(cdas(8), '½ taza');
-  assert.equal(cdas(10), '½ taza y 2 cdas.');
+  assert.equal(cdas(9), '9 cdas.', 'una sola medida, no «½ taza y 1 cda.»');
+  assert.equal(cdas(10), '10 cdas.');
+  assert.equal(cdas(11), '¾ taza menos 1 cda.');
   assert.equal(cdas(15), '1 taza menos 1 cda.');
   assert.equal(cdas(16), '1 taza');
 });

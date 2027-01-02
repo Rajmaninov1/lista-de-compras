@@ -157,13 +157,13 @@ try {
     await page.locator('.porc-plato .porc-cant').first().click();
     await page.locator('.porciones-contenido.mostrar-gramos').waitFor();
     await page.screenshot({ path: join(SHOTS, 'porciones-sencilla-390.png') });
-    // Hogar sin nombres: una línea lleva a Ajustes para ponerlos.
+    // Hogar sin nombres: «Poner nombres» abre los campos ahí mismo (y se puede cancelar).
     if (await page.locator('[data-fk="porciones-nombres"]').count()) {
-      await page.locator('[data-fk="porciones-nombres"] button').click();
-      await page.waitForFunction(() => location.hash === '#ajustes' && !document.querySelector('[role="dialog"]'));
-      await page.locator('[data-fk="nav-menu"]').click();
-      await page.locator('[data-fk="porciones-dia"]').click();
-      await dialogo(page).waitFor();
+      await page.locator('[data-fk="poner-nombres"]').click();
+      await page.locator('[data-fk="nombre-porc-1"]').waitFor();
+      assert.ok(await page.locator('[data-fk="nombre-porc-1"]').evaluate((e) => e === document.activeElement));
+      await page.locator('[data-fk="cancelar-nombres"]').click();
+      await page.locator('[data-fk="poner-nombres"]').waitFor();
     }
     // «Gramos» pasa a la vista con detalles (y se recuerda): el resto de la prueba la usa.
     await page.locator('[data-fk="porciones-gramos"]').click();
@@ -1126,11 +1126,23 @@ try {
       }
       // Menú: la próxima semana, para consultar
       await p2.locator('[data-fk="nav-menu"]').click();
+      // Con la guía de primer uso a la vista no sale; se cierra.
+      assert.equal(await p2.locator('[data-fk="ver-proxima"]').count(), 0);
+      await p2.locator('[data-fk="guia-cerrar"]').click();
       await p2.locator('[data-fk="ver-proxima"]').click();
       await p2.locator('[role="dialog"] [data-fk="proxima-dom"]').waitFor();
       assert.equal(await p2.locator('[role="dialog"] .proxima-dia').count(), 7);
       await p2.locator('[data-fk="proxima-lista"]').click();
       await p2.locator('[data-fk="semana-proxima"][aria-pressed="true"]').waitFor();
+      // Poner nombres desde Porciones: se guardan y la hoja ya los usa.
+      await p2.locator('[data-fk="nav-menu"]').click();
+      await p2.locator('[data-fk="porciones-dia"]').click();
+      await p2.locator('[data-fk="poner-nombres"]').click();
+      await p2.locator('[data-fk="nombre-porc-1"]').fill('Ana');
+      await p2.locator('[data-fk="guardar-nombres"]').click();
+      await p2.locator('[role="dialog"] [data-fk="porciones-nombres"]').waitFor({ state: 'detached' });
+      await p2.locator('[role="dialog"]', { hasText: 'Ana' }).waitFor();
+      await p2.keyboard.press('Escape');
     }
     await c2.close();
   }

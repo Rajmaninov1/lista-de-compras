@@ -363,15 +363,22 @@ export function renderMenu(app, root) {
       sr(etiquetaSemana(app.state.semana.weekId).replace(/^Semana del /, ''))),
     btn('Compartir menú', { icon: 'share', soloIcono: true, cls: 'btn-icono menu-compartir', onClick: (e) => abrirCompartirMenu(app, { opener: e.currentTarget }), attrs: { 'data-fk': 'compartir-menu' } }),
     insignia(sem.nota, { onClick: (e) => abrirDetalle(app, null, e.currentTarget), fk: 'insignia-semana', label: 'Nota de la semana (los 7 días)', etiqueta: 'Semana', semana: true })));
-  // La próxima semana, para consultar (se edita desde el lunes): con la rotación, cada día cambia de plato.
-  const prox = app.proxima();
-  root.append(h('p', { class: 'menu-proxima' }, h('button', {
-    type: 'button', class: 'btn-enlace', 'data-fk': 'ver-proxima',
-    onclick: (e) => abrirProxima(app, prox, e.currentTarget),
-  }, `Ver el menú de la próxima semana (${rangoSemana(prox.weekId)})`)));
   const guia = app.state.prefs.guiaVista ? null : guiaPrimerUso(app);
+  // La próxima semana, para consultar (se edita desde el lunes): de jueves a domingo, cuando se planea la
+  // compra, y no con la guía a la vista. En el computador bajo el título; en el teléfono, tras las comidas.
+  const verProx = !guia && ['jue', 'vie', 'sab', 'dom'].includes(diaActual(app.now()));
+  const ancho = typeof matchMedia === 'function' && matchMedia('(min-width: 1024px)').matches;
+  const enlaceProx = verProx ? (() => {
+    const prox = app.proxima();
+    return h('p', { class: 'menu-proxima' }, h('button', {
+      type: 'button', class: 'btn-enlace', 'data-fk': 'ver-proxima',
+      onclick: (e) => abrirProxima(app, prox, e.currentTarget),
+    }, `Ver el menú de la próxima semana (${rangoSemana(prox.weekId)})`));
+  })() : null;
+  if (enlaceProx && ancho) root.append(enlaceProx);
   if (guia) root.append(guia);
   root.append(h('div', { class: 'menu-cuerpo' }, tiraDias(app), h('div', { class: 'menu-detalle' }, tarjetaDia(app, app.dia), avisoOmega3(app), renderPanel(app))));
+  if (enlaceProx && !ancho) root.append(enlaceProx);
   // Móvil: la primera vez que se abre hoy, la pantalla baja hasta la comida que toca (el desayuno ya se ve).
   // Con la guía de primer uso a la vista, no: se lee primero.
   if (!guia && !yaFueAhora && app.dia === diaActual(app.now()) && typeof matchMedia === 'function' && matchMedia('(max-width: 1023px)').matches) {
@@ -553,16 +560,13 @@ function abrirPorciones(app, dia) {
         contenido.append(h('p', { class: 'porciones-medidas-nota', text: 'Dato orientativo. Proteína y carbohidratos: 4 kcal/g; grasa: 9 kcal/g. Los % pueden pasar de 100 porque los carbohidratos incluyen la fibra.' }));
         return;
       }
+      // Sin nombres, «Personas 1 y 2» no dice quién es quién al servir: se ponen aquí mismo, sin salir.
+      if (hogar.length > 1 && hogar.every((p) => !p.nombre)) contenido.append(filaNombres(app, hogar));
       contenido.append(...porcionesTarjetas(day, dia, hogar, c, nombres, detalles));
       const cs = cambiosComida(day, dia, hogar, c, nombres).map((x) => x.texto);
       if (cs.length) {
         contenido.append(h('ul', { class: 'porciones-cambios', 'aria-label': 'Cambios para quien no come algo' },
           cs.map((x) => h('li', {}, h('span', { class: 'cambio-flecha', 'aria-hidden': 'true', text: '↪ ' }), x))));
-      }
-      // Sin nombres, «Personas 1 y 2» no dice quién es quién al servir: una línea para ponerlos.
-      if (hogar.length > 1 && hogar.every((p) => !p.nombre)) {
-        contenido.append(h('p', { class: 'porciones-nombres', 'data-fk': 'porciones-nombres' }, '¿Quién es quién? ',
-          h('button', { type: 'button', class: 'btn-enlace', onclick: () => { addEventListener('popstate', () => setTimeout(() => app.irA('ajustes'), 0), { once: true }); cerrarHoja(); } }, 'Ponles nombre en Ajustes')));
       }
       contenido.append(h('p', { class: 'porciones-medidas-nota', text: detalles
         ? 'Para cocinar: pesos en crudo (arroz, pasta y legumbres secos; carnes crudas), como en la lista. Para servir: pesos cocidos. Junto a las unidades, su peso sin cáscara. P, C, G = proteína, carbohidratos, grasa.'
@@ -570,6 +574,34 @@ function abrirPorciones(app, dia) {
     };
     pintar();
   }, { titulo: `${DIA_NOMBRE[dia]}: porciones`, clase: 'hoja-ancha' });
+}
+
+// «¿Quién es quién? Poner nombres»: abre, en el mismo sitio, un campo por persona. Al guardar, la hoja se
+// repinta con los nombres (en las fichas, «Para cocinar» y WhatsApp).
+function filaNombres(app, hogar) {
+  const fila = h('div', { class: 'porciones-nombres', 'data-fk': 'porciones-nombres' });
+  const cerrado = () => fila.replaceChildren(h('span', { text: '¿Quién es quién? ' }),
+    h('button', { type: 'button', class: 'btn-enlace', 'data-fk': 'poner-nombres', onclick: abierto }, 'Poner nombres'));
+  function abierto() {
+    const campos = hogar.map((p, i) => h('input', {
+      type: 'text', class: 'campo', maxlength: '40', placeholder: `Persona ${i + 1} · ${p.genero === 'M' ? 'mujer' : 'hombre'}${p.anios != null ? `, ${p.anios} años` : ''}`, 'data-fk': `nombre-porc-${i + 1}`,
+      'aria-label': `Nombre de la persona ${i + 1}`, autocomplete: 'off',
+    }));
+    const guardar = () => {
+      const vals = campos.map((x) => x.value.trim().slice(0, 40));
+      if (!vals.some(Boolean)) { cerrado(); return; }
+      app.commit((st) => hogar.reduce((acc, p, i) => (vals[i] ? S.actualizarPersona(acc, p.id, { nombre: vals[i] }) : acc), st), 'Poner nombres', { aviso: 'Nombres guardados' });
+    };
+    fila.replaceChildren(h('form', { class: 'porciones-nombres-form', onsubmit: (e) => { e.preventDefault(); guardar(); } },
+      h('p', { class: 'porciones-nombres-titulo', text: '¿Cómo se llaman? (basta con uno o dos)' }),
+      h('div', { class: 'porciones-nombres-campos' }, campos),
+      h('div', { class: 'porciones-nombres-botones' },
+        btn('Guardar nombres', { cls: 'btn-primario', attrs: { type: 'submit', 'data-fk': 'guardar-nombres' } }),
+        btn('Cancelar', { cls: 'btn-enlace', onClick: cerrado, attrs: { 'data-fk': 'cancelar-nombres' } }))));
+    campos[0].focus();
+  }
+  cerrado();
+  return fila;
 }
 
 // Orden de «Para cocinar»: lo que comen todos, luego lo que es solo para algunos justo después de lo

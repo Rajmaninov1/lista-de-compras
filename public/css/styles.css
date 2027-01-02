@@ -151,7 +151,8 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 /* Con la letra muy ampliada, el título toma su propia línea en vez de quedar en una columna. */
 .menu-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; }
 .menu-cab h1 { flex: 1 1 6em; min-width: 0; }
-.menu-proxima { margin: -0.25rem 0 0.75rem; font-size: 0.9rem; }
+.menu-proxima { margin: 1rem 0 0.5rem; font-size: 0.9rem; }
+@media (min-width: 1024px) { .menu-proxima { margin: -0.25rem 0 0.75rem; } }
 .proxima-dia { padding: 0.5rem 0; border-top: 1px solid var(--border); }
 .proxima-dia:first-of-type { border-top: 0; }
 .proxima-dia-titulo { margin: 0 0 0.25rem; font-size: 1rem; }
@@ -1103,7 +1104,12 @@ body.sencillo .fila-etiqueta { display: none; }
 .cant-gramos { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .mostrar-gramos .cant-gramos { position: static; width: auto; height: auto; clip: auto; display: block; color: var(--muted); font-size: 0.75rem; font-weight: 400; }
 .porciones-medidas-nota { color: var(--muted); font-size: 0.85rem; margin: 0.5rem 0 0; }
-.porciones-nombres { font-size: 0.9rem; margin: 0.75rem 0 0; }
+.porciones-nombres { font-size: 0.9rem; margin: 0 0 0.75rem; }
+.porciones-nombres-form { display: grid; gap: 0.5rem; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.porciones-nombres-titulo { margin: 0; font-weight: 600; }
+.porciones-nombres-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.5rem; }
+.porciones-nombres-campos .campo { font-size: 1rem; }
+.porciones-nombres-botones { display: flex; align-items: center; gap: 1rem; }
 .plegable-kcal { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); margin: 0.5rem 0; }
 .plegable-kcal summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 0.75rem; }
 .plegable-kcal .plegable-titulo { font-weight: 600; }

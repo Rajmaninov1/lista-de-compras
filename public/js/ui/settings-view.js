@@ -402,14 +402,13 @@ ESCRITORIO.addEventListener('change', () => {
 export function renderAjustes(app, root) {
   enBienvenida = false;
   root.append(h('h1', { tabindex: '-1', text: 'Ajustes' }));
-  // Lo más usado tras la configuración inicial: pasar los ajustes a los teléfonos del resto del hogar.
-  root.append(seccionExportarImportar(app));
   const pend = app.pendientes();
   root.append(vistaHogar(app, {
     trasPersonas: pend.length ? h('p', { class: 'aviso-pendientes', role: 'note' }, icon('alert'),
       h('span', { text: `${pend.length} ${pend.length === 1 ? 'día' : 'días'} por revisar` }),
       h('button', { type: 'button', class: 'btn-enlace', onclick: () => app.irA('menu', { dia: pend[0] }) }, `Ir al ${DIA_NOMBRE[pend[0]].toLowerCase()}`)) : null,
-    final: seccionRestablecer(app),
+    // Pasar a otro dispositivo se usa una vez: abajo, tras «Más información»; arriba, lo que se ajusta.
+    final: [seccionExportarImportar(app), seccionRestablecer(app)],
   }));
 }
 

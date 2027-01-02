@@ -56,9 +56,10 @@ export function medidaCasera(foodId, g, { crudo = false, arriba = false } = {}) 
   const cda = m.cda ?? taza / 16;
   if (taza && !m.soloCda && g / taza >= 0.22) return tazas(g / taza, arriba);
   const cdas = g / cda;
-  // Desde 8 cucharadas (½ taza), en tazas: contar 15 cucharadas no es práctico. 1 taza = 16 cdas.; se
-  // redondea al cuarto de taza y se ajusta con hasta 2 cucharadas: «1 taza menos 1 cda.».
-  if (cdas >= 7.5) return cdasEnTazas(arriba ? Math.ceil(cdas * (1 - TOL)) : Math.round(cdas));
+  // Hasta 10 cucharadas, en cucharadas (una sola medida: «9 cdas.», no «½ taza y 1 cda.»); desde ahí, en
+  // tazas: contar 15 cucharadas no es práctico. 1 taza = 16 cdas.; se redondea al cuarto de taza y se ajusta
+  // con hasta 2 cucharadas: «1 taza menos 1 cda.».
+  if (cdas >= 10.5) return cdasEnTazas(arriba ? Math.ceil(cdas * (1 - TOL)) : Math.round(cdas));
   if (cdas >= 0.9) return md(cdas, ['cda.', 'cdas.']);
   return md(cdas * 3, ['cdta.', 'cdtas.']);
 }
