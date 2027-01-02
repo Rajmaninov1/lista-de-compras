@@ -154,7 +154,8 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .menu-proxima { margin: 1rem 0 0.5rem; font-size: 0.9rem; display: grid; gap: 0.35rem; }
 .menu-proxima p { margin: 0; }
 .menu-guardar { color: var(--muted); }
-@media (min-width: 1024px) { .menu-proxima { margin: -0.25rem 0 0.75rem; } }
+/* En el computador, los dos enlaces en una línea bajo el título: la tabla sube. */
+@media (min-width: 1024px) { .menu-proxima { margin: -0.5rem 0 0.75rem; display: flex; flex-wrap: wrap; gap: 0.25rem 2rem; align-items: baseline; } }
 .proxima-dia { padding: 0.5rem 0; border-top: 1px solid var(--border); }
 .proxima-dia:first-of-type { border-top: 0; }
 .proxima-dia-titulo { margin: 0 0 0.25rem; font-size: 1rem; }
@@ -1333,3 +1334,14 @@ body.sencillo .fila-etiqueta { display: none; }
 .presupuesto-ahora { display: block; font-size: 0.85rem; color: var(--muted); }
 .presupuesto-aplicar { display: grid; gap: 0.5rem; margin-top: 0.75rem; }
 .presupuesto-aplicar p { margin: 0; }
+@media print {
+  /* En el papel no hacen falta los tamaños de toque: filas a la altura del texto (la lista cabe en 2 hojas). */
+  .item-nombre, .item-ficha, .item-textos label, .item-cant { min-height: 0 !important; }
+  body { line-height: 1.2; }
+  .item-fila { padding: 1pt 0; }
+  .item-notas, .item-producto, .item-cambio { line-height: 1.15; }
+  .categoria { margin: 0 0 5pt; }
+  .categoria-toggle { padding: 1pt 0; }
+  /* «Otras cosas» vacía no se imprime. */
+  .lista-grupos .categoria.sin-extras, main .categoria.sin-extras { display: none !important; }
+}

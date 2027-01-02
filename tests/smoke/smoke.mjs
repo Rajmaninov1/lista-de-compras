@@ -1166,6 +1166,25 @@ try {
     paso('presupuesto: el menú de ahora, «Aplicar a esta semana» y el atajo «Que quepa» en la lista');
   }
 
+  // Impresión: la lista cabe en 2 hojas A4 y sin «Otras cosas» vacía; el menú tiene su botón de imprimir.
+  {
+    const { ctx: ci, page: pi } = await nuevaPagina({ viewport: { width: 1280, height: 860 } });
+    await pi.goto(URL);
+    const verMenu = pi.getByRole('button', { name: 'Ver el menú' });
+    if (await verMenu.count()) await verMenu.click();
+    await pi.locator('[data-fk="imprimir-menu"]').click();
+    await pi.locator('[role="dialog"]').waitFor();
+    await pi.keyboard.press('Escape');
+    await pi.locator('[data-fk="nav-lista"]').click();
+    await pi.emulateMedia({ media: 'print' });
+    assert.equal(await pi.locator('.categoria.sin-extras').isVisible(), false, '«Otras cosas» vacía no se imprime');
+    const pdf = (await pi.pdf({ format: 'A4' })).toString('latin1');
+    const hojas = (pdf.match(/\/Type\s*\/Page[^s]/g) || []).length;
+    assert.ok(hojas >= 1 && hojas <= 2, `la lista impresa ocupa ${hojas} hojas`);
+    await ci.close();
+    paso(`impresión: la lista en ${hojas} hojas A4; «Imprimir menú» en el menú`);
+  }
+
   // Capturas: escritorio y modo oscuro
   for (const [nombre, opts] of [
     ['menu-1280-claro', { viewport: { width: 1280, height: 860 } }],
