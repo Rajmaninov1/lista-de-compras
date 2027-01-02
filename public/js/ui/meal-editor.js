@@ -83,7 +83,7 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
     const chip = (ranura, o, est, sug, seleccionada, { alClic, motivo = MOTIVO, costo = null } = {}) => {
       const motivoId = uid('motivo');
       const lleno = est === LLENO && !seleccionada;
-      const estTexto = seleccionada ? 'elegida' : lleno ? 'quita otra para elegirla' : est === OK ? (pendiente ? 'lo resuelve' : 'permitida') : est === CAMBIO ? 'requiere cambio' : 'bloqueada';
+      const estTexto = seleccionada ? 'elegida' : lleno ? 'quita otra para elegirla' : est === OK ? (pendiente ? 'lo resuelve' : 'permitida') : est === CAMBIO ? 'requiere cambio' : 'no combina';
       // Sin icono = combina; el ✓ queda solo en la opción elegida. Con la mezcla completa, las demás van sin icono (atenuadas).
       const ic = seleccionada ? 'check' : est === OK || lleno ? null : est === CAMBIO ? 'alert' : 'lock';
       const b = h('button', {
@@ -224,9 +224,9 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
         seccion.append(h('button', {
           type: 'button', class: 'btn-enlace', 'aria-expanded': String(!!ed.verBloq[k]), 'aria-controls': plegId, 'data-fk': `verbloq-${k}`,
           onclick: () => { ed.verBloq[k] = !ed.verBloq[k]; refrescar(); },
-        }, ed.verBloq[k] ? 'Ocultar bloqueadas' : `Ver ${bloq.length} ${bloq.length === 1 ? 'bloqueada' : 'bloqueadas'}`));
+        }, ed.verBloq[k] ? (bloq.length === 1 ? 'Ocultar la que no combina' : 'Ocultar las que no combinan') : `Ver ${bloq.length} ${bloq.length === 1 ? 'que no combina' : 'que no combinan'}`));
         if (ed.verBloq[k]) {
-          const gb = h('div', { id: plegId, class: 'chips chips-bloqueadas', role: 'group', 'aria-label': `${r.etiqueta}: bloqueadas` });
+          const gb = h('div', { id: plegId, class: 'chips chips-bloqueadas', role: 'group', 'aria-label': `${r.etiqueta}: no combinan` });
           for (const id of bloq) gb.append(...chip(r.id, r.opciones.find((x) => x.id === id), BLOQ, false, false, opcionesChip(id)));
           rovingGroup(gb); setRovingTabindex(gb);
           seccion.append(gb);

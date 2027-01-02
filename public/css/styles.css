@@ -1325,3 +1325,11 @@ body.sencillo .fila-etiqueta { display: none; }
 .compartir-cantidades { display: flex; align-items: center; gap: 0.5rem; margin: 0.75rem 0 0; font-size: 0.95rem; }
 .compartir-cantidades input { width: 1.2rem; height: 1.2rem; }
 .det-por-persona > summary { cursor: pointer; color: var(--primary); }
+
+/* Atajo bajo la tarjeta de costo cuando la semana se pasa del presupuesto; con el detalle abierto, ya está dentro. */
+.costo-atajo { margin: -0.25rem 0 0.75rem; }
+.costo-atajo .btn { width: 100%; }
+.costo-semana[open] + .costo-atajo { display: none; }
+.presupuesto-ahora { display: block; font-size: 0.85rem; color: var(--muted); }
+.presupuesto-aplicar { display: grid; gap: 0.5rem; margin-top: 0.75rem; }
+.presupuesto-aplicar p { margin: 0; }

@@ -213,7 +213,17 @@ export function renderLista(app, root) {
   if (!superM) root.append(franja);
 
   const costos = costosLista(lista, compras, parte);
-  if (!superM) root.append(resumenCosto(costos, app.hogar().length, compra, compra || sem.proxima ? null : ahorroVisible(app, costos), compra ? null : app.state.config.presupuesto));
+  if (!superM) {
+    const ahorro = compra || sem.proxima ? null : ahorroVisible(app, costos);
+    const pres = compra ? null : app.state.config.presupuesto;
+    root.append(resumenCosto(costos, app.hogar().length, compra, ahorro, pres));
+    // Si la semana se pasa del presupuesto y otro menú cabe, la salida va a la vista, sin abrir el detalle.
+    if (pres && ahorro?.cabe && costos.compra > pres) {
+      root.append(h('p', { class: 'costo-atajo' }, btn(`Que quepa: menú ${MODO_NOMBRE[ahorro.modo]} (≈\u00a0${pesos(ahorro.costo)})`, {
+        cls: 'btn-primario', onClick: ahorro.aplicar, attrs: { 'data-fk': 'atajo-que-quepa' },
+      })));
+    }
+  }
 
   const porTienda = app.state.prefs.listaPorTienda;
   const grupos = gruposVista(lista, porTienda);

@@ -418,7 +418,9 @@ function abrirHojaPersona(app, ctx, opener) {
     const ps = app.hogar();
     let i = ps.findIndex((p) => p.id === personaElegida);
     if (i < 0) { i = 0; personaElegida = ps[0].id; }
-    const ir = (d) => { personaElegida = ps[i + d].id; refrescarHoja(); hoja.titulo.focus(); };
+    // Antes de cambiar de persona, el campo abierto se guarda (blur → change): en el teléfono el toque
+    // puede llegar antes que el change, y al quitar el campo del DOM ya no se guardaría.
+    const ir = (d) => { document.activeElement?.blur?.(); personaElegida = ps[i + d].id; refrescarHoja(); hoja.titulo.focus(); };
     hoja.titulo.textContent = `${nombreDe(ps[i], i)} · ${i + 1} de ${ps.length}`;
     // Al cerrar, el foco vuelve a la fila de la persona que se estaba viendo.
     hoja.opener = null;
@@ -506,6 +508,7 @@ export function vistaHogar(app, { filas = ['exclusiones', 'menu', 'cenas', 'pres
   const escritorio = ESCRITORIO.matches;
   const abrir = (opener) => abrirHojaPersona(app, ctx, opener);
   const irPersona = (d) => {
+    document.activeElement?.blur?.(); // guarda el campo abierto antes de cambiar de persona
     personaElegida = personas[iSel + d].id;
     refrescarAjustes();
     requestAnimationFrame(() => document.getElementById('persona-detalle-titulo')?.focus());
@@ -790,15 +793,17 @@ function panelPresupuesto(app) {
     const m = modoQueCabe(costos, v);
     const cambia = m && m !== st.config.menuInicial;
     const aviso = !m ? `Presupuesto: ${pesos(v)}. Ningún menú cabe; el más barato cuesta ≈ ${pesos(costos.muy_economico)}`
-      : cambia ? `Presupuesto: ${pesos(v)}. Menú ${MODO_NOMBRE[m]}, el más variado que cabe${enBienvenida ? '' : ' (desde la próxima semana)'}`
+      : cambia ? (enBienvenida ? `Presupuesto: ${pesos(v)}. Menú ${MODO_NOMBRE[m]}, el más variado que cabe` : `Presupuesto: ${pesos(v)}. Menú ${MODO_NOMBRE[m]} desde la próxima semana`)
         : `Presupuesto: ${pesos(v)}`;
     app.commit((s0) => {
       let x = S.setPresupuesto(s0, v);
       if (cambia) { x = S.setMenuInicial(x, m); if (enBienvenida) x = S.aplicarMenuInicial(x); }
       return x;
     }, 'Presupuesto de la semana', {
-      aviso, accion: (prev, next) => (cambia && !enBienvenida && S.puedeAplicarMenu(next) ? { texto: 'Aplicar a esta semana', fn: () => aplicarMenuASemana(app) } : null),
+      // «Aplicar a esta semana» está en la hoja, como botón principal: el aviso no lo repite (lo taparía).
+      aviso,
     });
+    if (cambia && !enBienvenida) requestAnimationFrame(() => document.querySelector('[data-fk="presupuesto-aplicar"]')?.scrollIntoView({ block: 'center' }));
   };
   const m = actual ? modoQueCabe(costos, actual) : null;
   return h('div', { class: 'panel-ajuste panel-presupuesto' },
@@ -810,8 +815,12 @@ function panelPresupuesto(app) {
     msg,
     h('p', { class: 'campo-etiqueta', text: 'Cuánto cuesta esta semana con cada menú (paquetes enteros):' }),
     h('ul', { class: 'presupuesto-modos' }, MODOS_POR_VARIEDAD.map((x) => h('li', { class: actual && costos[x] <= actual ? 'cabe' : '' },
-      h('span', { text: MODO_NOMBRE[x] }), h('span', { class: 'presupuesto-cifra', text: `≈ ${pesos(costos[x])}` }),
+      h('span', {}, MODO_NOMBRE[x], x === st.semana.menuInicial ? h('span', { class: 'presupuesto-ahora', 'data-fk': 'presupuesto-ahora', text: 'el de ahora' }) : null), h('span', { class: 'presupuesto-cifra', text: `≈ ${pesos(costos[x])}` }),
       actual ? h('span', { class: 'presupuesto-estado', text: costos[x] <= actual ? (x === m ? 'Cabe: el más variado' : 'Cabe') : 'No cabe' }) : null))),
+    // Quien pone un presupuesto quiere que la compra de esta semana ya quepa: aplicar es la acción principal.
+    actual && !enBienvenida && S.puedeAplicarMenu(st) ? h('div', { class: 'presupuesto-aplicar' },
+      h('p', { 'data-fk': 'presupuesto-bajaria', text: `Esta semana ${costos[st.config.menuInicial] < costos[st.semana.menuInicial] ? 'bajaría' : 'pasaría'} de ≈\u00a0${pesos(costos[st.semana.menuInicial])} a ≈\u00a0${pesos(costos[st.config.menuInicial])} con el menú ${MODO_NOMBRE[st.config.menuInicial]}.` }),
+      btn('Aplicar a esta semana', { cls: 'btn-primario', onClick: () => aplicarMenuASemana(app), attrs: { 'data-fk': 'presupuesto-aplicar' } })) : null,
     actual && !m ? h('p', { class: 'ayuda', text: 'Ningún menú cabe. Lo que más pesa en la cuenta son la carne, el pescado y el yogur griego. Las comidas que alguien hace fuera de casa (en su ficha) no se compran.' }) : null);
 }
 

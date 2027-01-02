@@ -1120,9 +1120,38 @@ try {
     await pf.locator('[role="dialog"] [data-fk^="nombre-"]').fill('Tomás José');
     await pf.locator('[role="dialog"] button[aria-label*="iguiente"]').first().tap();
     await pf.locator('[role="dialog"]', { hasText: '3 de' }).waitFor();
-    assert.equal(await pf.evaluate(() => window.__lcApp.hogar()[1].nombre), 'Tomás José');
+    await pf.waitForFunction(() => window.__lcApp.hogar()[1].nombre === 'Tomás José', null, { timeout: 3000 });
     await cf.close();
     paso('ficha de una persona: nombre y luego edad o «siguiente» sin perder el toque');
+  }
+
+  // Presupuesto que no alcanza: la hoja marca el menú de ahora y ofrece aplicarlo; la lista trae el atajo.
+  {
+    const { ctx: cq, page: pq } = await nuevaPagina({});
+    await pq.goto(URL);
+    const verMenu = pq.getByRole('button', { name: 'Ver el menú' });
+    if (await verMenu.count()) await verMenu.click();
+    if (await pq.locator('[data-fk="guia-cerrar"]').count()) await pq.locator('[data-fk="guia-cerrar"]').click();
+    await pq.locator('[data-fk="nav-ajustes"]').click();
+    await pq.locator('[data-fk="fila-presupuesto"]').click();
+    const d = pq.locator('[role="dialog"]');
+    assert.match(await d.locator('.presupuesto-modos li', { has: pq.locator('[data-fk="presupuesto-ahora"]') }).innerText(), /Variado/);
+    const barato = Number((await d.locator('.presupuesto-modos li').last().locator('.presupuesto-cifra').innerText()).replace(/\D/g, ''));
+    await d.locator('[data-fk="presupuesto-input"]').fill(String(barato + 1000));
+    await d.locator('[data-fk="presupuesto-guardar"]').click();
+    assert.match(await d.locator('[data-fk="presupuesto-bajaria"]').innerText(), /bajaría/);
+    await pq.keyboard.press('Escape');
+    await pq.locator('[data-fk="nav-lista"]').click();
+    if (await pq.locator('[data-fk="semana-actual"]').count()) await pq.locator('[data-fk="semana-actual"]').click();
+    await pq.locator('[data-fk="atajo-que-quepa"]').click();
+    await pq.locator('[data-fk="atajo-que-quepa"]').waitFor({ state: 'detached' });
+    assert.doesNotMatch(await pq.locator('.costo-linea').innerText(), /se pasa/);
+    // Editor de la cena: «no combina», como la leyenda.
+    await pq.locator('[data-fk="nav-menu"]').click();
+    await pq.locator('.fila-comida', { hasText: 'Cena' }).first().click();
+    assert.doesNotMatch(await pq.locator('[role="dialog"]').innerText(), /bloqueada/);
+    await cq.close();
+    paso('presupuesto: el menú de ahora, «Aplicar a esta semana» y el atajo «Que quepa» en la lista');
   }
 
   // Capturas: escritorio y modo oscuro
