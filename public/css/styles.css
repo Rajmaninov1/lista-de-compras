@@ -1362,3 +1362,7 @@ body.sencillo .fila-etiqueta { display: none; }
 /* Modo supermercado: lo que falta por pagar. */
 .super-falta { margin: -0.25rem 0 0.75rem; font-size: 1rem; color: var(--muted); }
 .super-falta strong { color: var(--text); font-size: 1.15rem; }
+/* Tabla de la semana: cómo se toman los polvos, bajo sus nombres. */
+.tira-fijos-modo { display: block; margin-top: 0.15rem; font-size: 0.8rem; color: var(--muted); }
+/* Computador: «Ajustes» y su primera sección, separados como las demás secciones. */
+@media (min-width: 1024px) { .vista-ajustes:not(.vista-bienvenida) > h1 { margin-bottom: 1rem; } }

@@ -364,14 +364,15 @@ let hojaPersonaAbierta = false;
 const ESTADO_CORTO = { embarazo1: 'Embarazo (1.er trim.)', embarazo2: 'Embarazo (2.º trim.)', embarazo3: 'Embarazo (3.er trim.)', lactancia: 'Lactancia' };
 // En la vista sencilla, sin las calorías (están en la tarjeta de la persona, en «Calorías»).
 // Sin edad cuenta como adulto (metas de 19 a 50 años): «Hombre · adulto», no «sin edad».
-// Sin nombre, la fila invita a completarla (la edad cambia las porciones de un niño); con nombre, como siempre.
+// Sin nombre, la fila dice lo que falta (la edad cambia las porciones de un niño), sin «toca»: sirve también con
+// ratón; con nombre, como siempre.
 const resumenPersona = (p) => {
   const g = p.genero === 'M' ? 'Mujer' : 'Hombre';
   const adulto = p.genero === 'M' ? 'adulta' : 'adulto';
   const kcal = verDetalles() ? `${num(p.kcal)} kcal` : null;
   if (!p.nombre) {
     const base = p.anios !== null ? `${g} · ${p.anios} años` : `${g} ${adulto}`;
-    return [base, kcal, `toca para poner nombre${p.anios === null ? ' y edad' : ''}`].filter(Boolean).join(' · ');
+    return [base, kcal, `falta nombre${p.anios === null ? ' y edad' : ''}`].filter(Boolean).join(' · ');
   }
   return [g, p.anios !== null ? `${p.anios} años` : adulto, kcal].filter(Boolean).join(' · ');
 };

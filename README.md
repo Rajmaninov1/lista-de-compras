@@ -36,13 +36,15 @@ La creatina viene apagada en cada persona (no hace falta para comer sano) y no s
 
 **Cenas del hogar** (Ajustes → «Cenas», también en la bienvenida): tazón, salada martes, jueves y sábado, o salada todos los días (`config.cenas`; `setCenas` en `core/state.js` cambia los días de la semana sin pines en la cena; el reparador lo aplica al menú inicial y repara el día si queda sin cumplir). La tarjeta, el menú impreso y el texto para WhatsApp la llaman «Cena salada» (`nombreComida`).
 
+**Computador**: en la tabla de la semana, la fila «Toda la semana» también dice cómo se toman los polvos. Una persona sin nombre dice «falta nombre y edad», sin «toca», porque en computador se usa el ratón. El título «Ajustes» ya no queda pegado a «Personas del hogar».
+
 **Menú del día más claro**: la tarjeta con polvos dice cómo se toman («disueltas en la leche, el yogur o el agua (sin calentar)»). En «Porciones», «en crudo» y «cocido» salen solo si la comida tiene algo que cambia de peso al cocinarse. Una cena de yogur y fruta dice «Para preparar» y «Para servir». La etiqueta de la comida de la hora dice «Ahora» (antes, «AHORA» en mayúsculas).
 
 **En el supermercado, cuánto falta**: el modo supermercado dice «Falta ~$X de $Y», y cada sección muestra lo que le falta. Esas cifras bajan al marcar. En la tienda no se ofrece «Dividir la lista en dos compras», pero el consejo queda en la nota. «Ya lo tengo» es un enlace discreto; cuando está marcado, sí se resalta.
 
 **Bienvenida y ficha más claras**: la pregunta «¿Quiénes comen en casa?» ahora se ve como título en el teléfono, con un solo párrafo corto debajo. En la ficha de una persona, «Calorías» y la sección siguiente comparten una línea (antes había dos, con un hueco vacío entre ellas). La ayuda de la edad ocupa menos espacio, y el detalle de «metas de 19 a 50 años» quedó en «Cómo se calcula».
 
-**Ajustes más tranquilos**: «Restablecer semana» y «Restablecer todo» van plegados en «Restablecer la semana o todo»; antes eran dos tarjetas grandes siempre a la vista. Una persona sin nombre dice en su fila «Hombre adulto · toca para poner nombre y edad» («Mujer adulta» en femenino).
+**Ajustes más tranquilos**: «Restablecer semana» y «Restablecer todo» van plegados en «Restablecer la semana o todo»; antes eran dos tarjetas grandes siempre a la vista. Una persona sin nombre dice en su fila «Hombre adulto · falta nombre y edad» («Mujer adulta» en femenino).
 
 **Almuerzos compatibles honestos**: en el editor del almuerzo, un plato va marcado como elegido solo si el almuerzo sigue siendo ese plato. Si se le cambió la proteína o la legumbre, ninguno va marcado, y el plato de partida muestra su precio y su estado como los demás. Si el costo casi no cambia (menos de $1.000), el plato dice «≈ igual» en lugar de nada. El selector «Sugeridos / Más baratos» pone primero los platos que bajan el costo del día.
 

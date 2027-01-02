@@ -1170,7 +1170,7 @@ try {
     // Ajustes: «Restablecer» plegado; la persona sin nombre invita a ponerlo.
     await pq.locator('[data-fk="nav-ajustes"]').click();
     assert.equal(await pq.locator('[data-fk="rest-todo"]').isVisible(), false, '«Restablecer todo» va plegado');
-    assert.match(await pq.locator('.persona-fila').first().innerText(), /toca para poner nombre/);
+    assert.match(await pq.locator('.persona-fila').first().innerText(), /falta nombre/);
     await pq.locator('[data-fk="nav-menu"]').click();
     // Teléfono: la nota de la semana sigue en la línea del título (sin «Imprimir» en la cabecera).
     const tB = await pq.locator('.menu-titulo').boundingBox(); const iB = await pq.locator('[data-fk="insignia-semana"]').boundingBox();
@@ -1255,6 +1255,10 @@ try {
     await p2.getByRole('heading', { name: /Semana del/ }).waitFor();
     await p2.screenshot({ path: join(SHOTS, `${nombre}.png`) });
     if (nombre === 'menu-1280-claro') {
+      // «Toda la semana»: si hay polvos, dice cómo se toman (como la tarjeta del teléfono).
+      if (await p2.locator('.tira-fijos', { hasText: /Proteína vegetal|Bebida proteica/ }).count()) {
+        assert.match(await p2.locator('.tira-fijos').innerText(), /sin calentar/);
+      }
       await p2.locator('.fila-comida', { hasText: 'Cena' }).click();
       await p2.locator('[role="dialog"]').waitFor();
       await p2.screenshot({ path: join(SHOTS, 'editor-1280-claro.png') });
@@ -1262,6 +1266,9 @@ try {
       // Ajustes en escritorio: índice a la izquierda y detalle a la derecha (sin hoja)
       await p2.locator('[data-fk="nav-ajustes"]').click();
       await p2.locator('.ajustes-md .persona').first().waitFor();
+      // «Ajustes» y su primera sección, separados.
+      const sep = await p2.evaluate(() => document.querySelector('main h2').getBoundingClientRect().top - document.querySelector('main h1').getBoundingClientRect().bottom);
+      assert.ok(sep >= 8, `«Ajustes» pegado a su primera sección (${sep} px)`);
       await p2.screenshot({ path: join(SHOTS, 'ajustes-1280-claro.png') });
       await p2.locator('[data-fk="fila-menu"]').click();
       await p2.locator('.ajuste-detalle [data-fk="modo-variado"][aria-pressed="true"]').waitFor();

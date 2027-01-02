@@ -12,7 +12,7 @@ import { cantidadMostrada, cantidadTotal, usaMedidasCasa } from '../core/portion
 import { verDetalles } from './detalle.js';
 import { enCasa } from '../core/household.js';
 import { cambiosComida } from '../core/persona-dia.js';
-import { partesComida, fijosSemana, rangoSemana, textoFijos } from '../core/menu-lectura.js';
+import { partesComida, fijosSemana, rangoSemana, textoFijos, esPolvo, modoPolvo } from '../core/menu-lectura.js';
 import { abrirCompartirMenu } from './menu-share-view.js';
 import { escalasEnvase } from '../core/envases.js';
 import { vispera, textoVispera } from '../core/preparacion.js';
@@ -327,10 +327,14 @@ function tiraDias(app) {
     h('span'), COMIDAS.map((c) => h('span', { text: COMIDA_NOMBRE[c] })));
   // Lo que se repite los 7 días va una sola vez, arriba (solo en la vista de semana en filas).
   const fijos = fijosSemana(app.dias());
-  const textoFijo = (c) => partesComida(c, app.dias().lun).filter((p) => fijos[c].has(p.ranura)).map((p) => p.nombre).join('\u00a0· ');
+  const partesFijas = (c) => partesComida(c, app.dias().lun).filter((p) => fijos[c].has(p.ranura));
+  const textoFijo = (c) => partesFijas(c).map((p) => p.nombre).join('\u00a0· ');
+  // Si son polvos, cómo se toman (como en la tarjeta del teléfono).
+  const polvosFijos = (c) => partesFijas(c).filter((p) => esPolvo(c, app.dias().lun, p.ranura)).length;
   const filaFijos = COMIDAS.some((c) => fijos[c].size) ? h('div', { class: 'tira-fijos' },
     h('span', { class: 'tira-fijos-titulo', text: 'Toda la semana' }),
-    COMIDAS.map((c) => h('span', { class: 'tira-fijos-texto' }, textoFijo(c) ? [sr(`${COMIDA_NOMBRE[c]}: `), textoFijo(c)] : null))) : null;
+    COMIDAS.map((c) => h('span', { class: 'tira-fijos-texto' }, textoFijo(c) ? [sr(`${COMIDA_NOMBRE[c]}: `), textoFijo(c),
+      polvosFijos(c) ? h('span', { class: 'tira-fijos-modo', text: `En polvo, ${modoPolvo(polvosFijos(c))}.` }) : null] : null))) : null;
   return h('div', { class: 'tira-dias', role: 'group', 'aria-label': 'Días de la semana' }, cabecera, filaFijos, DIAS.map((d) => {
     const day = app.dias()[d];
     const pend = !diaValido(day, d, hogar);

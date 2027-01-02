@@ -26,6 +26,9 @@ export function esPolvo(comida, day, ranura) {
   return items.length > 0 && items.every((x) => POLVOS.has(x.food));
 }
 
+// Cómo se toman los polvos (uno o varios): va donde se nombran, en el teléfono y en la tabla de la semana.
+export const modoPolvo = (n) => `${n > 1 ? 'disueltas' : 'disuelta'} en la leche, el yogur o el agua (sin calentar)`;
+
 // «En polvo, toda la semana: proteína vegetal y bebida proteica» / «Toda la semana: granola · en polvo: …».
 export function textoFijos(comida, day, partes) {
   const polvo = partes.filter((p) => esPolvo(comida, day, p.ranura));
@@ -33,8 +36,7 @@ export function textoFijos(comida, day, partes) {
   const y = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`);
   const enPolvo = y(polvo.map((p) => p.nombre.toLowerCase()));
   // Cómo se toman va en la tarjeta (antes solo en «Porciones»): «proteína vegetal» sola no lo dice.
-  const como = polvo.length > 1 ? 'disueltas' : 'disuelta';
-  const modo = `${como} en la leche, el yogur o el agua (sin calentar)`;
+  const modo = modoPolvo(polvo.length);
   if (!otros.length) return `En polvo, toda la semana: ${enPolvo}, ${modo}`;
   return `Toda la semana: ${otros.map((p) => p.nombre).join(' · ')}${polvo.length ? ` · en polvo: ${enPolvo}, ${modo}` : ''}`;
 }
