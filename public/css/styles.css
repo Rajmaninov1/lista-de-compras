@@ -1316,3 +1316,9 @@ body.sencillo .fila-etiqueta { display: none; }
 .bienvenida-mas { margin-top: 1.25rem; }
 .bienvenida-mas > summary { cursor: pointer; font-weight: 600; padding: 0.5rem 0; }
 .bienvenida-mas-sub { font-weight: 400; color: var(--muted); font-size: 0.9rem; }
+.plegable-kcal .calculadora { margin: 0.5rem 0 1rem; }
+.atajos-titulo { margin: 0.5rem 0 0.25rem; }
+.kcal-sin-calcular { color: var(--primary); }
+.compartir-cantidades { display: flex; align-items: center; gap: 0.5rem; margin: 0.75rem 0 0; font-size: 0.95rem; }
+.compartir-cantidades input { width: 1.2rem; height: 1.2rem; }
+.det-por-persona > summary { cursor: pointer; color: var(--primary); }

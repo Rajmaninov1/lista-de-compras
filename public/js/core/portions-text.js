@@ -166,6 +166,22 @@ function agrupar(indices, clave) {
 // para todos y luego lo de cada persona (las que comen igual van juntas, con su nombre), en vez de
 // cantidades en fila «3 / 3 / 2 / 2» que obligan a recordar el orden.
 // dias: { lun: day, … }; diasElegidos: subconjunto de DIAS; hogar: personas; modo: 'crudo' | 'cocido'.
+// La semana solo con los platos (una línea por comida): corto, para el chat de la familia. Las cantidades
+// van en el texto de un día o con «Con cantidades».
+export function textoMenuPlatos({ dias, hogar, etiquetaSemana }) {
+  const nombres = hogar.map(nombrePersona);
+  const lineas = ['*MENÚ DE LA SEMANA*', etiquetaSemana];
+  for (const d of DIAS) {
+    const day = dias[d];
+    lineas.push('', `*${DIA_NOMBRE[d]}*`);
+    for (const c of COMIDAS) {
+      lineas.push(`${EMOJI_COMIDA[c]} ${nombreComida(c, day)}: ${nombreSeleccion(c, day).join(' · ')}`);
+      for (const x of cambiosComida(day, d, hogar, c, nombres)) lineas.push(`   ↪ _${x.texto}_`);
+    }
+  }
+  return lineas.join('\n');
+}
+
 export function textoMenuPorciones({ dias, hogar, diasElegidos = DIAS, modo = 'cocido', etiquetaSemana }) {
   const nombres = hogar.map(nombrePersona);
   const varias = hogar.length > 1;

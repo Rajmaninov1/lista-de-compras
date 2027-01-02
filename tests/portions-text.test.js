@@ -103,3 +103,12 @@ test('WhatsApp: cada día trae «Para mañana» cuando hay que remojar o descong
   const conPrep = DIAS.slice(1).filter((d) => { const v = vispera(dias[d], d, H); return v.remojar.length || v.descongelar.length; });
   assert.equal((t.match(/🌙 \*Para mañana/g) ?? []).length, conPrep.length);
 });
+
+test('la semana solo con los platos: una línea por comida y corta', async () => {
+  const { textoMenuPlatos } = await import('../public/js/core/portions-text.js');
+  const t = textoMenuPlatos({ dias: semanaInicial('variado'), hogar: HOGAR_APP, etiquetaSemana: 'Semana del 4 al 10 de ene.' });
+  assert.match(t, /^\*MENÚ DE LA SEMANA\*\nSemana del 4 al 10 de ene\./);
+  assert.equal((t.match(/^🍳 /gm) || []).length, 7);
+  assert.ok(t.split('\n').length < 60);
+  assert.doesNotMatch(t, /\d+ (g|tazas?|cdas?\.)\b/, 'sin cantidades');
+});

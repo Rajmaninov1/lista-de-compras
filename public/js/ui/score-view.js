@@ -53,13 +53,17 @@ export function abrirDetalle(app, dia, opener) {
     const informe = informeNutrientes(app.dias(), app.hogar(), dia);
     // Con todo en orden basta una línea: «Nada por mejorar» no se repite en cada persona.
     const sinNada = (x) => !x.bajoDet.length && !x.altoDet.length;
+    // «Por persona»: si todos cumplen, plegado (repetiría «nota A» en cada una); si no, abierto.
+    const porPersona = (plegar, nodos) => (plegar
+      ? [h('details', { class: 'det-por-persona', 'data-fk': 'det-por-persona' }, h('summary', { class: 'det-sub', text: 'Ver por persona' }), ...nodos)]
+      : [h('h3', { class: 'det-sub', text: 'Por persona' }), ...nodos]);
     const todosBien = sinNada(r) && r.personas.every(sinNada);
     cuerpo.append(
       h('p', { class: 'det-alcance', text: dia
         ? `Solo las tres comidas del ${DIA_NOMBRE[dia].toLowerCase()}. La nota de la semana cuenta los 7 días.`
         : `Cuenta los 7 días: la media de las notas diarias, el omega-3 de pescado y la variedad de plantas (${plantas} distintas; meta: ${VARIEDAD.meta}). Por eso puede diferir de la nota del día.` }),
       h('div', { class: 'det-general' }, insignia(r.nota, { label: dia ? 'Día' : 'Semana', etiqueta: dia ? DIA_NOMBRE[dia] : 'Semana', semana: !dia }), h('div', {}, todosBien ? h('p', { class: 'det-linea', 'data-fk': 'todos-cumplen', text: r.personas.length > 1 ? 'Todos cumplen: nada por mejorar' : 'Nada por mejorar' }) : lineaListas(r.bajoDet, r.altoDet))),
-      h('h3', { class: 'det-sub', text: 'Por persona' }),
+      ...porPersona(todosBien && r.personas.length > 1, [
       dia ? null : h('p', { class: 'ayuda-texto det-sub-nota', text: 'Las cifras de cada persona son la media diaria de la semana.' }),
       h('ul', { class: 'det-personas' }, r.personas.map((p, i) => h('li', { class: 'det-persona' },
         h('div', { class: 'det-persona-cab' }, insignia(p.nota, { pequena: true, label: p.nombre || `Persona ${i + 1}` }),
@@ -70,6 +74,7 @@ export function abrirDetalle(app, dia, opener) {
         h('details', { class: 'det-nutrientes' },
           h('summary', { 'data-fk': `nutrientes-${i}` }, h('span', { text: 'Nutrientes en cifras' }), icon('right', 'icono-mini det-nutrientes-flecha')),
           tablaNutrientes(informe[i].filas, { caption: `Nutrientes de ${p.nombre || `Persona ${i + 1}`}` }))))),
+      ]),
       // Un solo párrafo al pie (antes, dos que repetían la sal de cocina).
       h('p', { class: 'texto-info', text: `${TEXTO_INFO.replace(/ El sodio incluye[^.]*\./, '')} ${NOTA_INFORME}` }),
     );

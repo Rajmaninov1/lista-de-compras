@@ -130,6 +130,11 @@ try {
     else assert.match(await page.locator('[data-fk="insignia-dia"]').textContent(), /A/);
     // Nutrientes en cifras (plegados) para cada persona en la hoja de la nota.
     await page.locator('[data-fk="insignia-dia"]').click();
+    // Si todos cumplen, «Por persona» va plegado en «Ver por persona».
+    if (await dialogo(page).locator('[data-fk="det-por-persona"]').count()) {
+      assert.equal(await dialogo(page).locator('[data-fk="nutrientes-0"]').isVisible(), false);
+      await dialogo(page).locator('[data-fk="det-por-persona"] > summary').click();
+    }
     await dialogo(page).locator('[data-fk="nutrientes-0"]').click();
     const filasNutr = await dialogo(page).locator('.det-persona').first().locator('.tabla-nutrientes tbody th[scope="row"]').allTextContents();
     for (const n of ['Energía', 'Proteína', 'Fibra', 'Hierro', 'Calcio', 'Vitamina C', 'Folato', 'Sodio']) assert.ok(filasNutr.includes(n), `falta ${n} en la tabla: ${filasNutr.join(', ')}`);
@@ -229,9 +234,16 @@ try {
   // El hogar de ejemplo no trae creatina: el texto no la nombra (con creatina, va su dosis).
   if (HG.some((p) => p.suplementos)) assert.match(soloLunes, /💊 Creatina: 3 g al día/); else assert.ok(!soloLunes.includes('Creatina'));
   await dialogo(page).locator('[data-fk="compartir-semana"]').click();
+  // La semana, por defecto solo con los platos: corta (una línea por comida).
+  const platosWa = await textoWa();
+  assert.match(platosWa, /^\*MENÚ DE LA SEMANA\*\n/);
+  assert.equal((platosWa.match(/^\*(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo)\*$/gm) || []).length, 7, 'los 7 días, solo platos');
+  assert.ok(platosWa.split('\n').length < 60, `corto: ${platosWa.split('\n').length} líneas`);
+  await dialogo(page).locator('[data-fk="compartir-cantidades"]').check();
   const semanaWa = await textoWa();
   assert.equal((semanaWa.match(/^\*[A-ZÁÉÍÓÚ]+\*$/gm) || []).length, 7, 'los 7 días');
   assert.doesNotMatch(semanaWa, /Huevo: [^\n]*\d,5/, 'sin medios huevos');
+  await dialogo(page).locator('[data-fk="compartir-cantidades"]').uncheck();
   await page.screenshot({ path: join(SHOTS, 'compartir-menu-390.png') });
   await page.keyboard.press('Escape');
   await dialogo(page).waitFor({ state: 'hidden' });
@@ -1120,6 +1132,15 @@ try {
       await p2.screenshot({ path: join(SHOTS, 'ajustes-menu-1280-claro.png') });
       await p2.locator('.persona-fila:not(.persona-fila-nueva):not(.fila-ajuste)').first().click();
       await p2.locator('.ajustes-md .persona').first().waitFor();
+      // Vista sencilla: las calorías dicen de dónde salen y, al abrirlas, la calculadora va primero.
+      const kcalSum = p2.locator('.ajustes-md [data-fk^="kcal-plegable-"]').first();
+      assert.match(await kcalSum.textContent(), /1\.900 al día · de referencia: calcúlalas/);
+      await kcalSum.click();
+      const orden = await p2.locator('.ajustes-md .plegable-kcal').first().evaluate((d) => {
+        const c = d.querySelector('.calculadora'); const f = d.querySelector('.kcal-fila');
+        return !!(c && f && (c.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING));
+      });
+      assert.ok(orden, 'la calculadora antes del ajuste a mano');
       // Una sola barra: título, secciones y deshacer en la misma fila.
       const yT = await p2.locator('.barra-titulo').boundingBox(); const yN = await p2.locator('.nav-item').first().boundingBox();
       assert.ok(Math.abs((yT.y + yT.height / 2) - (yN.y + yN.height / 2)) < 12, 'título y secciones en la misma fila');

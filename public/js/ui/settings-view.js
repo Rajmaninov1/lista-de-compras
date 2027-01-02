@@ -30,6 +30,9 @@ const stepper = new Map(); // id persona → { timer, base, entryId }
 const EDAD_NOMBRE = { '4-8': '4 a 8 años', '9-13': '9 a 13 años', '14-18': '14 a 18 años', '19-50': '19 a 50 años', '51-70': '51 a 70 años', '71+': '71 años o más' };
 const ESTADO_NOMBRE = { embarazo1: 'Embarazo, 1.er trimestre', embarazo2: 'Embarazo, 2.º trimestre', embarazo3: 'Embarazo, 3.er trimestre', lactancia: 'Lactancia' };
 const calculadoraAbierta = new Set(); // ids de persona con la calculadora desplegada
+// En la vista sencilla, sin peso ni estatura, la calculadora abre desplegada (es el camino para una cifra
+// propia) salvo que se haya cerrado.
+const calculadoraCerrada = new Set();
 const fueraAbierta = new Set(); // ids de persona con «Comidas fuera de casa» desplegado
 const decimal = (x) => String(x).replace('.', ',');
 // Número de un campo de texto («72,5» o «72.5»); '' → null; inválido → undefined.
@@ -144,13 +147,13 @@ export function tarjetaPersona(ctx, p, i, total) {
   }, h('option', { value: '', text: 'Según las calorías' }), PROT_POR_KG.map((x) => h('option', { value: String(x), text: `${decimal(x)} g por kg de peso (entrena)`, selected: p.protPorKg === x })));
   const protDia = p.protPorKg && p.peso ? Math.round(protConPeso(META_PROT[p.genero](acotar(p.kcal)), acotar(p.kcal), pf)) : null;
   const calc = h('details', {
-    class: 'calculadora', open: calculadoraAbierta.has(p.id),
-    ontoggle: (e) => { if (e.target.open) calculadoraAbierta.add(p.id); else calculadoraAbierta.delete(p.id); },
+    class: 'calculadora', open: calculadoraAbierta.has(p.id) || (!verDetalles() && !(p.peso && p.estatura) && !calculadoraCerrada.has(p.id)),
+    ontoggle: (e) => { if (e.target.open) { calculadoraAbierta.add(p.id); calculadoraCerrada.delete(p.id); } else { calculadoraAbierta.delete(p.id); calculadoraCerrada.add(p.id); } },
   },
   // El estado se guarda ya en el clic (antes del evento toggle), por si la vista se vuelve a dibujar entre medias.
   h('summary', {
     'data-fk': `calc-${p.id}`,
-    onclick: (e) => { if (e.currentTarget.parentElement.open) calculadoraAbierta.delete(p.id); else calculadoraAbierta.add(p.id); },
+    onclick: (e) => { if (e.currentTarget.parentElement.open) { calculadoraAbierta.delete(p.id); calculadoraCerrada.add(p.id); } else { calculadoraAbierta.add(p.id); calculadoraCerrada.delete(p.id); } },
   }, h('span', { class: 'plegable-titulo' }, h('span', { class: 'plegable-nombre', text: 'Calcular calorías y proteína' }),
     h('span', { class: 'plegable-resumen', text: sug ? `Sugeridas: ${num(sugA)} kcal${p.protPorKg ? ' · entrena' : ''}` : 'Con peso, estatura y actividad física' }))),
   h('div', { class: 'plegable-cuerpo' },
@@ -165,6 +168,7 @@ export function tarjetaPersona(ctx, p, i, total) {
       h('p', {}, 'Sugeridas: ', h('strong', { text: `${num(sugA)} kcal` }),
         sugA !== sug.kcal ? h('span', { class: 'nota-campo', text: ` (el cálculo da ${num(sug.kcal)}; la app trabaja entre ${num(KCAL_MIN)} y ${num(KCAL_MAX)})` }) : null),
       btn(sugA === p.kcal ? 'En uso' : `Usar ${num(sugA)} kcal`, {
+        cls: sugA === p.kcal ? '' : 'btn-primario',
         attrs: { disabled: sugA === p.kcal, 'data-fk': `usar-kcal-${p.id}` },
         onClick: () => { mensajes.delete(p.id); actualizar({ kcal: sugA }, `${nombreDe(p, i)} · kcal`, `Calorías de ${nombreDe(p, i)}: ${num(sugA)}`); },
       }))
@@ -184,13 +188,14 @@ export function tarjetaPersona(ctx, p, i, total) {
     h('div', { class: 'fila-edad' }, campoNumero('anios', 'Edad', 'años', ANIOS_MIN, ANIOS_MAX, { entero: true }),
       p.anios === null ? h('p', { class: 'nota-campo', text: `Sin edad: cuenta como adulto (metas de ${EDAD_NOMBRE[p.edad]}). Pon la edad de los niños y de los mayores de 50: cambian sus porciones.` }) : null),
     seccionEstado,
-    plegarKcal(p, h('div', { class: 'kcal-fila' },
-      h('label', { for: kid, class: 'kcal-label', text: 'Calorías diarias' }),
+    plegarKcal(p, origenKcal(p, sugA), verDetalles() ? null : calc, h('div', { class: 'kcal-fila' },
+      h('label', { for: kid, class: 'kcal-label', text: verDetalles() ? 'Calorías diarias' : 'O ajústalas a mano' }),
       h('div', { class: 'kcal-control' },
         btn('Restar 50 kcal', { icon: 'minus', soloIcono: true, cls: 'btn-icono', onClick: () => paso(-50), attrs: { 'data-fk': `menos-${p.id}` } }),
         kcalInput,
         btn('Sumar 50 kcal', { icon: 'plus', soloIcono: true, cls: 'btn-icono', onClick: () => paso(50), attrs: { 'data-fk': `mas-${p.id}` } })),
       mensajes.has(p.id) ? h('p', { id: msgId, class: 'mensaje-linea', text: mensajes.get(p.id) }) : null,
+      verDetalles() ? null : h('p', { class: 'nota-campo atajos-titulo', text: 'Valores de referencia de un adulto:' }),
       h('div', { class: 'atajos', role: 'group', 'aria-label': 'Atajos de calorías' },
         // Con peso y estatura, la cifra de la calculadora es una opción más (y la primera).
         [...(sugA && ![1500, 1900, 2400].includes(sugA) ? [sugA] : []), 1500, 1900, 2400].map((k) => h('button', {
@@ -202,7 +207,7 @@ export function tarjetaPersona(ctx, p, i, total) {
         ? (p.kcal === sugA ? 'Calculadas con su peso, estatura, edad y actividad.' : `Con su peso, estatura, edad y actividad le corresponden unas ${num(sugA)} kcal.`)
         : kcalReferencia(p) && acotar(kcalReferencia(p)) === p.kcal ? `Las de referencia para ${p.anios} años (talla y peso medianos). Con su peso y estatura, abre «Calcular calorías y proteína».`
           : 'Valores de referencia. Para ajustarlos, abre «Calcular calorías y proteína».' })),
-    calc),
+    verDetalles() ? calc : null),
     seccionExcluye(p, i, actualizar),
     seccionFuera(p, i, actualizar),
     seccionDeporte(p, i, actualizar),
@@ -313,13 +318,22 @@ function seccionFuera(p, i, actualizar) {
 // ── Personas: lista resumida + detalle (como la vista Menú). En escritorio, la lista a la izquierda y la
 // tarjeta de la elegida a la derecha; en móvil, la tarjeta se abre en una hoja con «‹ 3 de 8 ›».
 let personaElegida = null;
-// Vista sencilla: las calorías y la calculadora, plegadas bajo «Calorías: 1.900 al día».
-function plegarKcal(p, ...partes) {
-  if (verDetalles()) return partes;
+// De dónde salen las calorías: calculadas con su peso y estatura, las de referencia para su edad o un valor
+// de referencia de adulto (que conviene calcular: cada persona es distinta).
+function origenKcal(p, sugA) {
+  if (sugA && p.kcal === sugA) return 'calculadas';
+  const ref = kcalReferencia(p);
+  if (ref && acotar(ref) === p.kcal) return `de referencia para ${p.anios} años`;
+  return sugA ? 'ajustadas a mano' : 'de referencia: calcúlalas';
+}
+// Vista sencilla: las calorías, plegadas bajo «Calorías: 1.900 al día · calculadas». Dentro, primero la
+// calculadora (peso, estatura y actividad) y después el ajuste a mano con los valores de referencia.
+function plegarKcal(p, origen, ...partes) {
+  if (verDetalles()) return partes.filter(Boolean);
   return h('details', { class: 'plegable plegable-kcal', open: kcalAbiertas.has(p.id), ontoggle: (e) => { if (e.currentTarget.open) kcalAbiertas.add(p.id); else kcalAbiertas.delete(p.id); } },
     h('summary', { 'data-fk': `kcal-plegable-${p.id}` }, h('span', { class: 'plegable-titulo', text: 'Calorías' }),
-      h('span', { class: 'plegable-resumen', text: `${num(p.kcal)} al día` })),
-    ...partes);
+      h('span', { class: `plegable-resumen ${origen.startsWith('de referencia:') ? 'kcal-sin-calcular' : ''}`, text: `${num(p.kcal)} al día · ${origen}` })),
+    ...partes.filter(Boolean));
 }
 const kcalAbiertas = new Set();
 const ESCRITORIO = typeof matchMedia === 'function' ? matchMedia('(min-width: 900px)') : { matches: false, addEventListener() {} };
