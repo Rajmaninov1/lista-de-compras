@@ -147,8 +147,15 @@ try {
     await dialogo(page).waitFor({ state: 'detached' });
     await page.getByRole('button', { name: /^Lu,/ }).click();
     await page.locator('[data-fk="porciones-dia"]').click();
-    await dialogo(page).locator('.porc-cocinar .porc-tarjeta-tipo', { hasText: 'Para cocinar' }).waitFor();
+    await dialogo(page).locator('.porc-cocinar .porc-tarjeta-tipo', { hasText: /Para (cocinar|preparar)/ }).waitFor();
     assert.ok(await dialogo(page).locator('.porc-plato').count() >= 1, 'platos para servir');
+    // «En crudo» y «cocido» van juntos: solo cuando algo de la comida cambia de peso al cocinarse.
+    for (const c of ['Desayuno', 'Cena']) {
+      await dialogo(page).locator('.porciones-comidas .segmento', { hasText: c }).click();
+      const tipos = (await dialogo(page).locator('.porc-tarjeta-tipo').allInnerTexts()).join(' | ');
+      assert.equal(/en crudo/.test(tipos), /· cocido/.test(tipos), `${c}: ${tipos}`);
+    }
+    await dialogo(page).locator('.porciones-comidas .segmento', { hasText: 'Almuerzo' }).click();
     assert.ok(await page.locator('.porciones-contenido .porc-cant').filter({ hasText: /taza|cda|cdta|palma|unidad|tajada|puñado/ }).count() > 5, 'medidas de cocina');
     const conGramos = await page.evaluate(() => [...document.querySelectorAll('.porciones-contenido .porc-cant')].filter((e) => /\d (g|ml)$/.test(e.firstChild?.textContent ?? '')).map((e) => e.closest('li').textContent));
     assert.equal(conGramos.length, 0, `sin gramos a la vista: ${conGramos.join(' | ')}`);

@@ -647,9 +647,13 @@ function porcionesTarjetas(day, dia, hogar, c, nombres, detalles) {
   const tarjetas = [];
   // Lo que se usa al cocinar (el aceite) va solo aquí: se reparte con la comida, no por plato.
   const alCocinar = foods.filter((f) => FOOD[f].alCocinar);
-  if (comen > 1 || alCocinar.length || foods.some((f) => FOOD[f].forma === 'cocido')) {
-    tarjetas.push(h('div', { class: 'porc-tarjeta porc-cocinar', 'data-chip': 'Para cocinar' },
-      cabTarjeta({ tipo: 'Para cocinar · en crudo', nombre: comen > 1 ? `Todo junto, para ${comen}` : 'Lo que se prepara' }),
+  // «En crudo» y «cocido» solo cuando algo cambia de peso al cocinarse (arroz, legumbres, carnes, papa):
+  // una cena de yogur, avena y fruta no se cocina.
+  const cambiaAlCocinar = foods.some((f) => FOOD[f].forma === 'cocido');
+  if (comen > 1 || alCocinar.length || cambiaAlCocinar) {
+    const rotulo = cambiaAlCocinar ? 'Para cocinar' : 'Para preparar';
+    tarjetas.push(h('div', { class: 'porc-tarjeta porc-cocinar', 'data-chip': rotulo },
+      cabTarjeta({ tipo: cambiaAlCocinar ? 'Para cocinar · en crudo' : rotulo, nombre: comen > 1 ? `Todo junto, para ${comen}` : 'Lo que se prepara' }),
       h('ul', { class: 'porc-persona' }, ordenCocinar(foods, porPersona).map((f) => {
         const food = FOOD[f];
         const xs = porPersona.flatMap((l) => (l ? l.filter((y) => y.food === f) : []));
@@ -676,7 +680,7 @@ function porcionesTarjetas(day, dia, hogar, c, nombres, detalles) {
       items.push({ nombre: 'Energía', texto: `${num(v.kcal)} kcal`, sub: `P ${num(v.prot)} · C ${num(v.carb)} · G ${num(v.grasa)} g`, clase: 'porc-energia' });
     }
     return { nombre: nombres[i], inicial: inicialDe(p, i), items, clave: JSON.stringify(items) };
-  }), fila));
+  }), fila, cambiaAlCocinar));
   const out = [carrusel(tarjetas, 'Para cocinar y platos por persona')];
   const conSup = hogar.map((p, i) => (p.suplementos ? nombres[i] : null)).filter(Boolean);
   if (conSup.length) out.push(h('p', { class: 'porciones-medidas-nota', text: `Creatina: ${detalles ? '' : '1 cdta. ('}${num(SUPLEMENTOS[0].gramosDia)} g${detalles ? '' : ')'} al día para ${conSup.join(', ')}, a cualquier hora.` }));
@@ -689,14 +693,14 @@ const unirLista = (xs) => (xs.length < 2 ? xs[0] : `${xs.slice(0, -1).join(', ')
 // «Persona 1 y Persona 2» se acorta a «Personas 1 y 2».
 const unirNombres = (xs) => (xs.length > 1 && xs.every((x) => /^Persona \d+$/.test(x))
   ? `Personas ${unirLista(xs.map((x) => x.slice(8)))}` : unirLista(xs));
-function servirAgrupado(platos, fila) {
+function servirAgrupado(platos, fila, cocido = true) {
   const grupos = [];
   for (const x of platos) {
     const g = grupos.find((y) => y.clave === x.clave);
     if (g) { g.nombres.push(x.nombre); g.iniciales.push(x.inicial); } else grupos.push({ ...x, nombres: [x.nombre], iniciales: [x.inicial] });
   }
   return grupos.map((g) => h('div', { class: `porc-tarjeta porc-plato ${g.fuera ? 'porc-fuera' : ''}`, 'data-chip': unirNombres(g.nombres), 'data-iniciales': g.iniciales.join(' ') },
-    cabTarjeta({ tipo: g.fuera ? null : 'Para servir · cocido', nombre: unirNombres(g.nombres), iniciales: g.iniciales }),
+    cabTarjeta({ tipo: g.fuera ? null : cocido ? 'Para servir · cocido' : 'Para servir', nombre: unirNombres(g.nombres), iniciales: g.iniciales }),
     g.fuera ? h('p', { class: 'porc-vacio', text: g.nombres.length > 1 ? 'Comen fuera de casa.' : 'Come fuera de casa.' })
       : h('ul', { class: 'porc-persona' }, g.items.map((it) => fila(it.nombre, it.texto, { gramos: it.gramos, sub: it.sub, clase: it.clase ?? '' })))));
 }

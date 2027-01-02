@@ -32,8 +32,11 @@ export function textoFijos(comida, day, partes) {
   const otros = partes.filter((p) => !polvo.includes(p));
   const y = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`);
   const enPolvo = y(polvo.map((p) => p.nombre.toLowerCase()));
-  if (!otros.length) return `En polvo, toda la semana: ${enPolvo}`;
-  return `Toda la semana: ${otros.map((p) => p.nombre).join(' · ')}${polvo.length ? ` · en polvo: ${enPolvo}` : ''}`;
+  // Cómo se toman va en la tarjeta (antes solo en «Porciones»): «proteína vegetal» sola no lo dice.
+  const como = polvo.length > 1 ? 'disueltas' : 'disuelta';
+  const modo = `${como} en la leche, el yogur o el agua (sin calentar)`;
+  if (!otros.length) return `En polvo, toda la semana: ${enPolvo}, ${modo}`;
+  return `Toda la semana: ${otros.map((p) => p.nombre).join(' · ')}${polvo.length ? ` · en polvo: ${enPolvo}, ${modo}` : ''}`;
 }
 
 // Partes de una comida: [{ ranura, etiqueta, nombre, principal, sel }] (editables y no vacías), la principal primero.
