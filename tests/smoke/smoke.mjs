@@ -1166,6 +1166,12 @@ try {
       assert.ok(Math.abs((yT.y + yT.height / 2) - (yN.y + yN.height / 2)) < 12, 'título y secciones en la misma fila');
       // Lista: el costo empieza cerrado; «No, gracias» oculta la sugerencia de menú más barato.
       await p2.locator('[data-fk="nav-lista"]').click();
+      // Nada tapa el borde de abajo del selector de semana (la franja de progreso deja espacio).
+      const selB = await p2.locator('.selector-semana').boundingBox(); const frB = await p2.locator('.franja-lista').boundingBox();
+      assert.ok(frB.y - (selB.y + selB.height) >= 12, `espacio bajo el selector: ${frB.y - (selB.y + selB.height)}`);
+      await p2.locator('[data-fk="menu-lista"]').click();
+      assert.equal(await p2.locator('[role="dialog"]', { hasText: 'Ir de compras' }).count(), 0, '«Ir de compras» no se repite en Más acciones');
+      await p2.keyboard.press('Escape');
       assert.equal(await p2.locator('.costo-come').isVisible(), false);
       await p2.locator('[data-fk="costo-resumen"]').click();
       if (await p2.locator('[data-fk="ahorro-no"]').count()) {
@@ -1177,6 +1183,12 @@ try {
       // Con la guía de primer uso a la vista no sale; se cierra.
       assert.equal(await p2.locator('[data-fk="ver-proxima"]').count(), 0);
       await p2.locator('[data-fk="guia-cerrar"]').click();
+      // Guardar la semana desde el menú (de jueves a domingo): la hoja de semanas guardadas, y luego lo dice.
+      await p2.locator('[data-fk="guardar-desde-menu"]').click();
+      await p2.locator('[role="dialog"] [data-fk="guardar-semana"]').click();
+      await p2.locator('.aviso', { hasText: 'Semana guardada' }).waitFor();
+      await p2.keyboard.press('Escape');
+      await p2.locator('[data-fk="ver-guardadas"]', { hasText: 'Guardada como' }).waitFor();
       await p2.locator('[data-fk="ver-proxima"]').click();
       await p2.locator('[role="dialog"] [data-fk="proxima-dom"]').waitFor();
       assert.equal(await p2.locator('[role="dialog"] .proxima-dia').count(), 7);

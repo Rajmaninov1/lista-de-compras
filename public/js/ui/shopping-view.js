@@ -140,10 +140,10 @@ function abrirMenuLista(app, opener) {
       }),
       btn('Despensa', { icon: 'list', attrs: { 'data-fk': 'abrir-despensa' }, onClick: () => abrirDespensa(app) }),
       app.state.prefs.modoSuper ? btn('Compartir la lista', { icon: 'share', attrs: { 'data-fk': 'compartir-super' }, onClick: () => compartir(app, opener) }) : null,
-      btn(app.state.prefs.modoSuper ? 'Salir del modo supermercado' : 'Ir de compras (modo supermercado)', {
-        icon: 'cart',
-        onClick: () => { cerrarHoja(); if (app.state.prefs.modoSuper) salirModoSuper(app); else entrarModoSuper(app); },
-      })),
+      // «Ir de compras» ya está, grande, en la franja de la lista: aquí solo la salida del modo supermercado.
+      app.state.prefs.modoSuper ? btn('Salir del modo supermercado', {
+        icon: 'cart', onClick: () => { cerrarHoja(); salirModoSuper(app); },
+      }) : null),
     h('label', { class: 'interruptor lista-dividir' },
       h('input', {
         type: 'checkbox', role: 'switch', checked: !!app.state.config.dosCompras, 'data-fk': 'dos-compras',

@@ -25,6 +25,8 @@ import { insignia, abrirDetalle } from './score-view.js';
 import { abrirHoja, cerrarHoja, hojaAbierta } from './sheet.js';
 import { abrirEditor } from './meal-editor.js';
 import { mostrarAviso } from './toast.js';
+// Solo en un clic (hay un ciclo menú → ajustes → impresión → menú): no se usa al cargar.
+import { abrirGuardadas } from './settings-view.js';
 
 // ── Textos comunes ──────────────────────────────────────────────────────
 export function textoNota(n) {
@@ -370,10 +372,17 @@ export function renderMenu(app, root) {
   const ancho = typeof matchMedia === 'function' && matchMedia('(min-width: 1024px)').matches;
   const enlaceProx = verProx ? (() => {
     const prox = app.proxima();
-    return h('p', { class: 'menu-proxima' }, h('button', {
-      type: 'button', class: 'btn-enlace', 'data-fk': 'ver-proxima',
-      onclick: (e) => abrirProxima(app, prox, e.currentTarget),
-    }, `Ver el menú de la próxima semana (${rangoSemana(prox.weekId)})`));
+    // Al cerrar la semana, guardarla para repetirla (antes solo desde Ajustes). Si ya se guardó, lo dice.
+    const guardada = (app.state.guardadas ?? []).find((g) => g.weekId === app.state.semana.weekId);
+    return h('div', { class: 'menu-proxima' },
+      h('p', {}, h('button', {
+        type: 'button', class: 'btn-enlace', 'data-fk': 'ver-proxima',
+        onclick: (e) => abrirProxima(app, prox, e.currentTarget),
+      }, `Ver el menú de la próxima semana (${rangoSemana(prox.weekId)})`)),
+      h('p', { class: 'menu-guardar' }, guardada
+        ? h('button', { type: 'button', class: 'btn-enlace', 'data-fk': 'ver-guardadas', onclick: (e) => abrirGuardadas(app, e.currentTarget) }, `Guardada como «${guardada.nombre}»`)
+        : [h('span', { text: '¿Les gustó esta semana? ' }),
+          h('button', { type: 'button', class: 'btn-enlace', 'data-fk': 'guardar-desde-menu', onclick: (e) => abrirGuardadas(app, e.currentTarget) }, 'Guardarla')]));
   })() : null;
   if (enlaceProx && ancho) root.append(enlaceProx);
   if (guia) root.append(guia);
