@@ -414,6 +414,15 @@ export function renderAjustes(app, root) {
 
 // En la bienvenida, el menú inicial elegido se aplica en el acto a esta semana (aún no se ha visto).
 let enBienvenida = false;
+// En la bienvenida basta con las personas: el resto (menú, cenas, presupuesto) va plegado; importar, a la vista.
+// Se recuerda si se abrió, porque la vista se repinta con cada cambio.
+let masOpcionesAbierto = false;
+function plegarEnBienvenida(bienvenida, nodos) {
+  if (!bienvenida) return nodos;
+  return [h('details', { class: 'bienvenida-mas', 'data-fk': 'bienvenida-mas', open: masOpcionesAbierto || undefined, ontoggle: (e) => { masOpcionesAbierto = e.currentTarget.open; } },
+    h('summary', {}, 'Más opciones ', h('span', { class: 'bienvenida-mas-sub', text: '(puedes cambiarlas después en Ajustes)' })),
+    ...nodos)];
+}
 
 // Personas del hogar y filas de ajustes, con el detalle en una hoja (móvil) o a la derecha (escritorio).
 // La usan Ajustes y la bienvenida. filas: ajustes de «Menú y comidas»; trasPersonas y final: lo que
@@ -481,6 +490,7 @@ export function vistaHogar(app, { filas = ['exclusiones', 'menu', 'cenas', 'pres
     h('h2', { class: 'ajustes-sub', id: 'personas-titulo', text: 'Personas del hogar' }),
     listaPersonas(personas, escritorio && ajusteElegido ? -1 : iSel, { elegir, anadir, escritorio }),
     trasPersonas,
+    ...plegarEnBienvenida(bienvenida, [
     h('h2', { class: 'ajustes-sub', id: 'menu-ajustes-titulo', text: 'Menú y comidas' }),
     h('ul', { class: 'personas-lista ajustes-lista', 'aria-labelledby': 'menu-ajustes-titulo' }, filas.map((id) => filaAjuste(app, id, escritorio))),
     h('h2', { class: 'ajustes-sub', id: 'mas-titulo', text: 'Más información' }),
@@ -492,7 +502,7 @@ export function vistaHogar(app, { filas = ['exclusiones', 'menu', 'cenas', 'pres
       h('span', { class: 'persona-avatar fila-ajuste-icono', 'aria-hidden': 'true' }, icon('print')),
       h('span', { class: 'persona-fila-texto' }, h('span', { class: 'persona-fila-nombre', text: 'Informe para tu nutricionista' }),
         h('span', { class: 'persona-fila-meta', text: 'Hogar, metas, nutrientes y porciones en gramos, para imprimir' })),
-      icon('right')))),
+      icon('right'))))]),
     final);
   return (escritorio
     ? h('div', { class: 'ajustes-md' }, indice, h('div', { class: 'ajustes-detalle' }, ajusteElegido

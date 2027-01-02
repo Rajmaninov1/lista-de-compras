@@ -340,6 +340,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 /* ── Editor ───────────────────────────────────────────────────────── */
 .leyenda-estados { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; font-size: 0.85rem; color: var(--muted); margin-top: 0; }
 .leyenda-estados .icon { width: 1em; height: 1em; }
+.leyenda-pie { margin: 1.25rem 0 0; padding-top: 0.75rem; border-top: 1px solid var(--border); }
 .rotulo-pendiente { background: var(--warn-bg); color: var(--warn-text); padding: 0.5rem 0.6rem; border-radius: 8px; font-weight: 600; }
 .ranura { margin: 1rem 0; }
 .ranura-cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; }
@@ -926,6 +927,9 @@ body.modo-super .progreso progress { display: none; }
   position: relative; flex: none; display: inline-flex; align-items: center; gap: 0.25rem; min-height: 36px; padding: 0.1rem 0.7rem;
   border: 1px solid var(--control-border); border-radius: 999px; background: var(--surface); color: var(--text); font-size: 0.75rem; font-weight: 500; cursor: pointer;
 }
+/* En el supermercado solo se marca lo que va al carrito: «Ya lo tengo» se decide antes (queda si ya se usó). */
+body.modo-super .item-tengo[aria-pressed="false"] { display: none; }
+.semana-compacta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; margin: 0 0 0.75rem; font-size: 0.95rem; }
 .item-tengo[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); font-weight: 600; background: color-mix(in srgb, var(--primary) 10%, var(--surface)); }
 @media (pointer: coarse) { .item-tengo::after { content: ''; position: absolute; inset: -6px 0; } }
 /* Navegación de la lista: agrupar por categoría o por tienda e índice de secciones. */
@@ -1309,3 +1313,6 @@ body.sencillo .fila-etiqueta { display: none; }
 .guia-texto strong { color: var(--text); font-size: 1rem; }
 .guia-texto .btn-enlace { align-self: flex-start; padding-left: 0; }
 @media print { .guia { display: none; } }
+.bienvenida-mas { margin-top: 1.25rem; }
+.bienvenida-mas > summary { cursor: pointer; font-weight: 600; padding: 0.5rem 0; }
+.bienvenida-mas-sub { font-weight: 400; color: var(--muted); font-size: 0.9rem; }

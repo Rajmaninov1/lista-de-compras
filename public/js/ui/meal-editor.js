@@ -54,9 +54,6 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
     hoja.titulo.textContent = `${DIA_NOMBRE[dia]}: ${COMIDA_NOMBRE[comida].toLowerCase()}`;
     hoja.acciones.append(insignia(valorNotaDia(day, dia, hogar), { label: 'Nota del día' }));
 
-    cuerpo.append(h('p', { class: 'leyenda-estados' },
-      h('span', {}, icon('check'), ' elegida'), h('span', {}, icon('alert'), ' requiere otro cambio'),
-      h('span', {}, icon('lock'), ' no combina'), h('span', {}, icon('pin'), ' fijada (las mejoras automáticas no la cambian)')));
     if (pendiente) cuerpo.append(h('p', { class: 'rotulo-pendiente', role: 'note', text: 'Este día necesita un ajuste. Las opciones sin icono lo resuelven' }));
 
     const elegir = (ranura, opcion, est) => {
@@ -238,6 +235,10 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
       rovingGroup(grupo); setRovingTabindex(grupo);
       cuerpo.append(seccion);
     }
+    // Qué dice cada icono: al final, como nota; arriba van el plato y lo que se puede cambiar.
+    cuerpo.append(h('p', { class: 'leyenda-estados leyenda-pie', 'data-fk': 'leyenda-estados' },
+      h('span', {}, icon('check'), ' elegida'), h('span', {}, icon('alert'), ' requiere otro cambio'),
+      h('span', {}, icon('lock'), ' no combina'), h('span', {}, icon('pin'), ' fijada (las mejoras automáticas no la cambian)')));
 
     // ── Zona «Para que funcione» (fija encima del pie) ──────────────────
     hoja.pie.querySelector('.zona-soluciones')?.remove();

@@ -591,6 +591,10 @@ try {
   // El modo supermercado oculta lo comprado; al salir, «Ocultar comprados» vuelve a como estaba.
   assert.ok(await page.locator('[data-fk="ocultar"]').isChecked());
   assert.ok(await page.locator('.item.marcado').first().isHidden());
+  // Filas cortas (sin «Ya lo tengo» sin usar) y la semana en una línea, sin la nota.
+  assert.equal(await page.locator('.item-tengo[aria-pressed="false"]:visible').count(), 0);
+  await page.locator('[data-fk="semana-compacta"]').waitFor();
+  assert.equal(await page.locator('.selector-semana, .nota-proxima').count(), 0);
   await page.screenshot({ path: join(SHOTS, 'super-390.png') });
   await page.locator('[data-fk="salir-super"]').click();
   assert.ok(await page.locator('#nav').isVisible());
@@ -973,6 +977,9 @@ try {
     await pb.keyboard.press('Escape');
     await dialogo(pb).waitFor({ state: 'hidden' });
     await pb.locator('.persona-fila:not(.fila-ajuste)', { hasText: 'Ana' }).waitFor();
+    // Lo demás va plegado en «Más opciones»
+    assert.equal(await pb.locator('[data-fk="fila-menu"]').isVisible(), false);
+    await pb.locator('[data-fk="bienvenida-mas"] > summary').click();
     await pb.locator('[data-fk="fila-menu"]').click();
     await dialogo(pb).locator('[data-fk="modo-muy_economico"]').click();
     assert.equal(await dialogo(pb).locator('[data-fk="aplicar-menu"]').count(), 0, 'en la bienvenida se aplica sin botón');

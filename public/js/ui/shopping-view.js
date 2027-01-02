@@ -194,7 +194,7 @@ export function renderLista(app, root) {
   const enBarra = !superM && !BARRA_ESCRITORIO.matches;
   if (enBarra) app.barraAcciones = acciones;
   // En la tienda, Compartir e Imprimir y el aviso del menú no sirven: Compartir queda en «Más acciones».
-  root.append(...cabeceraSemana(app, sem, { titulo: 'Lista de compras', clsTitulo: 'lista-titulo', acciones: enBarra || superM ? null : acciones }));
+  root.append(...cabeceraSemana(app, sem, { titulo: 'Lista de compras', clsTitulo: 'lista-titulo', acciones: enBarra || superM ? null : acciones, compacta: superM }));
 
   const pend = sem.proxima || superM ? [] : app.pendientes();
   if (pend.length) {
