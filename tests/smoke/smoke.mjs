@@ -615,6 +615,16 @@ try {
   assert.equal(await page.locator('.item-tengo[aria-pressed="false"]:visible').count(), 0);
   await page.locator('[data-fk="semana-compacta"]').waitFor();
   assert.equal(await page.locator('.selector-semana, .nota-proxima').count(), 0);
+  // Lo que falta por pagar baja al marcar; en la tienda no se ofrece dividir la lista.
+  const faltaNum = async () => Number((await page.locator('[data-fk="super-falta"] strong').textContent()).replace(/\D/g, ''));
+  const falta0 = await faltaNum();
+  const fkMarcar = await page.locator('.item:not(.marcado) input[type="checkbox"]').first().getAttribute('data-fk');
+  await page.locator(`[data-fk="${fkMarcar}"]`).check();
+  await page.waitForFunction((f) => Number(document.querySelector('[data-fk="super-falta"] strong').textContent.replace(/\D/g, '')) < f, falta0);
+  assert.ok(await faltaNum() < falta0, 'lo que falta baja al marcar');
+  await page.locator('.btn-deshacer.en-franja').click();
+  await page.waitForFunction((f) => Number(document.querySelector('[data-fk="super-falta"] strong').textContent.replace(/\D/g, '')) === f, falta0);
+  assert.equal(await page.locator('.item-dividir').count(), 0, 'sin «Dividir la lista» en la tienda');
   await page.screenshot({ path: join(SHOTS, 'super-390.png') });
   await page.locator('[data-fk="salir-super"]').click();
   assert.ok(await page.locator('#nav').isVisible());

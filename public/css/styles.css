@@ -652,7 +652,7 @@ body.modo-super .avisos { bottom: calc(var(--safe-b) + 8px); }
   .fila-comida:hover .fila-editar { text-decoration: underline; }
   .porciones-filtros .porciones-comidas .segmento:hover { color: var(--text); }
   .persona-fila:hover, .opcion-fila:hover { background: color-mix(in srgb, var(--primary) 6%, var(--surface)); }
-  .item-tengo:hover { background: var(--surface-2); }
+  .item-tengo:hover { color: var(--text); }
 }
 
 /* ── Escritorio ───────────────────────────────────────────────────── */
@@ -925,16 +925,17 @@ body.modo-super .progreso progress { display: none; }
 .hoja-ficha .hoja-acciones { margin-top: 1rem; }
 .item-producto-txt { color: var(--muted); font-size: 0.9rem; }
 .item-producto-link { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 40px; color: var(--primary); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
-/* «Ya lo tengo»: botón con borde (no parece un enlace). En pantallas
-   táctiles el área que se toca llega a 44 px de alto sin agrandar el botón. */
+/* «Ya lo tengo»: enlace discreto (antes, un botón con borde en las 48 filas que competía con el nombre y el precio);
+   marcado, sí lleva borde y fondo. En pantallas táctiles el área que se toca llega a 44 px de alto. */
 .item-tengo {
-  position: relative; flex: none; display: inline-flex; align-items: center; gap: 0.25rem; min-height: 36px; padding: 0.1rem 0.7rem;
-  border: 1px solid var(--control-border); border-radius: 999px; background: var(--surface); color: var(--text); font-size: 0.75rem; font-weight: 500; cursor: pointer;
+  position: relative; flex: none; display: inline-flex; align-items: center; gap: 0.25rem; min-height: 36px; padding: 0.1rem 0;
+  border: 1px solid transparent; border-radius: 999px; background: none; color: var(--muted); font-size: 0.85rem; font-weight: 500; cursor: pointer;
+  text-decoration: underline; text-underline-offset: 3px;
 }
 /* En el supermercado solo se marca lo que va al carrito: «Ya lo tengo» se decide antes (queda si ya se usó). */
 body.modo-super .item-tengo[aria-pressed="false"] { display: none; }
 .semana-compacta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; margin: 0 0 0.75rem; font-size: 0.95rem; }
-.item-tengo[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); font-weight: 600; background: color-mix(in srgb, var(--primary) 10%, var(--surface)); }
+.item-tengo[aria-pressed="true"] { border-color: var(--primary); color: var(--primary); font-weight: 600; background: color-mix(in srgb, var(--primary) 10%, var(--surface)); padding: 0.1rem 0.7rem; text-decoration: none; }
 @media (pointer: coarse) { .item-tengo::after { content: ''; position: absolute; inset: -6px 0; } }
 /* Navegación de la lista: agrupar por categoría o por tienda e índice de secciones. */
 .lista-navegacion { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.75rem; }
@@ -1358,3 +1359,6 @@ body.sencillo .fila-etiqueta { display: none; }
 /* Ficha: «Calorías» plegado y la sección siguiente comparten una sola línea (antes, dos a 16 px). */
 .plegable-kcal:not([open]) { margin-bottom: 0; }
 .plegable-kcal:not([open]) + .calculadora { border-top: 0; }
+/* Modo supermercado: lo que falta por pagar. */
+.super-falta { margin: -0.25rem 0 0.75rem; font-size: 1rem; color: var(--muted); }
+.super-falta strong { color: var(--text); font-size: 1.15rem; }

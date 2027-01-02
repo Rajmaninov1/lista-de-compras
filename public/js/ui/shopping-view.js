@@ -215,6 +215,12 @@ export function renderLista(app, root) {
   if (!superM) root.append(franja);
 
   const costos = costosLista(lista, compras, parte);
+  // Lo que falta por pagar de lo que va al carrito: en la tienda, para saber si alcanza.
+  const faltaDe = (its) => its.reduce((t, i) => t + (compras[i.id] === undefined ? costos.items[i.id]?.compra ?? 0 : 0), 0);
+  if (superM && costos.compra) {
+    root.append(h('p', { class: 'super-falta', 'data-fk': 'super-falta', 'aria-live': 'polite' },
+      'Falta ', h('strong', { text: `~${pesos(faltaDe(items))}` }), ` de ${pesos(costos.compra)}`));
+  }
   if (!superM) {
     const ahorro = compra || sem.proxima ? null : ahorroVisible(app, costos);
     const pres = compra ? null : app.state.config.presupuesto;
@@ -253,7 +259,8 @@ export function renderLista(app, root) {
     const plegada = estaPlegada(g);
     const cid = `cat-${g.cat}`;
     const hechosCat = hechosDe(g);
-    const costoCat = g.items.reduce((t, i) => t + (compras[i.id] === TENGO ? 0 : costos.items[i.id]?.compra ?? 0), 0);
+    // En la tienda, cada sección dice lo que le falta; fuera de ella, su total a pagar.
+    const costoCat = superM ? faltaDe(g.items) : g.items.reduce((t, i) => t + (compras[i.id] === TENGO ? 0 : costos.items[i.id]?.compra ?? 0), 0);
     bloque.append(h('h2', { class: 'categoria-cab' }, h('button', {
       type: 'button', class: 'categoria-toggle', 'aria-expanded': String(!plegada), 'aria-controls': cid, 'data-fk': `cat-${g.cat}`,
       onclick: () => {
@@ -340,7 +347,8 @@ function filaItem(app, it, { compras, cambiados, parte, costos, ocultar }) {
         }, tengo ? icon('check', 'icono-mini') : null, 'Ya lo tengo')),
       notas.length ? h('label', { class: 'item-notas', for: cid2, text: `${notas.join('. ')}.` }) : null,
       // Lo perecedero que conviene repartir: un toque divide toda la lista en dos compras.
-      it.dosCompras && notas.some((n) => n.startsWith('Mejor en dos compras')) ? h('button', {
+      // En la tienda no: reorganizaría la lista a media compra (el consejo queda en la nota).
+      !superM && it.dosCompras && notas.some((n) => n.startsWith('Mejor en dos compras')) ? h('button', {
         type: 'button', class: 'btn-enlace item-dividir no-imprimir', 'data-fk': `dividir-${it.id}`,
         onclick: () => { app.compraVista = null; app.commit((st) => S.setDosCompras(st, true), 'Dividir en dos compras', { aviso: 'Lista dividida en dos compras' }); },
       }, 'Dividir la lista en dos compras') : null,
