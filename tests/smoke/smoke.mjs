@@ -1113,6 +1113,24 @@ try {
       await p2.screenshot({ path: join(SHOTS, 'ajustes-menu-1280-claro.png') });
       await p2.locator('.persona-fila:not(.persona-fila-nueva):not(.fila-ajuste)').first().click();
       await p2.locator('.ajustes-md .persona').first().waitFor();
+      // Una sola barra: título, secciones y deshacer en la misma fila.
+      const yT = await p2.locator('.barra-titulo').boundingBox(); const yN = await p2.locator('.nav-item').first().boundingBox();
+      assert.ok(Math.abs((yT.y + yT.height / 2) - (yN.y + yN.height / 2)) < 12, 'título y secciones en la misma fila');
+      // Lista: el costo empieza cerrado; «No, gracias» oculta la sugerencia de menú más barato.
+      await p2.locator('[data-fk="nav-lista"]').click();
+      assert.equal(await p2.locator('.costo-come').isVisible(), false);
+      await p2.locator('[data-fk="costo-resumen"]').click();
+      if (await p2.locator('[data-fk="ahorro-no"]').count()) {
+        await p2.locator('[data-fk="ahorro-no"]').click();
+        await p2.locator('[data-fk="costo-ahorro"]').waitFor({ state: 'detached' });
+      }
+      // Menú: la próxima semana, para consultar
+      await p2.locator('[data-fk="nav-menu"]').click();
+      await p2.locator('[data-fk="ver-proxima"]').click();
+      await p2.locator('[role="dialog"] [data-fk="proxima-dom"]').waitFor();
+      assert.equal(await p2.locator('[role="dialog"] .proxima-dia').count(), 7);
+      await p2.locator('[data-fk="proxima-lista"]').click();
+      await p2.locator('[data-fk="semana-proxima"][aria-pressed="true"]').waitFor();
     }
     await c2.close();
   }

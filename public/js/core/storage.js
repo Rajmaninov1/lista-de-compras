@@ -83,12 +83,14 @@ export const PREFS_DEF = { bienvenidaVista: false, ocultarComprados: false, modo
 export const PESOS_PORCIONES = ['crudo', 'cocido'];
 
 export function validarPrefs(m) {
-  const out = { version: VERSION, ...PREFS_DEF, pesoPorciones: 'crudo' };
+  const out = { version: VERSION, ...PREFS_DEF, pesoPorciones: 'crudo', ahorroOculto: '' };
   if (m && typeof m === 'object') {
     for (const k of Object.keys(PREFS_DEF)) out[k] = m[k] === true;
     // Quien ya usaba la app antes de la vista sencilla sigue viendo los gramos y los detalles.
     if (m.detalles === undefined && m.bienvenidaVista === true) out.detalles = true;
     if (PESOS_PORCIONES.includes(m.pesoPorciones)) out.pesoPorciones = m.pesoPorciones;
+    // «¿Muy caro?» descartado: la clave del menú y el hogar con que se descartó (vuelve si cambian).
+    if (typeof m.ahorroOculto === 'string' && m.ahorroOculto.length <= 400) out.ahorroOculto = m.ahorroOculto;
   }
   return out;
 }

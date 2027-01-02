@@ -20,10 +20,10 @@ import { PRECIO_FUENTE } from '../data/precios.js';
 
 const NOTA_TECNICA = /^(Se usan|Unos |Faltan|Sobran|~|\d+ unidad)/;
 const plegadas = new Set();
-// La tarjeta del costo: abierta en pantallas anchas; en el teléfono, cerrada hasta que se toca (y se recuerda).
+// La tarjeta del costo: cerrada en una línea («$448.500 a pagar · Ver detalle») hasta que se toca, también en
+// pantallas anchas, donde abierta tapaba la lista; se recuerda mientras la app está abierta.
 const ANCHO = matchMedia('(min-width: 600px)');
 let costoAbierto = null;
-const ESCRITORIO = { get matches() { return costoAbierto ?? ANCHO.matches; } };
 const BARRA_ESCRITORIO = matchMedia('(min-width: 1024px)');
 // Al cruzar los 600 px, «Por categoría / Por tienda» entra o sale de la pantalla.
 ANCHO.addEventListener?.('change', () => { const a = window.__lcApp; if (a?.vista === 'lista' && !a.bienvenida) a.render(); });
@@ -213,7 +213,7 @@ export function renderLista(app, root) {
   if (!superM) root.append(franja);
 
   const costos = costosLista(lista, compras, parte);
-  if (!superM) root.append(resumenCosto(costos, app.hogar().length, compra, compra || sem.proxima ? null : ahorroMenu(app), compra ? null : app.state.config.presupuesto));
+  if (!superM) root.append(resumenCosto(costos, app.hogar().length, compra, compra || sem.proxima ? null : ahorroVisible(app, costos), compra ? null : app.state.config.presupuesto));
 
   const porTienda = app.state.prefs.listaPorTienda;
   const grupos = gruposVista(lista, porTienda);
@@ -578,6 +578,17 @@ const POLVOS_PROTEINA = new Set(['proteina_vegetal', 'bebida_proteica']);
 // $10.000 o más). Mismas reglas de salud; se calcula una vez por semana y hogar.
 const MODO_MAS_BARATO = { variado: 'economico', economico: 'muy_economico' };
 let cacheAhorro = { semana: null, config: null, val: null };
+// «¿Muy caro?» con «No, gracias»: no vuelve hasta que cambien el menú inicial o el hogar; si hay presupuesto y
+// la semana se pasa, sale igual (es cuando sirve).
+const claveAhorro = (st) => `${st.semana.menuInicial ?? st.config.menuInicial}|${st.config.personas.map((p) => `${p.genero}${p.kcal}${p.anios ?? ''}`).join(',')}`;
+function ahorroVisible(app, costos) {
+  const a = ahorroMenu(app);
+  if (!a) return null;
+  const st = app.state;
+  const pasa = st.config.presupuesto && costos.compra > st.config.presupuesto;
+  if (!pasa && st.prefs.ahorroOculto === claveAhorro(st)) return null;
+  return { ...a, ocultar: pasa ? null : () => app.commitPrefs('ahorroOculto', claveAhorro(st)) };
+}
 function ahorroMenu(app) {
   const st = app.state;
   // Desde el menú con que se armó esta semana; con presupuesto, al más variado que cabe.
@@ -615,7 +626,7 @@ function resumenCosto(c, personas, compra = 0, ahorro = null, presupuesto = null
   // En el teléfono la tarjeta es una línea («$463.500 en caja») que se abre al tocarla; en pantallas anchas, abierta.
   const titulo = compra ? `Costo estimado de la ${compra === 1 ? 'primera' : 'segunda'} compra` : 'Costo estimado de la semana';
   const porPersona = personas && !compra ? c.compra / (personas * 7) : 0;
-  return h('details', { class: 'costo-semana', open: ESCRITORIO.matches, ontoggle: (e) => { costoAbierto = e.currentTarget.open; } },
+  return h('details', { class: 'costo-semana', open: costoAbierto ?? false, ontoggle: (e) => { costoAbierto = e.currentTarget.open; } },
     h('summary', { class: 'costo-resumen', 'data-fk': 'costo-resumen' },
       h('span', { class: 'costo-titulo', id: 'costo-titulo', text: titulo }),
       h('span', { class: 'costo-linea' }, h('strong', { class: 'costo-valor-corto', text: pesos(c.compra) }), ' a pagar',
@@ -628,7 +639,9 @@ function resumenCosto(c, personas, compra = 0, ahorro = null, presupuesto = null
       pasa > 0 ? `Se pasa ≈ ${pesos(pasa)} de tu presupuesto de ${pesos(presupuesto)}.` : `Cabe en tu presupuesto de ${pesos(presupuesto)}: sobran ≈ ${pesos(-pasa)}.`) : null,
     ahorro ? h('div', { class: 'costo-ahorro', 'data-fk': 'costo-ahorro' },
       h('p', {}, ahorro.cabe ? 'Para caber: con el menú ' : '¿Muy caro? Con el menú ', h('strong', { text: MODO_NOMBRE[ahorro.modo] }), ` esta semana costaría ≈ ${pesos(ahorro.costo)} (≈ ${pesos(ahorro.ahorro)} menos), con las mismas reglas de salud.`),
-      btn(`Cambiar al menú ${MODO_NOMBRE[ahorro.modo]}`, { onClick: ahorro.aplicar, attrs: { 'data-fk': 'aplicar-mas-barato' } })) : null,
+      h('div', { class: 'costo-ahorro-botones' },
+        btn(`Cambiar al menú ${MODO_NOMBRE[ahorro.modo]}`, { onClick: ahorro.aplicar, attrs: { 'data-fk': 'aplicar-mas-barato' } }),
+        ahorro.ocultar ? btn('No, gracias', { cls: 'btn-enlace', onClick: ahorro.ocultar, attrs: { 'data-fk': 'ahorro-no' } }) : null)) : null,
     h('p', { class: 'costo-come', text: compra ? `Se come ≈ ${pesos(c.consumo)} en estos días` : `Se come ≈ ${pesos(c.consumo)} (${pesos(porDia)} por persona al día)` }),
     h('details', { class: 'costo-nota' },
       h('summary', { 'data-fk': 'costo-como', text: 'Cómo se calcula' }),

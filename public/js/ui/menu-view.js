@@ -363,6 +363,12 @@ export function renderMenu(app, root) {
       sr(etiquetaSemana(app.state.semana.weekId).replace(/^Semana del /, ''))),
     btn('Compartir menú', { icon: 'share', soloIcono: true, cls: 'btn-icono menu-compartir', onClick: (e) => abrirCompartirMenu(app, { opener: e.currentTarget }), attrs: { 'data-fk': 'compartir-menu' } }),
     insignia(sem.nota, { onClick: (e) => abrirDetalle(app, null, e.currentTarget), fk: 'insignia-semana', label: 'Nota de la semana (los 7 días)', etiqueta: 'Semana', semana: true })));
+  // La próxima semana, para consultar (se edita desde el lunes): con la rotación, cada día cambia de plato.
+  const prox = app.proxima();
+  root.append(h('p', { class: 'menu-proxima' }, h('button', {
+    type: 'button', class: 'btn-enlace', 'data-fk': 'ver-proxima',
+    onclick: (e) => abrirProxima(app, prox, e.currentTarget),
+  }, `Ver el menú de la próxima semana (${rangoSemana(prox.weekId)})`)));
   const guia = app.state.prefs.guiaVista ? null : guiaPrimerUso(app);
   if (guia) root.append(guia);
   root.append(h('div', { class: 'menu-cuerpo' }, tiraDias(app), h('div', { class: 'menu-detalle' }, tarjetaDia(app, app.dia), avisoOmega3(app), renderPanel(app))));
@@ -374,6 +380,23 @@ export function renderMenu(app, root) {
   }
 }
 let yaFueAhora = false;
+
+// Menú de la próxima semana, solo para leer: cada día con sus tres comidas, como quedará el lunes.
+function abrirProxima(app, prox, opener) {
+  abrirHoja((cuerpo) => {
+    cuerpo.append(
+      h('p', { class: 'ayuda-texto', text: 'Así empezará el lunes, con lo que fijaste. Se puede cambiar desde ese día; la lista de la próxima semana ya lo tiene en cuenta.' }),
+      ...DIAS.map((d) => h('section', { class: 'proxima-dia', 'data-fk': `proxima-${d}` },
+        h('h3', { class: 'proxima-dia-titulo', text: DIA_NOMBRE[d] }),
+        h('ul', { class: 'proxima-comidas' }, COMIDAS.map((c) => h('li', {},
+          h('strong', { text: `${COMIDA_NOMBRE[c]}: ` }),
+          partesComida(c, prox.dias[d]).map((x) => x.nombre).join(' · ')))))),
+      h('div', { class: 'hoja-acciones' }, btn('Ver la lista de la próxima semana', {
+        icon: 'list', attrs: { 'data-fk': 'proxima-lista' },
+        onClick: () => { app.semanaVista = 'proxima'; window.addEventListener('popstate', () => app.irA('lista'), { once: true }); cerrarHoja(); },
+      })));
+  }, { titulo: `Próxima semana: ${rangoSemana(prox.weekId)}`, opener });
+}
 
 // Guía de primer uso: tres pasos, hasta que se cierra («Entendido»; queda en las preferencias).
 function guiaPrimerUso(app) {

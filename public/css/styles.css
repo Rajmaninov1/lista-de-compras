@@ -151,6 +151,11 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 /* Con la letra muy ampliada, el título toma su propia línea en vez de quedar en una columna. */
 .menu-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; }
 .menu-cab h1 { flex: 1 1 6em; min-width: 0; }
+.menu-proxima { margin: -0.25rem 0 0.75rem; font-size: 0.9rem; }
+.proxima-dia { padding: 0.5rem 0; border-top: 1px solid var(--border); }
+.proxima-dia:first-of-type { border-top: 0; }
+.proxima-dia-titulo { margin: 0 0 0.25rem; font-size: 1rem; }
+.proxima-comidas { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.2rem; font-size: 0.9rem; }
 .menu-compartir { flex: none; }
 .compartir-menu-opciones { display: flex; flex-direction: column; gap: 0.75rem; }
 .compartir-menu-acciones { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
@@ -250,6 +255,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .presupuesto-modos li.cabe .presupuesto-estado { color: var(--primary); font-weight: 600; }
 .costo-ahorro { margin: 0.75rem 0; padding: 0.75rem; border-radius: var(--radius, 12px); background: var(--surface-2, var(--bg)); display: grid; gap: 0.5rem; justify-items: start; }
 .costo-ahorro p { margin: 0; font-size: 0.85rem; }
+.costo-ahorro-botones { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 .nota-palabras { margin: 0.5rem 0 0.25rem; font-size: 0.85rem; color: var(--muted); }
 .bloque-comida { margin-top: 0.5rem; border-radius: 8px; background: var(--surface-2); }
 .bloque-comida .fila-comida { margin-top: 0; background: transparent; }
@@ -648,7 +654,11 @@ body.modo-super .avisos { bottom: calc(var(--safe-b) + 8px); }
   body { padding-bottom: 0; padding-top: 0; }
   .nav { position: sticky; top: 0; bottom: auto; border-top: 0; border-bottom: 1px solid var(--border); justify-content: center; }
   .nav-item { flex: 0 0 160px; flex-direction: row; gap: 0.5rem; font-size: 1rem; }
-  .barra { position: static; }
+  /* Una sola barra: la navegación es la barra fija; el título (izquierda) y deshacer (derecha) van encima,
+     en la misma fila, sin fondo propio (las secciones quedan al centro, sin chocar). */
+  .barra { position: fixed; top: 0; left: 0; right: 0; height: var(--nav-desk-h, 66px); z-index: 21; background: none; border-bottom: 0; pointer-events: none; padding: 0 1rem; }
+  .barra > * { pointer-events: auto; }
+  .nav { height: var(--nav-desk-h, 66px); }
   .franja-lista { top: calc(var(--nav-desk-h, 66px) + 0.5rem); }
   body.modo-super .franja-lista { margin: 0 0 0.75rem; }
   body.modo-super .franja-lista::after { border-width: 1px; border-radius: var(--radius); }
