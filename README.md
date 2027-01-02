@@ -36,6 +36,8 @@ La creatina viene apagada en cada persona (no hace falta para comer sano) y no s
 
 **Cenas del hogar** (Ajustes → «Cenas», también en la bienvenida): tazón, salada martes, jueves y sábado, o salada todos los días (`config.cenas`; `setCenas` en `core/state.js` cambia los días de la semana sin pines en la cena; el reparador lo aplica al menú inicial y repara el día si queda sin cumplir). La tarjeta, el menú impreso y el texto para WhatsApp la llaman «Cena salada» (`nombreComida`).
 
+**Ajustes más tranquilos**: «Restablecer semana» y «Restablecer todo» van plegados en «Restablecer la semana o todo»; antes eran dos tarjetas grandes siempre a la vista. Una persona sin nombre dice en su fila «Hombre adulto · toca para poner nombre y edad» («Mujer adulta» en femenino).
+
 **Almuerzos compatibles honestos**: en el editor del almuerzo, un plato va marcado como elegido solo si el almuerzo sigue siendo ese plato. Si se le cambió la proteína o la legumbre, ninguno va marcado, y el plato de partida muestra su precio y su estado como los demás. Si el costo casi no cambia (menos de $1.000), el plato dice «≈ igual» en lugar de nada. El selector «Sugeridos / Más baratos» pone primero los platos que bajan el costo del día.
 
 **Nota de la semana más corta**: el método de cálculo (metas del IOM, sal de cocina, «bajo» y «alto») va plegado en «Cómo se calcula». «Ver por persona» dice cuántas personas son y que todos cumplen.

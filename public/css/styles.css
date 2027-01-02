@@ -1353,3 +1353,5 @@ body.sencillo .fila-etiqueta { display: none; }
 .det-como summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; color: var(--primary); font-weight: 600; }
 .det-como p { margin: 0.25rem 0 0; }
 .orden-platos { margin: 0.25rem 0 0.5rem; }
+/* «Restablecer la semana o todo», plegado, con el marcador de los demás plegables. */
+.rest-resumen { cursor: pointer; min-height: 44px; display: list-item; padding-top: 0.6rem; color: var(--muted); font-size: 1rem; }

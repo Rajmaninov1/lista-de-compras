@@ -365,7 +365,17 @@ let hojaPersonaAbierta = false;
 const ESTADO_CORTO = { embarazo1: 'Embarazo (1.er trim.)', embarazo2: 'Embarazo (2.º trim.)', embarazo3: 'Embarazo (3.er trim.)', lactancia: 'Lactancia' };
 // En la vista sencilla, sin las calorías (están en la tarjeta de la persona, en «Calorías»).
 // Sin edad cuenta como adulto (metas de 19 a 50 años): «Hombre · adulto», no «sin edad».
-const resumenPersona = (p) => [p.genero === 'M' ? 'Mujer' : 'Hombre', p.anios !== null ? `${p.anios} años` : 'adulto', verDetalles() ? `${num(p.kcal)} kcal` : null].filter(Boolean).join(' · ');
+// Sin nombre, la fila invita a completarla (la edad cambia las porciones de un niño); con nombre, como siempre.
+const resumenPersona = (p) => {
+  const g = p.genero === 'M' ? 'Mujer' : 'Hombre';
+  const adulto = p.genero === 'M' ? 'adulta' : 'adulto';
+  const kcal = verDetalles() ? `${num(p.kcal)} kcal` : null;
+  if (!p.nombre) {
+    const base = p.anios !== null ? `${g} · ${p.anios} años` : `${g} ${adulto}`;
+    return [base, kcal, `toca para poner nombre${p.anios === null ? ' y edad' : ''}`].filter(Boolean).join(' · ');
+  }
+  return [g, p.anios !== null ? `${p.anios} años` : adulto, kcal].filter(Boolean).join(' · ');
+};
 // Días en rangos: «Lu–Vi», «Lu, Mi y Vi», «Sa–Do».
 export function textoDias(ds) {
   const idx = DIAS.map((d, j) => (ds.includes(d) ? j : -1)).filter((j) => j >= 0);
@@ -621,9 +631,10 @@ function detalleAjuste(app, id) {
     h('h2', { class: 'ajustes-sub', id: 'ajuste-detalle-titulo', text: AJUSTES[id].titulo }), AJUSTES[id].panel(app));
 }
 
+// Acciones raras (y una borra todo): plegadas en una línea, no dos tarjetas grandes siempre a la vista.
 function seccionRestablecer(app) {
-  return h('section', { class: 'ajustes-restablecer', 'aria-labelledby': 'rest-titulo' },
-    h('h2', { class: 'ajustes-sub', id: 'rest-titulo', text: 'Restablecer' }),
+  return h('details', { class: 'ajustes-restablecer', 'data-fk': 'rest-plegado' },
+    h('summary', { class: 'ajustes-sub rest-resumen', id: 'rest-titulo', text: 'Restablecer la semana o todo' }),
     h('ul', { class: 'personas-lista rest-lista', 'aria-labelledby': 'rest-titulo' },
       h('li', { class: 'rest-fila' },
         h('p', { class: 'rest-texto' }, h('strong', { text: 'Esta semana' }),

@@ -345,6 +345,7 @@ try {
   await page.keyboard.press('Escape');
   await dialogo(page).waitFor({ state: 'detached' });
   assert.match(await page.locator('[data-fk="fila-menu"]').textContent(), /Económico/);
+  await page.locator('[data-fk="rest-plegado"]').evaluate((d) => { d.open = true; });
   await page.locator('[data-fk="rest-semana"]').click();
   await page.locator('[data-fk="nav-menu"]').click();
   for (const [d, dia] of [['Lu', 'lun'], ['Ma', 'mar'], ['Mi', 'mie'], ['Ju', 'jue'], ['Vi', 'vie'], ['Sa', 'sab'], ['Do', 'dom']]) {
@@ -368,6 +369,7 @@ try {
   await page.locator('[data-fk="modo-variado"]').click();
   await page.keyboard.press('Escape');
   await dialogo(page).waitFor({ state: 'detached' });
+  await page.locator('[data-fk="rest-plegado"]').evaluate((d) => { d.open = true; });
   await page.locator('[data-fk="rest-semana"]').click();
   await page.locator('[data-fk="nav-menu"]').click();
 
@@ -1046,7 +1048,7 @@ try {
     await pg.locator('[data-fk="nav-ajustes"]').click();
     // Las filas dicen cómo está cada cosa: el presupuesto con el costo de la semana; sin edad, «adulto».
     assert.match(await pg.locator('[data-fk="fila-presupuesto"]').innerText(), /Sin tope · esta semana ~\$[\d.]+/);
-    assert.ok(await pg.locator('.fila-persona, .persona-fila', { hasText: 'adulto' }).count() > 0);
+    assert.ok(await pg.locator('.fila-persona, .persona-fila', { hasText: /adult[oa]/ }).count() > 0);
     await pg.locator('[data-fk="fila-presupuesto"]').click();
     await dialogo(pg).locator('[data-fk="presupuesto-input"]').fill('100');
     await dialogo(pg).locator('[data-fk="presupuesto-guardar"]').click();
@@ -1146,6 +1148,11 @@ try {
     const verMenu = pq.getByRole('button', { name: 'Ver el menú' });
     if (await verMenu.count()) await verMenu.click();
     if (await pq.locator('[data-fk="guia-cerrar"]').count()) await pq.locator('[data-fk="guia-cerrar"]').click();
+    // Ajustes: «Restablecer» plegado; la persona sin nombre invita a ponerlo.
+    await pq.locator('[data-fk="nav-ajustes"]').click();
+    assert.equal(await pq.locator('[data-fk="rest-todo"]').isVisible(), false, '«Restablecer todo» va plegado');
+    assert.match(await pq.locator('.persona-fila').first().innerText(), /toca para poner nombre/);
+    await pq.locator('[data-fk="nav-menu"]').click();
     // Teléfono: la nota de la semana sigue en la línea del título (sin «Imprimir» en la cabecera).
     const tB = await pq.locator('.menu-titulo').boundingBox(); const iB = await pq.locator('[data-fk="insignia-semana"]').boundingBox();
     assert.ok(iB.y < tB.y + tB.height, `la insignia bajó de línea: título ${tB.y}–${tB.y + tB.height}, insignia ${iB.y}`);
