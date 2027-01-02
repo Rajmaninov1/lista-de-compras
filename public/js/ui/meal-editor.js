@@ -98,7 +98,7 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
       // repetido en 7 de 10 opciones no dejaba leer la lista.
       h('span', { class: 'chip-nombre' }, o.nombre),
       sug ? h('span', { class: 'chip-sugerido', 'aria-hidden': 'true', text: 'Sugerido' }) : null,
-      costo ? h('span', { class: `chip-costo ${costo.startsWith('+') ? 'mas' : 'menos'}`, text: costo }) : null,
+      costo ? h('span', { class: `chip-costo ${costo.startsWith('+') ? 'mas' : costo.startsWith('≈') ? 'igual' : 'menos'}`, text: costo }) : null,
       sr(`, ${estTexto}${sug ? ', sugerida' : ''}`));
       const wrap = [b];
       if (est === BLOQ && !seleccionada) wrap.push(h('span', { id: motivoId, class: 'chip-motivo', text: motivo }));
@@ -122,20 +122,32 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
         if (!ed.platoOrden) ed.platoOrden = ordenarIds(PLATOS, est, sugs);
         // Cuánto cambia el costo del día para el hogar con cada plato: «−$10.000» o «+$36.600».
         const base = costoDia(day, dia, hogar);
-        const costoDe = (id) => {
-          if (id === day.almuerzo.plato) return null;
-          const dlt = Math.round((costoDia(aplicarCambio(day, { comida: 'almuerzo', ranura: 'plato', opcion: id }), dia, hogar) - base) / 100) * 100;
-          return Math.abs(dlt) < 1000 ? null : `${dlt > 0 ? '+' : '−'}${pesos(Math.abs(dlt))}`;
-        };
-        const chipPlato = (id) => chip('plato', PLATO[id], est[id], sugs.includes(id), id === day.almuerzo.plato, { costo: costoDe(id) })
+        // El plato guardado solo cuenta como elegido si el almuerzo sigue siendo ese plato: si se le cambió la
+        // proteína o la legumbre, ninguno va marcado (y el de partida muestra su precio como los demás).
+        const elegido = nombreAlmuerzo(aplicarCambio(day, { comida: 'almuerzo', ranura: 'plato', opcion: day.almuerzo.plato })) === nombreAlmuerzo(day) ? day.almuerzo.plato : null;
+        const delta = Object.fromEntries(ed.platoOrden.map((id) => [id, id === elegido ? 0
+          : Math.round((costoDia(aplicarCambio(day, { comida: 'almuerzo', ranura: 'plato', opcion: id }), dia, hogar) - base) / 100) * 100]));
+        // «≈ igual» si cambia menos de $1.000: sin nada parecía que faltaba el dato.
+        const costoDe = (id) => (id === elegido ? null : Math.abs(delta[id]) < 1000 ? '≈ igual' : `${delta[id] > 0 ? '+' : '−'}${pesos(Math.abs(delta[id]))}`);
+        // El de partida, si ya no es el de ahora, tiene su propio estado (volver a él arma el plato de nuevo).
+        const estPlato = (id) => (id === day.almuerzo.plato && id !== elegido
+          ? (diaValido(aplicarCambio(day, { comida: 'almuerzo', ranura: 'plato', opcion: id }), dia, hogar) ? OK : CAMBIO) : est[id]);
+        const chipPlato = (id) => chip('plato', PLATO[id], estPlato(id), sugs.includes(id), id === elegido, { costo: costoDe(id) })
           .map((x) => { x.classList?.add('chip-plato'); return x; });
-        // Primero los que combinan (y el elegido); los que requieren otro cambio, plegados aparte.
-        const combinan = ed.platoOrden.filter((id) => id === day.almuerzo.plato || est[id] === OK);
-        const otros = ed.platoOrden.filter((id) => !combinan.includes(id));
+        // Orden: el de las sugerencias o, para cuidar el presupuesto, primero los que bajan el costo.
+        const orden = ed.platoPorPrecio ? [...ed.platoOrden].sort((a, b) => delta[a] - delta[b]) : ed.platoOrden;
+        // Primero los que combinan (y el de partida); los que requieren otro cambio, plegados aparte.
+        const combinan = orden.filter((id) => id === elegido || estPlato(id) === OK);
+        const otros = orden.filter((id) => !combinan.includes(id));
         const g = h('div', { id: selId, class: 'selector-platos', role: 'group', 'aria-label': 'Platos que combinan' });
         for (const id of combinan) g.append(...chipPlato(id));
         rovingGroup(g); setRovingTabindex(g);
-        cuerpo.append(h('p', { class: 'ranura-ayuda', text: 'Junto a cada plato: cuánto sube o baja lo que cuesta el día para el hogar.' }), g);
+        const ordenar = h('div', { class: 'segmentado orden-platos', role: 'group', 'aria-label': 'Ordenar los platos' },
+          [[false, 'Sugeridos'], [true, 'Más baratos']].map(([v, t]) => h('button', {
+            type: 'button', class: 'segmento', 'aria-pressed': String(!!ed.platoPorPrecio === v), 'data-fk': `orden-platos-${v ? 'precio' : 'sugeridos'}`,
+            onclick: () => { ed.platoPorPrecio = v; refrescar(); },
+          }, t)));
+        cuerpo.append(ordenar, h('p', { class: 'ranura-ayuda', text: 'Junto a cada plato: cuánto sube o baja lo que cuesta el día para el hogar.' }), g);
         if (otros.length) {
           const g2 = h('div', { class: 'selector-platos', role: 'group', 'aria-label': 'Platos que requieren otro cambio' });
           for (const id of otros) g2.append(...chipPlato(id));

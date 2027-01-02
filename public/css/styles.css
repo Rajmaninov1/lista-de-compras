@@ -1352,3 +1352,4 @@ body.sencillo .fila-etiqueta { display: none; }
 .det-como { color: var(--muted); font-size: 0.85rem; margin-top: 0.75rem; padding-top: 0.25rem; border-top: 1px solid var(--border); }
 .det-como summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; color: var(--primary); font-weight: 600; }
 .det-como p { margin: 0.25rem 0 0; }
+.orden-platos { margin: 0.25rem 0 0.5rem; }

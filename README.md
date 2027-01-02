@@ -36,6 +36,8 @@ La creatina viene apagada en cada persona (no hace falta para comer sano) y no s
 
 **Cenas del hogar** (Ajustes → «Cenas», también en la bienvenida): tazón, salada martes, jueves y sábado, o salada todos los días (`config.cenas`; `setCenas` en `core/state.js` cambia los días de la semana sin pines en la cena; el reparador lo aplica al menú inicial y repara el día si queda sin cumplir). La tarjeta, el menú impreso y el texto para WhatsApp la llaman «Cena salada» (`nombreComida`).
 
+**Almuerzos compatibles honestos**: en el editor del almuerzo, un plato va marcado como elegido solo si el almuerzo sigue siendo ese plato. Si se le cambió la proteína o la legumbre, ninguno va marcado, y el plato de partida muestra su precio y su estado como los demás. Si el costo casi no cambia (menos de $1.000), el plato dice «≈ igual» en lugar de nada. El selector «Sugeridos / Más baratos» pone primero los platos que bajan el costo del día.
+
 **Nota de la semana más corta**: el método de cálculo (metas del IOM, sal de cocina, «bajo» y «alto») va plegado en «Cómo se calcula». «Ver por persona» dice cuántas personas son y que todos cumplen.
 
 **Impresión en menos hojas**: al imprimir, las filas de la lista quedan a la altura del texto, sin los tamaños de toque, y «Otras cosas» vacía no sale. Una semana típica cabe en 2 hojas A4 (antes, 4). En el computador, el menú tiene su botón «Imprimir menú» junto a compartir; en el teléfono sigue dentro de Compartir, porque en la cabecera no cabe junto a la nota de la semana. En el computador, «Ver el menú de la próxima semana» y «¿Les gustó esta semana? Guardarla» van en una sola línea.

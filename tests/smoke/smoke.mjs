@@ -1171,6 +1171,33 @@ try {
     paso('presupuesto: el menú de ahora, «Aplicar a esta semana» y el atajo «Que quepa» en la lista');
   }
 
+  // Almuerzos compatibles: tras cambiar la proteína, ningún plato va marcado por error; todos dicen su precio
+  // («≈ igual» si casi no cambia) y «Más baratos» los ordena de menor a mayor.
+  {
+    const { ctx: ce, page: pe } = await nuevaPagina({});
+    await pe.goto(URL);
+    const verMenu = pe.getByRole('button', { name: 'Ver el menú' });
+    if (await verMenu.count()) await verMenu.click();
+    if (await pe.locator('[data-fk="guia-cerrar"]').count()) await pe.locator('[data-fk="guia-cerrar"]').click();
+    await pe.locator('[data-fk$="-almuerzo"][data-fk^="fila-"]').first().click();
+    const d = pe.locator('[role="dialog"]');
+    const otraProt = d.locator('[data-fk^="op-almuerzo-proteina-"][aria-pressed="false"].estado-ok').first();
+    await otraProt.click();
+    await d.locator('[data-fk="cambiar-plato"]').click();
+    const actual = (await d.locator('.plato-actual-info strong').innerText()).trim();
+    const marcados = await d.locator('.chip-plato[aria-pressed="true"] .chip-nombre').allInnerTexts();
+    assert.ok(marcados.length <= 1, `platos marcados: ${marcados.join(', ')}`);
+    if (marcados.length) assert.equal(marcados[0].trim().toLowerCase(), actual.toLowerCase(), 'el plato marcado es el de ahora');
+    const sinPrecio = await d.locator('.selector-platos .chip-plato[aria-pressed="false"]:not(:has(.chip-costo))').count();
+    assert.equal(sinPrecio, 0, 'todo plato no elegido dice su precio');
+    await d.locator('[data-fk="orden-platos-precio"]').click();
+    const valor = (t) => (t.startsWith('≈') ? 0 : (t.startsWith('+') ? 1 : -1) * Number(t.replace(/\D/g, '')));
+    const precios = (await d.locator('.selector-platos').first().locator('.chip-costo').allInnerTexts()).map(valor);
+    assert.deepEqual(precios, [...precios].sort((x, y) => x - y), `orden por precio: ${precios.join(' ')}`);
+    await ce.close();
+    paso('almuerzos compatibles: sin plato marcado por error, todos con precio y orden «Más baratos»');
+  }
+
   // Impresión: la lista cabe en 2 hojas A4 y sin «Otras cosas» vacía; el menú tiene su botón de imprimir.
   {
     const { ctx: ci, page: pi } = await nuevaPagina({ viewport: { width: 1280, height: 860 } });
