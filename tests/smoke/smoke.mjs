@@ -394,6 +394,12 @@ try {
   await dialogo(page).waitFor();
   const deshacerHoja = page.locator('[role="dialog"] [data-fk="deshacer-hoja"]');
   assert.ok(await deshacerHoja.isDisabled(), 'deshacer del editor deshabilitado al abrir');
+  // «Fijar» con texto; la leyenda, si hace falta, va arriba (antes de la primera sección) y sin «fijada».
+  assert.match(await dialogo(page).locator('.btn-pin').first().innerText(), /^Fijar$/);
+  if (await dialogo(page).locator('[data-fk="leyenda-estados"]').count()) {
+    assert.ok(await dialogo(page).locator('[data-fk="leyenda-estados"]').evaluate((l) => !!(l.compareDocumentPosition(l.parentNode.querySelector('.btn-pin')) & Node.DOCUMENT_POSITION_FOLLOWING)), 'leyenda antes de las secciones');
+    assert.doesNotMatch(await dialogo(page).locator('[data-fk="leyenda-estados"]').innerText(), /fijada|null|undefined/);
+  }
   await chip(page, esc(FRUTA)).click();
   await page.locator('[role="dialog"] .aviso', { hasText: 'Nota del día' }).waitFor();
   await chip(page, esc(VERDURA)).click();
@@ -965,6 +971,12 @@ try {
     await dialogo(pd).locator('[data-fk="desp-mas"]').click();
     await dialogo(pd).locator('[data-fk="desp-guardar"]').click();
     await dialogo(pd).locator('[data-fk="despensa-chia"]', { hasText: 'Hay' }).waitFor();
+    // «No hay» no se repite en cada fila; lo que hay va arriba.
+    assert.equal(await dialogo(pd).getByText(/^No hay ·/).count(), 0);
+    assert.equal(await dialogo(pd).getByText(/Se compra [2-9]|se compra [2-9]/).count(), 0, '«se compran 2…»');
+    const primeras = await dialogo(pd).locator('.despensa-lista').first().locator('.persona-fila-meta').allInnerTexts();
+    const iHay = primeras.map((t) => t.startsWith('Hay'));
+    assert.ok(iHay.indexOf(false) === -1 || iHay.lastIndexOf(true) < iHay.indexOf(false), `lo que hay, arriba: ${primeras.join(' | ')}`);
     await dialogo(pd).locator('[data-fk="despensa-lentejas"]').click();
     await dialogo(pd).locator('[data-fk="desp-volver"]').click();
     await dialogo(pd).locator('[data-fk="despensa-lentejas"]').waitFor();

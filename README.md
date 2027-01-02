@@ -36,6 +36,8 @@ La creatina viene apagada en cada persona (no hace falta para comer sano) y no s
 
 **Cenas del hogar** (Ajustes → «Cenas», también en la bienvenida): tazón, salada martes, jueves y sábado, o salada todos los días (`config.cenas`; `setCenas` en `core/state.js` cambia los días de la semana sin pines en la cena; el reparador lo aplica al menú inicial y repara el día si queda sin cumplir). La tarjeta, el menú impreso y el texto para WhatsApp la llaman «Cena salada» (`nombreComida`).
 
+**Editor y despensa más claros**: en el editor, el botón de fijar dice «Fijar» o «Fijada», antes era solo un ícono. La leyenda va arriba y solo con los estados que aparecen en esa comida, por ejemplo «✓ elegida · ! requiere otro cambio». En la despensa ya no se repite «No hay» en cada fila, y lo que tiene cantidad apuntada va arriba («Hay … · se compra …»).
+
 **Compartir el menú, como la tarjeta**: el mensaje de la semana pone primero el plato principal, en negrita, y usa los nombres cortos de la tarjeta. Lo que se repite los 7 días va una sola vez arriba («Toda la semana»), con cómo se toman los polvos. La ayuda ya no contradice «Con cantidades». «Abrir WhatsApp» va a todo el ancho y, debajo, «Copiar texto» e «Imprimir…» lado a lado.
 
 **Computador**: en la tabla de la semana, la fila «Toda la semana» también dice cómo se toman los polvos. Una persona sin nombre dice «falta nombre y edad», sin «toca», porque en computador se usa el ratón. El título «Ajustes» ya no queda pegado a «Personas del hogar».

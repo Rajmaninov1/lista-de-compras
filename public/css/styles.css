@@ -94,7 +94,9 @@ main :focus { scroll-margin-top: 72px; scroll-margin-bottom: calc(var(--nav-h) +
 }
 @media (hover: hover) { .btn-enlace:hover, .costo-ver:hover, .costo-semana summary:hover { text-decoration: underline; text-underline-offset: 3px; } }
 .btn-enlace:focus-visible { text-decoration: underline; }
-.btn-pin.activo { color: var(--primary); border-color: var(--primary); }
+.btn-pin { min-height: 36px; padding: 0.2rem 0.7rem; gap: 0.3rem; font-size: 0.85rem; font-weight: 600; }
+@media (pointer: coarse) { .btn-pin { position: relative; } .btn-pin::after { content: ''; position: absolute; inset: -4px 0; } }
+.btn-pin.activo { color: var(--primary); border-color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, var(--surface)); }
 .btn-pin.activo .icon path { fill: currentColor; }
 
 /* ── Barra superior y navegación ──────────────────────────────────── */
@@ -344,9 +346,8 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 .lista-acciones .btn { width: 100%; justify-content: flex-start; }
 
 /* ── Editor ───────────────────────────────────────────────────────── */
-.leyenda-estados { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; font-size: 0.85rem; color: var(--muted); margin-top: 0; }
+.leyenda-estados { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; font-size: 0.85rem; color: var(--muted); margin: 0 0 0.5rem; }
 .leyenda-estados .icon { width: 1em; height: 1em; }
-.leyenda-pie { margin: 1.25rem 0 0; padding-top: 0.75rem; border-top: 1px solid var(--border); }
 .rotulo-pendiente { background: var(--warn-bg); color: var(--warn-text); padding: 0.5rem 0.6rem; border-radius: 8px; font-weight: 600; }
 .ranura { margin: 1rem 0; }
 .ranura-cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; }

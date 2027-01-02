@@ -475,14 +475,19 @@ function listasDespensa(app, ids, filas, sem, editar) {
   const fila = (id) => {
     const hay = sem.stock?.[id] ?? 0;
     const f = filas.get(id);
-    const estado = !f ? 'No se usa esta semana' : f.despensa?.cubre ? 'Alcanza para esta semana' : `Se compra ${f.cant}`;
+    // «Se compran 2 paquetes», «Se compra 1 bolsa» / «~370 g».
+    const varios = /^(\d+)/.exec(f?.cant ?? '')?.[1] > 1;
+    const estado = !f ? 'No se usa esta semana' : f.despensa?.cubre ? 'Alcanza para esta semana' : `Se compra${varios ? 'n' : ''} ${f.cant}`;
     return h('li', {}, h('button', {
       type: 'button', class: 'persona-fila fila-ajuste', 'data-fk': `despensa-${id}`, onclick: () => editar(id),
     }, h('span', { class: 'persona-fila-texto' }, h('span', { class: 'persona-fila-nombre', text: ITEM[id].nombre }),
-      h('span', { class: 'persona-fila-meta', text: `${hay > 0 ? `Hay ${textoDespensa(id, hay)}` : 'No hay'} · ${estado}` })), icon('right')));
+      // «No hay» es lo normal: no se repite en cada fila; lo que sí hay lo dice primero.
+      h('span', { class: 'persona-fila-meta', text: hay > 0 ? `Hay ${textoDespensa(id, hay)} · ${estado.charAt(0).toLowerCase()}${estado.slice(1)}` : estado })), icon('right')));
   };
-  const usados = ids.filter((id) => filas.has(id));
-  const otros = ids.filter((id) => !filas.has(id));
+  // Lo que tiene cantidad apuntada, arriba (para verlo de un vistazo); el resto en su orden.
+  const conStock = (id) => ((sem.stock?.[id] ?? 0) > 0 ? 0 : 1);
+  const usados = ids.filter((id) => filas.has(id)).sort((a, b) => conStock(a) - conStock(b));
+  const otros = ids.filter((id) => !filas.has(id)).sort((a, b) => conStock(a) - conStock(b));
   return [
     h('ul', { class: 'personas-lista despensa-lista' }, usados.map(fila)),
     otros.length ? h('details', { class: 'despensa-otros', 'data-fk': 'despensa-otros' },

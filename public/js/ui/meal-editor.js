@@ -55,6 +55,10 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
     hoja.acciones.append(insignia(valorNotaDia(day, dia, hogar), { label: 'Nota del día' }));
 
     if (pendiente) cuerpo.append(h('p', { class: 'rotulo-pendiente', role: 'note', text: 'Este día necesita un ajuste. Las opciones sin icono lo resuelven' }));
+    // Qué dice cada icono: arriba, y solo con los estados que aparecen en esta comida (se llena al final).
+    const vistos = new Set();
+    const leyenda = h('p', { class: 'leyenda-estados', 'data-fk': 'leyenda-estados' });
+    cuerpo.append(leyenda);
 
     const elegir = (ranura, opcion, est) => {
       if (est === BLOQ) return;
@@ -73,11 +77,12 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
 
     const pinBtn = (ranura, etiqueta) => {
       const fijada = pines.includes(ranura === 'plato' ? 'almuerzo.plato' : `${comida}.${ranura}`);
+      // Con texto («Fijar» / «Fijada»): el ícono solo no decía qué hace.
       return h('button', {
-        type: 'button', class: `btn btn-icono btn-pin ${fijada ? 'activo' : ''}`, 'aria-pressed': String(fijada),
-        'aria-label': `Fijar ${etiqueta}`, title: fijada ? `${etiqueta}: fijada` : `Fijar ${etiqueta}`, 'data-fk': `pin-${comida}-${ranura}`,
+        type: 'button', class: `btn btn-pin ${fijada ? 'activo' : ''}`, 'aria-pressed': String(fijada),
+        'aria-label': `${fijada ? 'Fijada' : 'Fijar'} ${etiqueta}`, title: fijada ? `${etiqueta}: fijada (las mejoras automáticas no la cambian)` : `Fijar ${etiqueta}: las mejoras automáticas no la cambian`, 'data-fk': `pin-${comida}-${ranura}`,
         onclick: () => app.commit((st) => S.alternarPin(st, dia, comida, ranura), `${DIA_NOMBRE[dia]} · ${fijada ? 'Quitar pin' : 'Fijar'}: ${etiqueta}`, {}),
-      }, icon('pin'));
+      }, icon('pin'), h('span', { text: fijada ? 'Fijada' : 'Fijar' }));
     };
 
     const chip = (ranura, o, est, sug, seleccionada, { alClic, motivo = MOTIVO, costo = null } = {}) => {
@@ -86,6 +91,7 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
       const estTexto = seleccionada ? 'elegida' : lleno ? 'quita otra para elegirla' : est === OK ? (pendiente ? 'lo resuelve' : 'permitida') : est === CAMBIO ? 'requiere cambio' : 'no combina';
       // Sin icono = combina; el ✓ queda solo en la opción elegida. Con la mezcla completa, las demás van sin icono (atenuadas).
       const ic = seleccionada ? 'check' : est === OK || lleno ? null : est === CAMBIO ? 'alert' : 'lock';
+      if (ic) vistos.add(ic);
       const b = h('button', {
         type: 'button', class: `chip estado-${seleccionada ? 'elegida' : est} ${sug ? 'sugerida' : ''}`,
         'aria-pressed': String(seleccionada), 'data-roving': '', 'data-fk': `op-${comida}-${ranura}-${o.id}`,
@@ -247,10 +253,12 @@ export function abrirEditor(app, dia, comida, { opener, platoAbierto = false } =
       rovingGroup(grupo); setRovingTabindex(grupo);
       cuerpo.append(seccion);
     }
-    // Qué dice cada icono: al final, como nota; arriba van el plato y lo que se puede cambiar.
-    cuerpo.append(h('p', { class: 'leyenda-estados leyenda-pie', 'data-fk': 'leyenda-estados' },
-      h('span', {}, icon('check'), ' elegida'), h('span', {}, icon('alert'), ' requiere otro cambio'),
-      h('span', {}, icon('lock'), ' no combina'), h('span', {}, icon('pin'), ' fijada (las mejoras automáticas no la cambian)')));
+    // La leyenda solo hace falta si hay algo más que «elegida» (que ya dice el ✓ con su color).
+    if (vistos.has('alert') || vistos.has('lock')) {
+      leyenda.append(...[h('span', {}, icon('check'), ' elegida'),
+        vistos.has('alert') ? h('span', {}, icon('alert'), ' requiere otro cambio') : null,
+        vistos.has('lock') ? h('span', {}, icon('lock'), ' no combina') : null].filter(Boolean));
+    } else leyenda.remove();
 
     // ── Zona «Para que funcione» (fija encima del pie) ──────────────────
     hoja.pie.querySelector('.zona-soluciones')?.remove();
