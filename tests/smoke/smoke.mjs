@@ -1005,6 +1005,8 @@ try {
     await pb.keyboard.press('Escape');
     await dialogo(pb).waitFor({ state: 'hidden' });
     await pb.locator('.persona-fila:not(.fila-ajuste)', { hasText: 'Ana' }).waitFor();
+    // La pregunta de la bienvenida se ve en el teléfono (antes solo la leían los lectores de pantalla).
+    assert.ok((await pb.locator('.vista-bienvenida > h1').boundingBox()).height > 20, 'el título de la bienvenida se ve');
     // Lo demás va plegado en «Más opciones»
     assert.equal(await pb.locator('[data-fk="fila-menu"]').isVisible(), false);
     await pb.locator('[data-fk="bienvenida-mas"] > summary').click();

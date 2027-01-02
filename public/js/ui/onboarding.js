@@ -48,8 +48,7 @@ export function renderBienvenida(app, alTerminar) {
     }));
   return h('section', { class: 'vista vista-ajustes vista-bienvenida' },
     h('h1', { tabindex: '-1', text: '¿Quiénes comen en casa?' }),
-    h('p', { class: 'bienvenida-intro', text: 'Esta app arma el menú de la semana con las porciones de cada persona y la lista de compras con precios.' }),
-    h('p', { class: 'bienvenida-intro', text: 'Empieza con un hogar de ejemplo. Cámbialo ahora o después en Ajustes.' }),
+    h('p', { class: 'bienvenida-intro', text: 'Arma el menú de la semana con las porciones de cada persona y la lista de compras con precios. Empieza con un hogar de ejemplo: cámbialo ahora o después.' }),
     somos,
     vistaHogar(app, { filas: ['exclusiones', 'menu', 'cenas', 'presupuesto'], bienvenida: true, final: importar }),
     pie);

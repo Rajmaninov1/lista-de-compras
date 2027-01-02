@@ -110,10 +110,10 @@ main :focus { scroll-margin-top: 72px; scroll-margin-bottom: calc(var(--nav-h) +
    Solo en pantalla: en papel, la lista lleva su título. */
 @media screen and (max-width: 1023px) {
   .barra-titulo-vista { font-size: 1.15rem; }
-  .vista-lista .cabecera-titulo h1, .vista-ajustes > h1 {
+  .vista-lista .cabecera-titulo h1, .vista-ajustes:not(.vista-bienvenida) > h1 {
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
   }
-  .vista-ajustes > h1 + * { margin-top: 0.75rem; }
+  .vista-ajustes:not(.vista-bienvenida) > h1 + * { margin-top: 0.75rem; }
 }
 @media (min-width: 1024px) { .barra-titulo-app { display: inline; } .barra-titulo-vista { display: none; } }
 .selector-semana .segmento { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; line-height: 1.2; padding-block: 0.3rem; }
@@ -609,7 +609,7 @@ section > .ajustes-sub:first-child { margin: 0; }
 .vista-ajustes .ayuda, .vista-ajustes .texto-ayuda, .vista-ajustes .texto-info { max-width: 72ch; }
 .ayuda { color: var(--muted); font-size: 0.85rem; margin: 0; }
 .bienvenida-intro { color: var(--muted); margin: 0.35rem 0; max-width: 60ch; }
-.vista-bienvenida > h1 { margin-bottom: 0.5rem; }
+.vista-bienvenida > h1 { margin: 0.25rem 0 0.5rem; }
 .bienvenida-somos { margin: 1.25rem 0 1.5rem; }
 .bienvenida-somos-titulo { font-weight: 700; margin: 0 0 0.5rem; }
 .bienvenida-somos .chip-numero { min-width: 3rem; min-height: 2.75rem; justify-content: center; font-size: 1rem; }
@@ -1355,3 +1355,6 @@ body.sencillo .fila-etiqueta { display: none; }
 .orden-platos { margin: 0.25rem 0 0.5rem; }
 /* «Restablecer la semana o todo», plegado, con el marcador de los demás plegables. */
 .rest-resumen { cursor: pointer; min-height: 44px; display: list-item; padding-top: 0.6rem; color: var(--muted); font-size: 1rem; }
+/* Ficha: «Calorías» plegado y la sección siguiente comparten una sola línea (antes, dos a 16 px). */
+.plegable-kcal:not([open]) { margin-bottom: 0; }
+.plegable-kcal:not([open]) + .calculadora { border-top: 0; }

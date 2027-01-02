@@ -27,7 +27,6 @@ import { costoPorModo, costoConCenas, modoQueCabe, MODOS_POR_VARIEDAD } from '..
 const mensajes = new Map(); // id persona → mensaje en línea de kcal
 const stepper = new Map(); // id persona → { timer, base, entryId }
 
-const EDAD_NOMBRE = { '4-8': '4 a 8 años', '9-13': '9 a 13 años', '14-18': '14 a 18 años', '19-50': '19 a 50 años', '51-70': '51 a 70 años', '71+': '71 años o más' };
 const ESTADO_NOMBRE = { embarazo1: 'Embarazo, 1.er trimestre', embarazo2: 'Embarazo, 2.º trimestre', embarazo3: 'Embarazo, 3.er trimestre', lactancia: 'Lactancia' };
 const calculadoraAbierta = new Set(); // ids de persona con la calculadora desplegada
 
@@ -209,7 +208,7 @@ export function tarjetaPersona(ctx, p, i, total) {
     p.revisar ? h('p', { class: 'revisar', role: 'note' }, icon('alert'), ' Revisa estos datos') : null,
     h('div', { class: 'segmentado', role: 'group', 'aria-label': 'Género' }, genero('H'), genero('M')),
     h('div', { class: 'fila-edad' }, campoNumero('anios', 'Edad', 'años', ANIOS_MIN, ANIOS_MAX, { entero: true }),
-      p.anios === null ? h('p', { class: 'nota-campo', text: `Sin edad: cuenta como adulto (metas de ${EDAD_NOMBRE[p.edad]}). Pon la edad de los niños y de los mayores de 50: cambian sus porciones.` }) : null),
+      p.anios === null ? h('p', { class: 'nota-campo', text: 'Sin edad cuenta como adulto. Pon la edad de niños y mayores de 50: cambia sus porciones.' }) : null),
     seccionEstado,
     plegarKcal(p, origenKcal(p, sugA), verDetalles() ? null : calc, h('div', { class: 'kcal-fila' },
       h('label', { for: kid, class: 'kcal-label', text: verDetalles() ? 'Calorías diarias' : 'O ajústalas a mano' }),
@@ -953,7 +952,7 @@ function panelInfo() {
     h('h3', { text: 'Calorías de cada persona' }),
     h('p', { text: 'Adultos: Mifflin-St Jeor por el nivel de actividad (1,2 a 1,9). Niños y adolescentes (4 a 18 años): energía estimada del IOM (2005); sin su peso ni su estatura, con la talla y el peso medianos de la OMS para su edad. Embarazo: +340 kcal (2.º trimestre) o +452 (3.º); lactancia: +330. Objetivo de peso (solo adultos): bajar −15 %, subir +10 %. Se redondea a 50 kcal y se puede escribir otra cifra.' }),
     h('h3', { text: 'Metas de nutrientes' }),
-    h('p', { text: 'Ingestas de referencia del IOM (EE. UU.) por edad, género, embarazo o lactancia. Proteína: según las calorías (25 a 35 % de la energía) o por kg de peso si entrena. Grasa: 25 a 33 % de la energía (regla: 20 a 35 %); grasa saturada y azúcares libres: menos del 10 %. Fibra: 16 g por cada 1.000 kcal (25 a 38 g). Sodio: hasta 2.300 mg, contando 2 g de sal de cocina al día. Omega-3 de pescado (EPA y DHA): 250 mg al día de media en la semana.' }),
+    h('p', { text: 'Ingestas de referencia del IOM (EE. UU.) por edad, género, embarazo o lactancia; una persona sin edad cuenta como adulta (metas de 19 a 50 años). Proteína: según las calorías (25 a 35 % de la energía) o por kg de peso si entrena. Grasa: 25 a 33 % de la energía (regla: 20 a 35 %); grasa saturada y azúcares libres: menos del 10 %. Fibra: 16 g por cada 1.000 kcal (25 a 38 g). Sodio: hasta 2.300 mg, contando 2 g de sal de cocina al día. Omega-3 de pescado (EPA y DHA): 250 mg al día de media en la semana.' }),
     h('h3', { text: 'Reglas de salud' }),
     h('p', { text: 'Los tres menús iniciales cumplen las mismas reglas cada día (proteína, fibra, hierro, calcio, vitamina C y folato; grasa ≤ 35 %; nota ≥ 97) y en la semana (omega-3: pescado graso 2 días, salvo que el hogar no coma pescado).' }),
     h('h3', { text: 'Reparto y alimentos' }),
