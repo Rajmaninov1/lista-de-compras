@@ -392,6 +392,9 @@ main { max-width: 1180px; margin: 0 auto; padding: 0.75rem; outline: none; }
 
 /* ── Detalle de nota ──────────────────────────────────────────────── */
 .det-general { display: flex; gap: 0.75rem; align-items: center; }
+.det-faltas { list-style: none; padding: 0; margin: 0.75rem 0 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.det-pista { color: var(--muted); }
+.det-linea-persona { margin: 0.25rem 0 0; }
 .det-sub { margin-top: 1rem; }
 .det-personas { list-style: none; padding: 0; margin: 0.5rem 0; display: flex; flex-direction: column; gap: 0.5rem; }
 .det-persona { border-top: 1px solid var(--border); padding-top: 0.5rem; }
@@ -812,7 +815,7 @@ body.modo-super .progreso progress { display: none; }
 .insignia-texto { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.05; }
 .insignia-etiqueta { font-size: 0.75rem; font-weight: 600; color: var(--muted); }
 .insignia-semana.insignia-boton { border-width: 2px; border-color: var(--primary); }
-.det-alcance { margin: 0 0 0.75rem; color: var(--muted); font-size: 0.85rem; }
+.det-alcance { margin: 0.75rem 0; color: var(--muted); font-size: 0.85rem; }
 /* Personas (Ajustes): lista resumida + detalle. */
 .personas-maestro { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.75rem; }
 .personas-lista { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }

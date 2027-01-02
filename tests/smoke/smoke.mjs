@@ -779,6 +779,17 @@ try {
   await page.locator('[data-fk="nav-lista"]').click();
   const listaSinPez = await page.locator('main').innerText();
   assert.ok(!/Salmón|Sardinas|Atún|Trucha|Tilapia/.test(listaSinPez), 'la lista no lleva pescado');
+  // Nota de la semana sin pescado: primero lo que falta, en palabras de casa y con qué lo da; personas iguales, juntas.
+  await page.locator('[data-fk="nav-menu"]').click();
+  await page.locator('[data-fk="insignia-semana"]').click();
+  const faltas = await dialogo(page).locator('[data-fk="det-faltas"]').innerText();
+  assert.match(faltas, /Omega-3 de pescado: llega al \d+\s% de lo que necesita\. Lo da el pescado/);
+  assert.doesNotMatch(await dialogo(page).innerText(), /EPA y DHA\)? \(|Bajo en/);
+  assert.ok(await dialogo(page).locator('[data-fk="det-faltas"]').evaluate((f) => !!(f.compareDocumentPosition(document.querySelector('[data-fk="det-alcance"]')) & Node.DOCUMENT_POSITION_FOLLOWING)), 'lo que falta, antes de la explicación');
+  assert.ok(await dialogo(page).locator('.det-persona').count() < 4, 'personas con el mismo resultado, juntas');
+  await page.keyboard.press('Escape');
+  await dialogo(page).waitFor({ state: 'detached' });
+  await page.locator('[data-fk="nav-lista"]').click();
   await page.locator('[data-fk^="deshacer-global"]').first().click();
   await page.locator('[data-fk="nav-ajustes"]').click();
   assert.match(await page.locator('[data-fk="fila-exclusiones"]').textContent(), /Nada excluido para el hogar$/);
