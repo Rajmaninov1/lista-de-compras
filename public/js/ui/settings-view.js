@@ -709,8 +709,10 @@ function panelGuardadas(app) {
     app.commit((st) => S.usarGuardada(st, g.id), `Usar semana «${g.nombre}»`, { aviso: `Esta semana tiene ahora el menú de «${g.nombre}»` });
   };
   return h('div', { class: 'panel-guardadas' },
-    h('p', { class: 'ayuda-texto', text: `Guarda el menú de esta semana (los 7 días) para repetirlo otra semana. «Usar» lo pone en la semana en curso; lo que el hogar ya no come se cambia como en el menú inicial. Caben ${MAX_GUARDADAS}.` }),
+    h('p', { class: 'ayuda-texto', text: 'Guarda el menú de esta semana para repetirlo otra semana.' }),
     form, aviso,
+    // Cómo se usan, solo cuando ya hay alguna (antes explicaba un botón que aún no existía).
+    gs.length && !lleno ? h('p', { class: 'ayuda-texto', 'data-fk': 'guardadas-uso', text: `«Usar en esta semana» pone ese menú en la semana en curso; lo que el hogar ya no come se cambia como en el menú inicial. Caben ${MAX_GUARDADAS}.` }) : null,
     lleno ? h('p', { class: 'ayuda-texto', text: `Ya hay ${MAX_GUARDADAS} semanas guardadas: quita una para guardar otra.` }) : null,
     gs.length ? h('ul', { class: 'personas-lista guardadas-lista' }, gs.map((g) => h('li', { class: 'rest-fila guardada-fila' },
       h('p', { class: 'rest-texto' }, h('strong', { text: g.nombre }), g.weekId && g.nombre !== etiquetaSemana(g.weekId) ? h('span', { class: 'ayuda', text: `Guardada de la ${etiquetaSemana(g.weekId).toLowerCase()}` }) : null),
@@ -744,6 +746,17 @@ const AYUDA_EXCLUSION = {
 };
 
 // Opción con nombre y explicación siempre visibles (tarjeta para elegir una, o interruptor).
+// Lo que cuesta una opción frente a la elegida, como en los almuerzos: la elegida dice el total y las
+// demás cuánto más o menos (se ahorra la resta de memoria). Bajo $1.000 de diferencia, «≈ igual».
+function pintarCosto(span, valor, base, esActual) {
+  span.classList.remove('mas', 'menos', 'igual');
+  if (esActual || base == null) { span.textContent = `≈ ${pesos(valor)} a la semana`; return; }
+  const d = valor - base;
+  const tipo = Math.abs(d) < 1000 ? 'igual' : d > 0 ? 'mas' : 'menos';
+  span.classList.add(tipo);
+  span.textContent = tipo === 'igual' ? '≈ igual que la elegida' : `${pesos(Math.abs(d))} ${tipo === 'mas' ? 'más' : 'menos'} a la semana`;
+}
+
 function opcionFila({ fk, nombre, detalle, pulsada, interruptor = false, onClick, extra = null, pie = null }) {
   const idDet = uid('op');
   const boton = h('button', {
@@ -752,7 +765,7 @@ function opcionFila({ fk, nombre, detalle, pulsada, interruptor = false, onClick
     onclick: onClick,
   },
   interruptor ? null : h('span', { class: 'marca-radio', 'aria-hidden': 'true' }),
-  h('span', { class: 'opcion-texto' }, h('span', { class: 'opcion-nombre', text: nombre }), h('span', { class: 'opcion-detalle', id: idDet, text: detalle }, pie)),
+  h('span', { class: 'opcion-texto' }, h('span', { class: 'opcion-nombre', text: nombre }), h('span', { class: 'opcion-detalle', id: idDet }, detalle, pie)),
   interruptor ? h('span', { class: 'switch-marca', 'aria-hidden': 'true' }) : null);
   return h('li', {}, boton, extra);
 }
@@ -848,15 +861,24 @@ function panelMenuInicial(app) {
       accion: (prev, next) => (S.puedeAplicarMenu(next) ? { texto: 'Aplicar a esta semana', fn: () => aplicarMenuASemana(app) } : null),
     });
   };
+  // Lo que cuesta cada menú (el mismo cálculo que el presupuesto), después de pintar: tarda un poco.
+  const MODOS = ['variado', 'economico', 'muy_economico'];
+  const cifrasM = Object.fromEntries(MODOS.map((m) => [m, h('span', { class: 'opcion-costo', 'data-fk': `modo-costo-${m}`, text: 'Calculando lo que cuesta…' })]));
+  const stM = app.state;
+  setTimeout(() => {
+    if (app.state !== stM || !cifrasM.variado.isConnected) return;
+    const c = costoPorModo(stM);
+    for (const m of MODOS) pintarCosto(cifrasM[m], c[m], c[actual], m === actual);
+  }, 30);
   return h('div', { class: 'panel-ajuste menu-inicial' },
     h('p', { class: 'ayuda', text: enBienvenida ? 'Cómo se arma el menú de esta semana y de las siguientes. Los tres cumplen las mismas reglas de salud.' : 'Cómo se arma cada semana nueva. Los tres cumplen las mismas reglas de salud.' }),
-    h('ul', { class: 'opciones-lista' }, ['variado', 'economico', 'muy_economico'].map((m) => opcionFila({
-      fk: `modo-${m}`, nombre: MODO_NOMBRE[m], detalle: AYUDA_MODO[m], pulsada: actual === m, onClick: () => elegir(m),
+    h('ul', { class: 'opciones-lista' }, MODOS.map((m) => opcionFila({
+      fk: `modo-${m}`, nombre: MODO_NOMBRE[m], detalle: AYUDA_MODO[m], pulsada: actual === m, onClick: () => elegir(m), pie: cifrasM[m],
     }))),
     !enBienvenida && S.puedeAplicarMenu(app.state)
       ? btn('Aplicar a esta semana', { cls: 'btn-primario', onClick: () => aplicarMenuASemana(app), attrs: { 'data-fk': 'aplicar-menu' } })
       : null,
-    h('p', { class: 'ayuda' }, 'También se usa al restaurar un día y al restablecer la semana. Lo que fijes con ', icon('pin'), sr('el pin'), ' se conserva al empezar cada semana nueva; restaurar o restablecer lo quita.'));
+    h('p', { class: 'ayuda', text: 'También se usa al restaurar un día y al restablecer la semana. Lo que marques con «Fijar» en el editor de una comida se conserva al empezar cada semana nueva; restaurar o restablecer lo quita.' }));
 }
 
 // ── Cenas: tazón o salada caliente ───────────────────────────────────────
@@ -875,12 +897,17 @@ function panelCenas(app) {
   // Lo que costaría la semana con cada opción (menú inicial del hogar, paquetes enteros). Se calcula de a
   // una opción después de pintar, porque con exclusiones tarda un poco.
   const OPS = ['tazon', 'algunas', 'salada'];
-  const cifras = Object.fromEntries(OPS.map((v) => [v, h('span', { class: 'opcion-costo', 'data-fk': `cenas-costo-${v}`, text: ' Calculando lo que cuesta…' })]));
+  const cifras = Object.fromEntries(OPS.map((v) => [v, h('span', { class: 'opcion-costo', 'data-fk': `cenas-costo-${v}`, text: 'Calculando lo que cuesta…' })]));
   const st0 = app.state;
+  // La elegida primero: las demás se dicen frente a ella.
+  const orden = [actual, ...OPS.filter((v) => v !== actual)];
+  let base = null;
   const calcular = (i) => {
-    if (i >= OPS.length || app.state !== st0 || !cifras[OPS[i]].isConnected) return;
-    const v = OPS[i];
-    cifras[v].textContent = ` ≈ ${pesos(costoConCenas(st0, v))} a la semana.`;
+    if (i >= orden.length || app.state !== st0 || !cifras[orden[i]].isConnected) return;
+    const v = orden[i];
+    const c = costoConCenas(st0, v);
+    if (v === actual) base = c;
+    pintarCosto(cifras[v], c, base, v === actual);
     setTimeout(() => calcular(i + 1), 0);
   };
   setTimeout(() => calcular(0), 30);

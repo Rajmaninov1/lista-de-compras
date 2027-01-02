@@ -347,6 +347,10 @@ try {
   assert.match(await page.locator('[data-fk="fila-menu"]').textContent(), /Variado/);
   await page.locator('[data-fk="fila-menu"]').click();
   await dialogo(page).waitFor();
+  // Cada menú dice cuánto cuesta frente al elegido; la nota habla de «Fijar», como el botón del editor.
+  await dialogo(page).locator('[data-fk="modo-costo-economico"]', { hasText: /menos a la semana/ }).waitFor({ timeout: 30000 });
+  assert.match(await dialogo(page).locator('[data-fk="modo-costo-variado"]').innerText(), /^≈ \$[\d.]+ a la semana$/);
+  assert.match(await dialogo(page).innerText(), /«Fijar»/);
   await page.locator('[data-fk="modo-economico"]').click();
   await page.locator('.aviso', { hasText: 'Se aplicará en la próxima semana' }).waitFor();
   assert.ok(await page.locator('.aviso button', { hasText: 'Aplicar a esta semana' }).count());
@@ -929,6 +933,9 @@ try {
     // Guardar la semana (Ajustes → Semanas guardadas)
     await pd.locator('[data-fk="nav-ajustes"]').click();
     await pd.locator('[data-fk="fila-guardadas"]').click();
+    // Vacía: una frase; cómo se usan, solo cuando ya hay alguna.
+    assert.equal(await dialogo(pd).locator('[data-fk="guardadas-uso"]').count(), 0);
+    assert.doesNotMatch(await dialogo(pd).innerText(), /Caben/);
     await pd.locator('[data-fk="guardada-nombre"]').fill('Favorita');
     await pd.locator('[data-fk="guardar-semana"]').click();
     await dialogo(pd).locator('.guardada-fila', { hasText: 'Favorita' }).waitFor();
@@ -937,6 +944,7 @@ try {
     await pd.locator('[data-fk="guardar-semana"]').click();
     await dialogo(pd).locator('#guardada-aviso', { hasText: 'Ya hay una semana guardada' }).waitFor();
     assert.equal(await dialogo(pd).locator('.guardada-fila').count(), 1);
+    assert.equal(await dialogo(pd).locator('[data-fk="guardadas-uso"]').count(), 1);
     await pd.screenshot({ path: join(SHOTS, 'guardadas-390.png') });
     await pd.keyboard.press('Escape');
     assert.match(await pd.locator('[data-fk="fila-guardadas"]').textContent(), /1 guardada: Favorita/);
@@ -1124,7 +1132,10 @@ try {
     await dialogo(ps).locator('[data-fk="cenas-algunas"]').click();
     await ps.waitForFunction(() => window.__lcApp.state.config.cenas === 'algunas');
     // Cada opción dice cuánto costaría la semana
-    await ps.waitForFunction(() => /\$/.test(document.querySelector('[data-fk="cenas-costo-salada"]')?.textContent ?? ''), null, { timeout: 30000 });
+    await ps.waitForFunction(() => /\$|igual/.test(document.querySelector('[data-fk="cenas-costo-salada"]')?.textContent ?? ''), null, { timeout: 30000 });
+    // La elegida dice el total; las demás, la diferencia frente a ella.
+    assert.match(await dialogo(ps).locator('[data-fk="cenas-costo-algunas"]').innerText(), /^≈ \$[\d.]+ a la semana$/);
+    assert.match(await dialogo(ps).locator('[data-fk="cenas-costo-salada"]').innerText(), /^(\$[\d.]+ (más|menos) a la semana|≈ igual que la elegida)$/);
     assert.deepEqual(await ps.evaluate(() => ['jue', 'sab'].map((d) => window.__lcApp.state.semana.dias[d].cena.tipo)), ['salada', 'salada']);
     await ps.keyboard.press('Escape');
     // Ficha de la soya en la lista: cómo es, dónde se consigue y el precio estimado
